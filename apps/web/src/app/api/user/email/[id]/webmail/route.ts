@@ -152,19 +152,25 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       const total = (status && typeof status === 'object' ? status.messages : 0) || 0;
       let messages: any[] = [];
       if (total > 0) {
-        const start = Math.max(1, total - 99);
+        const start = Math.max(1, total - 199);
         for await (const msg of client.fetch(`${start}:${total}`, {
           envelope: true,
           flags: true,
           uid: true,
           bodyStructure: true,
+          size: true,
         })) {
           const fromObj = msg.envelope?.from?.[0];
+          const toObj = msg.envelope?.to?.[0];
           const item = {
             uid: msg.uid,
             subject: msg.envelope?.subject || '(No Subject)',
             fromName: fromObj?.name || '',
             fromAddress: fromObj?.address || '',
+            toName: toObj?.name || '',
+            toAddress: toObj?.address || '',
+            recipientCount: Array.isArray(msg.envelope?.to) ? msg.envelope.to.length : 0,
+            size: typeof msg.size === 'number' ? msg.size : 0,
             date: msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null,
             seen: msg.flags?.has('\\Seen') ?? false,
             flagged: msg.flags?.has('\\Flagged') ?? false,
@@ -174,7 +180,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
             !query ||
             item.subject.toLowerCase().includes(query) ||
             item.fromName.toLowerCase().includes(query) ||
-            item.fromAddress.toLowerCase().includes(query)
+            item.fromAddress.toLowerCase().includes(query) ||
+            item.toName.toLowerCase().includes(query) ||
+            item.toAddress.toLowerCase().includes(query)
           ) {
             messages.push(item);
           }

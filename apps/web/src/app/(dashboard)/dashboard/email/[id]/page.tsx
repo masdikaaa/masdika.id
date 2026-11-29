@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -34,17 +34,35 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
 import { SmtpGuideTab } from "@/components/email/SmtpGuideTab";
 import { WebmailClient } from "@/components/email/WebmailClient";
+import { EmailMonitoringChart } from "@/components/email/EmailMonitoringChart";
+import { useUrlTab } from "@/lib/useUrlTab";
 
 type TabId = "domains" | "mailboxes" | "guide" | "webmail" | "logs";
 
 export default function EmailServiceDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
+        </div>
+      }
+    >
+      <EmailServiceDetailContent />
+    </Suspense>
+  );
+}
+
+function EmailServiceDetailContent() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const serviceId = params?.id;
 
-  const [tab, setTab] = useState<TabId>("domains");
+  const [tab, setTab] = useUrlTab<TabId>("domains", {
+    allowed: ["domains", "mailboxes", "guide", "webmail", "logs"],
+  });
   const [loading, setLoading] = useState(true);
   const [service, setService] = useState<any>(null);
   const [endpoints, setEndpoints] = useState({ smtpHost: "smtp.masdikacloud.my.id", smtpPort: 587, imapHost: "smtp.masdikacloud.my.id", imapPort: 993, publicIp: "103.247.10.61" });
@@ -102,7 +120,11 @@ export default function EmailServiceDetailPage() {
   const logsTotalPages = Math.max(1, Math.ceil(filteredLogs.length / LOGS_PER_PAGE));
   const paginatedLogs = filteredLogs.slice((logsPage - 1) * LOGS_PER_PAGE, logsPage * LOGS_PER_PAGE);
 
-  // Terminate modal
+  // Delete & Terminate modals
+  const [deleteDomainTarget, setDeleteDomainTarget] = useState<{ id: number; domain: string } | null>(null);
+  const [deletingDomain, setDeletingDomain] = useState(false);
+  const [deleteMailboxTarget, setDeleteMailboxTarget] = useState<{ id: number; email: string } | null>(null);
+  const [deletingMailbox, setDeletingMailbox] = useState(false);
   const [showTerminate, setShowTerminate] = useState(false);
   const [terminating, setTerminating] = useState(false);
 
@@ -178,13 +200,21 @@ export default function EmailServiceDetailPage() {
     loadService();
   };
 
-  const handleDeleteDomain = async (domainId: number) => {
-    const res = await fetch(`/api/user/email/${serviceId}/domains?domainId=${domainId}`, { method: "DELETE" });
-    if (res.ok) {
-      toast.success("Domain removed");
-      loadService();
-    } else {
-      toast.error("Failed to remove domain");
+  const handleDeleteDomain = async () => {
+    if (!deleteDomainTarget) return;
+    setDeletingDomain(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/domains?domainId=${deleteDomainTarget.id}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success(`Domain ${deleteDomainTarget.domain} removed`);
+        setDeleteDomainTarget(null);
+        loadService();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        toast.error(json.error || "Failed to remove domain");
+      }
+    } finally {
+      setDeletingDomain(false);
     }
   };
 
@@ -223,11 +253,22 @@ export default function EmailServiceDetailPage() {
     }
   };
 
-  const handleDeleteMailbox = async (mailboxId: number) => {
-    const res = await fetch(`/api/user/email/${serviceId}/mailboxes?mailboxId=${mailboxId}`, { method: "DELETE" });
-    if (res.ok) {
-      toast.success("Mailbox deleted");
-      loadService();
+  const handleDeleteMailbox = async () => {
+    if (!deleteMailboxTarget) return;
+    setDeletingMailbox(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/mailboxes?mailboxId=${deleteMailboxTarget.id}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success(`Mailbox ${deleteMailboxTarget.email} deleted`);
+        if (selectedMailboxId === deleteMailboxTarget.id) setSelectedMailboxId("");
+        setDeleteMailboxTarget(null);
+        loadService();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        toast.error(json.error || "Failed to delete mailbox");
+      }
+    } finally {
+      setDeletingMailbox(false);
     }
   };
 
@@ -364,34 +405,67 @@ export default function EmailServiceDetailPage() {
         </Link>
       </div>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className={cn("text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>{service.name}</h1>
-            <span
-              className={cn(
-                "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border",
-                service.status === "SUSPENDED"
-                  ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                  : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-              )}
-            >
-              {service.status === "SUSPENDED" ? "Suspended (Grace Period)" : service.status}
-            </span>
+      {/* Hero Header Card */}
+      <div
+        className={cn(
+          "rounded-2xl border p-5 sm:p-6 shadow-2xs transition-colors",
+          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90"
+        )}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center shrink-0">
+              <Mail className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-400" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
+                  {service.name}
+                </h1>
+                <span
+                  className={cn(
+                    "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border shrink-0",
+                    service.status === "SUSPENDED"
+                      ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                      : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                  )}
+                >
+                  {service.status === "SUSPENDED" ? "Suspended (Grace Period)" : service.status}
+                </span>
+              </div>
+              <div className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs mt-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                <span className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-700")}>{service.planName}</span>
+                <span>•</span>
+                <span>{formatEmailStorageLabel(service.planName, service.storageGb, service.storageMb)} Storage</span>
+                <span>•</span>
+                <span>{Number(service.dailySendLimit || 300).toLocaleString("en-US")} emails/day</span>
+                <span>•</span>
+                <span className="font-mono">
+                  {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
+                </span>
+              </div>
+            </div>
           </div>
-          <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
-            {service.planName} • {formatEmailStorageLabel(service.planName, service.storageGb, service.storageMb)} Storage • {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
-          </p>
-        </div>
 
-        <button
-          onClick={() => setShowTerminate(true)}
-          className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-          Terminate Service
-        </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTab("webmail")}
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Inbox className="w-3.5 h-3.5" />
+              Open Webmail
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowTerminate(true)}
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Terminate Service
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Segmented Pill Tab Bar matching Masdika Cloud */}
@@ -531,7 +605,7 @@ export default function EmailServiceDetailPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteDomain(dom.id)}
+                        onClick={() => setDeleteDomainTarget({ id: dom.id, domain: dom.domain })}
                         className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                       >
                         Delete
@@ -782,7 +856,8 @@ export default function EmailServiceDetailPage() {
                     Open Webmail
                   </button>
                   <button
-                    onClick={() => handleDeleteMailbox(mb.id)}
+                    type="button"
+                    onClick={() => setDeleteMailboxTarget({ id: mb.id, email: mb.email })}
                     className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                   >
                     Delete
@@ -820,9 +895,15 @@ export default function EmailServiceDetailPage() {
         />
       )}
 
-      {/* Tab 4: Delivery Logs */}
+      {/* Tab 4: Delivery Logs & Telemetry */}
       {tab === "logs" && (
-        <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+        <div className="space-y-5">
+          <EmailMonitoringChart
+            logs={logs}
+            dailySendLimit={Number(service.dailySendLimit || 300)}
+            planName={service.planName}
+          />
+          <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
           {/* Header & Filter Bar */}
           <div className={cn("p-4 sm:p-5 border-b space-y-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1014,8 +1095,37 @@ export default function EmailServiceDetailPage() {
               </div>
             </>
           )}
+          </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteDomainTarget)}
+        onClose={() => !deletingDomain && setDeleteDomainTarget(null)}
+        onConfirm={handleDeleteDomain}
+        title="Delete Custom Domain?"
+        description={
+          deleteDomainTarget
+            ? `This will permanently remove ${deleteDomainTarget.domain}, its DKIM signing keys, and any mailboxes linked to this domain.`
+            : ""
+        }
+        confirmText={deletingDomain ? "Deleting..." : "Delete Domain"}
+        variant="danger"
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(deleteMailboxTarget)}
+        onClose={() => !deletingMailbox && setDeleteMailboxTarget(null)}
+        onConfirm={handleDeleteMailbox}
+        title="Delete Mailbox?"
+        description={
+          deleteMailboxTarget
+            ? `This will permanently delete ${deleteMailboxTarget.email} and all stored emails in this mailbox. This action cannot be undone.`
+            : ""
+        }
+        confirmText={deletingMailbox ? "Deleting..." : "Delete Mailbox"}
+        variant="danger"
+      />
 
       <ConfirmModal
         isOpen={showTerminate}
