@@ -5,7 +5,7 @@ import DOMPurify from 'isomorphic-dompurify';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
-import { getSmtpRuntimeConfig, sendMailViaNode } from '@/lib/kumo-mail';
+import { getMailboxUsageFromNode, getSmtpRuntimeConfig, learnSpamOnNode, sendMailViaNode } from '@/lib/kumo-mail';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/get-ip';
 
@@ -190,12 +190,26 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
         messages.reverse();
       }
 
+      const usageList = await getMailboxUsageFromNode([mb.email]).catch(() => []);
+      const mbUsage = usageList[0] || null;
+      const quotaBytes = (mb.quotaMb || 1024) * 1024 * 1024;
+      const usedBytes = mbUsage?.usedBytes || 0;
+      const usagePercent = quotaBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaBytes) * 1000) / 10) : 0;
+
       return NextResponse.json({
         success: true,
         folders,
         unseen: (status && typeof status === 'object' ? status.unseen : 0) || 0,
         total,
         messages,
+        usage: {
+          usedBytes,
+          quotaBytes,
+          quotaMb: mb.quotaMb,
+          percent: usagePercent,
+          messageCount: mbUsage?.messageCount || total,
+          folders: mbUsage?.folders || {},
+        },
       });
     } finally {
       lock.release();
@@ -254,6 +268,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     const to = parseAddrList(body?.to);
     const cc = parseAddrList(body?.cc);
     const bcc = parseAddrList(body?.bcc);
+    const fromName = body?.fromName ? cleanHeader(String(body.fromName)).slice(0, 100) : undefined;
+    const organization = body?.organization ? cleanHeader(String(body.organization)).slice(0, 100) : undefined;
+    const replyTo = body?.replyTo ? cleanHeader(String(body.replyTo)) : undefined;
     const subject = cleanHeader(String(body?.subject || '(No Subject)'));
     const text = body?.text ? String(body.text) : undefined;
     const html = body?.html ? String(body.html) : undefined;
@@ -297,12 +314,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
     const res = await sendMailViaNode({
       from: mb.email,
+      fromName,
+      organization,
       to,
       cc,
       bcc,
       subject,
       text,
       html,
+      replyTo,
       inReplyTo,
       attachments,
       authUser: mb.email,
@@ -345,6 +365,23 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       } else if (action === 'move') {
         const destination = String(body?.destination || 'Trash');
         await client.messageMove(uidRange, destination, { uid: true });
+        if (destination.toLowerCase() === 'junk') {
+          for (const uid of uids.slice(0, 5)) {
+            client.fetchOne(String(uid), { source: true }, { uid: true }).then((m) => {
+              if (m && typeof m === 'object' && m.source) {
+                learnSpamOnNode('spam', Buffer.from(m.source).toString('base64')).catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        } else if (folder.toLowerCase() === 'junk' && destination.toUpperCase() === 'INBOX') {
+          for (const uid of uids.slice(0, 5)) {
+            client.fetchOne(String(uid), { source: true }, { uid: true }).then((m) => {
+              if (m && typeof m === 'object' && m.source) {
+                learnSpamOnNode('ham', Buffer.from(m.source).toString('base64')).catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        }
       } else if (action === 'markRead') {
         await client.messageFlagsAdd(uidRange, ['\\Seen'], { uid: true });
       } else if (action === 'markUnread') {

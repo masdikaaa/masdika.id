@@ -219,25 +219,27 @@ $mail->setFrom('${userExample}', 'Masdika App');`,
           </div>
         </div>
 
-        <div className={cn("rounded-xl border overflow-hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-          <div className={cn("px-4 py-2.5 border-b flex items-center justify-between gap-2", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-100/80")}>
-            <span className={cn("text-[11px] font-bold", isDark ? "text-zinc-300" : "text-slate-700")}>{snippets[lang].title}</span>
+        <div className="rounded-xl border overflow-hidden bg-slate-950 border-slate-800/80 shadow-md">
+          <div className="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-900/90">
+            <span className="text-[11px] font-bold text-slate-200 font-mono flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
+              <span className="ml-2 text-slate-300">{snippets[lang].title}</span>
+            </span>
             <button
               type="button"
               onClick={() => copyBlock(snippets[lang].code, `code-${lang}`, snippets[lang].title)}
-              className={cn(
-                "h-8 px-3 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors",
-                isDark
-                  ? "border-cyan-500/25 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20"
-                  : "border-cyan-300 bg-cyan-50 text-cyan-700 hover:bg-cyan-100"
-              )}
+              className="h-8 px-3 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
             >
-              {copiedId === `code-${lang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              Copy Code
+              {copiedId === `code-${lang}` ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>Copy Code</span>
             </button>
           </div>
-          <pre className={cn("p-4 text-xs font-mono overflow-x-auto leading-relaxed", isDark ? "text-zinc-100" : "text-slate-800")}>
-            <code>{snippets[lang].code}</code>
+          <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-slate-950 text-slate-100 selection:bg-cyan-500/30">
+            <code className="text-slate-100 font-mono block whitespace-pre" style={{ color: "#f8fafc" }}>
+              {snippets[lang].code}
+            </code>
           </pre>
         </div>
       </div>

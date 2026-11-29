@@ -10,8 +10,10 @@ import {
   ChevronDown,
   Code2,
   Download,
+  Edit3,
   FileText,
   Forward,
+  HardDrive,
   Inbox,
   Mail,
   MailCheck,
@@ -23,13 +25,16 @@ import {
   Search,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Star,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
+import { useUrlString } from "@/lib/useUrlTab";
 import { toast } from "sonner";
 import "react-quill-new/dist/quill.snow.css";
 
@@ -85,7 +90,7 @@ export function WebmailClient({
   onSelectMailbox,
   isDark,
 }: WebmailClientProps) {
-  const [folder, setFolder] = useState("INBOX");
+  const [folder, setFolder] = useUrlString<string>("folder", "INBOX");
   const [folders, setFolders] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
   const [selectedUids, setSelectedUids] = useState<number[]>([]);
@@ -99,6 +104,35 @@ export function WebmailClient({
   const [deleteConfirm, setDeleteConfirm] = useState<{ uids: number[]; permanent: boolean } | null>(null);
   const MSGS_PER_PAGE = 10;
   const knownTopUidRef = useRef<number | null>(null);
+
+  // Storage Monitor state
+  const [usage, setUsage] = useState<{
+    usedBytes: number;
+    quotaBytes: number;
+    quotaMb: number;
+    percent: number;
+    messageCount: number;
+    folders: Record<string, { bytes: number; messages: number }>;
+  } | null>(null);
+  const [showStorageDetails, setShowStorageDetails] = useState(false);
+
+  // Identity state (Roundcube style)
+  const [identity, setIdentity] = useState<{
+    displayName: string;
+    organization: string;
+    replyTo: string;
+    signature: string;
+  }>({
+    displayName: "",
+    organization: "",
+    replyTo: "",
+    signature: "",
+  });
+  const [showIdentityModal, setShowIdentityModal] = useState(false);
+
+  // Recipient autocomplete state
+  const [showToSuggestions, setShowToSuggestions] = useState(false);
+  const [showContactPicker, setShowContactPicker] = useState(false);
 
   // Compose state
   const [showCompose, setShowCompose] = useState(false);
@@ -162,6 +196,7 @@ export function WebmailClient({
           }
           setFolders(json.folders || []);
           setMessages(nextMsgs);
+          if (json.usage) setUsage(json.usage);
         } else if (!silent) {
           toast.error(json.error || "Failed to load mailbox");
         }
@@ -173,6 +208,108 @@ export function WebmailClient({
     },
     [folder, searchQuery, selectedMailboxId, serviceId]
   );
+
+  const currentMailbox = useMemo(() => {
+    return mailboxes.find((m) => m.id === selectedMailboxId) || null;
+  }, [mailboxes, selectedMailboxId]);
+
+  // Load custom sender identity from localStorage when mailbox changes
+  useEffect(() => {
+    if (!currentMailbox?.email) return;
+    try {
+      const saved = localStorage.getItem(`masdika_identity_${currentMailbox.email}`);
+      if (saved) {
+        setIdentity(JSON.parse(saved));
+      } else {
+        setIdentity({
+          displayName: currentMailbox.localPart || "",
+          organization: "Masdika Cloud",
+          replyTo: "",
+          signature: `--\n${currentMailbox.localPart}\n${currentMailbox.email}`,
+        });
+      }
+    } catch {}
+  }, [currentMailbox]);
+
+  const saveRecentRecipient = useCallback((addrListStr: string) => {
+    if (!addrListStr) return;
+    try {
+      const existing = JSON.parse(localStorage.getItem("masdika_recent_recipients") || "[]");
+      const parts = addrListStr.split(",").map((s) => s.trim()).filter(Boolean);
+      const updated = [...existing];
+      for (const p of parts) {
+        const emailMatch = p.match(/<([^>]+)>/) || [null, p];
+        const email = (emailMatch[1] || p).trim().toLowerCase();
+        const name = p.replace(/<[^>]+>/, "").replace(/"/g, "").trim();
+        if (email && email.includes("@")) {
+          const idx = updated.findIndex((c: any) => c.email.toLowerCase() === email);
+          if (idx >= 0) updated.splice(idx, 1);
+          updated.unshift({ name: name || email.split("@")[0], email });
+        }
+      }
+      localStorage.setItem("masdika_recent_recipients", JSON.stringify(updated.slice(0, 50)));
+    } catch {}
+  }, []);
+
+  const allKnownContacts = useMemo(() => {
+    const map = new Map<string, { name: string; email: string }>();
+    for (const mb of mailboxes) {
+      if (mb.email) map.set(mb.email.toLowerCase(), { name: mb.localPart || mb.email, email: mb.email });
+    }
+    for (const m of messages) {
+      if (m.toAddress) map.set(m.toAddress.toLowerCase(), { name: m.toName || m.toAddress, email: m.toAddress });
+      if (m.fromAddress) map.set(m.fromAddress.toLowerCase(), { name: m.fromName || m.fromAddress, email: m.fromAddress });
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem("masdika_recent_recipients") || "[]");
+      for (const s of stored) {
+        if (s.email) map.set(s.email.toLowerCase(), s);
+      }
+    } catch {}
+    return Array.from(map.values());
+  }, [mailboxes, messages]);
+
+  const toSuggestions = useMemo(() => {
+    if (!composeTo.trim()) return allKnownContacts.slice(0, 8);
+    const lastPart = composeTo.split(",").pop()?.trim().toLowerCase() || "";
+    if (!lastPart) return allKnownContacts.slice(0, 8);
+    return allKnownContacts
+      .filter((c) => c.email.toLowerCase().includes(lastPart) || c.name.toLowerCase().includes(lastPart))
+      .slice(0, 8);
+  }, [allKnownContacts, composeTo]);
+
+  const addRecipient = (formattedAddr: string) => {
+    const parts = composeTo.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0 && !composeTo.endsWith(",")) {
+      parts.pop();
+    }
+    parts.push(formattedAddr);
+    setComposeTo(parts.join(", ") + ", ");
+  };
+
+  const normalizedFolders = useMemo(() => {
+    const list: any[] = [];
+    const knownKeys = new Set<string>();
+    const defaultList = [
+      { path: "INBOX", name: "INBOX", unseen: 0 },
+      { path: "Sent", name: "Sent", unseen: 0 },
+      { path: "Drafts", name: "Drafts", unseen: 0 },
+      { path: "Junk", name: "Junk", unseen: 0 },
+      { path: "Trash", name: "Trash", unseen: 0 },
+    ];
+    for (const f of folders) {
+      const cleanName = f.name.replace(/^\./, "");
+      const lower = cleanName.toLowerCase();
+      knownKeys.add(lower);
+      list.push({ ...f, name: cleanName });
+    }
+    for (const d of defaultList) {
+      if (!knownKeys.has(d.path.toLowerCase())) {
+        list.push(d);
+      }
+    }
+    return list;
+  }, [folders]);
 
   useEffect(() => {
     if (selectedMailboxId) {
@@ -265,7 +402,10 @@ export function WebmailClient({
       setComposeBcc("");
       setShowCcBcc(false);
       setComposeSubject("");
-      setComposeHtml("");
+      const sigHtml = identity.signature
+        ? `<br/><br/><div style="font-family:sans-serif;font-size:12px;color:#64748b;border-top:1px solid #cbd5e1;padding-top:8px;">${identity.signature.replace(/\n/g, "<br/>")}</div>`
+        : "";
+      setComposeHtml(sigHtml);
       setComposeInReplyTo(undefined);
     } else if (activeMessage) {
       const origBody = activeMessage.html || `<pre>${activeMessage.text || ""}</pre>`;
@@ -329,6 +469,9 @@ export function WebmailClient({
         body: JSON.stringify({
           action: "send",
           mailboxId: Number(selectedMailboxId),
+          fromName: identity.displayName.trim() || undefined,
+          organization: identity.organization.trim() || undefined,
+          replyTo: identity.replyTo.trim() || undefined,
           to: composeTo,
           cc: composeCc,
           bcc: composeBcc,
@@ -345,6 +488,9 @@ export function WebmailClient({
       const json = await res.json();
       if (!res.ok) return toast.error(json.error || "Failed to send email");
       toast.success("Email sent successfully & saved to Sent!");
+      saveRecentRecipient(composeTo);
+      if (composeCc) saveRecentRecipient(composeCc);
+      if (composeBcc) saveRecentRecipient(composeBcc);
       setShowCompose(false);
       if (folder === "Sent") loadFolder("Sent");
     } finally {
@@ -512,32 +658,80 @@ export function WebmailClient({
 
       {/* 3-Pane Responsive Webmail Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[580px]">
-        {/* Left: Folders */}
-        <div className={cn("lg:col-span-2 p-2.5 sm:p-3 rounded-2xl border flex lg:flex-col gap-1 overflow-x-auto scrollbar-none", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200")}>
-          <div className={cn("hidden lg:block px-2 py-1 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>Folders</div>
-          {(folders.length > 0 ? folders : [{ path: "INBOX", name: "INBOX", unseen: 0 }, { path: "Sent", name: "Sent", unseen: 0 }, { path: "Drafts", name: "Drafts", unseen: 0 }, { path: "Junk", name: "Junk", unseen: 0 }, { path: "Trash", name: "Trash", unseen: 0 }]).map((f) => {
-            const Icon = getFolderIcon(f.name);
-            const active = folder === f.path;
-            return (
-              <button
-                key={f.path}
-                type="button"
-                onClick={() => setFolder(f.path)}
-                className={cn(
-                  "lg:w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors shrink-0",
-                  active ? "bg-cyan-500/15 text-cyan-400" : isDark ? "text-zinc-400 hover:bg-white/[0.04]" : "text-slate-600 hover:bg-slate-100"
+        {/* Left: Folders & Mailbox Storage Monitor */}
+        <div className={cn("lg:col-span-2 p-2.5 sm:p-3 rounded-2xl border flex lg:flex-col justify-between gap-3 overflow-x-auto scrollbar-none", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className="flex lg:flex-col gap-1 w-full shrink-0">
+            <div className={cn("hidden lg:block px-2 py-1 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>Folders</div>
+            {normalizedFolders.map((f) => {
+              const Icon = getFolderIcon(f.name);
+              const active = folder === f.path || folder === f.name;
+              return (
+                <button
+                  key={f.path}
+                  type="button"
+                  onClick={() => setFolder(f.path)}
+                  className={cn(
+                    "lg:w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors shrink-0",
+                    active ? "bg-cyan-500/15 text-cyan-400 font-bold" : isDark ? "text-zinc-400 hover:bg-white/[0.04]" : "text-slate-600 hover:bg-slate-100"
+                  )}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{f.name}</span>
+                  </span>
+                  {f.unseen > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400 text-slate-950">{f.unseen}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Mailbox Storage Monitor Widget (Roundcube / cPanel Style) */}
+          {usage && (
+            <div className={cn("hidden lg:block pt-3 border-t w-full", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+              <div className={cn("p-2.5 rounded-xl border space-y-1.5 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 font-bold text-[11px]">
+                    <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                    Storage
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowStorageDetails((v) => !v)}
+                    className="text-[10px] text-cyan-400 hover:underline cursor-pointer"
+                  >
+                    {showStorageDetails ? "Hide" : "Details"}
+                  </button>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={cn(
+                      "h-full transition-all rounded-full",
+                      usage.percent > 90 ? "bg-rose-500" : usage.percent > 75 ? "bg-amber-400" : "bg-cyan-400"
+                    )}
+                    style={{ width: `${Math.max(2, Math.min(100, usage.percent))}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-zinc-500 font-mono">
+                  <span>{formatBytes(usage.usedBytes)} / {usage.quotaMb} MB</span>
+                  <span className={cn(usage.percent > 90 ? "text-rose-400 font-bold" : usage.percent > 75 ? "text-amber-400" : "text-zinc-400")}>
+                    {usage.percent}%
+                  </span>
+                </div>
+                {showStorageDetails && usage.folders && (
+                  <div className={cn("pt-2 mt-1 border-t space-y-1 text-[10px] font-mono", isDark ? "border-white/[0.06] text-zinc-400" : "border-slate-200 text-slate-600")}>
+                    {Object.entries(usage.folders).map(([name, info]: [string, any]) => (
+                      <div key={name} className="flex justify-between items-center">
+                        <span className="truncate">{name}:</span>
+                        <span className="shrink-0">{formatBytes(info.bytes || 0)}</span>
+                      </div>
+                    ))}
+                  </div>
                 )}
-              >
-                <span className="flex items-center gap-2 truncate">
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{f.name}</span>
-                </span>
-                {f.unseen > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400 text-slate-950">{f.unseen}</span>
-                )}
-              </button>
-            );
-          })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Middle: Message List */}
@@ -603,9 +797,12 @@ export function WebmailClient({
               paginatedMessages.map((m) => {
                 const isOutboundFolder = folder.toLowerCase().includes("sent") || folder.toLowerCase().includes("draft");
                 const isDraftFolder = folder.toLowerCase().includes("draft");
-                const partyLabel = isOutboundFolder
-                  ? `To: ${m.toName || m.toAddress || "(No recipient)"}`
-                  : m.fromName || m.fromAddress || "Unknown";
+                let partyLabel = m.fromName || m.fromAddress || "Unknown";
+                if (isOutboundFolder) {
+                  const target = m.toName || m.toAddress || "(No recipient)";
+                  const extra = m.recipientCount && m.recipientCount > 1 ? ` (+${m.recipientCount - 1})` : "";
+                  partyLabel = `To: ${target}${extra}`;
+                }
                 return (
                   <div
                     key={m.uid}
@@ -725,7 +922,26 @@ export function WebmailClient({
                     <button type="button" title="Reply" onClick={() => openComposer("reply")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Reply className="w-4 h-4" /></button>
                     <button type="button" title="Reply All" onClick={() => openComposer("replyAll")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><ReplyAll className="w-4 h-4" /></button>
                     <button type="button" title="Forward" onClick={() => openComposer("forward")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Forward className="w-4 h-4" /></button>
-                    <button type="button" title="Mark Junk" onClick={() => runAction("move", [activeMessage.uid], "Junk")} className="p-2 rounded-lg hover:bg-amber-500/15 text-amber-400 cursor-pointer"><ShieldAlert className="w-4 h-4" /></button>
+                    {folder.toLowerCase() === "junk" ? (
+                      <button
+                        type="button"
+                        title="Not Junk (Move to Inbox)"
+                        onClick={() => runAction("move", [activeMessage.uid], "INBOX")}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Not Junk</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        title="Mark Junk"
+                        onClick={() => runAction("move", [activeMessage.uid], "Junk")}
+                        className="p-2 rounded-lg hover:bg-amber-500/15 text-amber-400 cursor-pointer"
+                      >
+                        <ShieldAlert className="w-4 h-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       title={folder.toLowerCase() === "trash" ? "Delete Forever" : "Move to Trash"}
@@ -822,14 +1038,28 @@ export function WebmailClient({
                 </div>
                 <div className="min-w-0">
                   <h3 className={cn("text-sm font-bold leading-tight", isDark ? "text-white" : "text-slate-900")}>New Message</h3>
-                  <p className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    From: {mailboxes.find((m) => m.id === selectedMailboxId)?.email || "-"}
-                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-300" : "text-slate-700")}>
+                      From: {identity.displayName ? `"${identity.displayName}" <${currentMailbox?.email || ""}>` : currentMailbox?.email || "-"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowIdentityModal(true)}
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-400 hover:underline cursor-pointer shrink-0"
+                      title="Edit Sender Identity & Signature (Roundcube Style)"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      <span>Edit Identity</span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setShowCompose(false)}
+                onClick={() => {
+                  setShowCompose(false);
+                  setShowToSuggestions(false);
+                }}
                 aria-label="Close compose modal"
                 className={cn(
                   "p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0",
@@ -842,32 +1072,86 @@ export function WebmailClient({
 
             {/* Body */}
             <div className="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  required
-                  value={composeTo}
-                  onChange={(e) => setComposeTo(e.target.value)}
-                  placeholder="To (e.g. user@domain.com, comma separated)"
-                  className={cn(
-                    "flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400 transition-colors",
-                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white"
-                  )}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCcBcc(!showCcBcc)}
-                  className={cn(
-                    "px-3 py-2.5 rounded-xl text-xs font-bold border transition-all shrink-0 cursor-pointer",
-                    showCcBcc
-                      ? "bg-cyan-400 text-slate-950 border-cyan-400"
-                      : isDark
-                      ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 hover:border-cyan-500/30"
-                      : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
-                  )}
-                >
-                  CC / BCC
-                </button>
+              <div className="relative">
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      required
+                      value={composeTo}
+                      onChange={(e) => {
+                        setComposeTo(e.target.value);
+                        setShowToSuggestions(true);
+                      }}
+                      onFocus={() => setShowToSuggestions(true)}
+                      placeholder="To (type name or email to autocomplete...)"
+                      className={cn(
+                        "w-full rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400 transition-colors",
+                        isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white"
+                      )}
+                    />
+                    {/* Roundcube-Style Autocomplete Recipient Suggestions */}
+                    {showToSuggestions && toSuggestions.length > 0 && (
+                      <div className={cn("absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1 z-50 shadow-2xl max-h-56 overflow-y-auto", isDark ? "bg-[#111115] border-white/[0.12] shadow-black/90" : "bg-white border-slate-200 shadow-slate-200")}>
+                        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                          Suggested Contacts
+                        </div>
+                        {toSuggestions.map((c) => (
+                          <button
+                            key={c.email}
+                            type="button"
+                            onClick={() => {
+                              addRecipient(c.name && c.name !== c.email ? `"${c.name}" <${c.email}>` : c.email);
+                              setShowToSuggestions(false);
+                            }}
+                            className={cn(
+                              "w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left",
+                              isDark ? "hover:bg-white/[0.06]" : "hover:bg-slate-100"
+                            )}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-400 text-[11px] font-bold flex items-center justify-center shrink-0">
+                                {(c.name || c.email).slice(0, 1).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <div className={cn("font-medium truncate", isDark ? "text-white" : "text-slate-900")}>
+                                  {c.name || c.email}
+                                </div>
+                                <div className="text-[10px] font-mono text-zinc-500 truncate">{c.email}</div>
+                              </div>
+                            </div>
+                            <span className="text-[10px] text-cyan-400 font-mono shrink-0">+ Add</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowContactPicker(true)}
+                    title="Address Book / Past Recipients"
+                    className={cn(
+                      "p-2.5 rounded-xl border transition-all cursor-pointer shrink-0 inline-flex items-center gap-1",
+                      isDark ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 hover:border-cyan-500/30" : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
+                    )}
+                  >
+                    <Users className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCcBcc(!showCcBcc)}
+                    className={cn(
+                      "px-3 py-2.5 rounded-xl text-xs font-bold border transition-all shrink-0 cursor-pointer",
+                      showCcBcc
+                        ? "bg-cyan-400 text-slate-950 border-cyan-400"
+                        : isDark
+                        ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 hover:border-cyan-500/30"
+                        : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
+                    )}
+                  >
+                    CC / BCC
+                  </button>
+                </div>
               </div>
 
               {showCcBcc && (
@@ -1012,6 +1296,153 @@ export function WebmailClient({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Roundcube-Style Sender Identity Settings Modal */}
+      {showIdentityModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center gap-2">
+                <Edit3 className="w-4 h-4 text-cyan-400" />
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Sender Identity &amp; Signature Settings</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIdentityModal(false)}
+                className="p-1.5 rounded-lg border text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Display Name</label>
+                <input
+                  type="text"
+                  value={identity.displayName}
+                  onChange={(e) => setIdentity((prev) => ({ ...prev, displayName: e.target.value }))}
+                  placeholder="e.g. Masdika.ID or Andika Ferdi"
+                  className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+                <p className="text-[10px] text-zinc-500">The friendly name shown to recipients in their inbox (e.g. &quot;Masdika.ID&quot; &lt;{currentMailbox?.email}&gt;).</p>
+              </div>
+              <div className="space-y-1.5">
+                <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Email Address</label>
+                <input
+                  type="text"
+                  disabled
+                  value={currentMailbox?.email || ""}
+                  className={cn("w-full h-9 rounded-xl px-3 border font-mono opacity-70 cursor-not-allowed", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400" : "bg-slate-100 border-slate-200 text-slate-500")}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Organization</label>
+                  <input
+                    type="text"
+                    value={identity.organization}
+                    onChange={(e) => setIdentity((prev) => ({ ...prev, organization: e.target.value }))}
+                    placeholder="e.g. Masdika Cloud"
+                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Reply-To (Optional)</label>
+                  <input
+                    type="email"
+                    value={identity.replyTo}
+                    onChange={(e) => setIdentity((prev) => ({ ...prev, replyTo: e.target.value }))}
+                    placeholder="e.g. support@domain.com"
+                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Signature</label>
+                <textarea
+                  rows={4}
+                  value={identity.signature}
+                  onChange={(e) => setIdentity((prev) => ({ ...prev, signature: e.target.value }))}
+                  placeholder="e.g. --&#10;Masdika Support Team&#10;support@masdika.id"
+                  className={cn("w-full rounded-xl p-3 border font-mono text-xs focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+              </div>
+            </div>
+            <div className={cn("px-5 py-3 border-t flex justify-end gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <button
+                type="button"
+                onClick={() => setShowIdentityModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentMailbox?.email) {
+                    localStorage.setItem(`masdika_identity_${currentMailbox.email}`, JSON.stringify(identity));
+                    toast.success("Identity & signature saved!");
+                  }
+                  setShowIdentityModal(false);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer shadow-sm"
+              >
+                Save Identity
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Address Book / Past Contacts Picker Modal (Roundcube Style) */}
+      {showContactPicker && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className={cn("w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-cyan-400" />
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Address Book &amp; Past Recipients</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowContactPicker(false)}
+                className="p-1.5 rounded-lg border text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto divide-y divide-white/[0.06] space-y-1">
+              {allKnownContacts.length === 0 ? (
+                <div className="py-8 text-center text-xs text-zinc-500">No past contacts found yet. They will automatically be recorded as you send and receive emails.</div>
+              ) : (
+                allKnownContacts.map((c) => (
+                  <div key={c.email} className="pt-2 pb-2 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-cyan-500/15 text-cyan-400 text-xs font-bold flex items-center justify-center shrink-0">
+                        {(c.name || c.email).slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className={cn("font-medium truncate", isDark ? "text-white" : "text-slate-900")}>{c.name || c.email}</div>
+                        <div className="text-[11px] font-mono text-zinc-500 truncate">{c.email}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addRecipient(c.name && c.name !== c.email ? `"${c.name}" <${c.email}>` : c.email);
+                        setShowContactPicker(false);
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer shrink-0"
+                    >
+                      + Insert
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
 

@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  HardDrive,
   Inbox,
   KeyRound,
   Mail,
@@ -38,6 +39,12 @@ import { EmailMonitoringChart } from "@/components/email/EmailMonitoringChart";
 import { useUrlTab } from "@/lib/useUrlTab";
 
 type TabId = "domains" | "mailboxes" | "guide" | "webmail" | "logs";
+
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export default function EmailServiceDetailPage() {
   return (
@@ -436,7 +443,12 @@ function EmailServiceDetailContent() {
               <div className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs mt-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                 <span className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-700")}>{service.planName}</span>
                 <span>•</span>
-                <span>{formatEmailStorageLabel(service.planName, service.storageGb, service.storageMb)} Storage</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>
+                    Storage: {formatBytes(service.totalUsedBytes || 0)} / {formatEmailStorageLabel(service.planName, service.storageGb, service.storageMb)}
+                  </span>
+                </span>
                 <span>•</span>
                 <span>{Number(service.dailySendLimit || 300).toLocaleString("en-US")} emails/day</span>
                 <span>•</span>
@@ -846,6 +858,35 @@ function EmailServiceDetailContent() {
                         <Copy className="w-3.5 h-3.5" />
                       </button>
                     )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 mt-2 text-xs">
+                    <div className="flex items-center gap-1.5 text-zinc-400">
+                      <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Storage:</span>
+                      <span className="font-semibold font-mono text-zinc-300">
+                        {formatBytes(mb.usedBytes || 0)} / {mb.quotaMb || 1024} MB
+                      </span>
+                    </div>
+                    {(() => {
+                      const quotaBytes = (mb.quotaMb || 1024) * 1024 * 1024;
+                      const pct = quotaBytes > 0 ? Math.min(100, Math.round(((mb.usedBytes || 0) / quotaBytes) * 1000) / 10) : 0;
+                      return (
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all",
+                                pct > 90 ? "bg-rose-500" : pct > 75 ? "bg-amber-400" : "bg-cyan-400"
+                              )}
+                              style={{ width: `${Math.max(2, pct)}%` }}
+                            />
+                          </div>
+                          <span className={cn("text-[10px] font-mono", pct > 90 ? "text-rose-400 font-bold" : "text-zinc-500")}>
+                            {pct}%
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

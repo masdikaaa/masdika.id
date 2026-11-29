@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode, getMailboxUsageFromNode, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
 import { attachSharedDomainToService, ensureSharedDefaultMailDomain } from '@/lib/email-shared-domain';
 import { settleServicePaygInvoices } from '@/lib/payg-invoice';
 
@@ -47,6 +47,27 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
 
   const sharedDomain = await ensureSharedDefaultMailDomain(service.id, user.id).catch(() => null);
   const enrichedService = attachSharedDomainToService(service, sharedDomain);
+
+  // Fetch disk usage from node
+  const mailboxEmails = (enrichedService.mailboxes || []).map((m: any) => m.email);
+  const usageStats = await getMailboxUsageFromNode(mailboxEmails).catch(() => []);
+  const usageMap = new Map(usageStats.map((u) => [u.email, u]));
+
+  let totalUsedBytes = 0;
+  if (Array.isArray(enrichedService.mailboxes)) {
+    enrichedService.mailboxes = enrichedService.mailboxes.map((m: any) => {
+      const u = usageMap.get(m.email);
+      const usedBytes = u?.usedBytes || 0;
+      totalUsedBytes += usedBytes;
+      return {
+        ...m,
+        usedBytes,
+        messageCount: u?.messageCount || 0,
+        foldersUsage: u?.folders || {},
+      };
+    });
+  }
+  (enrichedService as any).totalUsedBytes = totalUsedBytes;
 
   return NextResponse.json({
     success: true,

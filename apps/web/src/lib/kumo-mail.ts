@@ -181,6 +181,8 @@ export async function deleteMailboxOnNode(email: string): Promise<void> {
 
 export async function sendMailViaNode(params: {
   from: string;
+  fromName?: string;
+  organization?: string;
   to: string[];
   cc?: string[];
   bcc?: string[];
@@ -193,6 +195,33 @@ export async function sendMailViaNode(params: {
   authUser: string;
 }): Promise<{ messageId?: string; status: string; rawBase64?: string }> {
   return mailAgentRequest('/send', { method: 'POST', body: params, timeoutMs: 20_000 });
+}
+
+export async function learnSpamOnNode(action: 'spam' | 'ham', rawBase64: string): Promise<void> {
+  if (!rawBase64) return;
+  try {
+    await mailAgentRequest('/spam-learn', { method: 'POST', body: { action, rawBase64 }, timeoutMs: 5000 });
+  } catch {}
+}
+
+export interface MailboxUsageStats {
+  email: string;
+  usedBytes: number;
+  messageCount: number;
+  folders: Record<string, { bytes: number; messages: number }>;
+}
+
+export async function getMailboxUsageFromNode(emails: string[]): Promise<MailboxUsageStats[]> {
+  if (!emails.length) return [];
+  try {
+    const res = await mailAgentRequest<{ usage: MailboxUsageStats[] }>(
+      `/usage?emails=${encodeURIComponent(emails.join(','))}`,
+      { timeoutMs: 5000 }
+    );
+    return res.usage || [];
+  } catch {
+    return [];
+  }
 }
 
 export interface EmailClusterCapacity {
