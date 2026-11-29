@@ -510,15 +510,15 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
               </button>
             </div>
 
-            {/* Code Area with Synchronized Line Numbers */}
-            <div className="p-3.5 sm:p-5 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-slate-50/70 dark:bg-[#0a0b10]">
+            {/* Code Area with Synchronized Line Numbers (Flush Left) */}
+            <div className="py-3.5 sm:py-5 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-slate-50/70 dark:bg-[#0a0b10]">
               <div className="table w-full">
                 {SNIPPETS[activeSnippetTab].split("\n").map((line, i) => (
-                  <div key={i} className="table-row leading-relaxed">
-                    <span className="table-cell select-none pr-3 sm:pr-4 text-right text-slate-400 dark:text-zinc-600 border-r border-slate-200/90 dark:border-white/[0.08] min-w-[2rem] sm:min-w-[2.4rem] whitespace-nowrap">
+                  <div key={i} className="table-row leading-relaxed hover:bg-slate-100/60 dark:hover:bg-white/[0.02] transition-colors">
+                    <span className="table-cell select-none pl-3 sm:pl-4 pr-3 sm:pr-4 text-right text-slate-400 dark:text-zinc-600 border-r border-slate-200/90 dark:border-white/[0.08] w-8 sm:w-10 whitespace-nowrap font-mono align-top">
                       {i + 1}
                     </span>
-                    <span className="table-cell pl-3 sm:pl-4 text-slate-800 dark:text-cyan-200/90 whitespace-pre">
+                    <span className="table-cell pl-3 sm:pl-4 pr-4 sm:pr-6 text-slate-800 dark:text-cyan-200/90 whitespace-pre font-mono">
                       {line || "\u00A0"}
                     </span>
                   </div>
