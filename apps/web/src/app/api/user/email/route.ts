@@ -6,6 +6,7 @@ import { getClientIp } from '@/lib/get-ip';
 import { assertSufficientCommitmentBalance } from '@/lib/billing-commitment';
 import { ensureEmailServicePlansExist } from '@/lib/email-service-plans-server';
 import { getEmailClusterCapacity, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
+import { attachSharedDomainToService, ensureSharedDefaultMailDomain } from '@/lib/email-shared-domain';
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
 import { decryptDeterministic } from '@/lib/encryption';
@@ -71,6 +72,11 @@ export async function GET() {
       };
     });
 
+    const sharedDomain = services.length > 0
+      ? await ensureSharedDefaultMailDomain(services[0].id, user.id).catch(() => null)
+      : null;
+    const enrichedServices = services.map((s) => attachSharedDomainToService(s, sharedDomain));
+
     return NextResponse.json({
       success: true,
       enabled: isEmailEnabled && cfg.enabled && cfg.configured,
@@ -80,7 +86,7 @@ export async function GET() {
       imapPort: cfg.imapPort,
       publicIp: cfg.publicIp,
       plans,
-      data: services,
+      data: enrichedServices,
     });
   } catch (err: any) {
     console.error('GET /api/user/email error:', err);
@@ -225,6 +231,9 @@ export async function POST(req: NextRequest) {
 
       return svc;
     });
+
+    // Ensure default shared domain (masdikacloud.my.id) is provisioned and ready
+    await ensureSharedDefaultMailDomain(created.id, user.id).catch(console.error);
 
     try {
       const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });

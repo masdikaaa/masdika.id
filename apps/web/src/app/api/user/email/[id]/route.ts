@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { deleteMailboxOnNode, deleteMailDomainOnNode, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
+import { attachSharedDomainToService, ensureSharedDefaultMailDomain } from '@/lib/email-shared-domain';
 import { settleServicePaygInvoices } from '@/lib/payg-invoice';
 
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -44,6 +45,9 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({ error: 'Email service not found' }, { status: 404 });
   }
 
+  const sharedDomain = await ensureSharedDefaultMailDomain(service.id, user.id).catch(() => null);
+  const enrichedService = attachSharedDomainToService(service, sharedDomain);
+
   return NextResponse.json({
     success: true,
     smtpHost: cfg.smtpHost,
@@ -51,7 +55,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     imapHost: cfg.imapHost,
     imapPort: cfg.imapPort,
     publicIp: cfg.publicIp,
-    data: service,
+    data: enrichedService,
   });
 }
 
@@ -87,7 +91,9 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: s
   }
 
   await prisma.emailMailbox.deleteMany({ where: { serviceId } });
-  await prisma.emailDomain.deleteMany({ where: { serviceId } });
+  await prisma.emailDomain.deleteMany({
+    where: { serviceId, domain: { not: DEFAULT_SHARED_MAIL_DOMAIN } },
+  });
   await prisma.emailService.update({
     where: { id: serviceId },
     data: { status: 'TERMINATED', terminationDate: new Date() },

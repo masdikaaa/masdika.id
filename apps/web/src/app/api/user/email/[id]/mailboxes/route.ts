@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
-import { deleteMailboxOnNode, provisionMailboxOnNode } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, provisionMailboxOnNode } from '@/lib/kumo-mail';
 
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -54,7 +54,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
 
   const dom = await prisma.emailDomain.findFirst({
-    where: { id: domainId, serviceId, userId: user.id },
+    where: {
+      id: domainId,
+      OR: [
+        { serviceId, userId: user.id },
+        { domain: DEFAULT_SHARED_MAIL_DOMAIN },
+      ],
+    },
   });
   if (!dom) return NextResponse.json({ error: 'Domain not found' }, { status: 404 });
 

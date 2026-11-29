@@ -4,11 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Archive,
+  Check,
+  CheckCircle2,
+  ChevronDown,
   Code2,
   Download,
   FileText,
   Forward,
   Inbox,
+  Mail,
   MailCheck,
   MailOpen,
   Paperclip,
@@ -58,6 +62,7 @@ export function WebmailClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingList, setLoadingList] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState(false);
+  const [mailboxMenuOpen, setMailboxMenuOpen] = useState(false);
 
   // Compose state
   const [showCompose, setShowCompose] = useState(false);
@@ -283,16 +288,75 @@ export function WebmailClient({
       {/* Roundcube Top Toolbar */}
       <div className={cn("p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3", isDark ? "bg-[#101014]/80 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
         <div className="flex items-center gap-2.5 flex-wrap">
-          <select
-            value={selectedMailboxId}
-            onChange={(e) => onSelectMailbox(Number(e.target.value))}
-            className={cn("rounded-xl px-3.5 py-2 text-xs font-mono border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-          >
-            <option value="">Select mailbox...</option>
-            {mailboxes.map((m) => (
-              <option key={m.id} value={m.id}>{m.email}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMailboxMenuOpen((o) => !o)}
+              className={cn(
+                "rounded-xl px-3.5 py-2 text-xs font-mono border flex items-center justify-between gap-2 min-w-[200px] transition-all cursor-pointer",
+                mailboxMenuOpen
+                  ? "border-cyan-400 ring-1 ring-cyan-400/30"
+                  : isDark
+                  ? "border-white/[0.08] hover:border-white/20"
+                  : "border-slate-200 hover:border-slate-300",
+                isDark ? "bg-[#0a0a0c] text-white" : "bg-slate-50 text-slate-900"
+              )}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Mail className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span className="truncate">
+                  {mailboxes.find((m) => m.id === selectedMailboxId)?.email || "Select mailbox..."}
+                </span>
+              </span>
+              <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform", mailboxMenuOpen && "rotate-180 text-cyan-400")} />
+            </button>
+
+            {mailboxMenuOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close mailbox selector"
+                  className="fixed inset-0 z-30 cursor-default"
+                  onClick={() => setMailboxMenuOpen(false)}
+                />
+                <div
+                  className={cn(
+                    "absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1.5 z-40 shadow-xl max-h-60 overflow-y-auto",
+                    isDark ? "bg-[#111115] border-white/[0.12] shadow-black/80" : "bg-white border-slate-200"
+                  )}
+                >
+                  {mailboxes.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-zinc-500">No mailboxes yet</div>
+                  ) : (
+                    mailboxes.map((m) => {
+                      const active = m.id === selectedMailboxId;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectMailbox(m.id);
+                            setMailboxMenuOpen(false);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer text-left",
+                            active
+                              ? "bg-cyan-500/15 text-cyan-400 font-bold"
+                              : isDark
+                              ? "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+                              : "text-slate-700 hover:bg-slate-100"
+                          )}
+                        >
+                          <span className="truncate">{m.email}</span>
+                          {active && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
+          </div>
 
           <form
             onSubmit={(e) => {
@@ -363,17 +427,29 @@ export function WebmailClient({
         {/* Middle: Message List */}
         <div className={cn("lg:col-span-4 rounded-2xl border flex flex-col overflow-hidden", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
           <div className={cn("px-3 py-2.5 border-b flex items-center justify-between gap-2 text-xs", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={messages.length > 0 && selectedUids.length === messages.length}
-                onChange={toggleSelectAll}
-                className="accent-cyan-400"
-              />
+            <button
+              type="button"
+              onClick={toggleSelectAll}
+              className="flex items-center gap-2.5 cursor-pointer select-none group"
+            >
+              <span
+                className={cn(
+                  "w-4 h-4 rounded-[5px] flex items-center justify-center border transition-all shrink-0",
+                  messages.length > 0 && selectedUids.length === messages.length
+                    ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-sm shadow-cyan-500/20"
+                    : isDark
+                    ? "bg-[#0a0a0c] border-white/20 group-hover:border-cyan-400/60"
+                    : "bg-white border-slate-300 group-hover:border-cyan-500"
+                )}
+              >
+                {messages.length > 0 && selectedUids.length === messages.length && (
+                  <CheckCircle2 className="w-3 h-3 stroke-[2.5]" />
+                )}
+              </span>
               <span className="text-[11px] font-semibold text-zinc-400">
                 {selectedUids.length > 0 ? `${selectedUids.length} selected` : `${messages.length} messages`}
               </span>
-            </label>
+            </button>
             {selectedUids.length > 0 && (
               <div className="flex items-center gap-1">
                 <button title="Mark Read" onClick={() => runAction("markRead", selectedUids)} className="p-1.5 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><MailOpen className="w-3.5 h-3.5" /></button>
@@ -399,13 +475,24 @@ export function WebmailClient({
                       : "hover:bg-slate-50"
                   )}
                 >
-                  <input
-                    type="checkbox"
-                    checked={selectedUids.includes(m.uid)}
-                    onChange={() => toggleUid(m.uid)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="mt-1 accent-cyan-400 shrink-0"
-                  />
+                  <button
+                    type="button"
+                    aria-label="Select message"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleUid(m.uid);
+                    }}
+                    className={cn(
+                      "mt-0.5 w-4 h-4 rounded-[5px] flex items-center justify-center border transition-all shrink-0 cursor-pointer",
+                      selectedUids.includes(m.uid)
+                        ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-sm shadow-cyan-500/20"
+                        : isDark
+                        ? "bg-[#0a0a0c] border-white/20 hover:border-cyan-400/60"
+                        : "bg-white border-slate-300 hover:border-cyan-500"
+                    )}
+                  >
+                    {selectedUids.includes(m.uid) && <CheckCircle2 className="w-3 h-3 stroke-[2.5]" />}
+                  </button>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();

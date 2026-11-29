@@ -1,0 +1,392 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { useTheme } from '@/components/ThemeProvider';
+import { formatRupiah } from '@/lib/billing';
+import { toast } from 'sonner';
+import {
+  Mail,
+  RefreshCw,
+  Pause,
+  Play,
+  Trash2,
+  ExternalLink,
+  Search,
+  Settings,
+  Server,
+  Users,
+  Activity,
+  Wallet,
+} from 'lucide-react';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+
+export default function AdminEmailSmtpPage() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const [loading, setLoading] = useState(true);
+  const [services, setServices] = useState<any[]>([]);
+  const [stats, setStats] = useState<any>({});
+  const [capacity, setCapacity] = useState<any>(null);
+  const [endpointInfo, setEndpointInfo] = useState({ smtpHost: 'smtp.masdikacloud.my.id', smtpPort: 587 });
+
+  const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'suspended'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [terminateTarget, setTerminateTarget] = useState<any>(null);
+  const [actingId, setActingId] = useState<number | null>(null);
+
+  const fetchMonitor = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/admin/email', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load Email & SMTP monitor');
+      setServices(data.services || []);
+      setStats(data.stats || {});
+      setCapacity(data.capacity || null);
+      setEndpointInfo({
+        smtpHost: data.smtpHost || 'smtp.masdikacloud.my.id',
+        smtpPort: data.smtpPort || 587,
+      });
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to load Email & SMTP monitor');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMonitor();
+  }, []);
+
+  const handleToggleSuspend = async (svc: any) => {
+    const suspend = svc.status !== 'SUSPENDED';
+    setActingId(svc.id);
+    try {
+      const res = await fetch(`/api/admin/services/email/${svc.id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: suspend ? 'suspend' : 'unsuspend',
+          reason: suspend ? 'Suspended by Administrator' : undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Action failed');
+      toast.success(suspend ? 'Email service suspended & mailboxes disabled' : 'Email service unsuspended');
+      fetchMonitor();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update status');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleTerminate = async () => {
+    if (!terminateTarget) return;
+    setActingId(terminateTarget.id);
+    try {
+      const res = await fetch(`/api/admin/services/email/${terminateTarget.id}`, { method: 'DELETE' });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed to terminate');
+      toast.success('Email & SMTP service terminated');
+      setTerminateTarget(null);
+      fetchMonitor();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to terminate service');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const filteredServices = useMemo(() => {
+    return services.filter((svc) => {
+      if (statusFilter === 'running' && svc.status !== 'RUNNING') return false;
+      if (statusFilter === 'suspended' && svc.status !== 'SUSPENDED') return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchName = svc.name?.toLowerCase().includes(q);
+        const matchUser = svc.user?.name?.toLowerCase().includes(q) || svc.user?.email?.toLowerCase().includes(q);
+        const matchPlan = svc.planName?.toLowerCase().includes(q);
+        return matchName || matchUser || matchPlan;
+      }
+      return true;
+    });
+  }, [services, statusFilter, searchQuery]);
+
+  return (
+    <div className="space-y-6 pb-10">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className={cn('text-xl sm:text-2xl font-bold tracking-tight', isDark ? 'text-white' : 'text-slate-900')}>
+              Email &amp; SMTP Monitor
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+              KumoMTA + Dovecot
+            </span>
+          </div>
+          <p className={cn('text-xs sm:text-sm mt-1', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+            Monitor customer Email &amp; SMTP services, custom domains, mailboxes &amp; cluster pool ({endpointInfo.smtpHost}:{endpointInfo.smtpPort}).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/admin/settings?tab=smtp"
+            className={cn(
+              'px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors',
+              isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            )}
+          >
+            <Settings className="w-3.5 h-3.5 text-cyan-400" /> SMTP Settings
+          </Link>
+          <button
+            type="button"
+            onClick={fetchMonitor}
+            className={cn(
+              'px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors',
+              isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            )}
+          >
+            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} /> Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          {
+            label: 'Active Services',
+            value: stats.totalServices ?? 0,
+            sub: `${stats.runningCount ?? 0} running • ${stats.suspendedCount ?? 0} suspended`,
+            icon: Mail,
+          },
+          {
+            label: 'Mailboxes & Domains',
+            value: stats.totalMailboxes ?? 0,
+            sub: `${stats.totalDomains ?? 0} domains configured`,
+            icon: Users,
+          },
+          {
+            label: 'Cluster Pool',
+            value: capacity ? `${capacity.allocatedGb} / ${capacity.totalPoolGb} GB` : '—',
+            sub: capacity ? `${capacity.freeGb.toFixed(1)} GB free` : 'Pool telemetry',
+            icon: Server,
+          },
+          {
+            label: 'Hourly Burn Rate',
+            value: `${formatRupiah(stats.totalHourlyRevenue ?? 0)}/hr`,
+            sub: `${formatRupiah((stats.totalHourlyRevenue ?? 0) * 730)}/mo est.`,
+            icon: Wallet,
+          },
+        ].map((card) => (
+          <div
+            key={card.label}
+            className={cn(
+              'rounded-2xl border p-5 transition-all shadow-2xs',
+              isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            )}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                {card.label}
+              </span>
+              <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center', isDark ? 'bg-cyan-500/15 border-cyan-500/25 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
+                <card.icon className="w-4 h-4" />
+              </div>
+            </div>
+            <div className={cn('text-xl sm:text-2xl font-black tracking-tight', isDark ? 'text-white' : 'text-slate-900')}>
+              {card.value}
+            </div>
+            <div className={cn('text-xs mt-1', isDark ? 'text-zinc-400' : 'text-slate-500')}>{card.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div
+        className={cn(
+          'flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border p-3.5 rounded-2xl',
+          isDark ? 'bg-[#0c0c0e] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+        )}
+      >
+        <div
+          className={cn(
+            'inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start',
+            isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
+          )}
+        >
+          {[
+            { id: 'all', label: 'All Services', count: services.length },
+            { id: 'running', label: 'Running', count: stats.runningCount ?? 0 },
+            { id: 'suspended', label: 'Suspended', count: stats.suspendedCount ?? 0 },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setStatusFilter(t.id as any)}
+              className={cn(
+                'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap select-none',
+                statusFilter === t.id
+                  ? 'bg-cyan-400 text-slate-950 shadow-sm'
+                  : isDark
+                  ? 'text-zinc-400 hover:text-white hover:bg-white/5'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+              )}
+            >
+              <span>{t.label}</span>
+              <span
+                className={cn(
+                  'px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none',
+                  statusFilter === t.id
+                    ? 'bg-slate-950/15 text-slate-950'
+                    : isDark
+                    ? 'bg-white/[0.07] text-zinc-400'
+                    : 'bg-slate-200 text-slate-600'
+                )}
+              >
+                {t.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search service, customer, plan..."
+            className={cn(
+              'w-full pl-9 pr-3.5 py-2 rounded-xl text-xs border focus:outline-none focus:border-cyan-400',
+              isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500' : 'bg-slate-50 border-slate-200 text-slate-900'
+            )}
+          />
+        </div>
+      </div>
+
+      {/* Services Table */}
+      <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm')}>
+        {loading ? (
+          <div className="p-12 flex justify-center">
+            <RefreshCw className="w-7 h-7 text-cyan-400 animate-spin" />
+          </div>
+        ) : filteredServices.length === 0 ? (
+          <div className="p-12 text-center text-xs text-zinc-500">
+            No Email &amp; SMTP services found.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className={cn('border-b text-[11px] uppercase tracking-wider', isDark ? 'border-white/[0.08] bg-white/[0.02] text-zinc-400' : 'border-slate-200 bg-slate-50 text-slate-500')}>
+                  <th className="py-3.5 px-4 font-bold">Service &amp; Plan</th>
+                  <th className="py-3.5 px-4 font-bold">Customer</th>
+                  <th className="py-3.5 px-4 font-bold">Usage</th>
+                  <th className="py-3.5 px-4 font-bold">Billing</th>
+                  <th className="py-3.5 px-4 font-bold">Status</th>
+                  <th className="py-3.5 px-4 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className={cn('divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+                {filteredServices.map((svc) => {
+                  const isSuspended = svc.status === 'SUSPENDED';
+                  return (
+                    <tr key={svc.id} className={cn('transition-colors', isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/80')}>
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-sm">{svc.name}</div>
+                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                          {svc.planName} • {svc.storageGb} GB
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Link
+                          href={`/admin/customers/${svc.user.id}`}
+                          className="font-semibold text-cyan-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>{svc.user.name}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                          {svc.user.email}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold">
+                          {svc.mailboxes?.length || 0}/{svc.maxMailboxes} Mailboxes
+                        </div>
+                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                          {svc.domains?.length || 0} Custom Dom • {Number(svc.dailySendLimit || 0).toLocaleString()}/d
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono">
+                        <div className="font-bold text-cyan-400">{formatRupiah(svc.hourlyRate)}/hr</div>
+                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                          {svc.billingMode}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={cn(
+                            'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border',
+                            isSuspended
+                              ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          )}
+                        >
+                          {svc.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={actingId === svc.id}
+                            onClick={() => handleToggleSuspend(svc)}
+                            className={cn(
+                              'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer disabled:opacity-50',
+                              isSuspended
+                                ? 'border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10'
+                                : 'border-amber-500/30 text-amber-400 hover:bg-amber-500/10'
+                            )}
+                          >
+                            {isSuspended ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                            {isSuspended ? 'Unsuspend' : 'Suspend'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actingId === svc.id}
+                            onClick={() => setTerminateTarget(svc)}
+                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3 h-3" /> Terminate
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <ConfirmModal
+        isOpen={!!terminateTarget}
+        onClose={() => setTerminateTarget(null)}
+        onConfirm={handleTerminate}
+        title={`Terminate "${terminateTarget?.name}"?`}
+        description="This will permanently delete all customer mailboxes, custom domains, and settle PAYG invoices."
+        confirmText={actingId === terminateTarget?.id ? 'Terminating...' : 'Terminate'}
+        variant="danger"
+      />
+    </div>
+  );
+}

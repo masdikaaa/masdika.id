@@ -143,6 +143,8 @@ export async function testSmtpConnection(params: {
   }
 }
 
+export const DEFAULT_SHARED_MAIL_DOMAIN = 'masdikacloud.my.id';
+
 export async function provisionMailDomainOnNode(domain: string): Promise<{
   dkimSelector: string;
   dkimPublicKey: string;
@@ -154,6 +156,7 @@ export async function provisionMailDomainOnNode(domain: string): Promise<{
 }
 
 export async function deleteMailDomainOnNode(domain: string): Promise<void> {
+  if (domain.trim().toLowerCase() === DEFAULT_SHARED_MAIL_DOMAIN) return;
   await mailAgentRequest(`/domains/${encodeURIComponent(domain)}`, { method: 'DELETE' });
 }
 

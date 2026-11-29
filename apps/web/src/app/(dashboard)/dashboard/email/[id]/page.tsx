@@ -5,7 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Eye,
   EyeOff,
@@ -17,6 +19,7 @@ import {
   RefreshCw,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   Activity,
 } from "lucide-react";
@@ -47,6 +50,7 @@ export default function EmailServiceDetailPage() {
 
   // Mailbox Form
   const [mbDomainId, setMbDomainId] = useState<number | "">("");
+  const [mbDomainOpen, setMbDomainOpen] = useState(false);
   const [mbLocalPart, setMbLocalPart] = useState("");
   const [mbPassword, setMbPassword] = useState("");
   const [addingMb, setAddingMb] = useState(false);
@@ -356,160 +360,327 @@ export default function EmailServiceDetailPage() {
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className={cn("flex items-center gap-2 border-b pb-3 overflow-x-auto", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-        {[
-          { id: "domains", label: "Domains & DNS", icon: Globe },
-          { id: "mailboxes", label: "Mailboxes & SMTP Auth", icon: KeyRound },
-          { id: "webmail", label: "Webmail", icon: Inbox },
-          { id: "logs", label: "Delivery Logs", icon: Activity },
-        ].map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id as TabId)}
-              className={cn(
-                "px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shrink-0",
-                active
-                  ? "bg-cyan-400 text-slate-950"
-                  : isDark
-                  ? "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-              )}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
+      {/* Segmented Pill Tab Bar matching Masdika Cloud */}
+      <div
+        className={cn(
+          "flex flex-col sm:flex-row sm:items-center justify-between gap-3 border p-2.5 sm:p-3 rounded-2xl transition-colors w-full",
+          isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
+        )}
+      >
+        <div
+          className={cn(
+            "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+        >
+          {[
+            { id: "domains", label: "Domains & DNS", icon: Globe, count: service.domains?.length ?? 0 },
+            { id: "mailboxes", label: "Mailboxes & SMTP", icon: KeyRound, count: service.mailboxes?.length ?? 0 },
+            { id: "webmail", label: "Webmail", icon: Inbox },
+            { id: "logs", label: "Delivery Logs", icon: Activity },
+          ].map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id as TabId)}
+                className={cn(
+                  "inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap select-none shrink-0",
+                  active
+                    ? "bg-cyan-400 text-slate-950 shadow-sm"
+                    : isDark
+                    ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                )}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.label}</span>
+                {typeof t.count === "number" && (
+                  <span
+                    className={cn(
+                      "px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none",
+                      active
+                        ? "bg-slate-950/15 text-slate-950"
+                        : isDark
+                        ? "bg-white/[0.07] text-zinc-400"
+                        : "bg-slate-200 text-slate-600"
+                    )}
+                  >
+                    {t.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={cn("hidden lg:flex items-center gap-2 text-[11px] font-mono px-2", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span>SMTP {endpoints.smtpHost}:{endpoints.smtpPort}</span>
+        </div>
       </div>
 
       {/* Tab 1: Domains & DNS */}
       {tab === "domains" && (
-        <div className="space-y-6">
-          <form onSubmit={handleAddDomain} className={cn("p-5 rounded-2xl border flex flex-col sm:flex-row gap-3", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+        <div className="space-y-5">
+          {/* Info Banner: Default masdikacloud.my.id + Optional Custom Domain */}
+          <div
+            className={cn(
+              "p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs",
+              isDark ? "bg-cyan-500/[0.05] border-cyan-500/20 text-cyan-200" : "bg-cyan-50 border-cyan-200 text-cyan-900"
+            )}
+          >
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Default Domain Ready: @masdikacloud.my.id</p>
+                <p className={cn("mt-0.5 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  You can create mailboxes immediately using <span className="font-mono font-semibold text-cyan-400">@masdikacloud.my.id</span>. Adding your own custom domain is optional — just configure the MX, SPF, DKIM, and DMARC records below.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab("mailboxes")}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shrink-0 cursor-pointer self-start sm:self-center"
+            >
+              Create Mailbox →
+            </button>
+          </div>
+
+          <form onSubmit={handleAddDomain} className={cn("p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row gap-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <input
               type="text"
               value={newDomain}
               onChange={(e) => setNewDomain(e.target.value)}
-              placeholder="Enter your domain (e.g. mycompany.com)"
-              className={cn("flex-1 rounded-xl px-4 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              placeholder="Optional: Add custom domain (e.g. mail.yourdomain.com)"
+              className={cn("flex-1 rounded-xl px-4 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
             <button
               type="submit"
               disabled={addingDomain}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shrink-0"
             >
               <Plus className="w-4 h-4" />
-              {addingDomain ? "Generating DKIM..." : "Add Domain"}
+              {addingDomain ? "Generating DKIM..." : "Add Custom Domain"}
             </button>
           </form>
 
-          {service.domains?.map((dom: any) => (
-            <div key={dom.id} className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Globe className="w-5 h-5 text-cyan-400" />
-                  <span className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>{dom.domain}</span>
-                  <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold border", dom.dnsVerified ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30")}>
-                    {dom.dnsVerified ? "DNS Verified" : "DNS Pending"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleVerifyDns(dom.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer"
-                  >
-                    Verify DNS
-                  </button>
-                  <button
-                    onClick={() => handleDeleteDomain(dom.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                {[
-                  { label: "MX", host: dom.domain, value: dom.mxRecord },
-                  { label: "TXT (SPF)", host: dom.domain, value: dom.spfRecord },
-                  { label: "TXT (DKIM)", host: `${dom.dkimSelector}._domainkey.${dom.domain}`, value: dom.dkimPublicKey },
-                  { label: "TXT (DMARC)", host: `_dmarc.${dom.domain}`, value: dom.dmarcRecord },
-                ].map((rec) => (
-                  <div key={rec.label} className={cn("p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                    <div className="min-w-0 flex-1">
-                      <span className="font-bold text-cyan-400 mr-2">{rec.label}</span>
-                      <span className={cn("font-mono text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>{rec.host}</span>
-                      <p className={cn("font-mono text-[11px] truncate mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>{rec.value}</p>
-                    </div>
-                    <button
-                      onClick={() => copyText(rec.value, rec.label)}
-                      className="px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-                    >
-                      <Copy className="w-3 h-3" /> Copy
-                    </button>
+          {service.domains?.map((dom: any) => {
+            const isSystem = dom.isSystemDefault || dom.domain === "masdikacloud.my.id";
+            return (
+              <div key={dom.id} className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <Globe className="w-5 h-5 text-cyan-400 shrink-0" />
+                    <span className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>{dom.domain}</span>
+                    {isSystem && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                        System Domain (Default)
+                      </span>
+                    )}
+                    <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold border", dom.dnsVerified ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30")}>
+                      {dom.dnsVerified ? "DNS Verified" : "DNS Pending"}
+                    </span>
                   </div>
-                ))}
+                  {!isSystem && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleVerifyDns(dom.id)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer"
+                      >
+                        Verify DNS
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDomain(dom.id)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {isSystem ? (
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Managed by Masdika Cloud — MX, SPF, DKIM, and DMARC records are pre-configured and verified automatically.
+                  </p>
+                ) : (
+                  <div className="space-y-2 text-xs">
+                    <p className={cn("text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      Add these 4 DNS records at your domain registrar (Cloudflare, Namecheap, etc.), then click <span className="text-cyan-400 font-bold">Verify DNS</span>:
+                    </p>
+                    {[
+                      { label: "MX", host: dom.domain, value: dom.mxRecord },
+                      { label: "TXT (SPF)", host: dom.domain, value: dom.spfRecord },
+                      { label: "TXT (DKIM)", host: `${dom.dkimSelector}._domainkey.${dom.domain}`, value: dom.dkimPublicKey },
+                      { label: "TXT (DMARC)", host: `_dmarc.${dom.domain}`, value: dom.dmarcRecord },
+                    ].map((rec) => (
+                      <div key={rec.label} className={cn("p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-cyan-400">{rec.label}</span>
+                            <span className={cn("font-mono text-[11px] break-all", isDark ? "text-zinc-400" : "text-slate-500")}>{rec.host}</span>
+                          </div>
+                          <p className={cn("font-mono text-[11px] truncate mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>{rec.value}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => copyText(rec.value, rec.label)}
+                          className="px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer self-start sm:self-center"
+                        >
+                          <Copy className="w-3 h-3" /> Copy
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* Tab 2: Mailboxes & SMTP Auth */}
       {tab === "mailboxes" && (
-        <div className="space-y-6">
-          <div className={cn("p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-2 gap-4 text-xs", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
-            <div>
-              <div className="font-bold text-cyan-400 uppercase">SMTP Outbound (Nodemailer / Laravel / App)</div>
-              <p className={cn("font-mono mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>
-                Host: {endpoints.smtpHost} • Port: {endpoints.smtpPort} (STARTTLS)
-              </p>
+        <div className="space-y-5">
+          <div className={cn("p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-2 gap-4 text-xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-cyan-400 uppercase text-[11px]">SMTP Outbound (Nodemailer / Laravel / App)</div>
+                <p className={cn("font-mono mt-1 truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
+                  {endpoints.smtpHost} • Port {endpoints.smtpPort} (STARTTLS)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText(endpoints.smtpHost, "SMTP Host")}
+                className="p-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
+                title="Copy SMTP Host"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <div>
-              <div className="font-bold text-cyan-400 uppercase">IMAP Inbound (Outlook / Thunderbird)</div>
-              <p className={cn("font-mono mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>
-                Host: {endpoints.imapHost} • Port: {endpoints.imapPort} (SSL/TLS)
-              </p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-cyan-400 uppercase text-[11px]">IMAP Inbound (Outlook / Thunderbird)</div>
+                <p className={cn("font-mono mt-1 truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
+                  {endpoints.imapHost} • Port {endpoints.imapPort} (SSL/TLS)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText(endpoints.imapHost, "IMAP Host")}
+                className="p-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
+                title="Copy IMAP Host"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
-          <form onSubmit={handleCreateMailbox} className={cn("p-5 rounded-2xl border grid grid-cols-1 md:grid-cols-4 gap-3", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+          <form onSubmit={handleCreateMailbox} className={cn("p-4 sm:p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <input
               type="text"
               value={mbLocalPart}
               onChange={(e) => setMbLocalPart(e.target.value)}
               placeholder="username (e.g. noreply)"
               required
-              className={cn("rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn("rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
-            <select
-              value={mbDomainId}
-              onChange={(e) => setMbDomainId(Number(e.target.value))}
-              required
-              className={cn("rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-            >
-              <option value="">Select domain...</option>
-              {service.domains?.map((d: any) => (
-                <option key={d.id} value={d.id}>@{d.domain}</option>
-              ))}
-            </select>
+
+            {/* Styled Custom Domain Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMbDomainOpen((o) => !o)}
+                className={cn(
+                  "w-full h-full min-h-[42px] rounded-xl px-3.5 py-2.5 text-sm border flex items-center justify-between gap-2 transition-all cursor-pointer",
+                  mbDomainOpen
+                    ? "border-cyan-400 ring-1 ring-cyan-400/30"
+                    : isDark
+                    ? "border-white/[0.08] hover:border-white/20"
+                    : "border-slate-200 hover:border-slate-300",
+                  isDark ? "bg-[#0a0a0c] text-white" : "bg-slate-50 text-slate-900"
+                )}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span className="truncate font-mono text-xs sm:text-sm">
+                    {service.domains?.find((d: any) => d.id === mbDomainId)?.domain
+                      ? `@${service.domains.find((d: any) => d.id === mbDomainId).domain}`
+                      : "Select domain..."}
+                  </span>
+                </span>
+                <ChevronDown className={cn("w-4 h-4 shrink-0 transition-transform", mbDomainOpen && "rotate-180 text-cyan-400", isDark ? "text-zinc-400" : "text-slate-500")} />
+              </button>
+
+              {mbDomainOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Close domain menu"
+                    className="fixed inset-0 z-30 cursor-default"
+                    onClick={() => setMbDomainOpen(false)}
+                  />
+                  <div
+                    className={cn(
+                      "absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1.5 z-40 shadow-xl max-h-60 overflow-y-auto",
+                      isDark ? "bg-[#111115] border-white/[0.12] shadow-black/80" : "bg-white border-slate-200"
+                    )}
+                  >
+                    {service.domains?.map((d: any) => {
+                      const selected = d.id === mbDomainId;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => {
+                            setMbDomainId(d.id);
+                            setMbDomainOpen(false);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer text-left",
+                            selected
+                              ? "bg-cyan-500/15 text-cyan-400 font-bold"
+                              : isDark
+                              ? "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+                              : "text-slate-700 hover:bg-slate-100"
+                          )}
+                        >
+                          <span className="truncate">@{d.domain}</span>
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            {(d.isSystemDefault || d.domain === "masdikacloud.my.id") && (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-sans font-bold bg-cyan-500/15 text-cyan-400">
+                                Default
+                              </span>
+                            )}
+                            {selected && <Check className="w-3.5 h-3.5 text-cyan-400" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
             <input
               type="password"
               value={mbPassword}
               onChange={(e) => setMbPassword(e.target.value)}
               placeholder="Password (min 8 chars)"
               required
-              className={cn("rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn("rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
             <button
               type="submit"
-              disabled={addingMb || !service.domains?.length}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              disabled={addingMb || !service.domains?.length || !mbDomainId}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" />
               {addingMb ? "Creating..." : "Create Mailbox"}

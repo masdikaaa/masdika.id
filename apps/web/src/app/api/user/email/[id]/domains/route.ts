@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dns from 'node:dns/promises';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { deleteMailDomainOnNode, provisionMailDomainOnNode } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailDomainOnNode, provisionMailDomainOnNode } from '@/lib/kumo-mail';
 
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
@@ -23,14 +23,18 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   if (service.status === 'SUSPENDED') {
     return NextResponse.json({ error: 'Service is suspended. Please top up your balance first.' }, { status: 403 });
   }
-  if (service.domains.length >= service.maxDomains) {
-    return NextResponse.json({ error: `Domain limit reached (${service.maxDomains} max for ${service.planName}).` }, { status: 400 });
+  const customDomainsCount = service.domains.filter((d) => d.domain !== DEFAULT_SHARED_MAIL_DOMAIN).length;
+  if (customDomainsCount >= service.maxDomains) {
+    return NextResponse.json({ error: `Custom domain limit reached (${service.maxDomains} max for ${service.planName}).` }, { status: 400 });
   }
 
   const body = await req.json().catch(() => null);
   const domain = typeof body?.domain === 'string' ? body.domain.trim().toLowerCase() : '';
   if (!domain || !DOMAIN_REGEX.test(domain)) {
     return NextResponse.json({ error: 'Invalid domain name format.' }, { status: 400 });
+  }
+  if (domain === DEFAULT_SHARED_MAIL_DOMAIN) {
+    return NextResponse.json({ error: `${DEFAULT_SHARED_MAIL_DOMAIN} is already included as your default shared domain.` }, { status: 400 });
   }
 
   const existing = await prisma.emailDomain.findUnique({ where: { domain } });
@@ -77,6 +81,9 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     where: { id: domainId, serviceId, userId: user.id },
   });
   if (!dom) return NextResponse.json({ error: 'Domain not found' }, { status: 404 });
+  if (dom.domain === DEFAULT_SHARED_MAIL_DOMAIN) {
+    return NextResponse.json({ error: 'Default system domain cannot be deleted.' }, { status: 400 });
+  }
 
   let mxOk = false;
   let spfOk = false;
@@ -115,6 +122,9 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
     where: { id: domainId, serviceId, userId: user.id },
   });
   if (!dom) return NextResponse.json({ error: 'Domain not found' }, { status: 404 });
+  if (dom.domain === DEFAULT_SHARED_MAIL_DOMAIN) {
+    return NextResponse.json({ error: 'Default system domain cannot be deleted.' }, { status: 400 });
+  }
 
   await deleteMailDomainOnNode(dom.domain).catch(() => {});
   await prisma.emailMailbox.deleteMany({ where: { domainId: dom.id } });
