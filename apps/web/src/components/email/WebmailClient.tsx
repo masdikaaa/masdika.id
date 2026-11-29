@@ -628,32 +628,29 @@ export function WebmailClient({
               </button>
             )}
           </form>
+        </div>
 
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => loadFolder(folder, searchQuery)}
             disabled={loadingList || !selectedMailboxId}
-            className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center gap-1.5 transition-all"
           >
             <RefreshCw className={cn("w-3.5 h-3.5", loadingList && "animate-spin")} />
             Refresh
           </button>
 
-          <span className={cn("hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border", isDark ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700")}>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Live Sync
-          </span>
+          <button
+            type="button"
+            onClick={() => openComposer("new")}
+            disabled={!selectedMailboxId}
+            className="h-9 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm transition-all"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Compose
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => openComposer("new")}
-          disabled={!selectedMailboxId}
-          className="h-9 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm"
-        >
-          <Send className="w-3.5 h-3.5" />
-          Compose
-        </button>
       </div>
 
       {/* 3-Pane Responsive Webmail Layout */}
