@@ -9,6 +9,9 @@ import { getMailboxUsageFromNode, getSmtpRuntimeConfig, learnSpamOnNode, sendMai
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/get-ip';
 
+// Allow larger JSON body for email send with multiple attachments (up to 25 MB base64-encoded)
+export const maxDuration = 60;
+
 async function getImapClient(email: string, password: string) {
   const cfg = await getSmtpRuntimeConfig();
   let host = cfg.imapHost || '192.168.79.22';

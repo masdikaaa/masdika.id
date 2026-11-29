@@ -453,7 +453,14 @@ export function WebmailClient({
         continue;
       }
       const buf = await file.arrayBuffer();
-      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const bytes = new Uint8Array(buf);
+      // Safe base64 encoding using chunks (avoids call stack overflow on large files)
+      let b64 = "";
+      const CHUNK = 8192;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        b64 += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+      }
+      b64 = btoa(b64);
       setAttachments((prev) => [
         ...prev,
         {
@@ -464,6 +471,7 @@ export function WebmailClient({
         },
       ]);
     }
+    // Reset input so same file can be re-selected
     e.target.value = "";
   };
 
