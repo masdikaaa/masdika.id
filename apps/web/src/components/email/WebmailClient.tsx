@@ -19,11 +19,14 @@ import {
   MailCheck,
   MailOpen,
   Paperclip,
+  Plus,
   RefreshCw,
   Reply,
   ReplyAll,
+  RotateCcw,
   Search,
   Send,
+  Settings2,
   ShieldAlert,
   ShieldCheck,
   Star,
@@ -102,6 +105,14 @@ export function WebmailClient({
   const [mailboxMenuOpen, setMailboxMenuOpen] = useState(false);
   const [msgPage, setMsgPage] = useState(1);
   const [deleteConfirm, setDeleteConfirm] = useState<{ uids: number[]; permanent: boolean } | null>(null);
+
+  // Email Groups state
+  const [groups, setGroups] = useState<Array<{ name: string; patterns: string[] }>>([]);
+  const [showGroupsModal, setShowGroupsModal] = useState(false);
+  const [editingGroupIdx, setEditingGroupIdx] = useState<number | null>(null);
+  const [groupFormName, setGroupFormName] = useState("");
+  const [groupFormPatterns, setGroupFormPatterns] = useState("");
+
   const MSGS_PER_PAGE = 10;
   const knownTopUidRef = useRef<number | null>(null);
 
@@ -171,9 +182,11 @@ export function WebmailClient({
         setMsgPage(1);
       }
       try {
+        // For group folders, fetch INBOX messages and filter client-side
+        const fetchFolder = targetFolder.startsWith("__group__") ? "INBOX" : targetFolder;
         const qs = new URLSearchParams({
           mailboxId: String(selectedMailboxId),
-          folder: targetFolder,
+          folder: fetchFolder,
         });
         if (q.trim()) qs.set("q", q.trim());
         const res = await fetch(`/api/user/email/${serviceId}/webmail?${qs.toString()}`, { cache: "no-store" });
@@ -230,6 +243,28 @@ export function WebmailClient({
       }
     } catch {}
   }, [currentMailbox]);
+
+  // Load email groups from localStorage when mailbox changes
+  useEffect(() => {
+    if (!currentMailbox?.email) return;
+    try {
+      const saved = localStorage.getItem(`masdika_email_groups_${currentMailbox.email}`);
+      setGroups(saved ? JSON.parse(saved) : []);
+    } catch { setGroups([]); }
+  }, [currentMailbox]);
+
+  const saveGroups = useCallback((updated: Array<{ name: string; patterns: string[] }>) => {
+    if (!currentMailbox?.email) return;
+    setGroups(updated);
+    localStorage.setItem(`masdika_email_groups_${currentMailbox.email}`, JSON.stringify(updated));
+  }, [currentMailbox]);
+
+  // Active group: when folder is __group__<name>, filter messages client-side
+  const activeGroup = useMemo(() => {
+    if (!folder.startsWith("__group__")) return null;
+    const name = folder.slice("__group__".length);
+    return groups.find(g => g.name === name) || null;
+  }, [folder, groups]);
 
   const saveRecentRecipient = useCallback((addrListStr: string) => {
     if (!addrListStr) return;
@@ -340,9 +375,21 @@ export function WebmailClient({
   }, [selectedMailboxId, folder, searchQuery, loadingList, sending, loadFolder]);
 
   const filteredMessages = useMemo(() => {
+    // First apply group filter if in a group folder
+    let base = messages;
+    if (activeGroup) {
+      base = messages.filter((m) => {
+        const from = (m.fromAddress || "").toLowerCase();
+        return activeGroup.patterns.some((p) => {
+          const pat = p.toLowerCase().trim();
+          return pat && (from === pat || from.includes(pat));
+        });
+      });
+    }
+    // Then apply search query
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return messages;
-    return messages.filter(
+    if (!q) return base;
+    return base.filter(
       (m) =>
         String(m.subject || "").toLowerCase().includes(q) ||
         String(m.fromName || "").toLowerCase().includes(q) ||
@@ -350,7 +397,7 @@ export function WebmailClient({
         String(m.toName || "").toLowerCase().includes(q) ||
         String(m.toAddress || "").toLowerCase().includes(q)
     );
-  }, [messages, searchQuery]);
+  }, [messages, searchQuery, activeGroup]);
 
   const totalMsgPages = Math.max(1, Math.ceil(filteredMessages.length / MSGS_PER_PAGE));
   const paginatedMessages = filteredMessages.slice((msgPage - 1) * MSGS_PER_PAGE, msgPage * MSGS_PER_PAGE);
@@ -724,6 +771,86 @@ export function WebmailClient({
                 </button>
               );
             })}
+
+            {/* Email Groups Section (Outlook Style Categories/Rule Folders) */}
+            <div className={cn("hidden lg:block pt-2 mt-1 border-t w-full", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+              <div className={cn("px-2 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between", isDark ? "text-zinc-500" : "text-slate-400")}>
+                <span>Groups</span>
+                <button
+                  type="button"
+                  title="Manage Groups & Filters"
+                  onClick={() => setShowGroupsModal(true)}
+                  className="p-1 rounded-md hover:text-cyan-400 hover:bg-white/[0.06] cursor-pointer transition-colors"
+                >
+                  <Settings2 className="w-3 h-3" />
+                </button>
+              </div>
+
+              {groups.map((g) => {
+                const active = folder === `__group__${g.name}`;
+                return (
+                  <button
+                    key={g.name}
+                    type="button"
+                    onClick={() => setFolder(`__group__${g.name}`)}
+                    className={cn(
+                      "h-8 px-3 rounded-xl text-xs font-semibold cursor-pointer transition-all shrink-0 inline-flex items-center justify-between gap-2 w-full select-none mt-0.5",
+                      active
+                        ? "bg-cyan-500/15 text-cyan-400 font-bold border border-cyan-500/30 shadow-2xs"
+                        : isDark
+                        ? "text-zinc-400 hover:text-white hover:bg-white/[0.04] border border-transparent"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
+                    )}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="truncate">{g.name}</span>
+                    </span>
+                    <span className="text-[10px] text-zinc-500 font-mono">{g.patterns.length}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingGroupIdx(null);
+                  setGroupFormName("");
+                  setGroupFormPatterns("");
+                  setShowGroupsModal(true);
+                }}
+                className={cn(
+                  "mt-1 w-full h-7 px-2.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer",
+                  isDark ? "text-zinc-400 hover:text-cyan-400 hover:bg-white/[0.03]" : "text-slate-500 hover:text-cyan-600 hover:bg-slate-50"
+                )}
+              >
+                <Plus className="w-3 h-3" />
+                <span>New Group...</span>
+              </button>
+            </div>
+
+            {/* Mobile Groups Buttons (Horizontal Pills) */}
+            {groups.map((g) => {
+              const active = folder === `__group__${g.name}`;
+              return (
+                <button
+                  key={`mobile-${g.name}`}
+                  type="button"
+                  onClick={() => setFolder(`__group__${g.name}`)}
+                  className={cn(
+                    "lg:hidden h-9 px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition-all shrink-0 inline-flex items-center gap-1.5 select-none",
+                    active
+                      ? "bg-cyan-500/15 text-cyan-400 font-bold border border-cyan-500/30"
+                      : isDark
+                      ? "text-zinc-400 hover:text-white hover:bg-white/[0.04] border border-transparent"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
+                  )}
+                >
+                  <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span className="truncate">{g.name}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Mailbox Storage Monitor Widget (Roundcube / cPanel Style) */}
@@ -809,6 +936,11 @@ export function WebmailClient({
               <div className="flex items-center gap-1">
                 <button type="button" title="Mark Read" onClick={() => runAction("markRead", selectedUids)} className="p-1.5 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><MailOpen className="w-3.5 h-3.5" /></button>
                 <button type="button" title="Mark Unread" onClick={() => runAction("markUnread", selectedUids)} className="p-1.5 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><MailCheck className="w-3.5 h-3.5" /></button>
+                {folder.toLowerCase() === "trash" && (
+                  <button type="button" title="Restore to Inbox" onClick={() => runAction("move", selectedUids, "INBOX")} className="p-1.5 rounded-lg hover:bg-emerald-500/15 text-emerald-400 cursor-pointer">
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   title={folder.toLowerCase() === "trash" ? "Delete Forever" : "Move to Trash"}
@@ -816,7 +948,7 @@ export function WebmailClient({
                     if (folder.toLowerCase() === "trash") {
                       setDeleteConfirm({ uids: selectedUids, permanent: true });
                     } else {
-                      runAction("move", selectedUids, "Trash");
+                      setDeleteConfirm({ uids: selectedUids, permanent: false });
                     }
                   }}
                   className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
@@ -961,7 +1093,17 @@ export function WebmailClient({
                     <button type="button" title="Reply" onClick={() => openComposer("reply")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Reply className="w-4 h-4" /></button>
                     <button type="button" title="Reply All" onClick={() => openComposer("replyAll")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><ReplyAll className="w-4 h-4" /></button>
                     <button type="button" title="Forward" onClick={() => openComposer("forward")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Forward className="w-4 h-4" /></button>
-                    {folder.toLowerCase() === "junk" ? (
+                    {folder.toLowerCase() === "trash" ? (
+                      <button
+                        type="button"
+                        title="Restore to Inbox"
+                        onClick={() => runAction("move", [activeMessage.uid], "INBOX")}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Restore</span>
+                      </button>
+                    ) : folder.toLowerCase() === "junk" ? (
                       <button
                         type="button"
                         title="Not Junk (Move to Inbox)"
@@ -988,7 +1130,7 @@ export function WebmailClient({
                         if (folder.toLowerCase() === "trash") {
                           setDeleteConfirm({ uids: [activeMessage.uid], permanent: true });
                         } else {
-                          runAction("move", [activeMessage.uid], "Trash");
+                          setDeleteConfirm({ uids: [activeMessage.uid], permanent: false });
                         }
                       }}
                       className="p-2 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
@@ -1486,19 +1628,218 @@ export function WebmailClient({
         </div>
       )}
 
+      {/* Outlook-Style Email Groups / Smart Filter Folders Modal */}
+      {showGroupsModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[88vh]", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-cyan-400" />
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Manage Email Groups &amp; Rules</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowGroupsModal(false);
+                  setEditingGroupIdx(null);
+                }}
+                className="p-1.5 rounded-lg border text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto text-xs">
+              {/* Form to create/edit group */}
+              <div className={cn("p-3.5 rounded-xl border space-y-3", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <div className="font-semibold text-cyan-400">
+                  {editingGroupIdx !== null ? `Edit Group: ${groups[editingGroupIdx]?.name}` : "Create New Email Group"}
+                </div>
+                <div className="space-y-1">
+                  <label className={cn("block text-[11px] font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>Group Name</label>
+                  <input
+                    type="text"
+                    value={groupFormName}
+                    onChange={(e) => setGroupFormName(e.target.value)}
+                    placeholder="e.g. Abuse, Clients, Billing, Alerts"
+                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#111115] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className={cn("block text-[11px] font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>Filter Rule (Sender Emails or Domains)</label>
+                  <input
+                    type="text"
+                    value={groupFormPatterns}
+                    onChange={(e) => setGroupFormPatterns(e.target.value)}
+                    placeholder="e.g. abuse@, security@domain.com, @github.com (comma separated)"
+                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#111115] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
+                  />
+                  <p className="text-[10px] text-zinc-500">
+                    Any incoming emails whose sender address matches these keywords or domains will automatically appear in this group folder.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  {editingGroupIdx !== null && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingGroupIdx(null);
+                        setGroupFormName("");
+                        setGroupFormPatterns("");
+                      }}
+                      className="px-3 py-1.5 rounded-lg border text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                      Cancel Edit
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmedName = groupFormName.trim();
+                      if (!trimmedName) {
+                        toast.error("Please enter a group name");
+                        return;
+                      }
+                      const patterns = groupFormPatterns
+                        .split(",")
+                        .map((p) => p.trim())
+                        .filter(Boolean);
+                      if (patterns.length === 0) {
+                        toast.error("Please specify at least one sender email or pattern");
+                        return;
+                      }
+
+                      const updated = [...groups];
+                      if (editingGroupIdx !== null) {
+                        updated[editingGroupIdx] = { name: trimmedName, patterns };
+                        toast.success(`Group '${trimmedName}' updated!`);
+                      } else {
+                        if (groups.some((g) => g.name.toLowerCase() === trimmedName.toLowerCase())) {
+                          toast.error("A group with this name already exists");
+                          return;
+                        }
+                        updated.push({ name: trimmedName, patterns });
+                        toast.success(`Group '${trimmedName}' created!`);
+                      }
+                      saveGroups(updated);
+                      setEditingGroupIdx(null);
+                      setGroupFormName("");
+                      setGroupFormPatterns("");
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer shadow-sm"
+                  >
+                    {editingGroupIdx !== null ? "Save Group" : "+ Add Group"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Existing Groups List */}
+              <div className="space-y-2">
+                <div className={cn("font-semibold text-xs", isDark ? "text-zinc-300" : "text-slate-700")}>
+                  Active Groups ({groups.length})
+                </div>
+                {groups.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-zinc-500 border border-dashed rounded-xl">
+                    No custom email groups yet. Create one above to automatically group emails from specific senders or domains (like Abuse, Billing, or Clients).
+                  </div>
+                ) : (
+                  groups.map((g, idx) => (
+                    <div
+                      key={g.name}
+                      className={cn(
+                        "p-3 rounded-xl border flex items-center justify-between gap-3",
+                        isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 font-bold text-cyan-400">
+                          <Users className="w-3.5 h-3.5" />
+                          <span>{g.name}</span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 font-mono mt-0.5 truncate">
+                          Filters: {g.patterns.join(", ")}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingGroupIdx(idx);
+                            setGroupFormName(g.name);
+                            setGroupFormPatterns(g.patterns.join(", "));
+                          }}
+                          className="px-2.5 py-1 rounded-lg border text-[11px] text-cyan-400 hover:bg-cyan-500/10 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = groups.filter((_, i) => i !== idx);
+                            saveGroups(updated);
+                            if (folder === `__group__${g.name}`) {
+                              setFolder("INBOX");
+                            }
+                            toast.success(`Group '${g.name}' deleted`);
+                          }}
+                          className="p-1 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          title="Delete Group"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className={cn("px-5 py-3 border-t flex justify-end", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowGroupsModal(false);
+                  setEditingGroupIdx(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmModal
         isOpen={!!deleteConfirm}
         onClose={() => setDeleteConfirm(null)}
         onConfirm={async () => {
           if (!deleteConfirm) return;
           const uids = deleteConfirm.uids;
+          const permanent = deleteConfirm.permanent;
           setDeleteConfirm(null);
-          await runAction("delete", uids);
+          if (permanent) {
+            await runAction("delete", uids);
+          } else {
+            await runAction("move", uids, "Trash");
+          }
         }}
-        title={deleteConfirm && deleteConfirm.uids.length > 1 ? `Delete ${deleteConfirm.uids.length} Messages Permanently?` : "Delete Message Permanently?"}
-        description="This action cannot be undone. Deleted emails cannot be recovered."
-        confirmText="Delete Forever"
-        variant="danger"
+        title={
+          deleteConfirm?.permanent
+            ? deleteConfirm.uids.length > 1
+              ? `Delete ${deleteConfirm.uids.length} Messages Permanently?`
+              : "Delete Message Permanently?"
+            : deleteConfirm && deleteConfirm.uids.length > 1
+            ? `Move ${deleteConfirm.uids.length} Messages to Trash?`
+            : "Move Message to Trash?"
+        }
+        description={
+          deleteConfirm?.permanent
+            ? "This action cannot be undone. Deleted emails cannot be recovered."
+            : "The selected message(s) will be moved to the Trash folder. You can restore them back to Inbox anytime."
+        }
+        confirmText={deleteConfirm?.permanent ? "Delete Forever" : "Move to Trash"}
+        variant={deleteConfirm?.permanent ? "danger" : "warning"}
       />
     </div>
   );

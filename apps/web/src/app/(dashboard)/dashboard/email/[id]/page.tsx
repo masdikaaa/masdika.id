@@ -25,11 +25,13 @@ import {
   ShieldCheck,
   Trash2,
   Activity,
+  TrendingUp,
+  X,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
-import { formatEmailStorageLabel } from "@/lib/email-service-plans";
+import { formatEmailStorageLabel, OFFICIAL_EMAIL_SERVICE_PLANS } from "@/lib/email-service-plans";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
@@ -134,6 +136,35 @@ function EmailServiceDetailContent() {
   const [deletingMailbox, setDeletingMailbox] = useState(false);
   const [showTerminate, setShowTerminate] = useState(false);
   const [terminating, setTerminating] = useState(false);
+
+  // Upgrade Plan Modal
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [selectedPlanForUpgrade, setSelectedPlanForUpgrade] = useState<string>("");
+  const [upgrading, setUpgrading] = useState(false);
+
+  const handleUpgradePlan = async (targetPlanName: string) => {
+    if (!serviceId || !targetPlanName) return;
+    setUpgrading(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/upgrade`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planName: targetPlanName }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to upgrade email service");
+        return;
+      }
+      toast.success(data.message || `Successfully upgraded to ${targetPlanName}!`);
+      setShowUpgradeModal(false);
+      loadService();
+    } catch {
+      toast.error("An unexpected error occurred while upgrading");
+    } finally {
+      setUpgrading(false);
+    }
+  };
 
   const loadService = async () => {
     setLoading(true);
@@ -474,6 +505,17 @@ function EmailServiceDetailContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPlanForUpgrade(service.planName);
+                setShowUpgradeModal(true);
+              }}
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              Upgrade Plan
+            </button>
             <button
               type="button"
               onClick={() => setTab("webmail")}
@@ -1190,6 +1232,139 @@ function EmailServiceDetailContent() {
               </div>
             </>
           )}
+          </div>
+        </div>
+      )}
+
+      {/* Upgrade Plan Modal (Zero Data Loss) */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className={cn("w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+            <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Upgrade Email &amp; SMTP Relay Plan</h3>
+                  <p className="text-[11px] text-zinc-500">Scale storage and daily send quotas instantly with zero data loss or downtime.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !upgrading && setShowUpgradeModal(false)}
+                className="p-1.5 rounded-lg border text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 overflow-y-auto max-h-[60vh]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {OFFICIAL_EMAIL_SERVICE_PLANS.map((p) => {
+                  const isCurrent = service?.planName?.toLowerCase() === p.name.toLowerCase();
+                  const isSelected = selectedPlanForUpgrade?.toLowerCase() === p.name.toLowerCase();
+                  return (
+                    <div
+                      key={p.name}
+                      onClick={() => !isCurrent && setSelectedPlanForUpgrade(p.name)}
+                      className={cn(
+                        "p-4 rounded-xl border transition-all text-left relative flex flex-col justify-between gap-3",
+                        isCurrent
+                          ? "border-cyan-400/40 bg-cyan-500/5 cursor-default"
+                          : isSelected
+                          ? "border-cyan-400 bg-cyan-500/10 cursor-pointer shadow-sm ring-1 ring-cyan-400/30"
+                          : isDark
+                          ? "border-white/[0.08] bg-[#0a0a0c] hover:border-white/20 cursor-pointer"
+                          : "border-slate-200 bg-slate-50 hover:border-slate-300 cursor-pointer"
+                      )}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={cn("font-bold text-xs", isSelected ? "text-cyan-400" : isDark ? "text-white" : "text-slate-900")}>
+                            {p.name}
+                          </span>
+                          {isCurrent && (
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-cyan-400 text-slate-950">
+                              Current
+                            </span>
+                          )}
+                          {!isCurrent && p.isPopular && (
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-950">
+                              Popular
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-baseline gap-1">
+                          <span className={cn("text-base font-extrabold", isDark ? "text-white" : "text-slate-900")}>
+                            {formatRupiah(p.price)}
+                          </span>
+                          <span className="text-[10px] text-zinc-500">/mo</span>
+                          <span className="text-[10px] text-zinc-500 font-mono ml-1.5">({formatRupiah(p.hourlyPrice)}/hr)</span>
+                        </div>
+
+                        <div className="pt-1.5 space-y-1 text-[11px] text-zinc-400">
+                          <div className="flex items-center justify-between">
+                            <span>Storage:</span>
+                            <span className="font-semibold text-zinc-200">{p.limits.storage}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span>Daily Sending:</span>
+                            <span className="font-semibold text-zinc-200">{p.limits.dailySendLimit.toLocaleString("en-US")} emails/day</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span>Domains / Mailboxes:</span>
+                            <span className="font-semibold text-zinc-200">{p.limits.maxDomains} / {p.limits.maxMailboxes}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {isSelected && !isCurrent && (
+                        <div className="flex items-center gap-1.5 text-xs text-cyan-400 font-semibold pt-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Selected for upgrade</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className={cn("px-5 py-3.5 border-t flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="text-[11px] text-zinc-500">
+                Data in your mailboxes, DNS domains, and signing keys are 100% preserved.
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={upgrading}
+                  onClick={() => setShowUpgradeModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-400 hover:text-white cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={upgrading || !selectedPlanForUpgrade || selectedPlanForUpgrade.toLowerCase() === service?.planName?.toLowerCase()}
+                  onClick={() => handleUpgradePlan(selectedPlanForUpgrade)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  {upgrading ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Upgrading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      <span>Confirm Upgrade</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
