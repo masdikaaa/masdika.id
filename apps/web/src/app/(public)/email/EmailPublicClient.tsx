@@ -43,6 +43,8 @@ import { FaqSection } from "@/components/ui/FaqSection";
 import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
 import { cn } from "@/lib/utils";
 import type { OfficialEmailServicePlan } from "@/lib/email-service-plans";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import vscDarkPlus from "react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus";
 
 const EMAIL_TERMINAL_LOGS = [
   { time: "00:01", module: "DNS", message: "Verifying forward and reverse DNS records (mail.masdika.id)..." },
@@ -510,20 +512,49 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
               </button>
             </div>
 
-            {/* Code Area with Synchronized Line Numbers (Flush Left) */}
-            <div className="py-3.5 sm:py-5 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-slate-50/70 dark:bg-[#0a0b10]">
-              <div className="table w-full">
-                {SNIPPETS[activeSnippetTab].split("\n").map((line, i) => (
-                  <div key={i} className="table-row leading-relaxed hover:bg-slate-100/60 dark:hover:bg-white/[0.02] transition-colors">
-                    <span className="table-cell select-none pl-3 sm:pl-4 pr-3 sm:pr-4 text-right text-slate-400 dark:text-zinc-600 border-r border-slate-200/90 dark:border-white/[0.08] w-8 sm:w-10 whitespace-nowrap font-mono align-top">
-                      {i + 1}
-                    </span>
-                    <span className="table-cell pl-3 sm:pl-4 pr-4 sm:pr-6 text-slate-800 dark:text-cyan-200/90 whitespace-pre font-mono">
-                      {line || "\u00A0"}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            {/* Code Area with Authentic VS Code Syntax Highlighting & Line Numbers */}
+            <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-[#0d0e15] dark:bg-[#0a0b10] text-[11px] sm:text-xs">
+              <SyntaxHighlighter
+                language={
+                  activeSnippetTab === "node"
+                    ? "javascript"
+                    : activeSnippetTab === "python"
+                    ? "python"
+                    : activeSnippetTab === "php"
+                    ? "php"
+                    : activeSnippetTab === "go"
+                    ? "go"
+                    : "bash"
+                }
+                style={vscDarkPlus}
+                showLineNumbers
+                lineNumberStyle={{
+                  minWidth: "2.4rem",
+                  paddingRight: "0.75rem",
+                  paddingLeft: "0.75rem",
+                  textAlign: "right",
+                  userSelect: "none",
+                  color: "#6e7681",
+                  borderRight: "1px solid rgba(255, 255, 255, 0.1)",
+                  marginRight: "0.75rem",
+                  fontSize: "0.75rem",
+                }}
+                customStyle={{
+                  margin: 0,
+                  padding: "1rem 0",
+                  background: "transparent",
+                  fontSize: "0.75rem",
+                  lineHeight: "1.65",
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+                }}
+                codeTagProps={{
+                  style: {
+                    fontFamily: "inherit",
+                  },
+                }}
+              >
+                {SNIPPETS[activeSnippetTab]}
+              </SyntaxHighlighter>
             </div>
           </div>
         </section>
