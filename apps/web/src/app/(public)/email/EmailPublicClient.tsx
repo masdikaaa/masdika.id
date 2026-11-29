@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Mail,
@@ -26,36 +27,73 @@ import {
   Clock,
   RefreshCw,
   Cpu,
+  Activity,
+  HardDrive,
+  Info,
+  Workflow,
+  CheckCircle,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 import { HeroAvatarFrame } from "@/components/ui/HeroAvatarFrame";
-import { useTheme } from "@/components/ThemeProvider";
+import { FadeIn } from "@/components/animations/FadeIn";
+import { AnimatedBeam, OrbitalRings } from "@/components/animations/DeploymentAnimations";
+import { ProvisioningSection } from "@/components/ui/ProvisioningSection";
+import { FaqSection } from "@/components/ui/FaqSection";
+import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
+import { cn } from "@/lib/utils";
 import type { OfficialEmailServicePlan } from "@/lib/email-service-plans";
 
-interface EmailPublicClientProps {
-  plans: OfficialEmailServicePlan[];
-}
+const EMAIL_TERMINAL_LOGS = [
+  { time: "00:01", module: "DNS", message: "Verifying forward and reverse DNS records (mail.masdika.id)..." },
+  { time: "00:02", module: "SECURITY", message: "Generating 2048-bit RSA DKIM keypair and rotating selector..." },
+  { time: "00:03", module: "AUTH", message: "Validating SPF include:_spf.masdika.id & DMARC p=quarantine..." },
+  { time: "00:04", module: "STORAGE", message: "Allocating NVMe Maildir volume and quota limits..." },
+  { time: "00:05", module: "POSTFIX", message: "Binding TLS 1.3 submission daemon on Port 587 & SMTPS Port 465..." },
+  { time: "00:06", module: "DOVECOT", message: "Initializing IMAP/Webmail authentication engine..." },
+  { time: "00:07", module: "HEALTHY", message: "Mail relay operational. 10.0/10.0 deliverability score achieved.", isCommand: true },
+];
 
-export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
+const EMAIL_TERMINAL_STATS = [
+  { value: "10.0 / 10", label: "DELIVERABILITY" },
+  { value: "2048-Bit", label: "RSA DKIM KEYS" },
+  { value: "TLS 1.3", label: "STRICT CIPHERS" },
+  { value: "<100ms", label: "RELAY LATENCY" },
+];
 
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "payg">("payg");
-  const [activeSnippetTab, setActiveSnippetTab] = useState<"node" | "python" | "php" | "go" | "laravel">("node");
-  const [copiedSnippet, setCopiedSnippet] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+const EMAIL_FAQS = [
+  {
+    q: "Can I connect and send from my own custom domain names?",
+    a: "Yes! Every plan allows you to add custom domains with guided DNS setup for SPF, 2048-bit DKIM, and DMARC. In addition, you get a free shared domain (@masdikacloud.my.id) ready for instant testing with zero DNS configuration.",
+  },
+  {
+    q: "What is DKIM Selector Rotation and why is it important?",
+    a: "DKIM rotation allows you to generate a fresh 2048-bit RSA keypair under a new selector without invalidating previous signatures or causing delivery drops during DNS propagation. Security compliance frameworks (such as ISO 27001 and PCI-DSS) recommend periodic key rotation.",
+  },
+  {
+    q: "How does the DMARC Policy Wizard protect against spoofing?",
+    a: "Our wizard lets you effortlessly choose between Relaxed (p=none) for initial monitoring, Quarantine (p=quarantine) to divert unauthorized emails into recipient spam folders, or Strict Reject (p=reject) for enterprise protection where spoofed emails are completely discarded by receiving mail servers.",
+  },
+  {
+    q: "How does the Autoresponder prevent infinite email loops?",
+    a: "The autoresponder automatically enforces a 24-hour rate limit per unique sender address. It also parses standard headers like Precedence: bulk, List-Id, and Auto-Submitted to suppress automated replies to newsletters, mailing lists, and system bounces.",
+  },
+  {
+    q: "Which ports should I use for SMTP sending?",
+    a: "Use Port 587 with STARTTLS (Submission standard) or Port 465 with implicit SSL/TLS. Plain unencrypted Port 25 is restricted to maintain strict anti-spam reputation across all server IPs.",
+  },
+  {
+    q: "Is there a Webmail client included with the service?",
+    a: "Yes! You can view, read, draft, send, search, and categorize emails right inside your Masdika Cloud dashboard, or configure native clients like Microsoft Outlook, Apple Mail, and Thunderbird via standard IMAP/SMTP.",
+  },
+  {
+    q: "How does billing work for Email & SMTP Relay?",
+    a: "Billing is completely transparent. You can choose flexible Monthly plans starting at Rp 7.500/month or hourly Pay-As-You-Go rates (starting at Rp 11/hour) deducted from your balance. There are no lock-in contracts or setup fees.",
+  },
+];
 
-  const formatRupiah = (val: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
-  const SNIPPETS = {
-    node: `const nodemailer = require("nodemailer");
+const SNIPPETS = {
+  node: `const nodemailer = require("nodemailer");
 
 const transporter = nodemailer.createTransport({
   host: "mail.masdika.id",
@@ -80,7 +118,7 @@ async function sendMail() {
 
 sendMail();`,
 
-    python: `import smtplib
+  python: `import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
@@ -103,7 +141,7 @@ with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
     server.sendmail(USERNAME, ["client@domain.com"], msg.as_string())
     print("Email sent successfully!")`,
 
-    php: `<?php
+  php: `<?php
 use PHPMailer\\PHPMailer\\PHPMailer;
 use PHPMailer\\PHPMailer\\Exception;
 
@@ -133,7 +171,7 @@ try {
     echo "Message could not be sent. Mailer Error: {$mail->ErrorInfo}";
 }`,
 
-    go: `package main
+  go: `package main
 
 import (
 	"fmt"
@@ -162,7 +200,7 @@ func main() {
 	fmt.Println("Alert notification dispatched successfully!")
 }`,
 
-    laravel: `# In your .env file
+  laravel: `# In your .env file
 MAIL_MAILER=smtp
 MAIL_HOST=mail.masdika.id
 MAIL_PORT=587
@@ -173,6 +211,28 @@ MAIL_FROM_ADDRESS="noreply@yourdomain.com"
 MAIL_FROM_NAME="\${APP_NAME}"
 
 # config/mail.php uses these standard keys out of the box!`,
+};
+
+interface EmailPublicClientProps {
+  plans: OfficialEmailServicePlan[];
+}
+
+export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
+  // Plan Configurator State
+  const [selectedPlanName, setSelectedPlanName] = useState<string>(
+    plans.find((p) => p.isPopular)?.name || plans[0]?.name || "Mail Growth 15 GB"
+  );
+  const [activeSnippetTab, setActiveSnippetTab] = useState<"node" | "python" | "php" | "go" | "laravel">("node");
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
+
+  const activePlan = plans.find((p) => p.name === selectedPlanName) || plans[0];
+
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(val);
   };
 
   const handleCopyCode = () => {
@@ -181,146 +241,145 @@ MAIL_FROM_NAME="\${APP_NAME}"
     setTimeout(() => setCopiedSnippet(false), 2000);
   };
 
-  const FAQS = [
-    {
-      q: "Can I connect and send from my own custom domain names?",
-      a: "Yes! Every plan allows you to add custom domains with guided DNS setup for SPF, 2048-bit DKIM, and DMARC. In addition, you get a free shared domain (@masdikacloud.my.id) ready for instant testing with zero DNS configuration.",
-    },
-    {
-      q: "What is DKIM Selector Rotation and why is it important?",
-      a: "DKIM rotation allows you to generate a fresh 2048-bit RSA keypair under a new selector without invalidating previous signatures or causing delivery drops during DNS propagation. Security compliance frameworks (such as ISO 27001 and PCI-DSS) recommend periodic key rotation.",
-    },
-    {
-      q: "How does the DMARC Policy Wizard protect against spoofing?",
-      a: "Our wizard lets you effortlessly choose between Relaxed (p=none) for initial monitoring, Quarantine (p=quarantine) to divert unauthorized emails into recipient spam folders, or Strict Reject (p=reject) for enterprise protection where spoofed emails are completely discarded by receiving mail servers.",
-    },
-    {
-      q: "How does the Autoresponder prevent infinite email loops?",
-      a: "The autoresponder automatically enforces a 24-hour rate limit per unique sender address. It also parses standard headers like Precedence: bulk, List-Id, and Auto-Submitted to suppress automated replies to newsletters, mailing lists, and system bounces.",
-    },
-    {
-      q: "Which ports should I use for SMTP sending?",
-      a: "Use Port 587 with STARTTLS (Submission standard) or Port 465 with implicit SSL/TLS. Plain unencrypted Port 25 is restricted to maintain strict anti-spam reputation across all server IPs.",
-    },
-    {
-      q: "Is there a Webmail client included with the service?",
-      a: "Yes! You can view, read, draft, send, search, and categorize emails right inside your Masdika Cloud dashboard, or configure native clients like Microsoft Outlook, Apple Mail, and Thunderbird via standard IMAP/SMTP.",
-    },
-  ];
-
   return (
-    <div className={cn("min-h-screen text-[var(--text-primary)] transition-colors relative overflow-hidden", isDark ? "bg-[#0a0a0c]" : "bg-slate-50")}>
-      {/* Background Glow Orbs */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[550px] bg-gradient-to-b from-cyan-500/10 via-sky-500/5 to-transparent blur-[120px] pointer-events-none -z-10" />
+    <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-24">
-        {/* ── HERO SECTION ──────────────────────────────────────────────── */}
-        <section className="py-8 sm:py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Headline & Value Prop */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all shadow-2xs bg-cyan-500/10 border-cyan-500/30 text-cyan-400">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                <span>ENTERPRISE EMAIL &amp; TRANSACTIONAL SMTP RELAY</span>
-                <span className="text-zinc-500">•</span>
-                <span className="text-emerald-400 font-mono">10/10 Score</span>
+        {/* ── 0. HERO (Identical to Managed Apps & DB Pattern) ───────────── */}
+        <section className="relative pt-0 pb-8 sm:pb-12 flex items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-start w-full">
+            
+            {/* Left – Text & Actions */}
+            <div className="max-w-2xl relative z-30 lg:pt-20">
+              <div className="mb-8">
+                <Badge variant="brand" dot dotColor="bg-cyan-400" size="md" className="font-mono uppercase whitespace-nowrap">
+                  ENTERPRISE EMAIL &amp; TRANSACTIONAL SMTP
+                </Badge>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15]">
-                High-Deliverability <br className="hidden sm:inline" />
-                <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 bg-clip-text text-transparent">
-                  Email &amp; SMTP Relay
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-5xl xl:text-6xl 2xl:text-[70px] font-black tracking-tight leading-[1.08] text-balance mb-4 text-[var(--text-primary)]">
+                High-Deliverability <br />
+                <span className="bg-gradient-to-r from-cyan-400 via-cyan-300 to-cyan-100 bg-clip-text text-transparent">
+                  Email &amp; SMTP Relay.
                 </span>
               </h1>
 
-              <p className={cn("text-base sm:text-lg leading-relaxed max-w-2xl", isDark ? "text-zinc-300" : "text-slate-600")}>
-                Deliver transactional alerts, verification OTPs, and enterprise mailboxes straight to customer inboxes.
-                Engineered with 2048-bit DKIM selector rotation, 1-click DMARC wizard, autoresponders, built-in Webmail, and transparent Rupiah Pay-As-You-Go billing.
+              <p className="text-lg md:text-xl mb-10 max-w-xl leading-relaxed text-[var(--text-secondary)] font-normal">
+                Deliver transactional OTPs, password resets, alert notifications, and enterprise mailboxes straight to customer inboxes. Engineered with 2048-bit DKIM selector rotation, 1-click DMARC wizard, autoresponders, built-in Webmail, and transparent Rupiah Pay-As-You-Go billing.
               </p>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link href="/dashboard/email">
-                  <Button
-                    size="lg"
-                    className="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold shadow-lg shadow-cyan-500/25 cursor-pointer h-12 px-6 rounded-xl text-sm"
-                    rightIcon={<ArrowRight className="w-4 h-4" />}
-                  >
-                    Deploy Email Service
-                  </Button>
-                </Link>
-                <a href="#snippets">
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    className={cn(
-                      "cursor-pointer h-12 px-5 rounded-xl text-sm font-bold border",
-                      isDark ? "border-white/10 hover:bg-white/5 text-zinc-200" : "border-slate-200 hover:bg-slate-100 text-slate-700"
-                    )}
-                    leftIcon={<Terminal className="w-4 h-4 text-cyan-400" />}
-                  >
-                    Integration Snippets
-                  </Button>
-                </a>
-              </div>
-
-              {/* Trust Badges */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.08]">
-                {[
-                  { label: "TLS 1.3 Security", icon: Lock },
-                  { label: "DKIM 2048-Bit", icon: KeyRound },
-                  { label: "Webmail Included", icon: Inbox },
-                  { label: "Port 587/465", icon: Zap },
-                ].map((item, idx) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={idx} className="flex items-center gap-2 text-xs font-semibold text-zinc-400">
-                      <Icon className="w-4 h-4 text-cyan-400 shrink-0" />
-                      <span>{item.label}</span>
-                    </div>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-4">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  href="#pricing"
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                >
+                  Configure &amp; Deploy
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  href="#snippets"
+                  leftIcon={<Terminal className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />}
+                >
+                  Integration Snippets
+                </Button>
               </div>
             </div>
 
-            {/* Right Column: Hero Mascot with 4 Floating Badges */}
-            <div className="lg:col-span-5 relative flex items-center justify-center mt-4 lg:mt-0">
+            {/* Right – Hero Mascot with 4 Floating Badges */}
+            <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
                 imageSrc="/images/mascots/email-smtp.webp"
-                imageAlt="Masdika – Email & SMTP Relay Service"
+                imageAlt="Masdika – Enterprise Email & SMTP Relay Service"
                 imageWidth={1536}
                 imageHeight={1024}
                 badges={[
-                  { icon: ShieldCheck, label: "Deliverability", value: "10/10 SpamAssassin Score" },
-                  { icon: KeyRound, label: "DKIM Security", value: "2048-bit RSA Rotation" },
-                  { icon: Inbox, label: "Webmail Access", value: "Built-in Roundcube / cPanel UI" },
-                  { icon: Zap, label: "Global Relay", value: "Low-Latency Port 587 / 465" },
+                  { icon: ShieldCheck, label: "Deliverability", value: "10/10 Inbox Placement Score" },
+                  { icon: KeyRound, label: "DKIM Security", value: "2048-Bit RSA Key Rotation" },
+                  { icon: Inbox, label: "Built-In Webmail", value: "Browser & Standard IMAP/SMTP" },
+                  { icon: Zap, label: "Transaction Speed", value: "<100ms Low-Latency Relay" },
                 ]}
               />
             </div>
+
           </div>
         </section>
 
-        {/* ── LIVE DELIVERABILITY SIMULATOR (UNIQUE & COOL INTERACTIVE COMPONENT) ── */}
-        <section className="py-10">
-          <div className={cn(
-            "p-6 sm:p-8 rounded-3xl border relative overflow-hidden",
-            isDark ? "bg-[#111116] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-lg"
-          )}>
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-white/[0.08]">
+        {/* ── 1. VALUE PILLARS (4 Trust Highlights) ─────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              CORE ADVANTAGES
+            </span>
+            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              Zero-Downtime Deliverability &amp; Strict Compliance
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+              Built-in DKIM rotation, SPF/DMARC alignment, autoresponder loop protection, and full webmail access.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            {[
+              {
+                icon: KeyRound,
+                title: "DKIM Selector Rotation",
+                desc: "Rotate 2048-bit RSA cryptographic signing keys seamlessly without dropping in-flight deliveries.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "Custom DMARC Wizard",
+                desc: "1-Click anti-spoofing policy enforcement with automated XML aggregate reporting to safeguard domains.",
+              },
+              {
+                icon: Bot,
+                title: "Loop-Safe Autoresponder",
+                desc: "Smart 24h per-sender rate limiting with automated suppression of bulk newsletters and bounce loops.",
+              },
+              {
+                icon: Inbox,
+                title: "Webmail & Native Sync",
+                desc: "Full browser webmail client plus standard IMAP/SMTP sync with Outlook, Apple Mail, and Thunderbird.",
+              },
+            ].map((pillar, i) => (
+              <FadeIn key={i} delay={i * 0.1} direction="up" className="h-full">
+                <div className="p-6 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex items-start gap-4 h-full shadow-sm hover:border-cyan-500/40 transition-colors">
+                  <div className="w-11 h-11 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200/80 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
+                    <pillar.icon className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base font-bold text-[var(--text-primary)] mb-1">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                      {pillar.desc}
+                    </p>
+                  </div>
+                </div>
+              </FadeIn>
+            ))}
+          </div>
+        </section>
+
+        {/* ── 2. LIVE DELIVERABILITY & COMPLIANCE SHOWCASE ──────────────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="relative rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 sm:p-12 shadow-xl overflow-hidden">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-[var(--border-primary)]">
               <div>
-                <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-1">
+                <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
                   LIVE DELIVERABILITY VERIFICATION
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[var(--text-primary)] tracking-tight">
                   100% Inbox Placement Compliance
                 </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                  Google Workspace &amp; Yahoo Mail strict 2026 authentication standards enforced out of the box.
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5 max-w-xl">
+                  Google Workspace &amp; Yahoo Mail strict 2026 authentication standards enforced out of the box with zero complex configuration.
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shrink-0">
+              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400 shrink-0">
                 <CheckCircle2 className="w-6 h-6 shrink-0" />
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider">Mail Score</div>
@@ -358,367 +417,434 @@ MAIL_FROM_NAME="\${APP_NAME}"
               ].map((item, idx) => (
                 <div
                   key={idx}
-                  className={cn(
-                    "p-4 rounded-2xl border space-y-2 text-xs",
-                    isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
-                  )}
+                  className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] space-y-2 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[11px] truncate">{item.protocol}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    <span className="font-bold text-[11px] truncate text-[var(--text-primary)]">{item.protocol}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 font-mono">
                       {item.status}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-black/40 font-mono text-[10px] text-cyan-300 break-all select-all border border-white/5">
+                  <div className="p-2 rounded-lg bg-black/40 font-mono text-[10px] text-cyan-500 dark:text-cyan-300 break-all select-all border border-white/5">
                     {item.record}
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-relaxed">{item.desc}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{item.desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── 4 CORE VALUE PILLARS (FEATURES) ─────────────────────────── */}
-        <section className="py-12">
-          <div className="text-center max-w-3xl mx-auto mb-10">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-2">
-              POWERFUL ARCHITECTURE
+        {/* ── 3. INTERACTIVE CODE SNIPPETS SECTION (macOS Authentic Window) ──────── */}
+        <section id="snippets" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              DEVELOPER-FIRST SMTP
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
-              Enterprise Control Without Complex DevOps
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
+              Send in Seconds with Any Language or Framework
             </h2>
-            <p className={cn("text-sm sm:text-base mt-2", isDark ? "text-zinc-400" : "text-slate-600")}>
-              From transactional API triggers to high-security mailbox management, everything is centralized in your dashboard.
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+              Plug directly into your existing backend stack or microservice with standard SMTP credentials and zero code refactoring.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[
-              {
-                icon: KeyRound,
-                title: "Zero-Downtime DKIM Selector Rotation",
-                desc: "Rotate 2048-bit RSA keys periodically to satisfy enterprise audit compliance. The system introduces fresh selectors without dropping in-transit email signatures or failing antispam caches.",
-                bullets: ["2048-bit RSA standard", "Zero delivery drop during transition", "Instant DNS record generator"],
-              },
-              {
-                icon: Sliders,
-                title: "Custom DMARC Policy Wizard",
-                desc: "Choose between Relaxed (p=none) for telemetry, Quarantine (p=quarantine) for spam folder isolation, or Strict Reject (p=reject) for total phishing defense with automated XML rua destination setup.",
-                bullets: ["1-click policy switching", "Gradual enforcement slider (pct=100)", "Relaxed or Strict alignment modes"],
-              },
-              {
-                icon: Bot,
-                title: "Autoresponder & Out-of-Office Engine",
-                desc: "Configure automated vacation replies and ticket confirmations per mailbox. The zero-loop safety algorithm strictly enforces 1 response per sender every 24 hours and ignores bulk newsletters.",
-                bullets: ["{sender} and {subject} variable tags", "Optional date range scheduling", "Suppresses mailing lists and bounces"],
-              },
-              {
-                icon: Inbox,
-                title: "Built-in Webmail & Outlook-Style Rules",
-                desc: "Access your mailboxes with an integrated browser Webmail client. Create virtual groups, organize categories like Abuse or Invoices, restore from Trash safely, and attach documents up to 10MB.",
-                bullets: ["Full folder sync (INBOX, Sent, Drafts, Trash)", "Virtual group rule matching", "Multi-recipient autocomplete & HTML editor"],
-              },
-            ].map((f, idx) => {
-              const Icon = f.icon;
-              return (
-                <div
-                  key={idx}
-                  className={cn(
-                    "p-6 sm:p-7 rounded-3xl border transition-all hover:border-cyan-500/40 relative group",
-                    isDark ? "bg-[#111116] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-sm"
-                  )}
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center mb-5 text-cyan-400 group-hover:scale-105 transition-transform">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2.5">{f.title}</h3>
-                  <p className={cn("text-xs sm:text-sm leading-relaxed mb-4", isDark ? "text-zinc-400" : "text-slate-600")}>
-                    {f.desc}
-                  </p>
-                  <ul className="space-y-1.5 text-xs text-zinc-300 font-medium">
-                    {f.bullets.map((b, bIdx) => (
-                      <li key={bIdx} className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── CODE INTEGRATION SNIPPETS ─────────────────────────────────── */}
-        <section id="snippets" className="py-12 scroll-mt-20">
-          <div className="text-center max-w-3xl mx-auto mb-10">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-2">
-              DEVELOPER-FIRST INTEGRATION
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
-              Plug Into Any Stack in 5 Minutes
-            </h2>
-            <p className={cn("text-sm sm:text-base mt-2", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Standard SMTP submission over Port 587 (STARTTLS) and Port 465 (SMTPS) works seamlessly with your favourite libraries.
-            </p>
-          </div>
-
-          <div className={cn(
-            "rounded-3xl border overflow-hidden shadow-2xl",
-            isDark ? "bg-[#111116] border-white/[0.08]" : "bg-[#0f172a] border-slate-800 text-white"
-          )}>
-            {/* Snippet Tabs */}
-            <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-3 overflow-x-auto scrollbar-none bg-black/40">
-              <div className="flex items-center gap-1.5 min-w-max">
-                {[
-                  { id: "node", label: "Node.js (Nodemailer)" },
-                  { id: "python", label: "Python (smtplib)" },
-                  { id: "php", label: "PHP (PHPMailer)" },
-                  { id: "go", label: "Go (net/smtp)" },
-                  { id: "laravel", label: "Laravel (.env)" },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setActiveSnippetTab(t.id as any)}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
-                      activeSnippetTab === t.id
-                        ? "bg-cyan-400 text-slate-950 shadow-sm"
-                        : "text-zinc-400 hover:text-white hover:bg-white/5"
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+          {/* macOS-style Code Snippet Window */}
+          <div className="w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0d0e15] text-slate-800 dark:text-slate-100 shadow-xl dark:shadow-2xl overflow-hidden ring-1 ring-black/5 dark:ring-white/5">
+            {/* macOS Window Titlebar */}
+            <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200/90 dark:border-white/[0.08] bg-slate-100/90 dark:bg-[#14151f] gap-2 sm:gap-3 select-none">
+              {/* macOS Traffic Light Buttons (Close, Minimize, Expand) */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ff5f56] border border-[#e0443e]/80 shadow-xs inline-block" />
+                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ffbd2e] border border-[#dea123]/80 shadow-xs inline-block" />
+                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#27c93f] border border-[#1aab29]/80 shadow-xs inline-block" />
               </div>
 
+              {/* Tabs / Switcher */}
+              <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-1 min-w-0 px-1">
+                {(["node", "python", "php", "go", "laravel"] as const).map((tab) => {
+                  const labels = {
+                    node: "Node.js (nodemailer)",
+                    python: "Python (smtplib)",
+                    php: "PHP (PHPMailer)",
+                    go: "Go (net/smtp)",
+                    laravel: "Laravel (.env)",
+                  };
+                  const isActive = activeSnippetTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setActiveSnippetTab(tab)}
+                      className={cn(
+                        "px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                        isActive
+                          ? "bg-white dark:bg-cyan-500/20 text-slate-900 dark:text-cyan-300 border border-slate-300/80 dark:border-cyan-500/40 shadow-xs font-bold"
+                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-white/5"
+                      )}
+                    >
+                      {labels[tab]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Copy Button */}
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-cyan-400 transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-slate-700 dark:text-zinc-300 hover:text-cyan-600 dark:hover:text-cyan-300 bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 shadow-xs transition-colors cursor-pointer shrink-0"
+                title="Copy code snippet"
               >
                 {copiedSnippet ? (
                   <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Copied!</span>
+                    <Check className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                    <span className="hidden xs:inline sm:inline">Copied!</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Code</span>
+                    <span className="hidden xs:inline sm:inline">Copy Snippet</span>
                   </>
                 )}
               </button>
             </div>
 
-            {/* Code Viewport */}
-            <div className="p-4 sm:p-6 overflow-x-auto font-mono text-xs text-cyan-200/90 leading-relaxed max-h-[420px] select-all bg-[#0a0a0e]">
-              <pre>
-                <code>{SNIPPETS[activeSnippetTab]}</code>
-              </pre>
-            </div>
-          </div>
-        </section>
-
-        {/* ── PRICING PLANS SECTION ─────────────────────────────────────── */}
-        <section className="py-14">
-          <div className="text-center max-w-3xl mx-auto mb-8">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-2">
-              TRANSPARENT RUPIAH PRICING
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
-              Pay As You Go or Predictable Monthly
-            </h2>
-            <p className={cn("text-sm sm:text-base mt-2", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Scale storage and daily email volume seamlessly with zero downtime and zero data loss.
-            </p>
-
-            {/* Toggle Button */}
-            <div className="inline-flex items-center p-1 rounded-2xl border mt-6 bg-black/20 border-white/[0.08]">
-              <button
-                type="button"
-                onClick={() => setBillingCycle("payg")}
-                className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
-                  billingCycle === "payg"
-                    ? "bg-cyan-400 text-slate-950 shadow-sm"
-                    : "text-zinc-400 hover:text-white"
-                )}
-              >
-                Pay-As-You-Go (Hourly)
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle("monthly")}
-                className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
-                  billingCycle === "monthly"
-                    ? "bg-cyan-400 text-slate-950 shadow-sm"
-                    : "text-zinc-400 hover:text-white"
-                )}
-              >
-                Monthly Commitment
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {plans.map((p) => {
-              const priceLabel =
-                billingCycle === "payg"
-                  ? `${formatRupiah(p.hourlyPrice)}/hr`
-                  : `${formatRupiah(p.price)}/mo`;
-
-              return (
-                <div
-                  key={p.name}
-                  className={cn(
-                    "p-6 rounded-3xl border transition-all relative flex flex-col justify-between",
-                    p.isPopular
-                      ? "border-cyan-400/80 shadow-lg shadow-cyan-500/10 ring-1 ring-cyan-400/30"
-                      : isDark
-                      ? "bg-[#111116] border-white/[0.08] hover:border-white/20"
-                      : "bg-white border-slate-200 hover:border-slate-300 shadow-sm"
-                  )}
-                >
-                  {p.isPopular && (
-                    <div className="absolute -top-3 right-6 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-cyan-400 text-slate-950 shadow-sm">
-                      Most Popular
-                    </div>
-                  )}
-
-                  <div>
-                    <h3 className="text-xl font-bold mb-1">{p.name}</h3>
-                    <p className={cn("text-xs leading-relaxed mb-4 min-h-[34px]", isDark ? "text-zinc-400" : "text-slate-600")}>
-                      {p.description}
-                    </p>
-
-                    <div className="mb-6">
-                      <span className="text-3xl font-black text-cyan-400 tracking-tight">
-                        {priceLabel}
-                      </span>
-                      {billingCycle === "payg" && (
-                        <span className={cn("text-xs block mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                          ~ {formatRupiah(p.price)}/month equivalent
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="space-y-2.5 text-xs py-4 border-t border-b border-white/[0.08] mb-6">
-                      <div className="flex items-center justify-between">
-                        <span className="text-zinc-400">NVMe Mail Storage:</span>
-                        <span className="font-bold">{p.limits.storage}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-zinc-400">Daily Outbound Quota:</span>
-                        <span className="font-bold">{p.limits.dailySendLimit.toLocaleString("en-US")} emails/day</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-zinc-400">Custom Domains / Mailboxes:</span>
-                        <span className="font-bold">{p.limits.maxDomains} / {p.limits.maxMailboxes}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-zinc-400">DKIM &amp; DMARC Wizard:</span>
-                        <span className="font-bold text-emerald-400">Included</span>
-                      </div>
-                    </div>
+            {/* Code Area with Synchronized Line Numbers */}
+            <div className="p-3.5 sm:p-5 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-slate-50/70 dark:bg-[#0a0b10]">
+              <div className="table w-full">
+                {SNIPPETS[activeSnippetTab].split("\n").map((line, i) => (
+                  <div key={i} className="table-row leading-relaxed">
+                    <span className="table-cell select-none pr-3 sm:pr-4 text-right text-slate-400 dark:text-zinc-600 border-r border-slate-200/90 dark:border-white/[0.08] min-w-[2rem] sm:min-w-[2.4rem] whitespace-nowrap">
+                      {i + 1}
+                    </span>
+                    <span className="table-cell pl-3 sm:pl-4 text-slate-800 dark:text-cyan-200/90 whitespace-pre">
+                      {line || "\u00A0"}
+                    </span>
                   </div>
-
-                  <Link href={`/dashboard/email?plan=${encodeURIComponent(p.name)}`}>
-                    <Button
-                      className={cn(
-                        "w-full h-11 rounded-xl text-xs font-bold cursor-pointer transition-all",
-                        p.isPopular
-                          ? "bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md shadow-cyan-500/20"
-                          : isDark
-                          ? "bg-white/5 hover:bg-white/10 text-white border border-white/10"
-                          : "bg-slate-900 hover:bg-slate-800 text-white"
-                      )}
-                    >
-                      Deploy {p.name}
-                    </Button>
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── FAQ ACCORDION ─────────────────────────────────────────────── */}
-        <section className="py-14">
-          <div className="text-center max-w-3xl mx-auto mb-10">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-2">
-              FREQUENTLY ASKED QUESTIONS
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
-              Everything You Need to Know
-            </h2>
-          </div>
-
-          <div className="max-w-3xl mx-auto space-y-3">
-            {FAQS.map((faq, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div
-                  key={idx}
-                  className={cn(
-                    "rounded-2xl border transition-colors overflow-hidden",
-                    isDark ? "bg-[#111116] border-white/[0.08]" : "bg-white border-slate-200"
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-bold text-sm cursor-pointer select-none"
-                  >
-                    <span>{faq.q}</span>
-                    <ChevronDown
-                      className={cn(
-                        "w-4 h-4 text-cyan-400 transition-transform shrink-0",
-                        isOpen ? "rotate-180" : ""
-                      )}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className={cn("px-4 pb-4 sm:px-5 sm:pb-5 text-xs sm:text-sm leading-relaxed border-t", isDark ? "border-white/[0.06] text-zinc-400" : "border-slate-100 text-slate-600")}>
-                      <p className="pt-3">{faq.a}</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── BOTTOM CALL TO ACTION ─────────────────────────────────────── */}
-        <section className="py-10">
-          <div className="rounded-3xl p-8 sm:p-12 border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-[#111116] to-sky-950/40 text-center relative overflow-hidden">
-            <div className="max-w-2xl mx-auto space-y-4">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-cyan-400/10 text-cyan-400 border border-cyan-400/20 inline-block">
-                INSTANT PROVISIONING
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-                Supercharge Your App&apos;s Deliverability Today
-              </h2>
-              <p className="text-sm text-zinc-300 leading-relaxed">
-                Connect your custom domain in under 60 seconds. Start sending with automated DKIM, DMARC, and built-in Webmail.
-              </p>
-              <div className="pt-2">
-                <Link href="/dashboard/email">
-                  <Button
-                    size="lg"
-                    className="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold px-8 h-12 rounded-xl text-sm shadow-xl shadow-cyan-500/25 cursor-pointer"
-                    rightIcon={<ArrowRight className="w-4 h-4" />}
-                  >
-                    Deploy Email Service Now
-                  </Button>
-                </Link>
+                ))}
               </div>
             </div>
           </div>
         </section>
+
+        {/* ── 4. INTERACTIVE PRICING & SPEC CONFIGURATOR ────────────────── */}
+        <section id="pricing" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-4 block">
+              FLEXIBLE EMAIL HOSTING
+            </span>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
+              Pay-As-You-Go Mailbox &amp; SMTP Configurator
+            </h2>
+            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed mb-6">
+              Select your storage capacity and mailbox requirements. Transparent pricing with zero setup fees or long-term lock-in contracts.
+            </p>
+
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--border-primary)] bg-[var(--surface)] text-xs text-[var(--text-secondary)] shadow-sm">
+              <Info className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+              <span>
+                <strong>All Features Included:</strong> 2048-bit DKIM rotation, DMARC wizard, loop-safe autoresponder, and Webmail are available on every plan.
+              </span>
+            </div>
+          </div>
+
+          {/* Configurator Box - Full Space Container */}
+          <div className="relative rounded-2xl sm:rounded-3xl border border-[var(--border-primary)] bg-[var(--surface)] p-4 sm:p-8 md:p-12 shadow-xl overflow-hidden w-full">
+            
+            {/* Step 1: Select Mail Storage & Quotas (Prices Shown Directly on Cards) */}
+            <div className="mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 mb-4">
+                <label className="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-[10px] shrink-0">1</span>
+                  <span>Select Storage &amp; Mailbox Tier</span>
+                </label>
+                <span className="text-xs text-[var(--text-muted)] font-medium pl-7 sm:pl-0">
+                  Custom domains, high-speed queue, and 10.0 score deliverability included
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
+                {plans.map((p) => {
+                  const isSelected = selectedPlanName === p.name;
+                  return (
+                    <button
+                      key={p.name}
+                      type="button"
+                      onClick={() => setSelectedPlanName(p.name)}
+                      className={cn(
+                        "rounded-xl border text-left transition-all relative group cursor-pointer p-4 sm:p-5 flex flex-col justify-between min-h-[175px]",
+                        isSelected
+                          ? "border-cyan-500 bg-cyan-500/10 shadow-sm ring-1 ring-cyan-500/30"
+                          : "border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-cyan-500/40"
+                      )}
+                    >
+                      {p.isPopular && (
+                        <span className="absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-cyan-400 text-slate-950 shadow-md flex items-center gap-1 border border-cyan-300/50">
+                          <span>POPULAR</span>
+                        </span>
+                      )}
+
+                      <div className="flex items-start justify-between w-full gap-2.5">
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200/80 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
+                            <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate" title={p.name}>
+                              {p.name}
+                            </div>
+                            <div className="text-xs text-cyan-600 dark:text-cyan-400 font-semibold mt-0.5 truncate">
+                              {p.limits.storage} NVMe Storage
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 flex items-center gap-1.5 self-start pt-0.5">
+                          {isSelected ? (
+                            <div className="w-5 h-5 rounded-full bg-cyan-400 text-slate-950 flex items-center justify-center shadow-xs">
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </div>
+                          ) : (
+                            <div className="w-5 h-5 rounded-full border border-[var(--border-primary)] shrink-0" />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Direct Pricing Display on Card */}
+                      <div className="mt-4 pt-3 border-t border-[var(--border-primary)] flex items-baseline justify-between w-full">
+                        <div>
+                          <span className="text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400">
+                            {formatCurrency(p.price)}
+                          </span>
+                          <span className="text-xs text-[var(--text-muted)] font-medium"> /month</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[11px] font-mono font-bold text-cyan-700 dark:text-cyan-300 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
+                            ~{formatCurrency(p.hourlyPrice)}/hr
+                          </span>
+                          <div className="text-[10px] text-[var(--text-muted)] font-medium mt-0.5">Pay-As-You-Go</div>
+                        </div>
+                      </div>
+
+                      {/* Quotas */}
+                      <div className="mt-3 pt-2.5 border-t border-[var(--border-primary)] space-y-1.5 text-xs text-[var(--text-secondary)]">
+                        <div className="flex items-center justify-between">
+                          <span>Mailbox Accounts:</span>
+                          <span className="font-bold text-[var(--text-primary)]">{p.limits.maxMailboxes} Mailboxes</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Custom Domains:</span>
+                          <span className="font-bold text-[var(--text-primary)]">{p.limits.maxDomains} Domains</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Daily Send Limit:</span>
+                          <span className="font-bold text-[var(--text-primary)]">{p.limits.dailySendLimit.toLocaleString()} emails/day</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Price Summary & Direct Deployment Card */}
+            <div className="p-4 sm:p-6 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6 mt-6">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span className="text-xs uppercase tracking-wider font-bold text-[var(--text-muted)]">
+                    SELECTED PLAN SUMMARY
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">
+                    PAYG &amp; MONTHLY
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <span className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
+                    {formatCurrency(activePlan.price)}
+                  </span>
+                  <span className="text-xs sm:text-sm text-[var(--text-muted)] font-medium">
+                    /month (~{formatCurrency(activePlan.hourlyPrice)}/hour PAYG)
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] mt-1.5">
+                  Includes {activePlan.name}, {activePlan.limits.storage} NVMe Storage, {activePlan.limits.maxDomains} Domains, {activePlan.limits.maxMailboxes} Mailboxes, and 2048-bit DKIM Key Rotation.
+                </p>
+              </div>
+
+              <div className="w-full md:w-auto">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  href={`/dashboard/email/new?plan=${encodeURIComponent(activePlan.name)}`}
+                  className="w-full md:w-auto justify-center font-bold px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base rounded-xl shadow-lg shadow-cyan-400/10 hover:shadow-cyan-400/25 active:scale-[0.98] transition-all"
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                >
+                  Deploy {activePlan.name}
+                </Button>
+              </div>
+            </div>
+
+            {/* 4 Feature Badges Under Configurator */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+              {[
+                { icon: ShieldCheck, title: "Anti-Spam Reputation Engine", desc: "Strict anti-abuse monitoring ensures high IP reputation and deliverability." },
+                { icon: Lock, title: "TLS 1.3 & STARTTLS", desc: "End-to-end encryption for message transport over Port 587 and Port 465." },
+                { icon: Zap, title: "High-Throughput Mail Queue", desc: "Low-latency message relay optimized for transactional alerts and OTPs." },
+                { icon: RefreshCw, title: "Self-Healing Mail Daemons", desc: "Automatic health probes and daemon failover guarantee continuous uptime." },
+              ].map((feat, i) => (
+                <div key={i} className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex items-start gap-3">
+                  <feat.icon className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-xs font-bold text-[var(--text-primary)] mb-0.5">{feat.title}</h4>
+                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{feat.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </section>
+
+        {/* ── 5. ENTERPRISE CAPABILITIES GRID ────────────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              ENTERPRISE CAPABILITIES
+            </span>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
+              Everything Your Communication Layer Requires
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              { icon: KeyRound, title: "2048-Bit DKIM Rotation", desc: "Seamless cryptographic keypair rotation under new selectors without delivery drops." },
+              { icon: ShieldCheck, title: "DMARC Policy Enforcement", desc: "1-Click configuration for Quarantine or Strict Reject with aggregate XML reports." },
+              { icon: Bot, title: "Vacation Autoresponder", desc: "Smart 24-hour rate limit per sender with automated suppression of bulk newsletters." },
+              { icon: Inbox, title: "Full Browser Webmail", desc: "Rich webmail interface for managing drafts, sent mail, folders, and attachments." },
+              { icon: Globe, title: "Multi-Domain Support", desc: "Host multiple company domains and separate mailbox branding under a single service." },
+              { icon: HardDrive, title: "Dedicated NVMe Storage", desc: "Fast Maildir storage backed by low-latency NVMe SSDs in our Indonesian datacenter." },
+              { icon: Zap, title: "Ports 587 & 465 Relay", desc: "Support for standard STARTTLS submission on Port 587 and implicit SSL on Port 465." },
+              { icon: Activity, title: "Real-Time Delivery Logs", desc: "Audit outgoing delivery attempts, bounced recipients, and queue statuses in dashboard." },
+            ].map((feat, i) => (
+              <FadeIn key={i} delay={i * 0.05} direction="up" className="h-full">
+                <div className="p-6 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] hover:border-cyan-500/40 transition-colors flex flex-col justify-between h-full shadow-sm">
+                  <div>
+                    <div className="w-10 h-10 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200/80 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mb-4">
+                      <feat.icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-bold text-[var(--text-primary)] mb-2">
+                      {feat.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                      {feat.desc}
+                    </p>
+                  </div>
+                </div>
+              </FadeIn>
+            ))}
+          </div>
+        </section>
+
+        {/* ── 6. HOW IT WORKS SECTION ───────────────────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              PROVISIONING WORKFLOW
+            </span>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
+              Deploy Your Email Infrastructure in 3 Steps
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative items-stretch">
+            <div className="hidden md:block absolute top-12 left-[15%] right-[15%] h-[2px] bg-slate-200 dark:bg-white/10 overflow-hidden rounded-full">
+              <AnimatedBeam />
+            </div>
+
+            {[
+              { step: "01", title: "Select Plan & Storage", desc: "Choose your storage quota, daily send limit, and mailbox capacity to match your application needs." },
+              { step: "02", title: "Add Domain & Verify DNS", desc: "Connect your custom domain and configure guided SPF, 2048-bit DKIM, and DMARC records." },
+              { step: "03", title: "Send & Connect Clients", desc: "Integrate SMTP credentials into your backend code or connect Webmail, Outlook, and Apple Mail." }
+            ].map((st, i) => (
+              <FadeIn key={i} delay={i * 0.15} direction="up" className="h-full">
+                <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 text-center shadow-sm hover:border-cyan-500/40 transition-all duration-300 h-full flex flex-col justify-between relative z-10 group">
+                  <div>
+                    <div className="w-20 h-20 mx-auto rounded-full bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-center mb-6 relative group-hover:scale-110 transition-transform duration-300">
+                      <OrbitalRings />
+                      <span className="relative z-10 text-3xl font-black bg-gradient-to-br from-cyan-600 to-cyan-400 bg-clip-text text-transparent">
+                        {st.step}
+                      </span>
+                    </div>
+
+                    <h3 className="text-xl font-bold text-[var(--text-primary)] mb-3">
+                      {st.title}
+                    </h3>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                      {st.desc}
+                    </p>
+                  </div>
+                </div>
+              </FadeIn>
+            ))}
+          </div>
+        </section>
+
+        {/* ── 7. PROVISIONING SECTION (Live SMTP & Relay Terminal Visualizer) ─ */}
+        <ProvisioningSection
+          subtitle="AUTOMATED CLOUD PROVISIONING"
+          title="Instant, high-deliverability SMTP relay deployment."
+          description="Our automated mail orchestrator manages DNS validation, 2048-bit DKIM keypair rotation, Postfix TLS 1.3 submission daemons, and Dovecot IMAP storage automatically. Your email service is ready to send in seconds."
+          buttonText="Open Email Panel"
+          buttonHref="/dashboard/email"
+          logs={EMAIL_TERMINAL_LOGS}
+          stats={EMAIL_TERMINAL_STATS}
+          terminalTitle="PROVISIONING EMAIL & SMTP RELAY"
+          iconType="api-hub"
+          targetServer="Dell PowerEdge R630 • Sidoarjo DC (Mail Cluster)"
+          provisionEstimate="Backend: Postfix & Dovecot Cluster (~10 Seconds)"
+        />
+
+        {/* ── 8. FAQ SECTION ───────────────────────────────────────────── */}
+        <FaqSection faqs={EMAIL_FAQS} />
+
+        {/* ── 9. FINAL CTA SECTION ──────────────────────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10 w-full">
+          <GlowCtaCard>
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+              <div className="max-w-2xl space-y-2.5">
+                <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 block">
+                  START SENDING TODAY
+                </span>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] tracking-tight leading-tight">
+                  Ready for High-Deliverability Cloud Email?
+                </h2>
+                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                  Deploy enterprise mailboxes and transactional SMTP relay with 2048-bit DKIM rotation, automated DMARC, and built-in Webmail. Enjoy transparent Rupiah Pay-As-You-Go pricing.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  href="/dashboard/email/new"
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                >
+                  Deploy Email Service
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  href="/contact"
+                >
+                  Contact Support
+                </Button>
+              </div>
+            </div>
+          </GlowCtaCard>
+        </section>
+
       </div>
     </div>
   );
