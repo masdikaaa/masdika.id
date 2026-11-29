@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -17,6 +17,7 @@ import {
   Mail,
   Plus,
   RefreshCw,
+  Search,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -29,6 +30,7 @@ import { formatRupiah } from "@/lib/billing";
 import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Pagination } from "@/components/ui/Pagination";
 import { WebmailClient } from "@/components/email/WebmailClient";
 
 type TabId = "domains" | "mailboxes" | "webmail" | "logs";
@@ -74,6 +76,29 @@ export default function EmailServiceDetailPage() {
   // Logs State
   const [logs, setLogs] = useState<any[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+  const [logsFilter, setLogsFilter] = useState<"all" | "Delivery" | "Reception" | "Bounce">("all");
+  const [logsSearch, setLogsSearch] = useState("");
+  const [logsPage, setLogsPage] = useState(1);
+  const LOGS_PER_PAGE = 10;
+
+  const filteredLogs = useMemo(() => {
+    return logs.filter((l) => {
+      if (logsFilter === "Bounce" && l.type !== "Bounce" && l.type !== "TransientFailure") return false;
+      if (logsFilter !== "all" && logsFilter !== "Bounce" && l.type !== logsFilter) return false;
+      if (logsSearch.trim()) {
+        const q = logsSearch.toLowerCase();
+        return (
+          String(l.sender || "").toLowerCase().includes(q) ||
+          String(l.recipient || "").toLowerCase().includes(q) ||
+          String(l.message || "").toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [logs, logsFilter, logsSearch]);
+
+  const logsTotalPages = Math.max(1, Math.ceil(filteredLogs.length / LOGS_PER_PAGE));
+  const paginatedLogs = filteredLogs.slice((logsPage - 1) * LOGS_PER_PAGE, logsPage * LOGS_PER_PAGE);
 
   // Terminate modal
   const [showTerminate, setShowTerminate] = useState(false);
@@ -764,28 +789,197 @@ export default function EmailServiceDetailPage() {
 
       {/* Tab 4: Delivery Logs */}
       {tab === "logs" && (
-        <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
-          <div className="flex items-center justify-between">
-            <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Recent KumoMTA Delivery Logs</h3>
-            <button onClick={loadLogs} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 cursor-pointer flex items-center gap-1.5">
-              <RefreshCw className={cn("w-3.5 h-3.5", loadingLogs && "animate-spin")} /> Refresh
-            </button>
-          </div>
-          {logs.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-6 text-center">No delivery logs found for your domains yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {logs.map((l, idx) => (
-                <div key={`${l.id}-${idx}`} className={cn("p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                  <div>
-                    <span className={cn("font-bold mr-2", l.type === "Delivery" ? "text-emerald-400" : l.type === "Bounce" ? "text-rose-400" : "text-cyan-400")}>{l.type}</span>
-                    <span className="font-mono">{l.sender} → {l.recipient}</span>
-                    {l.message && <p className="text-[11px] text-zinc-500 mt-0.5">{l.message}</p>}
-                  </div>
-                  <span className="text-[11px] text-zinc-500 shrink-0">{l.eventTime ? new Date(l.eventTime).toLocaleString() : ""}</span>
-                </div>
-              ))}
+        <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          {/* Header & Filter Bar */}
+          <div className={cn("p-4 sm:p-5 border-b space-y-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  KumoMTA Delivery Logs
+                </h3>
+                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Real-time SMTP reception, outbound queue, and remote server status telemetry.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadLogs}
+                className={cn(
+                  "px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 self-start sm:self-auto shrink-0",
+                  isDark ? "bg-white/[0.04] border-white/[0.08] text-cyan-400 hover:bg-white/[0.08]" : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
+                )}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", loadingLogs && "animate-spin")} />
+                Refresh
+              </button>
             </div>
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              {/* Segmented Filter Pills */}
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start",
+                  isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+                )}
+              >
+                {[
+                  { id: "all", label: "All Events", count: logs.length },
+                  { id: "Delivery", label: "Delivered", count: logs.filter((l) => l.type === "Delivery").length },
+                  { id: "Reception", label: "Queued", count: logs.filter((l) => l.type === "Reception").length },
+                  { id: "Bounce", label: "Bounce / Defer", count: logs.filter((l) => l.type === "Bounce" || l.type === "TransientFailure").length },
+                ].map((f) => {
+                  const active = logsFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setLogsFilter(f.id as any);
+                        setLogsPage(1);
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap select-none",
+                        active
+                          ? "bg-cyan-400 text-slate-950 shadow-sm"
+                          : isDark
+                          ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                      )}
+                    >
+                      <span>{f.label}</span>
+                      <span
+                        className={cn(
+                          "px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none",
+                          active ? "bg-slate-950/15 text-slate-950" : isDark ? "bg-white/[0.07] text-zinc-400" : "bg-slate-200 text-slate-600"
+                        )}
+                      >
+                        {f.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Search Input */}
+              <div className="relative w-full md:w-72">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={logsSearch}
+                  onChange={(e) => {
+                    setLogsSearch(e.target.value);
+                    setLogsPage(1);
+                  }}
+                  placeholder="Search sender, recipient, SMTP response..."
+                  className={cn(
+                    "w-full pl-9 pr-3.5 py-2 rounded-xl text-xs border focus:outline-none focus:border-cyan-400",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
+                />
+              </div>
+            </div>
+          </div>
+
+          {loadingLogs ? (
+            <div className="p-12 flex justify-center">
+              <RefreshCw className="w-7 h-7 text-cyan-400 animate-spin" />
+            </div>
+          ) : paginatedLogs.length === 0 ? (
+            <div className="p-12 text-center space-y-1.5">
+              <Activity className="w-7 h-7 text-zinc-500 mx-auto opacity-60" />
+              <p className={cn("text-xs font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+                No delivery logs found
+              </p>
+              <p className="text-[11px] text-zinc-500">Send or receive an email to inspect live KumoMTA telemetry.</p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className={cn("border-b text-[11px] uppercase tracking-wider", isDark ? "border-white/[0.08] bg-white/[0.02] text-zinc-400" : "border-slate-200 bg-slate-50 text-slate-500")}>
+                      <th className="py-3 px-4 font-bold">Event</th>
+                      <th className="py-3 px-4 font-bold">Sender</th>
+                      <th className="py-3 px-4 font-bold">Recipient</th>
+                      <th className="py-3 px-4 font-bold">SMTP Response</th>
+                      <th className="py-3 px-4 font-bold text-right">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
+                    {paginatedLogs.map((l, idx) => {
+                      const badgeCls =
+                        l.type === "Delivery"
+                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                          : l.type === "Bounce" || l.type === "TransientFailure"
+                          ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                          : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+                      return (
+                        <tr key={`${l.id}-${idx}`} className={cn("transition-colors", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80")}>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border", badgeCls)}>
+                              {l.type}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[11px] truncate max-w-[190px]">{l.sender || "-"}</td>
+                          <td className="py-3 px-4 font-mono text-[11px] truncate max-w-[210px]">{l.recipient || "-"}</td>
+                          <td className={cn("py-3 px-4 font-mono text-[11px] max-w-[300px] truncate", isDark ? "text-zinc-400" : "text-slate-600")} title={l.message || ""}>
+                            {l.code ? `[${l.code}] ` : ""}
+                            {l.message || (l.type === "Reception" ? "Accepted into relay queue" : "-")}
+                          </td>
+                          <td className={cn("py-3 px-4 text-right text-[11px] whitespace-nowrap font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
+                            {l.eventTime ? new Date(l.eventTime).toLocaleString() : "-"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className={cn("md:hidden divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
+                {paginatedLogs.map((l, idx) => {
+                  const badgeCls =
+                    l.type === "Delivery"
+                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                      : l.type === "Bounce" || l.type === "TransientFailure"
+                      ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                      : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+                  return (
+                    <div key={`${l.id}-mob-${idx}`} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border", badgeCls)}>
+                          {l.type}
+                        </span>
+                        <span className="text-[10px] font-mono text-zinc-500">
+                          {l.eventTime ? new Date(l.eventTime).toLocaleString() : "-"}
+                        </span>
+                      </div>
+                      <div className="font-mono text-[11px] break-all">
+                        <span className={isDark ? "text-zinc-300" : "text-slate-800"}>{l.sender || "-"}</span>
+                        <span className="text-cyan-400 mx-1.5">-&gt;</span>
+                        <span className={isDark ? "text-zinc-300" : "text-slate-800"}>{l.recipient || "-"}</span>
+                      </div>
+                      {(l.message || l.code) && (
+                        <p className={cn("font-mono text-[11px] break-words", isDark ? "text-zinc-400" : "text-slate-500")}>
+                          {l.code ? `[${l.code}] ` : ""}
+                          {l.message}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Pagination Footer */}
+              <div className={cn("px-4 py-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-slate-50/80 border-slate-200")}>
+                <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Showing {(logsPage - 1) * LOGS_PER_PAGE + 1}-{Math.min(logsPage * LOGS_PER_PAGE, filteredLogs.length)} of {filteredLogs.length} events
+                </span>
+                <Pagination currentPage={logsPage} totalPages={logsTotalPages} onPageChange={setLogsPage} />
+              </div>
+            </>
           )}
         </div>
       )}

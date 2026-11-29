@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Archive,
+  ArrowLeft,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -27,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Pagination } from "@/components/ui/Pagination";
 import { toast } from "sonner";
 import "react-quill-new/dist/quill.snow.css";
 
@@ -63,6 +65,8 @@ export function WebmailClient({
   const [loadingList, setLoadingList] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState(false);
   const [mailboxMenuOpen, setMailboxMenuOpen] = useState(false);
+  const [msgPage, setMsgPage] = useState(1);
+  const MSGS_PER_PAGE = 15;
 
   // Compose state
   const [showCompose, setShowCompose] = useState(false);
@@ -95,6 +99,7 @@ export function WebmailClient({
     if (!selectedMailboxId) return;
     setLoadingList(true);
     setSelectedUids([]);
+    setMsgPage(1);
     try {
       const qs = new URLSearchParams({
         mailboxId: String(selectedMailboxId),
@@ -463,7 +468,7 @@ export function WebmailClient({
             {messages.length === 0 ? (
               <div className="py-16 text-center text-xs text-zinc-500">No messages in {folder}</div>
             ) : (
-              messages.map((m) => (
+              messages.slice((msgPage - 1) * MSGS_PER_PAGE, msgPage * MSGS_PER_PAGE).map((m) => (
                 <div
                   key={m.uid}
                   className={cn(
@@ -519,6 +524,16 @@ export function WebmailClient({
               ))
             )}
           </div>
+          {Math.ceil(messages.length / MSGS_PER_PAGE) > 1 && (
+            <div className={cn("px-3 py-2 border-t flex items-center justify-center", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
+              <Pagination
+                compact
+                currentPage={msgPage}
+                totalPages={Math.ceil(messages.length / MSGS_PER_PAGE)}
+                onPageChange={setMsgPage}
+              />
+            </div>
+          )}
         </div>
 
         {/* Right: Reading Pane */}
@@ -532,7 +547,17 @@ export function WebmailClient({
               {/* Message Header & Actions */}
               <div className={cn("p-4 border-b space-y-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className={cn("text-base font-bold leading-snug", isDark ? "text-white" : "text-slate-900")}>{activeMessage.subject}</h3>
+                  <div className="flex items-start gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setActiveMessage(null)}
+                      className={cn("lg:hidden p-1.5 rounded-lg border shrink-0 cursor-pointer mt-0.5", isDark ? "border-white/10 text-zinc-300" : "border-slate-200 text-slate-700")}
+                      title="Back to message list"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <h3 className={cn("text-base font-bold leading-snug break-words", isDark ? "text-white" : "text-slate-900")}>{activeMessage.subject}</h3>
+                  </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button title="Reply" onClick={() => openComposer("reply")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Reply className="w-4 h-4" /></button>
                     <button title="Reply All" onClick={() => openComposer("replyAll")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><ReplyAll className="w-4 h-4" /></button>
@@ -605,42 +630,92 @@ export function WebmailClient({
 
       {/* Rich HTML Compose Modal */}
       {showCompose && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <form
             onSubmit={handleSend}
             className={cn(
-              "w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]",
-              isDark ? "bg-[#101014] border-white/[0.1]" : "bg-white border-slate-200"
+              "w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh]",
+              isDark ? "bg-[#111115] border-white/[0.12] shadow-black/90" : "bg-white border-slate-200 shadow-slate-900/15"
             )}
           >
-            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-              <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                <Send className="w-4 h-4 text-cyan-400" /> Compose Message
-              </h3>
-              <button type="button" onClick={() => setShowCompose(false)} className="p-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">
+            {/* Modal Header */}
+            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50/90 border-slate-200")}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={cn("w-8 h-8 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                  <Send className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className={cn("text-sm font-bold leading-tight", isDark ? "text-white" : "text-slate-900")}>New Message</h3>
+                  <p className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    From: {mailboxes.find((m) => m.id === selectedMailboxId)?.email || "-"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCompose(false)}
+                aria-label="Close compose modal"
+                className={cn(
+                  "p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0",
+                  isDark ? "border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.06]" : "border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                )}
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-3 overflow-y-auto flex-1">
+            {/* Body */}
+            <div className="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   required
                   value={composeTo}
                   onChange={(e) => setComposeTo(e.target.value)}
-                  placeholder="To (comma separated)"
-                  className={cn("flex-1 rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  placeholder="To (e.g. user@domain.com, comma separated)"
+                  className={cn(
+                    "flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400 transition-colors",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white"
+                  )}
                 />
-                <button type="button" onClick={() => setShowCcBcc(!showCcBcc)} className="px-3 py-2 rounded-xl text-xs font-bold border border-cyan-500/20 text-cyan-400 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setShowCcBcc(!showCcBcc)}
+                  className={cn(
+                    "px-3 py-2.5 rounded-xl text-xs font-bold border transition-all shrink-0 cursor-pointer",
+                    showCcBcc
+                      ? "bg-cyan-400 text-slate-950 border-cyan-400"
+                      : isDark
+                      ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 hover:border-cyan-500/30"
+                      : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
+                  )}
+                >
                   CC / BCC
                 </button>
               </div>
 
               {showCcBcc && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input type="text" value={composeCc} onChange={(e) => setComposeCc(e.target.value)} placeholder="CC" className={cn("rounded-xl px-3.5 py-2 text-sm border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
-                  <input type="text" value={composeBcc} onChange={(e) => setComposeBcc(e.target.value)} placeholder="BCC" className={cn("rounded-xl px-3.5 py-2 text-sm border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={composeCc}
+                    onChange={(e) => setComposeCc(e.target.value)}
+                    placeholder="CC recipients"
+                    className={cn(
+                      "rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white"
+                    )}
+                  />
+                  <input
+                    type="text"
+                    value={composeBcc}
+                    onChange={(e) => setComposeBcc(e.target.value)}
+                    placeholder="BCC recipients"
+                    className={cn(
+                      "rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white"
+                    )}
+                  />
                 </div>
               )}
 
@@ -650,18 +725,26 @@ export function WebmailClient({
                 value={composeSubject}
                 onChange={(e) => setComposeSubject(e.target.value)}
                 placeholder="Subject"
-                className={cn("w-full rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                className={cn(
+                  "w-full rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400 transition-colors",
+                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white"
+                )}
               />
 
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase text-zinc-400">Message Body (HTML)</span>
+              <div className="flex items-center justify-between pt-1">
+                <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Message Body
+                </span>
                 <button
                   type="button"
                   onClick={() => setComposeRawHtmlMode(!composeRawHtmlMode)}
-                  className="text-xs font-bold text-cyan-400 flex items-center gap-1 cursor-pointer"
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer",
+                    isDark ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 hover:bg-white/[0.06]" : "bg-slate-50 border-slate-200 text-cyan-700 hover:bg-slate-100"
+                  )}
                 >
                   <Code2 className="w-3.5 h-3.5" />
-                  {composeRawHtmlMode ? "Switch to Visual Editor" : "Edit Raw HTML"}
+                  {composeRawHtmlMode ? "Visual Editor" : "Raw HTML"}
                 </button>
               </div>
 
@@ -670,34 +753,84 @@ export function WebmailClient({
                   rows={10}
                   value={composeHtml}
                   onChange={(e) => setComposeHtml(e.target.value)}
-                  placeholder="<h1>Hello</h1><p>Raw HTML email body...</p>"
-                  className={cn("w-full rounded-xl px-3.5 py-2 text-xs font-mono border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  placeholder="<h1>Hello</h1><p>Write raw HTML email content...</p>"
+                  className={cn(
+                    "w-full rounded-xl px-3.5 py-3 text-xs font-mono border focus:outline-none focus:border-cyan-400",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
                 />
               ) : (
-                <div className="bg-white text-slate-900 rounded-xl overflow-hidden border border-slate-200">
-                  <ReactQuill theme="snow" value={composeHtml} onChange={setComposeHtml} modules={quillModules} className="min-h-[220px]" />
+                <div
+                  className={cn(
+                    "webmail-quill rounded-xl overflow-hidden border",
+                    isDark ? "quill-dark-theme border-white/[0.1]" : "border-slate-200"
+                  )}
+                >
+                  <ReactQuill
+                    theme="snow"
+                    value={composeHtml}
+                    onChange={setComposeHtml}
+                    modules={quillModules}
+                    placeholder="Write your message..."
+                  />
                 </div>
               )}
 
               {/* Attachment chips */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <label className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 cursor-pointer flex items-center gap-1.5">
+                <label
+                  className={cn(
+                    "px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5 transition-colors",
+                    isDark
+                      ? "border-cyan-500/25 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/15"
+                      : "border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100"
+                  )}
+                >
                   <Paperclip className="w-3.5 h-3.5" />
                   Attach Files
                   <input type="file" multiple onChange={handleFileAttach} className="hidden" />
                 </label>
                 {attachments.map((att, idx) => (
-                  <span key={idx} className={cn("px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-800")}>
-                    {att.filename} ({formatBytes(att.size)})
-                    <button type="button" onClick={() => setAttachments((p) => p.filter((_, i) => i !== idx))} className="text-rose-400 cursor-pointer"><X className="w-3 h-3" /></button>
+                  <span
+                    key={idx}
+                    className={cn(
+                      "px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-2 border",
+                      isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-800"
+                    )}
+                  >
+                    <span className="truncate max-w-[160px] font-medium">{att.filename}</span>
+                    <span className="text-[10px] text-zinc-500">{formatBytes(att.size)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setAttachments((p) => p.filter((_, i) => i !== idx))}
+                      className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className={cn("px-5 py-3.5 border-t flex justify-end gap-2", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-              <button type="button" onClick={() => setShowCompose(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Cancel</button>
-              <button type="submit" disabled={sending} className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5">
+            {/* Footer */}
+            <div className={cn("px-5 py-3.5 border-t flex items-center justify-end gap-2.5", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50/90 border-slate-200")}>
+              <button
+                type="button"
+                onClick={() => setShowCompose(false)}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
+                  isDark
+                    ? "border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.05]"
+                    : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white"
+                )}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={sending}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+              >
                 <Send className="w-3.5 h-3.5" />
                 {sending ? "Sending..." : "Send Email"}
               </button>

@@ -22,6 +22,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { Pagination } from '@/components/ui/Pagination';
 
 export default function AdminEmailSmtpPage() {
   const { theme } = useTheme();
@@ -35,6 +36,8 @@ export default function AdminEmailSmtpPage() {
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'suspended'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
   const [terminateTarget, setTerminateTarget] = useState<any>(null);
   const [actingId, setActingId] = useState<number | null>(null);
 
@@ -116,6 +119,9 @@ export default function AdminEmailSmtpPage() {
       return true;
     });
   }, [services, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredServices.length / ITEMS_PER_PAGE));
+  const paginatedServices = filteredServices.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   return (
     <div className="space-y-6 pb-10">
@@ -230,7 +236,10 @@ export default function AdminEmailSmtpPage() {
             <button
               key={t.id}
               type="button"
-              onClick={() => setStatusFilter(t.id as any)}
+              onClick={() => {
+                setStatusFilter(t.id as any);
+                setCurrentPage(1);
+              }}
               className={cn(
                 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap select-none',
                 statusFilter === t.id
@@ -262,7 +271,10 @@ export default function AdminEmailSmtpPage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Search service, customer, plan..."
             className={cn(
               'w-full pl-9 pr-3.5 py-2 rounded-xl text-xs border focus:outline-none focus:border-cyan-400',
@@ -283,99 +295,172 @@ export default function AdminEmailSmtpPage() {
             No Email &amp; SMTP services found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className={cn('border-b text-[11px] uppercase tracking-wider', isDark ? 'border-white/[0.08] bg-white/[0.02] text-zinc-400' : 'border-slate-200 bg-slate-50 text-slate-500')}>
-                  <th className="py-3.5 px-4 font-bold">Service &amp; Plan</th>
-                  <th className="py-3.5 px-4 font-bold">Customer</th>
-                  <th className="py-3.5 px-4 font-bold">Usage</th>
-                  <th className="py-3.5 px-4 font-bold">Billing</th>
-                  <th className="py-3.5 px-4 font-bold">Status</th>
-                  <th className="py-3.5 px-4 font-bold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className={cn('divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
-                {filteredServices.map((svc) => {
-                  const isSuspended = svc.status === 'SUSPENDED';
-                  return (
-                    <tr key={svc.id} className={cn('transition-colors', isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/80')}>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-sm">{svc.name}</div>
-                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                          {svc.planName} • {formatEmailStorageLabel(svc.planName, svc.storageGb, svc.storageMb)}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <Link
-                          href={`/admin/customers/${svc.user.id}`}
-                          className="font-semibold text-cyan-400 hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>{svc.user.name}</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </Link>
-                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                          {svc.user.email}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold">
-                          {svc.mailboxes?.length || 0}/{svc.maxMailboxes} Mailboxes
-                        </div>
-                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                          {svc.domains?.length || 0} Custom Dom • {Number(svc.dailySendLimit || 0).toLocaleString()}/d
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono">
-                        <div className="font-bold text-cyan-400">{formatRupiah(svc.hourlyRate)}/hr</div>
-                        <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                          {svc.billingMode}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={cn(
-                            'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border',
-                            isSuspended
-                              ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          )}
-                        >
-                          {svc.status}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            disabled={actingId === svc.id}
-                            onClick={() => handleToggleSuspend(svc)}
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className={cn('border-b text-[11px] uppercase tracking-wider', isDark ? 'border-white/[0.08] bg-white/[0.02] text-zinc-400' : 'border-slate-200 bg-slate-50 text-slate-500')}>
+                    <th className="py-3.5 px-4 font-bold">Service &amp; Plan</th>
+                    <th className="py-3.5 px-4 font-bold">Customer</th>
+                    <th className="py-3.5 px-4 font-bold">Usage</th>
+                    <th className="py-3.5 px-4 font-bold">Billing</th>
+                    <th className="py-3.5 px-4 font-bold">Status</th>
+                    <th className="py-3.5 px-4 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className={cn('divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+                  {paginatedServices.map((svc) => {
+                    const isSuspended = svc.status === 'SUSPENDED';
+                    return (
+                      <tr key={svc.id} className={cn('transition-colors', isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/80')}>
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-sm">{svc.name}</div>
+                          <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                            {svc.planName} • {formatEmailStorageLabel(svc.planName, svc.storageGb, svc.storageMb)}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <Link
+                            href={`/admin/customers/${svc.user.id}`}
+                            className="font-semibold text-cyan-400 hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{svc.user.name}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                          <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                            {svc.user.email}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold">
+                            {svc.mailboxes?.length || 0}/{svc.maxMailboxes} Mailboxes
+                          </div>
+                          <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                            {svc.domains?.length || 0} Custom Dom • {Number(svc.dailySendLimit || 0).toLocaleString()}/d
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono">
+                          <div className="font-bold text-cyan-400">{formatRupiah(svc.hourlyRate)}/hr</div>
+                          <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                            {svc.billingMode}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
                             className={cn(
-                              'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer disabled:opacity-50',
+                              'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border',
                               isSuspended
-                                ? 'border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10'
-                                : 'border-amber-500/30 text-amber-400 hover:bg-amber-500/10'
+                                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                                : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                             )}
                           >
-                            {isSuspended ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-                            {isSuspended ? 'Unsuspend' : 'Suspend'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={actingId === svc.id}
-                            onClick={() => setTerminateTarget(svc)}
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3 h-3" /> Terminate
-                          </button>
+                            {svc.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              disabled={actingId === svc.id}
+                              onClick={() => handleToggleSuspend(svc)}
+                              className={cn(
+                                'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer disabled:opacity-50',
+                                isSuspended
+                                  ? 'border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10'
+                                  : 'border-amber-500/30 text-amber-400 hover:bg-amber-500/10'
+                              )}
+                            >
+                              {isSuspended ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                              {isSuspended ? 'Unsuspend' : 'Suspend'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actingId === svc.id}
+                              onClick={() => setTerminateTarget(svc)}
+                              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3 h-3" /> Terminate
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className={cn('md:hidden divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+              {paginatedServices.map((svc) => {
+                const isSuspended = svc.status === 'SUSPENDED';
+                return (
+                  <div key={`${svc.id}-mob`} className="p-4 space-y-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-sm">{svc.name}</div>
+                        <div className={cn('text-[11px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                          {svc.planName} • {formatEmailStorageLabel(svc.planName, svc.storageGb, svc.storageMb)}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                      <span
+                        className={cn(
+                          'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border shrink-0',
+                          isSuspended
+                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                            : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        )}
+                      >
+                        {svc.status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <Link href={`/admin/customers/${svc.user.id}`} className="font-semibold text-cyan-400 hover:underline truncate">
+                        {svc.user.name} ({svc.user.email})
+                      </Link>
+                      <span className="font-mono font-bold text-cyan-400 shrink-0">{formatRupiah(svc.hourlyRate)}/hr</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>
+                        {svc.mailboxes?.length || 0}/{svc.maxMailboxes} MBX • {svc.domains?.length || 0} Dom
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={actingId === svc.id}
+                          onClick={() => handleToggleSuspend(svc)}
+                          className={cn(
+                            'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer disabled:opacity-50',
+                            isSuspended ? 'border-emerald-500/30 text-emerald-400' : 'border-amber-500/30 text-amber-400'
+                          )}
+                        >
+                          {isSuspended ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                          {isSuspended ? 'Unsuspend' : 'Suspend'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actingId === svc.id}
+                          onClick={() => setTerminateTarget(svc)}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/30 text-rose-400 cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Pagination Footer */}
+            <div className={cn('px-4 py-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3', isDark ? 'bg-[#0c0c0e] border-white/[0.08]' : 'bg-slate-50/80 border-slate-200')}>
+              <span className={cn('text-xs font-medium', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}-{Math.min(currentPage * ITEMS_PER_PAGE, filteredServices.length)} of {filteredServices.length} services
+              </span>
+              <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+            </div>
+          </>
         )}
       </div>
 
