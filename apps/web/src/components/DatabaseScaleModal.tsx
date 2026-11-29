@@ -64,6 +64,8 @@ export function DatabaseScaleModal({
   const [userBalance, setUserBalance] = useState<number>(0);
   const [activeCommitment, setActiveCommitment] = useState<number>(0);
   const [loadingBilling, setLoadingBilling] = useState(true);
+  const [clusterCapacity, setClusterCapacity] = useState<any>(null);
+  const [loadingCapacity, setLoadingCapacity] = useState(true);
 
   // Fetch billing commitment on modal open
   useEffect(() => {
@@ -79,8 +81,20 @@ export function DatabaseScaleModal({
           setActiveCommitment(data.commitment.totalMonthly || 0);
         }
       })
-      .catch((err) => console.error("Error fetching billing in scale modal:", err))
+      .catch((err) => console.error("Error fetching billing commitment:", err))
       .finally(() => setLoadingBilling(false));
+
+    // Fetch database cluster capacity
+    setLoadingCapacity(true);
+    fetch("/api/user/database/capacity")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data) {
+          setClusterCapacity(data.data);
+        }
+      })
+      .catch((err) => console.error("Error fetching db capacity:", err))
+      .finally(() => setLoadingCapacity(false));
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -108,6 +122,20 @@ export function DatabaseScaleModal({
   const isBalanceInsufficient = userBalance < requiredBalance;
   const shortfall = Math.max(0, requiredBalance - userBalance);
 
+  // Cluster capacity check for selected target
+  const targetCpu = parseFloat(selectedPlan.limits.cpu.replace(/[^0-9.]/g, "")) || 0.5;
+  const targetRamMb =
+    parseInt(selectedPlan.limits.ram.replace(/[^0-9]/g, ""), 10) *
+    (selectedPlan.limits.ram.toLowerCase().includes("gb") ? 1024 : 1);
+  const targetDiffCpu = Math.max(0, targetCpu - database.cpuShares);
+  const targetDiffRam = Math.max(0, targetRamMb - database.memoryMb);
+  const isTargetOutOfCapacity =
+    !loadingCapacity &&
+    clusterCapacity !== null &&
+    (!clusterCapacity.available ||
+      (targetDiffCpu > 0 && (clusterCapacity.totalCpu - clusterCapacity.allocatedCpu) < targetDiffCpu) ||
+      (targetDiffRam > 0 && (clusterCapacity.totalMemoryMb - clusterCapacity.allocatedMemoryMb) < targetDiffRam));
+
   // Check if target specs are identical to current
   const isPlanSame =
     currentPlanName.toLowerCase().startsWith(selectedPlan.name.toLowerCase()) ||
@@ -117,7 +145,12 @@ export function DatabaseScaleModal({
 
   const handleScaleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isIdentical || isBalanceInsufficient || submitting) return;
+    if (isIdentical || isBalanceInsufficient || isTargetOutOfCapacity || submitting) return;
+
+    if (isTargetOutOfCapacity) {
+      toast.error(clusterCapacity?.userMessage || "Cannot upgrade: Database cluster capacity limit reached.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -232,20 +265,41 @@ export function DatabaseScaleModal({
               {OFFICIAL_DATABASE_PLANS.map((plan) => {
                 const isSelected = selectedPlanName === plan.name;
                 const isPlanCurrent = currentPlanName.toLowerCase().startsWith(plan.name.toLowerCase());
+                const planCpu = parseFloat(plan.limits.cpu.replace(/[^0-9.]/g, "")) || 0.5;
+                const planRamMb =
+                  parseInt(plan.limits.ram.replace(/[^0-9]/g, ""), 10) *
+                  (plan.limits.ram.toLowerCase().includes("gb") ? 1024 : 1);
+                const diffCpu = Math.max(0, planCpu - database.cpuShares);
+                const diffRam = Math.max(0, planRamMb - database.memoryMb);
+                const isOutOfCapacity =
+                  !loadingCapacity &&
+                  clusterCapacity !== null &&
+                  (!clusterCapacity.available ||
+                    (diffCpu > 0 && (clusterCapacity.totalCpu - clusterCapacity.allocatedCpu) < diffCpu) ||
+                    (diffRam > 0 && (clusterCapacity.totalMemoryMb - clusterCapacity.allocatedMemoryMb) < diffRam));
+
                 return (
                   <button
                     key={plan.name}
                     type="button"
-                    onClick={() => setSelectedPlanName(plan.name)}
+                    onClick={() => {
+                      if (isOutOfCapacity) {
+                        toast.error("Compute flavor unavailable: Database cluster capacity limit reached.");
+                        return;
+                      }
+                      setSelectedPlanName(plan.name);
+                    }}
                     className={cn(
-                      "p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer",
-                      isSelected
+                      "p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between",
+                      isOutOfCapacity
+                        ? "opacity-50 cursor-not-allowed bg-black/20 border-white/[0.04]"
+                        : isSelected
                         ? (isDark
-                            ? "bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30 text-white"
-                            : "bg-cyan-50 border-cyan-400 ring-1 ring-cyan-400/20 text-slate-950")
+                            ? "cursor-pointer bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30 text-white"
+                            : "cursor-pointer bg-cyan-50 border-cyan-400 ring-1 ring-cyan-400/20 text-slate-950")
                         : (isDark
-                            ? "bg-[#111115] border-white/[0.06] hover:border-white/20 text-zinc-300"
-                            : "bg-white border-slate-200 hover:border-slate-300 text-slate-700 shadow-2xs")
+                            ? "cursor-pointer bg-[#111115] border-white/[0.06] hover:border-white/20 text-zinc-300"
+                            : "cursor-pointer bg-white border-slate-200 hover:border-slate-300 text-slate-700 shadow-2xs")
                     )}
                   >
                     <div>
@@ -253,12 +307,16 @@ export function DatabaseScaleModal({
                         <span className="font-bold text-xs truncate">
                           {plan.limits.shared ? "Shared Database" : plan.name.replace("Dedicated ", "")}
                         </span>
-                        {isPlanCurrent && (
+                        {isOutOfCapacity ? (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                            Full
+                          </span>
+                        ) : isPlanCurrent ? (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-zinc-500/20 text-zinc-400 border border-zinc-500/30">
                             Current
                           </span>
-                        )}
-                        {isSelected && !isPlanCurrent && (
+                        ) : null}
+                        {isSelected && !isPlanCurrent && !isOutOfCapacity && (
                           <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                         )}
                       </div>
@@ -409,6 +467,30 @@ export function DatabaseScaleModal({
             </div>
           </div>
 
+          {/* Out of Capacity Alert */}
+          {isTargetOutOfCapacity && (
+            <div
+              className={cn(
+                "p-3.5 rounded-xl border text-xs space-y-1.5 transition-colors",
+                isDark
+                  ? "bg-rose-500/10 border-rose-500/25 text-rose-300"
+                  : "bg-rose-50/90 border-rose-200 text-slate-800 shadow-2xs"
+              )}
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle className={cn("w-4 h-4 shrink-0 mt-0.5", isDark ? "text-rose-400" : "text-rose-600")} />
+                <div>
+                  <p className={cn("font-bold tracking-tight", isDark ? "text-rose-300" : "text-rose-700")}>
+                    Database Node Capacity Reached
+                  </p>
+                  <p className={cn("text-[11px] mt-0.5 leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                    The selected database compute flavor exceeds available cluster CPU or memory resources. Please select another tier or contact support.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Insufficient Balance Alert (High Contrast Fix) */}
           {isBalanceInsufficient && (
             <div
@@ -464,7 +546,7 @@ export function DatabaseScaleModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || isIdentical || isBalanceInsufficient}
+              disabled={submitting || isIdentical || isBalanceInsufficient || isTargetOutOfCapacity}
               className={cn(
                 "px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                 "bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-cyan-500/20"
@@ -477,6 +559,8 @@ export function DatabaseScaleModal({
                 </>
               ) : isIdentical ? (
                 <span>No Changes Selected</span>
+              ) : isTargetOutOfCapacity ? (
+                <span>Cluster Capacity Full</span>
               ) : (
                 <>
                   <Rocket className="w-3.5 h-3.5" />

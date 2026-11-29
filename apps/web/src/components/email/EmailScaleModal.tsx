@@ -49,6 +49,14 @@ export function EmailScaleModal({
   const [userBalance, setUserBalance] = useState<number>(0);
   const [activeCommitment, setActiveCommitment] = useState<number>(0);
   const [loadingBilling, setLoadingBilling] = useState(true);
+  const [clusterCapacity, setClusterCapacity] = useState<{
+    available: boolean;
+    freeGb: number;
+    totalPoolGb: number;
+    allocatedGb: number;
+    reason?: string;
+  } | null>(null);
+  const [loadingCapacity, setLoadingCapacity] = useState(true);
 
   // Sync selected plan when service changes
   useEffect(() => {
@@ -75,6 +83,18 @@ export function EmailScaleModal({
       })
       .catch(() => {})
       .finally(() => setLoadingBilling(false));
+
+    // Fetch live email cluster capacity (pre-flight upgrade check)
+    setLoadingCapacity(true);
+    fetch("/api/user/email/capacity")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data) {
+          setClusterCapacity(data.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingCapacity(false));
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -96,6 +116,14 @@ export function EmailScaleModal({
   const isIdentical =
     targetPlan.name.toLowerCase() === (service.planName || "").toLowerCase();
 
+  const currentServiceStorageGb = Number(service.storageGb || 0.5);
+  const targetPlanStorageGb = Number(targetPlan.limits.storageGb || 1);
+  const targetAdditionalGb = Math.max(0, targetPlanStorageGb - currentServiceStorageGb);
+  const isTargetOutOfCapacity =
+    !loadingCapacity &&
+    clusterCapacity !== null &&
+    (!clusterCapacity.available || (targetAdditionalGb > 0 && clusterCapacity.freeGb < targetAdditionalGb));
+
   // Total required balance to maintain commitment
   const requiredBalance = activeCommitment - currentMonthly + newMonthly;
   const isBalanceInsufficient =
@@ -105,6 +133,13 @@ export function EmailScaleModal({
   const handleScaleSubmit = async () => {
     if (isIdentical) {
       toast.info("Target tier is identical to your current plan.");
+      return;
+    }
+
+    if (isTargetOutOfCapacity) {
+      toast.error(
+        `Cannot upgrade: Email cluster capacity limit reached (${clusterCapacity?.freeGb.toFixed(1) || 0} GB available).`
+      );
       return;
     }
 
@@ -214,20 +249,37 @@ export function EmailScaleModal({
             {OFFICIAL_EMAIL_SERVICE_PLANS.map((plan) => {
               const isSelected = selectedPlanName.toLowerCase() === plan.name.toLowerCase();
               const isCurrent = (service.planName || "").toLowerCase() === plan.name.toLowerCase();
+              const currentStorageGb = Number(service.storageGb || 0.5);
+              const planStorageGb = Number(plan.limits.storageGb || 1);
+              const additionalGb = Math.max(0, planStorageGb - currentStorageGb);
+              const isOutOfCapacity =
+                !loadingCapacity &&
+                clusterCapacity !== null &&
+                (!clusterCapacity.available || (additionalGb > 0 && clusterCapacity.freeGb < additionalGb));
 
               return (
                 <div
                   key={plan.name}
-                  onClick={() => setSelectedPlanName(plan.name)}
+                  onClick={() => {
+                    if (isOutOfCapacity) {
+                      toast.error(
+                        `Plan unavailable: Cluster capacity limit reached (${clusterCapacity?.freeGb.toFixed(1) || 0} GB free).`
+                      );
+                      return;
+                    }
+                    setSelectedPlanName(plan.name);
+                  }}
                   className={cn(
-                    "p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4",
-                    isSelected
+                    "p-3.5 rounded-xl border transition-all flex items-center justify-between gap-4 relative",
+                    isOutOfCapacity
+                      ? "opacity-50 cursor-not-allowed bg-black/20 border-white/[0.04]"
+                      : isSelected
                       ? isDark
-                        ? "bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30"
-                        : "bg-cyan-50/90 border-cyan-500 ring-1 ring-cyan-500/30"
+                        ? "cursor-pointer bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30"
+                        : "cursor-pointer bg-cyan-50/90 border-cyan-500 ring-1 ring-cyan-500/30"
                       : isDark
-                      ? "bg-[#141419] border-white/5 hover:border-white/10 hover:bg-white/[0.02]"
-                      : "bg-slate-50 border-slate-200 hover:border-slate-300 hover:bg-white"
+                      ? "cursor-pointer bg-[#141419] border-white/5 hover:border-white/10 hover:bg-white/[0.02]"
+                      : "cursor-pointer bg-slate-50 border-slate-200 hover:border-slate-300 hover:bg-white"
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -295,12 +347,28 @@ export function EmailScaleModal({
                     <p
                       className={cn(
                         "text-[10px] font-semibold flex items-center justify-end gap-1",
-                        isDark ? "text-emerald-400" : "text-emerald-700"
+                        isOutOfCapacity
+                          ? isDark
+                            ? "text-rose-400 font-bold"
+                            : "text-rose-600 font-bold"
+                          : isDark
+                          ? "text-emerald-400"
+                          : "text-emerald-700"
                       )}
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Available
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full",
+                          isOutOfCapacity ? "bg-rose-500" : "bg-emerald-400 animate-pulse"
+                        )}
+                      />
+                      {isOutOfCapacity ? "Full Capacity" : "Available"}
                     </p>
+                    {isOutOfCapacity && additionalGb > 0 && clusterCapacity && (
+                      <p className="text-[9px] text-zinc-500 font-mono mt-0.5">
+                        Free: {clusterCapacity.freeGb.toFixed(1)} GB
+                      </p>
+                    )}
                   </div>
                 </div>
               );
@@ -399,6 +467,30 @@ export function EmailScaleModal({
           </div>
         )}
 
+        {/* Out of Capacity Alert */}
+        {isTargetOutOfCapacity && (
+          <div
+            className={cn(
+              "p-3.5 rounded-xl border text-xs space-y-1 transition-colors",
+              isDark
+                ? "bg-rose-500/15 border-rose-500/35 text-rose-200"
+                : "bg-rose-50 border-rose-300 text-rose-950 shadow-xs"
+            )}
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className={cn("w-4 h-4 shrink-0 mt-0.5", isDark ? "text-rose-400" : "text-rose-600")} />
+              <div>
+                <p className={cn("font-bold tracking-tight text-xs", isDark ? "text-rose-300" : "text-rose-900")}>
+                  Cluster Capacity Limit Reached
+                </p>
+                <p className={cn("text-[11px] mt-0.5 leading-relaxed", isDark ? "text-rose-200/90" : "text-rose-800")}>
+                  The selected plan ({targetPlan.name}) requires {targetAdditionalGb} GB additional storage, but only {clusterCapacity?.freeGb.toFixed(1) || 0} GB is available in the email cluster. Please choose a smaller tier.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
@@ -417,7 +509,7 @@ export function EmailScaleModal({
           <button
             type="button"
             onClick={handleScaleSubmit}
-            disabled={submitting || isIdentical || isBalanceInsufficient}
+            disabled={submitting || isIdentical || isBalanceInsufficient || isTargetOutOfCapacity}
             className={cn(
               "px-6 py-2.5 rounded-xl text-xs font-bold text-slate-950 transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95",
               "bg-cyan-400 hover:bg-cyan-300 shadow-cyan-400/20"

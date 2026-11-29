@@ -109,7 +109,36 @@ export async function POST(
       );
     }
 
-    // 5. Pricing & Balance Commitment Check
+    // 5. Pre-Flight Email Cluster Capacity Check (Smart capacity protection)
+    const { getEmailClusterCapacity } = await import("@/lib/kumo-mail");
+    const clusterCapacity = await getEmailClusterCapacity();
+    const currentStorageGb = Number(emailService.storageGb || 0.5);
+    const targetStorageGb = Number(targetPlan.limits.storageGb || 1);
+    const additionalStorageGb = Math.max(0, targetStorageGb - currentStorageGb);
+
+    if (!clusterCapacity.available) {
+      return NextResponse.json(
+        {
+          error: clusterCapacity.reason || "Email cluster has reached full capacity or is temporarily paused. Upgrades are currently unavailable.",
+          capacity: clusterCapacity,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (additionalStorageGb > 0 && clusterCapacity.freeGb < additionalStorageGb) {
+      return NextResponse.json(
+        {
+          error: `Cluster capacity limit reached. Upgrading to ${targetPlan.name} requires ${additionalStorageGb} GB additional storage, but only ${clusterCapacity.freeGb.toFixed(1)} GB is currently available in the cluster. Please choose a smaller tier or contact support.`,
+          capacity: clusterCapacity,
+          requiredAdditionalGb: additionalStorageGb,
+          availableGb: clusterCapacity.freeGb,
+        },
+        { status: 400 }
+      );
+    }
+
+    // 6. Pricing & Balance Commitment Check
     const monthlyPrice = targetPlan.price;
     const hourlyRate = targetPlan.hourlyPrice;
     const currentMonthly = emailService.monthlyPrice || Math.round((emailService.hourlyRate || 0) * 720);

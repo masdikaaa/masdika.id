@@ -556,33 +556,33 @@ function EmailServiceDetailContent() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
                 setSelectedPlanForUpgrade(service.planName);
                 setShowUpgradeModal(true);
               }}
-              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm w-full sm:w-auto"
             >
-              <TrendingUp className="w-3.5 h-3.5" />
-              Upgrade Plan
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+              <span>Upgrade Plan</span>
             </button>
             <button
               type="button"
               onClick={() => setTab("webmail")}
-              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto"
             >
-              <Inbox className="w-3.5 h-3.5" />
-              Open Webmail
+              <Inbox className="w-3.5 h-3.5 shrink-0" />
+              <span>Open Webmail</span>
             </button>
             <button
               type="button"
               onClick={() => setShowTerminate(true)}
-              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              Terminate Service
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Terminate Service</span>
             </button>
           </div>
         </div>
@@ -1077,19 +1077,19 @@ function EmailServiceDetailContent() {
                     })()}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setAutoresponderMailbox(mb)}
                     className={cn(
-                      "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                      "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
                       mb.autoresponderEnabled
                         ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
                         : "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
                     )}
                   >
-                    <Bot className="w-3.5 h-3.5 text-cyan-400" />
-                    {mb.autoresponderEnabled ? "Auto-reply (On)" : "Autoresponder"}
+                    <Bot className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span className="truncate">{mb.autoresponderEnabled ? "Auto-reply (On)" : "Autoresponder"}</span>
                   </button>
                   <button
                     type="button"
@@ -1097,21 +1097,21 @@ function EmailServiceDetailContent() {
                       setChangePasswordTarget({ id: mb.id, email: mb.email });
                       setNewMailboxPassword("");
                     }}
-                    className="h-9 px-3 rounded-xl text-xs font-bold border border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="h-9 px-3 rounded-xl text-xs font-bold border border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors w-full sm:w-auto"
                   >
-                    <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
-                    Change Password
+                    <KeyRound className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span className="truncate">Change Password</span>
                   </button>
                   <button
                     onClick={() => { setSelectedMailboxId(mb.id); setTab("webmail"); }}
-                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto"
                   >
                     Open Webmail
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteMailboxTarget({ id: mb.id, email: mb.email })}
-                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto"
                   >
                     Delete
                   </button>

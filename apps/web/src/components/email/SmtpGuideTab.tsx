@@ -242,39 +242,41 @@ func main() {
       </div>
 
       {/* Guide Navigation Bar */}
-      <div
-        className={cn(
-          "flex items-center gap-1.5 p-1 rounded-xl border overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-fit",
-          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-        )}
-      >
-        {[
-          { id: "snippets", label: "Integration Snippets", icon: Terminal },
-          { id: "features", label: "All Platform Features", icon: Sparkles },
-          { id: "deliverability", label: "Deliverability & 10/10 Score", icon: ShieldCheck },
-          { id: "clients", label: "Email Clients (Outlook / Mail)", icon: Smartphone },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = section === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSection(tab.id as GuideSection)}
-              className={cn(
-                "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
-                active
-                  ? "bg-cyan-400 text-slate-950 shadow-sm"
-                  : isDark
-                  ? "text-zinc-400 hover:text-white hover:bg-white/5"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
-              )}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5">
+        <div
+          className={cn(
+            "inline-flex items-center gap-1.5 p-1 rounded-xl border min-w-max",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+        >
+          {[
+            { id: "snippets", label: "Integration Snippets", icon: Terminal },
+            { id: "features", label: "All Platform Features", icon: Sparkles },
+            { id: "deliverability", label: "Deliverability & 10/10 Score", icon: ShieldCheck },
+            { id: "clients", label: "Email Clients (Outlook / Mail)", icon: Smartphone },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = section === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSection(tab.id as GuideSection)}
+                className={cn(
+                  "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  active
+                    ? "bg-cyan-400 text-slate-950 shadow-sm"
+                    : isDark
+                    ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                )}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* SECTION 1: CODE INTEGRATION SNIPPETS */}

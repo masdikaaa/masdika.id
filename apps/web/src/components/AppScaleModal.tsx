@@ -58,6 +58,8 @@ export function AppScaleModal({
   const [userBalance, setUserBalance] = useState<number>(0);
   const [activeCommitment, setActiveCommitment] = useState<number>(0);
   const [loadingBilling, setLoadingBilling] = useState(true);
+  const [clusterCapacity, setClusterCapacity] = useState<any>(null);
+  const [loadingCapacity, setLoadingCapacity] = useState(true);
 
   // Sync when app changes
   useEffect(() => {
@@ -82,6 +84,18 @@ export function AppScaleModal({
       })
       .catch(() => {})
       .finally(() => setLoadingBilling(false));
+
+    // Fetch dynamic plans & capacity
+    setLoadingCapacity(true);
+    fetch("/api/user/apps/capacity")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data) {
+          setClusterCapacity(data.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingCapacity(false));
 
     // Dynamic app plans from DB
     fetch("/api/public/plans")
@@ -132,6 +146,15 @@ export function AppScaleModal({
     Math.abs(app.cpuShares - targetPlan.cpuShares) < 0.05 &&
     app.memoryMb === targetPlan.memoryMb;
 
+  const targetDiffCpu = Math.max(0, targetPlan.cpuShares - app.cpuShares);
+  const targetDiffRam = Math.max(0, targetPlan.memoryMb - app.memoryMb);
+  const isTargetOutOfCapacity =
+    !loadingCapacity &&
+    clusterCapacity !== null &&
+    (!clusterCapacity.available ||
+      (targetDiffCpu > 0 && (clusterCapacity.totalCpu - clusterCapacity.allocatedCpu) < targetDiffCpu) ||
+      (targetDiffRam > 0 && (clusterCapacity.totalMemoryMb - clusterCapacity.allocatedMemoryMb) < targetDiffRam));
+
   // Total required balance to maintain commitment
   const requiredBalance = activeCommitment - currentMonthly + newMonthly;
   const isBalanceInsufficient = !loadingBilling && diffMonthly > 0 && userBalance < requiredBalance;
@@ -140,6 +163,13 @@ export function AppScaleModal({
   const handleScaleSubmit = async () => {
     if (isIdentical) {
       toast.info("Target specifications are identical to current specifications.");
+      return;
+    }
+
+    if (isTargetOutOfCapacity) {
+      toast.error(
+        clusterCapacity?.userMessage || "Cannot upgrade: Application cluster capacity limit reached."
+      );
       return;
     }
 
@@ -248,20 +278,36 @@ export function AppScaleModal({
             {availablePlans.map((plan) => {
               const isSelected = selectedPlanCode.toUpperCase() === plan.planCode.toUpperCase();
               const isCurrent = (app.planName || "").toUpperCase() === plan.planCode.toUpperCase();
+              const diffCpu = Math.max(0, plan.cpuShares - app.cpuShares);
+              const diffRam = Math.max(0, plan.memoryMb - app.memoryMb);
+              const isOutOfCapacity =
+                !loadingCapacity &&
+                clusterCapacity !== null &&
+                (!clusterCapacity.available ||
+                  (diffCpu > 0 && (clusterCapacity.totalCpu - clusterCapacity.allocatedCpu) < diffCpu) ||
+                  (diffRam > 0 && (clusterCapacity.totalMemoryMb - clusterCapacity.allocatedMemoryMb) < diffRam));
 
               return (
                 <div
                   key={plan.id}
-                  onClick={() => setSelectedPlanCode(plan.planCode)}
+                  onClick={() => {
+                    if (isOutOfCapacity) {
+                      toast.error("Compute plan unavailable: Cluster compute limit reached.");
+                      return;
+                    }
+                    setSelectedPlanCode(plan.planCode);
+                  }}
                   className={cn(
-                    "p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4",
-                    isSelected
+                    "p-3.5 rounded-xl border transition-all flex items-center justify-between gap-4 relative",
+                    isOutOfCapacity
+                      ? "opacity-50 cursor-not-allowed bg-black/20 border-white/[0.04]"
+                      : isSelected
                       ? isDark
-                        ? "bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30"
-                        : "bg-cyan-50/90 border-cyan-500 ring-1 ring-cyan-500/30"
+                        ? "cursor-pointer bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30"
+                        : "cursor-pointer bg-cyan-50/90 border-cyan-500 ring-1 ring-cyan-500/30"
                       : isDark
-                        ? "bg-[#141419] border-white/5 hover:border-white/10 hover:bg-white/[0.02]"
-                        : "bg-slate-50 border-slate-200 hover:border-slate-300 hover:bg-white"
+                        ? "cursor-pointer bg-[#141419] border-white/5 hover:border-white/10 hover:bg-white/[0.02]"
+                        : "cursor-pointer bg-slate-50 border-slate-200 hover:border-slate-300 hover:bg-white"
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -310,9 +356,21 @@ export function AppScaleModal({
                     <p className="font-bold text-sm">
                       {formatRupiah(plan.monthlyPrice)}<span className="text-[11px] font-normal text-[var(--text-muted)]">/mo</span>
                     </p>
-                    <p className={cn("text-[10px] font-semibold flex items-center justify-end gap-1", isDark ? "text-emerald-400" : "text-emerald-700")}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Available
+                    <p
+                      className={cn(
+                        "text-[10px] font-semibold flex items-center justify-end gap-1",
+                        isOutOfCapacity
+                          ? isDark ? "text-rose-400 font-bold" : "text-rose-600 font-bold"
+                          : isDark ? "text-emerald-400" : "text-emerald-700"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full",
+                          isOutOfCapacity ? "bg-rose-500" : "bg-emerald-400 animate-pulse"
+                        )}
+                      />
+                      {isOutOfCapacity ? "Full Capacity" : "Available"}
                     </p>
                   </div>
                 </div>
@@ -402,7 +460,7 @@ export function AppScaleModal({
           <button
             type="button"
             onClick={handleScaleSubmit}
-            disabled={submitting || isIdentical || isBalanceInsufficient}
+            disabled={submitting || isIdentical || isBalanceInsufficient || isTargetOutOfCapacity}
             className={cn(
               "px-6 py-2.5 rounded-xl text-xs font-bold text-slate-950 transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95",
               isDark

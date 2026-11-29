@@ -776,10 +776,10 @@ export function WebmailClient({
         <div className="p-2.5 sm:p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:min-h-[560px]">
         {/* Left: Folders & Mailbox Storage Monitor */}
         <div className={cn(
-          "lg:col-span-2 p-1.5 sm:p-2.5 rounded-xl border flex lg:flex-col justify-between items-center lg:items-stretch gap-2 lg:gap-3 overflow-x-auto scrollbar-none",
+          "lg:col-span-2 p-1.5 sm:p-2.5 rounded-xl border flex flex-col justify-between items-stretch gap-2.5 lg:gap-3 w-full min-w-0",
           isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
         )}>
-          <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 w-auto lg:w-full shrink-0">
+          <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 w-full min-w-0 overflow-x-auto scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5">
             <div className={cn("hidden lg:block px-2 py-1 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>Folders</div>
             {normalizedFolders.map((f) => {
               const Icon = getFolderIcon(f.name);
@@ -892,7 +892,7 @@ export function WebmailClient({
 
           {/* Mailbox Storage Monitor Widget (Roundcube / cPanel Style) */}
           {usage && (
-            <div className={cn("hidden lg:block pt-3 border-t w-full", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+            <div className={cn("pt-2 lg:pt-3 border-t w-full", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <div className={cn("p-2.5 rounded-xl border space-y-1.5 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 font-bold text-[11px]">
