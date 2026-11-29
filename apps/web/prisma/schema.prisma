@@ -1631,6 +1631,14 @@ model EmailMailbox {
   isActive    Boolean      @default(true)
   isSuspended Boolean      @default(false)
   lastLoginAt DateTime?
+
+  // Autoresponder / Out of Office
+  autoresponderEnabled   Boolean   @default(false)
+  autoresponderSubject   String?
+  autoresponderBody      String?   @db.Text
+  autoresponderStartDate DateTime?
+  autoresponderEndDate   DateTime?
+
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   service     EmailService @relation(fields: [serviceId], references: [id], onDelete: Cascade)

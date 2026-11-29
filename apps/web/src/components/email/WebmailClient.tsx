@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import {
   Archive,
   ArrowLeft,
+  Bot,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -38,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
 import { useUrlString } from "@/lib/useUrlTab";
+import { AutoresponderModal } from "@/components/email/AutoresponderModal";
 import { toast } from "sonner";
 import "react-quill-new/dist/quill.snow.css";
 
@@ -140,6 +142,7 @@ export function WebmailClient({
     signature: "",
   });
   const [showIdentityModal, setShowIdentityModal] = useState(false);
+  const [showAutoresponderModal, setShowAutoresponderModal] = useState(false);
 
   // Recipient autocomplete state
   const [showToSuggestions, setShowToSuggestions] = useState(false);
@@ -732,9 +735,42 @@ export function WebmailClient({
               {currentMailbox?.email || "Webmail"}
             </span>
           </div>
-          <span className={cn("text-[11px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-500")}>
-            {folder}
-          </span>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {currentMailbox && (
+              <button
+                type="button"
+                onClick={() => setShowAutoresponderModal(true)}
+                className={cn(
+                  "h-6 px-2.5 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors border",
+                  currentMailbox.autoresponderEnabled
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : isDark
+                    ? "bg-white/5 text-zinc-300 hover:text-white border-white/10"
+                    : "bg-white text-slate-700 hover:bg-slate-50 border-slate-200"
+                )}
+                title="Configure Out of Office (Autoresponder)"
+              >
+                <Bot className="w-3 h-3 text-cyan-400" />
+                <span>Auto-reply{currentMailbox.autoresponderEnabled ? " (On)" : ""}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowIdentityModal(true)}
+              className={cn(
+                "h-6 px-2.5 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors border",
+                isDark ? "bg-white/5 text-zinc-300 hover:text-white border-white/10" : "bg-white text-slate-700 hover:bg-slate-50 border-slate-200"
+              )}
+              title="Sender Identity & Signature Settings"
+            >
+              <Edit3 className="w-3 h-3 text-cyan-400" />
+              <span>Identity</span>
+            </button>
+            <span className={cn("text-[11px] font-mono shrink-0 pl-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+              {folder}
+            </span>
+          </div>
         </div>
 
         <div className="p-2.5 sm:p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:min-h-[560px]">
@@ -1875,6 +1911,23 @@ export function WebmailClient({
         confirmText={deleteConfirm?.permanent ? "Delete Forever" : "Move to Trash"}
         variant={deleteConfirm?.permanent ? "danger" : "warning"}
       />
+
+      {/* Autoresponder / Out of Office Modal */}
+      {showAutoresponderModal && currentMailbox && (
+        <AutoresponderModal
+          mailbox={currentMailbox}
+          serviceId={serviceId}
+          isDark={isDark}
+          onClose={() => setShowAutoresponderModal(false)}
+          onSaved={(mbId, autoresponder) => {
+            currentMailbox.autoresponderEnabled = autoresponder.enabled;
+            currentMailbox.autoresponderSubject = autoresponder.subject;
+            currentMailbox.autoresponderBody = autoresponder.body;
+            currentMailbox.autoresponderStartDate = autoresponder.startDate;
+            currentMailbox.autoresponderEndDate = autoresponder.endDate;
+          }}
+        />
+      )}
     </div>
   );
 }

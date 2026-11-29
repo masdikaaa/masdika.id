@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   BookOpen,
+  Bot,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -21,6 +22,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -38,6 +40,9 @@ import { Pagination } from "@/components/ui/Pagination";
 import { SmtpGuideTab } from "@/components/email/SmtpGuideTab";
 import { WebmailClient } from "@/components/email/WebmailClient";
 import { EmailMonitoringChart } from "@/components/email/EmailMonitoringChart";
+import { DmarcWizardModal } from "@/components/email/DmarcWizardModal";
+import { DkimRotationModal } from "@/components/email/DkimRotationModal";
+import { AutoresponderModal } from "@/components/email/AutoresponderModal";
 import { useUrlTab } from "@/lib/useUrlTab";
 
 type TabId = "domains" | "mailboxes" | "guide" | "webmail" | "logs";
@@ -146,6 +151,11 @@ function EmailServiceDetailContent() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [selectedPlanForUpgrade, setSelectedPlanForUpgrade] = useState<string>("");
   const [upgrading, setUpgrading] = useState(false);
+
+  // DMARC Wizard, DKIM Rotation & Autoresponder Modals
+  const [dmarcWizardDomain, setDmarcWizardDomain] = useState<any | null>(null);
+  const [dkimRotationDomain, setDkimRotationDomain] = useState<any | null>(null);
+  const [autoresponderMailbox, setAutoresponderMailbox] = useState<any | null>(null);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -707,11 +717,27 @@ function EmailServiceDetailContent() {
                     </span>
                   </div>
                   {!isSystem && (
-                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                      <button
+                        type="button"
+                        onClick={() => setDmarcWizardDomain(dom)}
+                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        DMARC Wizard
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDkimRotationDomain(dom)}
+                        className="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 text-cyan-400" />
+                        Rotate DKIM
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleVerifyDns(dom.id)}
-                        className="flex-1 sm:flex-initial h-9 px-4 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/10 cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
                       >
                         Verify DNS
                       </button>
@@ -765,14 +791,38 @@ function EmailServiceDetailContent() {
                               </span>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => copyText(rec.copyValue || rec.value, rec.label)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 cursor-pointer transition-colors shrink-0"
-                            >
-                              <Copy className="w-3 h-3" />
-                              <span>Copy</span>
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {rec.label.includes("DMARC") && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDmarcWizardDomain(dom)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 cursor-pointer transition-colors"
+                                  title="Open DMARC Security Wizard"
+                                >
+                                  <ShieldCheck className="w-3 h-3" />
+                                  <span>Wizard</span>
+                                </button>
+                              )}
+                              {rec.label.includes("DKIM") && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDkimRotationDomain(dom)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors"
+                                  title="Rotate DKIM Key & Selector"
+                                >
+                                  <RefreshCw className="w-3 h-3 text-cyan-400" />
+                                  <span>Rotate</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => copyText(rec.copyValue || rec.value, rec.label)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 cursor-pointer transition-colors shrink-0"
+                              >
+                                <Copy className="w-3 h-3" />
+                                <span>Copy</span>
+                              </button>
+                            </div>
                           </div>
 
                           {/* Hostname info on mobile */}
@@ -975,10 +1025,15 @@ function EmailServiceDetailContent() {
             {service.mailboxes?.map((mb: any) => (
               <div key={mb.id} className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
                     <span className={cn("text-sm font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>{mb.email}</span>
                     <button onClick={() => copyText(mb.email, "Email")} className="text-cyan-400 hover:text-cyan-300 cursor-pointer"><Copy className="w-3.5 h-3.5" /></button>
+                    {mb.autoresponderEnabled && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        Auto-reply Active
+                      </span>
+                    )}
                   </div>
                   <div className={cn("text-xs mt-1 font-mono flex items-center gap-2", isDark ? "text-zinc-400" : "text-slate-500")}>
                     <span>Password: {revealedPasswords[mb.id] || "••••••••••••"}</span>
@@ -1021,7 +1076,20 @@ function EmailServiceDetailContent() {
                     })()}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAutoresponderMailbox(mb)}
+                    className={cn(
+                      "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                      mb.autoresponderEnabled
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                        : "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
+                    )}
+                  >
+                    <Bot className="w-3.5 h-3.5 text-cyan-400" />
+                    {mb.autoresponderEnabled ? "Auto-reply (On)" : "Autoresponder"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1531,6 +1599,78 @@ function EmailServiceDetailContent() {
         confirmText={terminating ? "Terminating..." : "Terminate"}
         variant="danger"
       />
+
+      {/* DMARC Policy Wizard Modal */}
+      {dmarcWizardDomain && (
+        <DmarcWizardModal
+          domain={dmarcWizardDomain}
+          serviceId={serviceId}
+          isDark={isDark}
+          onClose={() => setDmarcWizardDomain(null)}
+          onUpdated={(updatedDom) => {
+            setService((prev: any) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                domains: prev.domains.map((d: any) =>
+                  d.id === updatedDom.id ? { ...d, ...updatedDom } : d
+                ),
+              };
+            });
+          }}
+        />
+      )}
+
+      {/* DKIM Rotation Modal */}
+      {dkimRotationDomain && (
+        <DkimRotationModal
+          domain={dkimRotationDomain}
+          serviceId={serviceId}
+          isDark={isDark}
+          onClose={() => setDkimRotationDomain(null)}
+          onRotated={(updatedDom) => {
+            setService((prev: any) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                domains: prev.domains.map((d: any) =>
+                  d.id === updatedDom.id ? { ...d, ...updatedDom } : d
+                ),
+              };
+            });
+          }}
+        />
+      )}
+
+      {/* Autoresponder / Out of Office Modal */}
+      {autoresponderMailbox && (
+        <AutoresponderModal
+          mailbox={autoresponderMailbox}
+          serviceId={serviceId}
+          isDark={isDark}
+          onClose={() => setAutoresponderMailbox(null)}
+          onSaved={(mbId, autoresponder) => {
+            setService((prev: any) => {
+              if (!prev) return prev;
+              return {
+                ...prev,
+                mailboxes: prev.mailboxes.map((mb: any) =>
+                  mb.id === mbId
+                    ? {
+                        ...mb,
+                        autoresponderEnabled: autoresponder.enabled,
+                        autoresponderSubject: autoresponder.subject,
+                        autoresponderBody: autoresponder.body,
+                        autoresponderStartDate: autoresponder.startDate,
+                        autoresponderEndDate: autoresponder.endDate,
+                      }
+                    : mb
+                ),
+              };
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

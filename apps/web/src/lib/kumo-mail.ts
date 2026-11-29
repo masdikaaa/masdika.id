@@ -299,3 +299,50 @@ export async function getMailLogsFromNode(domain?: string, limit = 50): Promise<
   const res = await mailAgentRequest<{ logs: any[] }>(`/logs?${qs.toString()}`);
   return Array.isArray(res?.logs) ? res.logs : [];
 }
+
+export async function rotateMailDomainDkimOnNode(domain: string, selector?: string): Promise<{
+  success: boolean;
+  domain: string;
+  dkimSelector: string;
+  dkimPublicKey: string;
+  dnsRecordName: string;
+  dnsRecordType: string;
+  dnsRecordValue: string;
+}> {
+  return mailAgentRequest(`/domains/${encodeURIComponent(domain)}/rotate-dkim`, {
+    method: 'POST',
+    body: { selector },
+  });
+}
+
+export interface MailboxAutoresponderConfig {
+  enabled: boolean;
+  subject: string;
+  body: string;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+export async function getMailboxAutoresponderFromNode(email: string): Promise<MailboxAutoresponderConfig> {
+  const res = await mailAgentRequest<{ email: string; autoresponder: MailboxAutoresponderConfig }>(
+    `/mailboxes/${encodeURIComponent(email)}/autoresponder`
+  );
+  return res.autoresponder;
+}
+
+export async function setMailboxAutoresponderOnNode(
+  email: string,
+  autoresponder: {
+    enabled: boolean;
+    subject?: string;
+    body?: string;
+    startDate?: string | null;
+    endDate?: string | null;
+  }
+): Promise<void> {
+  await mailAgentRequest(`/mailboxes/${encodeURIComponent(email)}/autoresponder`, {
+    method: 'POST',
+    body: autoresponder,
+  });
+}
+

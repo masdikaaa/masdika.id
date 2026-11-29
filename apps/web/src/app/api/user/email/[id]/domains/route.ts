@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dns from 'node:dns/promises';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailDomainOnNode, provisionMailDomainOnNode } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailDomainOnNode, provisionMailDomainOnNode, rotateMailDomainDkimOnNode } from '@/lib/kumo-mail';
 
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
@@ -102,15 +102,87 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
   const dom = await prisma.emailDomain.findFirst({
     where: { id: domainId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
   });
   if (!dom) return NextResponse.json({ error: 'Domain not found' }, { status: 404 });
   if (dom.domain === DEFAULT_SHARED_MAIL_DOMAIN) {
-    return NextResponse.json({ error: 'Default system domain cannot be deleted.' }, { status: 400 });
+    return NextResponse.json({ error: 'Default shared system domain cannot be modified.' }, { status: 400 });
   }
 
+  const action = typeof body?.action === 'string' ? body.action : 'verify-dns';
+
+  // Action: Rotate DKIM Key & Selector
+  if (action === 'rotate-dkim') {
+    if (dom.service.status !== 'RUNNING') {
+      return NextResponse.json({ error: 'Email service must be RUNNING to rotate DKIM' }, { status: 403 });
+    }
+    const requestedSelector = typeof body?.selector === 'string' ? body.selector.trim() : undefined;
+    if (requestedSelector && !/^[a-zA-Z0-9_-]{1,63}$/.test(requestedSelector)) {
+      return NextResponse.json({ error: 'Invalid selector name (alphanumeric, max 63 characters)' }, { status: 400 });
+    }
+
+    try {
+      const rotated = await rotateMailDomainDkimOnNode(dom.domain, requestedSelector);
+      const updated = await prisma.emailDomain.update({
+        where: { id: dom.id },
+        data: {
+          dkimSelector: rotated.dkimSelector,
+          dkimPublicKey: rotated.dkimPublicKey,
+          dnsVerified: false,
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: `DKIM selector rotated to '${rotated.dkimSelector}'. Please update your DNS TXT record.`,
+        data: updated,
+        dnsRecord: {
+          name: rotated.dnsRecordName,
+          type: rotated.dnsRecordType,
+          value: rotated.dnsRecordValue,
+          selector: rotated.dkimSelector,
+        },
+      });
+    } catch (err: any) {
+      return NextResponse.json({ error: err?.message || 'Failed to rotate DKIM key' }, { status: 500 });
+    }
+  }
+
+  // Action: Update Custom DMARC Policy Wizard
+  if (action === 'update-dmarc') {
+    const policy = typeof body?.policy === 'string' ? body.policy.trim().toLowerCase() : '';
+    if (!['none', 'quarantine', 'reject'].includes(policy)) {
+      return NextResponse.json({ error: 'Invalid DMARC policy. Must be none, quarantine, or reject.' }, { status: 400 });
+    }
+
+    const ruaEmail = typeof body?.rua === 'string' && body.rua.trim() ? body.rua.trim().toLowerCase() : `dmarc@${dom.domain}`;
+    const adkim = body?.adkim === 's' ? 's' : 'r';
+    const aspf = body?.aspf === 's' ? 's' : 'r';
+    const pct = Number.isInteger(Number(body?.pct)) && Number(body.pct) >= 1 && Number(body.pct) <= 100 ? Number(body.pct) : 100;
+
+    let dmarcRecord = `v=DMARC1; p=${policy}; rua=mailto:${ruaEmail}; adkim=${adkim}; aspf=${aspf}`;
+    if (pct < 100) {
+      dmarcRecord += `; pct=${pct}`;
+    }
+
+    const updated = await prisma.emailDomain.update({
+      where: { id: dom.id },
+      data: { dmarcRecord },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `DMARC policy updated to '${policy.toUpperCase()}'.`,
+      data: updated,
+      dmarcRecord,
+    });
+  }
+
+  // Default Action: Verify DNS records
   let mxOk = false;
   let spfOk = false;
   let dkimOk = false;
+  let dmarcOk = false;
   try {
     const mx = await dns.resolveMx(dom.domain);
     mxOk = mx.some((r) => r.exchange.toLowerCase().includes('masdikacloud.my.id'));
@@ -123,6 +195,10 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     const dkimTxt = await dns.resolveTxt(`${dom.dkimSelector}._domainkey.${dom.domain}`);
     dkimOk = dkimTxt.flat().some((s) => s.includes('v=DKIM1'));
   } catch {}
+  try {
+    const dmarcTxt = await dns.resolveTxt(`_dmarc.${dom.domain}`);
+    dmarcOk = dmarcTxt.flat().some((s) => s.includes('v=DMARC1'));
+  } catch {}
 
   const dnsVerified = mxOk && spfOk && dkimOk;
   const updated = await prisma.emailDomain.update({
@@ -130,7 +206,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     data: { dnsVerified },
   });
 
-  return NextResponse.json({ success: true, data: updated, checks: { mxOk, spfOk, dkimOk } });
+  return NextResponse.json({ success: true, data: updated, checks: { mxOk, spfOk, dkimOk, dmarcOk } });
 }
 
 export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
