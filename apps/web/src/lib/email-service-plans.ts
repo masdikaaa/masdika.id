@@ -37,7 +37,7 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
   {
     name: 'Mail Micro 1 GB',
     service: 'EMAIL_SMTP',
-    description: 'Compact 1 GB SMTP relay & Dovecot webmail for side projects and lightweight apps.',
+    description: 'Compact 1 GB SMTP relay & IMAP webmail for side projects and lightweight apps.',
     price: 12000,
     hourlyPrice: 17,
     limits: {
@@ -105,7 +105,7 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
   {
     name: 'Mail Scale 100 GB',
     service: 'EMAIL_SMTP',
-    description: 'Scale-grade KumoMTA relay & 100 GB business webmail for SaaS apps and agencies.',
+    description: 'Scale-grade SMTP relay & 100 GB business webmail for SaaS apps and agencies.',
     price: 195000,
     hourlyPrice: 268,
     limits: {

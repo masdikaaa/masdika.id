@@ -72,7 +72,7 @@ await transporter.sendMail({
   from: '"Your App" <${userExample}>',
   to: "customer@example.com",
   subject: "Welcome to Masdika Cloud",
-  html: "<p>Hello from KumoMTA SMTP Relay!</p>",
+  html: "<p>Hello from Masdika Cloud SMTP Relay!</p>",
 });`,
     },
     python: {
@@ -247,9 +247,9 @@ $mail->setFrom('${userExample}', 'Masdika App');`,
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div className={cn("p-3.5 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-            <div className="font-bold text-cyan-400">1. Smart Queue Pacing (KumoMTA)</div>
+            <div className="font-bold text-cyan-400">1. Smart Queue Pacing</div>
             <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Large broadcasts are queued in KumoMTA and paced automatically (Gmail 30/min, Yahoo 20/min, Outlook 25/min, global 60/min) with automatic 421/451 TSA backoff so our IP stays clean.
+              Large broadcasts are queued in Masdika Mail Relay and paced automatically (Gmail 30/min, Yahoo 20/min, Outlook 25/min, global 60/min) with automatic rate-limit backoff so our IP stays clean.
             </p>
           </div>
           <div className={cn("p-3.5 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>

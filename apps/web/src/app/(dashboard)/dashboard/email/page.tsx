@@ -87,11 +87,11 @@ export default function EmailServicesPage() {
               Email &amp; SMTP Relay
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center gap-1.5">
-              <Mail className="w-3 h-3" /> KumoMTA + Dovecot
+              <Mail className="w-3 h-3" /> High-Deliverability Relay
             </span>
           </div>
           <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Deploy transactional SMTP relays, custom-domain DKIM signing, Dovecot IMAP mailboxes, and built-in Roundcube-style Webmail.
+            Deploy transactional SMTP relays, custom-domain DKIM signing, IMAP mailboxes, and built-in Webmail.
           </p>
         </div>
 
@@ -220,7 +220,7 @@ export default function EmailServicesPage() {
           <div>
             <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>No Email &amp; SMTP Services Provisioned</h2>
             <p className={cn("text-xs mt-1 max-w-md mx-auto leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Deploy your first KumoMTA SMTP relay &amp; Dovecot webmail instance in a single click with automated DKIM keys, SPF/DMARC setup, and Roundcube-style Webmail.
+              Deploy your first SMTP relay &amp; webmail instance in a single click with automated DKIM keys, SPF/DMARC setup, and built-in Webmail.
             </p>
           </div>
           <Link
@@ -394,7 +394,7 @@ export default function EmailServicesPage() {
                 Deploy Mail Service
               </h4>
               <p className={cn("text-xs mt-1 max-w-[210px] leading-relaxed", isDark ? "text-zinc-500" : "text-slate-500")}>
-                KumoMTA SMTP relay &amp; Dovecot IMAP webmail with default masdikacloud.my.id
+                Transactional SMTP relay &amp; IMAP webmail with default masdikacloud.my.id
               </p>
             </div>
           </Link>

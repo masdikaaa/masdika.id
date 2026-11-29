@@ -273,7 +273,7 @@ export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
       category: 'EMAIL_SMTP',
       title: `Email & SMTP Relay${pkgText ? ` • ${pkgText}` : ''}`,
       subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
-      description: `Managed KumoMTA SMTP Relay & Dovecot Webmail service${planLabel ? ` (${planLabel})` : ''}${instanceName ? ` for "${instanceName}"` : ''}.`,
+      description: `Managed SMTP Relay & Webmail service${planLabel ? ` (${planLabel})` : ''}${instanceName ? ` for "${instanceName}"` : ''}.`,
       billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
       specs,
       parsedDetails: details,

@@ -261,7 +261,7 @@ export function WebmailClient({
       });
       const json = await res.json();
       if (!res.ok) return toast.error(json.error || "Failed to send email");
-      toast.success("Email sent via KumoMTA & saved to Sent!");
+      toast.success("Email sent successfully & saved to Sent!");
       setShowCompose(false);
       if (folder === "Sent") loadFolder("Sent");
     } finally {

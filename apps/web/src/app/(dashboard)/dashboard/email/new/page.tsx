@@ -159,11 +159,11 @@ export default function NewEmailServicePage() {
               Deploy Email &amp; SMTP Relay
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              Dedicated KumoMTA &amp; Webmail
+              Dedicated SMTP &amp; Webmail
             </span>
           </div>
           <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Deploy transactional SMTP relay &amp; Dovecot IMAP mailboxes on Masdika Cloud high-deliverability infrastructure.
+            Deploy transactional SMTP relay &amp; IMAP mailboxes on Masdika Cloud high-deliverability infrastructure.
           </p>
         </div>
 

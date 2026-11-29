@@ -282,7 +282,7 @@ export default function EmailServiceDetailPage() {
       });
       const json = await res.json();
       if (!res.ok) return toast.error(json.error || "Failed to send email");
-      toast.success("Email queued via KumoMTA!");
+      toast.success("Email sent successfully!");
       setShowCompose(false);
       setComposeTo("");
       setComposeSubject("");
@@ -828,7 +828,7 @@ export default function EmailServiceDetailPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  KumoMTA Delivery Logs
+                  Delivery Logs
                 </h3>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                   Real-time SMTP reception, outbound queue, and remote server status telemetry.
@@ -923,7 +923,7 @@ export default function EmailServiceDetailPage() {
               <p className={cn("text-xs font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
                 No delivery logs found
               </p>
-              <p className="text-[11px] text-zinc-500">Send or receive an email to inspect live KumoMTA telemetry.</p>
+              <p className="text-[11px] text-zinc-500">Send or receive an email to inspect live delivery telemetry.</p>
             </div>
           ) : (
             <>
