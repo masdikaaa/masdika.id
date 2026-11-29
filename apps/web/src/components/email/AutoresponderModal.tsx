@@ -308,14 +308,28 @@ export function AutoresponderModal({
                   <Calendar className="w-4 h-4 text-cyan-400" />
                   <span className="text-xs font-bold">Schedule Specific Dates (Optional)</span>
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer text-xs">
+                <label className="flex items-center gap-2 cursor-pointer text-xs select-none group">
                   <input
                     type="checkbox"
                     checked={hasDateRange}
                     onChange={(e) => setHasDateRange(e.target.checked)}
-                    className="rounded accent-cyan-400 cursor-pointer"
+                    className="sr-only"
                   />
-                  <span className={isDark ? "text-zinc-400" : "text-slate-600"}>Enable Schedule</span>
+                  <div
+                    className={cn(
+                      "w-4 h-4 rounded-[5px] border flex items-center justify-center transition-all shrink-0",
+                      hasDateRange
+                        ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-sm shadow-cyan-500/20"
+                        : isDark
+                        ? "bg-[#0a0a0c] border-white/20 group-hover:border-cyan-400/60"
+                        : "bg-white border-slate-300 group-hover:border-cyan-500"
+                    )}
+                  >
+                    {hasDateRange && <Check className="w-3 h-3 stroke-[3]" />}
+                  </div>
+                  <span className={cn("text-xs font-medium transition-colors", hasDateRange ? (isDark ? "text-zinc-200" : "text-slate-900") : (isDark ? "text-zinc-400" : "text-slate-600"))}>
+                    Enable Schedule
+                  </span>
                 </label>
               </div>
 
