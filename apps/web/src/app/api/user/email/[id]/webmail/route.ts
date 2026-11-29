@@ -56,9 +56,11 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   const user = authResult.user!;
   const { id } = await props.params;
   const serviceId = Number(id);
-
   const mailboxId = Number(req.nextUrl.searchParams.get('mailboxId'));
-  const folder = req.nextUrl.searchParams.get('folder') || 'INBOX';
+  if (!Number.isFinite(serviceId) || !Number.isFinite(mailboxId)) {
+    return NextResponse.json({ error: 'Invalid service or mailbox ID' }, { status: 400 });
+  }
+  const folder = (req.nextUrl.searchParams.get('folder') || 'INBOX').replace(/[\r\n]/g, '').trim() || 'INBOX';
   const uidParam = req.nextUrl.searchParams.get('uid');
   const attachmentIndexParam = req.nextUrl.searchParams.get('attachmentIndex');
   const query = (req.nextUrl.searchParams.get('q') || '').trim().toLowerCase();
@@ -67,8 +69,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     where: { id: mailboxId, serviceId, userId: user.id, isSuspended: false },
     include: { service: { select: { status: true } } },
   });
-  if (!mb || mb.service.status === 'SUSPENDED' || mb.service.status === 'TERMINATED') {
-    return NextResponse.json({ error: 'Active mailbox not found or service suspended' }, { status: 403 });
+  if (!mb || mb.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: 'Active mailbox not found or service is not running' }, { status: 403 });
   }
 
   const password = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
@@ -204,17 +206,23 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const user = authResult.user!;
   const { id } = await props.params;
   const serviceId = Number(id);
+  if (!Number.isFinite(serviceId)) {
+    return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
+  }
 
   const body = await req.json().catch(() => null);
   const mailboxId = Number(body?.mailboxId);
+  if (!Number.isFinite(mailboxId)) {
+    return NextResponse.json({ error: 'Valid mailboxId is required' }, { status: 400 });
+  }
   const action = String(body?.action || 'send');
 
   const mb = await prisma.emailMailbox.findFirst({
     where: { id: mailboxId, serviceId, userId: user.id, isSuspended: false },
     include: { service: true },
   });
-  if (!mb || mb.service.status === 'SUSPENDED') {
-    return NextResponse.json({ error: 'Active mailbox not found or service suspended' }, { status: 403 });
+  if (!mb || mb.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: 'Active mailbox not found or service is not running' }, { status: 403 });
   }
 
   const password = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
@@ -242,10 +250,41 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     const text = body?.text ? String(body.text) : undefined;
     const html = body?.html ? String(body.html) : undefined;
     const inReplyTo = body?.inReplyTo ? cleanHeader(String(body.inReplyTo)) : undefined;
-    const attachments = Array.isArray(body?.attachments) ? body.attachments : [];
+    const rawAttachments = Array.isArray(body?.attachments) ? body.attachments : [];
 
-    if (to.length === 0 && cc.length === 0 && bcc.length === 0) {
+    const totalRecipients = to.length + cc.length + bcc.length;
+    if (totalRecipients === 0) {
       return NextResponse.json({ error: 'At least one recipient is required.' }, { status: 400 });
+    }
+    if (totalRecipients > 50) {
+      return NextResponse.json({ error: 'Maximum 50 recipients per email.' }, { status: 400 });
+    }
+    if (rawAttachments.length > 10) {
+      return NextResponse.json({ error: 'Maximum 10 attachments per email.' }, { status: 400 });
+    }
+
+    let totalAttBytes = 0;
+    const attachments = rawAttachments.map((a: any) => {
+      const b64 = String(a?.contentBase64 || '');
+      totalAttBytes += Math.floor((b64.length * 3) / 4);
+      return {
+        filename: cleanHeader(String(a?.filename || 'attachment.bin')).slice(0, 180),
+        contentType: cleanHeader(String(a?.contentType || 'application/octet-stream')).slice(0, 120),
+        contentBase64: b64,
+      };
+    });
+    if (totalAttBytes > 15 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Total attachments exceed 15 MB limit.' }, { status: 400 });
+    }
+
+    // Enforce plan dailySendLimit per service (24h sliding window)
+    const dailyLimit = Math.max(1, Number(mb.service.dailySendLimit) || 300);
+    const withinDailyLimit = await checkRateLimit('EMAIL_DAILY_SEND', `svc:${serviceId}`, dailyLimit, 86400);
+    if (!withinDailyLimit) {
+      return NextResponse.json(
+        { error: `Daily send limit (${dailyLimit}/day for ${mb.service.planName}) reached.` },
+        { status: 429 }
+      );
     }
 
     const res = await sendMailViaNode({

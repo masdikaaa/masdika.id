@@ -82,3 +82,39 @@ export function attachSharedDomainToService<T extends { id: number; domains?: an
     ],
   };
 }
+
+/**
+ * Reassigns the shared system domain (`masdikacloud.my.id`) to another EmailService
+ * before terminating/deleting a service or user so other customers' mailboxes are never cascade-deleted.
+ */
+export async function preserveSharedMailDomainBeforeDelete(params: {
+  serviceId?: number;
+  userId?: number;
+}): Promise<void> {
+  const shared = await prisma.emailDomain.findUnique({
+    where: { domain: DEFAULT_SHARED_MAIL_DOMAIN },
+  });
+  if (!shared) return;
+
+  const matchesService = params.serviceId !== undefined && shared.serviceId === params.serviceId;
+  const matchesUser = params.userId !== undefined && shared.userId === params.userId;
+  if (!matchesService && !matchesUser) return;
+
+  const fallbackService = await prisma.emailService.findFirst({
+    where: {
+      ...(params.serviceId !== undefined ? { id: { not: params.serviceId } } : {}),
+      ...(params.userId !== undefined ? { userId: { not: params.userId } } : {}),
+    },
+    orderBy: [{ status: 'asc' }, { id: 'asc' }],
+  });
+
+  if (fallbackService) {
+    await prisma.emailDomain.update({
+      where: { id: shared.id },
+      data: {
+        serviceId: fallbackService.id,
+        userId: fallbackService.userId,
+      },
+    });
+  }
+}

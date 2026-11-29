@@ -274,8 +274,11 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     await prisma.databaseService.deleteMany({ where: { userId: user.id } });
     await prisma.appService.deleteMany({ where: { userId: user.id } });
     await prisma.objectStorageService.deleteMany({ where: { userId: user.id } });
+    const { DEFAULT_SHARED_MAIL_DOMAIN } = await import('@/lib/kumo-mail');
+    const { preserveSharedMailDomainBeforeDelete } = await import('@/lib/email-shared-domain');
+    await preserveSharedMailDomainBeforeDelete({ userId: user.id }).catch(() => {});
     await prisma.emailMailbox.deleteMany({ where: { userId: user.id } });
-    await prisma.emailDomain.deleteMany({ where: { userId: user.id } });
+    await prisma.emailDomain.deleteMany({ where: { userId: user.id, domain: { not: DEFAULT_SHARED_MAIL_DOMAIN } } });
     await prisma.emailService.deleteMany({ where: { userId: user.id } });
     await prisma.cdnApiKey.deleteMany({ where: { userId: user.id } });
     await prisma.cdnBucket.deleteMany({ where: { userId: user.id } });

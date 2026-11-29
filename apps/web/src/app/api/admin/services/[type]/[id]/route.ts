@@ -181,14 +181,18 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
               prisma.emailMailbox.findMany({ where: { serviceId: id }, select: { email: true } }),
               prisma.emailDomain.findMany({ where: { serviceId: id }, select: { domain: true } }),
             ]);
-            const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+            const { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+            const { preserveSharedMailDomainBeforeDelete } = await import('@/lib/email-shared-domain');
             for (const mb of mbs) await deleteMailboxOnNode(mb.email).catch(() => {});
             for (const dom of doms) await deleteMailDomainOnNode(dom.domain).catch(() => {});
+            await preserveSharedMailDomainBeforeDelete({ serviceId: id });
+            await prisma.emailMailbox.deleteMany({ where: { serviceId: id } });
+            await prisma.emailDomain.deleteMany({
+              where: { serviceId: id, domain: { not: DEFAULT_SHARED_MAIL_DOMAIN } },
+            });
           } catch (err) {
             console.warn(`[Mail-Cleanup] Failed to delete email service ${id} resources:`, err);
           }
-          await prisma.emailMailbox.deleteMany({ where: { serviceId: id } });
-          await prisma.emailDomain.deleteMany({ where: { serviceId: id } });
           result = await prisma.emailService.delete({ where: { id } });
           break;
         }
@@ -395,14 +399,18 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
               prisma.emailMailbox.findMany({ where: { serviceId: id }, select: { email: true } }),
               prisma.emailDomain.findMany({ where: { serviceId: id }, select: { domain: true } }),
             ]);
-            const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+            const { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+            const { preserveSharedMailDomainBeforeDelete } = await import('@/lib/email-shared-domain');
             for (const mb of mbs) await deleteMailboxOnNode(mb.email).catch(() => {});
             for (const dom of doms) await deleteMailDomainOnNode(dom.domain).catch(() => {});
+            await preserveSharedMailDomainBeforeDelete({ serviceId: id });
+            await prisma.emailMailbox.deleteMany({ where: { serviceId: id } });
+            await prisma.emailDomain.deleteMany({
+              where: { serviceId: id, domain: { not: DEFAULT_SHARED_MAIL_DOMAIN } },
+            });
           } catch (err) {
             console.warn(`[Mail-Cleanup] Failed to terminate email service ${id} resources:`, err);
           }
-          await prisma.emailMailbox.deleteMany({ where: { serviceId: id } });
-          await prisma.emailDomain.deleteMany({ where: { serviceId: id } });
         }
         result = await prisma.emailService.update({
           where: { id },

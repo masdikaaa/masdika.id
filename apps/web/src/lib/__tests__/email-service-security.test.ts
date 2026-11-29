@@ -54,4 +54,19 @@ describe('Email & SMTP Relay Plans, Billing & Security', () => {
     expect(monthlyInfo.subtitle).toBe('Monthly Plan');
     expect(monthlyInfo.billingTypeLabel).toBe('Monthly Cycle');
   });
+
+  it('keeps plan storageMb, maxMailboxes, maxDomains, and dailySendLimit strictly bounded per tier', () => {
+    const nano = OFFICIAL_EMAIL_SERVICE_PLANS.find((p) => p.name.includes('Nano'));
+    expect(nano).toBeDefined();
+    expect(nano!.limits.storageMb).toBe(500);
+    expect(nano!.limits.maxDomains).toBe(1);
+    expect(nano!.limits.maxMailboxes).toBe(3);
+    expect(nano!.limits.dailySendLimit).toBe(300);
+
+    // Total default mailbox allocation across all maxMailboxes slots must never exceed plan storageMb
+    for (const plan of OFFICIAL_EMAIL_SERVICE_PLANS) {
+      const perMailboxShare = Math.max(50, Math.floor(plan.limits.storageMb / plan.limits.maxMailboxes));
+      expect(perMailboxShare * plan.limits.maxMailboxes).toBeLessThanOrEqual(plan.limits.storageMb);
+    }
+  });
 });

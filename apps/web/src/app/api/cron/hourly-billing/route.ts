@@ -1244,15 +1244,19 @@ export async function GET(req: Request) {
           prisma.emailMailbox.findMany({ where: { serviceId: expMail.id }, select: { email: true } }),
           prisma.emailDomain.findMany({ where: { serviceId: expMail.id }, select: { domain: true } }),
         ]);
-        const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+        const { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+        const { preserveSharedMailDomainBeforeDelete } = await import('@/lib/email-shared-domain');
         for (const mb of mailboxes) {
           await deleteMailboxOnNode(mb.email).catch(() => {});
         }
         for (const dom of domains) {
           await deleteMailDomainOnNode(dom.domain).catch(() => {});
         }
+        await preserveSharedMailDomainBeforeDelete({ serviceId: expMail.id });
         await prisma.emailMailbox.deleteMany({ where: { serviceId: expMail.id } });
-        await prisma.emailDomain.deleteMany({ where: { serviceId: expMail.id } });
+        await prisma.emailDomain.deleteMany({
+          where: { serviceId: expMail.id, domain: { not: DEFAULT_SHARED_MAIL_DOMAIN } },
+        });
         await prisma.emailService.update({
           where: { id: expMail.id },
           data: { status: 'TERMINATED' },

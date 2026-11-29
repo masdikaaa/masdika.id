@@ -14,18 +14,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const user = authResult.user!;
   const { id } = await props.params;
   const serviceId = Number(id);
-
-  const service = await prisma.emailService.findFirst({
-    where: { id: serviceId, userId: user.id, status: { not: 'TERMINATED' } },
-    include: { domains: true },
-  });
-  if (!service) return NextResponse.json({ error: 'Email service not found' }, { status: 404 });
-  if (service.status === 'SUSPENDED') {
-    return NextResponse.json({ error: 'Service is suspended. Please top up your balance first.' }, { status: 403 });
-  }
-  const customDomainsCount = service.domains.filter((d) => d.domain !== DEFAULT_SHARED_MAIL_DOMAIN).length;
-  if (customDomainsCount >= service.maxDomains) {
-    return NextResponse.json({ error: `Custom domain limit reached (${service.maxDomains} max for ${service.planName}).` }, { status: 400 });
+  if (!Number.isFinite(serviceId)) {
+    return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
   }
 
   const body = await req.json().catch(() => null);
@@ -37,35 +27,66 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({ error: `${DEFAULT_SHARED_MAIL_DOMAIN} is already included as your default shared domain.` }, { status: 400 });
   }
 
-  const existing = await prisma.emailDomain.findUnique({ where: { domain } });
-  if (existing) {
-    return NextResponse.json({ error: 'Domain is already registered on Masdika Mail.' }, { status: 409 });
-  }
-
-  const provisioned = await provisionMailDomainOnNode(domain);
-
-  let dnsVerified = false;
+  let provisionedOnNode = false;
   try {
-    const mx = await dns.resolveMx(domain);
-    dnsVerified = mx.some((r) => r.exchange.toLowerCase().includes('masdikacloud.my.id'));
-  } catch {}
+    const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${serviceId + 1000000})`;
 
-  const created = await prisma.emailDomain.create({
-    data: {
-      serviceId,
-      userId: user.id,
-      domain,
-      dkimSelector: provisioned.dkimSelector || 'kumo',
-      dkimPublicKey: provisioned.dkimPublicKey,
-      spfRecord: provisioned.spfRecord,
-      dmarcRecord: provisioned.dmarcRecord,
-      mxRecord: provisioned.mxRecord,
-      dnsVerified,
-      status: 'ACTIVE',
-    },
-  });
+      const service = await tx.emailService.findFirst({
+        where: { id: serviceId, userId: user.id, status: { not: 'TERMINATED' } },
+        include: { domains: true },
+      });
+      if (!service) throw Object.assign(new Error('Email service not found'), { status: 404 });
+      if (service.status !== 'RUNNING') {
+        throw Object.assign(new Error('Service must be RUNNING to add domains.'), { status: 403 });
+      }
 
-  return NextResponse.json({ success: true, data: created }, { status: 201 });
+      const customDomainsCount = service.domains.filter((d) => d.domain !== DEFAULT_SHARED_MAIL_DOMAIN).length;
+      if (customDomainsCount >= service.maxDomains) {
+        throw Object.assign(
+          new Error(`Custom domain limit reached (${service.maxDomains} max for ${service.planName}).`),
+          { status: 400 }
+        );
+      }
+
+      const existing = await tx.emailDomain.findUnique({ where: { domain } });
+      if (existing) {
+        throw Object.assign(new Error('Domain is already registered on Masdika Mail.'), { status: 409 });
+      }
+
+      const provisioned = await provisionMailDomainOnNode(domain);
+      provisionedOnNode = true;
+
+      let dnsVerified = false;
+      try {
+        const mx = await dns.resolveMx(domain);
+        dnsVerified = mx.some((r) => r.exchange.toLowerCase().includes('masdikacloud.my.id'));
+      } catch {}
+
+      return tx.emailDomain.create({
+        data: {
+          serviceId,
+          userId: user.id,
+          domain,
+          dkimSelector: provisioned.dkimSelector || 'kumo',
+          dkimPublicKey: provisioned.dkimPublicKey,
+          spfRecord: provisioned.spfRecord,
+          dmarcRecord: provisioned.dmarcRecord,
+          mxRecord: provisioned.mxRecord,
+          dnsVerified,
+          status: 'ACTIVE',
+        },
+      });
+    });
+
+    return NextResponse.json({ success: true, data: created }, { status: 201 });
+  } catch (err: any) {
+    if (provisionedOnNode) {
+      await deleteMailDomainOnNode(domain).catch(() => {});
+    }
+    const status = err?.status || 500;
+    return NextResponse.json({ error: err?.message || 'Failed to add domain' }, { status });
+  }
 }
 
 export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -74,8 +95,10 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   const user = authResult.user!;
   const { id } = await props.params;
   const serviceId = Number(id);
+  if (!Number.isFinite(serviceId)) return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
   const body = await req.json().catch(() => null);
   const domainId = Number(body?.domainId);
+  if (!Number.isFinite(domainId)) return NextResponse.json({ error: 'Invalid domain ID' }, { status: 400 });
 
   const dom = await prisma.emailDomain.findFirst({
     where: { id: domainId, serviceId, userId: user.id },
@@ -116,7 +139,9 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
   const user = authResult.user!;
   const { id } = await props.params;
   const serviceId = Number(id);
+  if (!Number.isFinite(serviceId)) return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
   const domainId = Number(req.nextUrl.searchParams.get('domainId'));
+  if (!Number.isFinite(domainId)) return NextResponse.json({ error: 'Invalid domain ID' }, { status: 400 });
 
   const dom = await prisma.emailDomain.findFirst({
     where: { id: domainId, serviceId, userId: user.id },

@@ -172,8 +172,23 @@ export async function POST(req: NextRequest) {
       billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
 
     const created = await prisma.$transaction(async (tx) => {
-      // Serialize concurrent orders per user to prevent commitment race conditions
+      // Lock in deterministic order: global email pool lock first, then per-user balance lock
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(99887766)`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+
+      // Re-verify global cluster storage pool atomically inside transaction to prevent oversell races
+      const [poolSetting, allocAgg] = await Promise.all([
+        tx.setting.findUnique({ where: { key: 'smtp_max_pool_gb' } }),
+        tx.emailService.aggregate({
+          _sum: { storageGb: true },
+          where: { status: { not: 'TERMINATED' } },
+        }),
+      ]);
+      const totalPoolGb = Math.max(10, Number(poolSetting?.value || 500) || 500);
+      const allocatedGb = Number(allocAgg._sum.storageGb || 0);
+      if (allocatedGb + storageGb > totalPoolGb) {
+        throw new Error('CLUSTER_CAPACITY_FULL');
+      }
 
       const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
       await assertSufficientCommitmentBalance({
@@ -264,6 +279,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (err: any) {
+    if (err?.message === 'CLUSTER_CAPACITY_FULL') {
+      return NextResponse.json({ error: 'Mail server capacity is full. Please try a smaller plan or contact support.' }, { status: 503 });
+    }
     if (err?.message === 'INSUFFICIENT_BALANCE' || err?.status === 402) {
       return NextResponse.json({ error: err?.message || 'Insufficient balance for this order.' }, { status: 402 });
     }
