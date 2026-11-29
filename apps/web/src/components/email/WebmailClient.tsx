@@ -179,6 +179,7 @@ export function WebmailClient({
       if (!silent) {
         setLoadingList(true);
         setSelectedUids([]);
+        setMessages([]);
         setMsgPage(1);
       }
       try {
@@ -960,9 +961,42 @@ export function WebmailClient({
           </div>
 
           <div className={cn("flex-1 overflow-y-auto max-h-[540px] divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-200/80")}>
-            {paginatedMessages.length === 0 ? (
-              <div className="py-16 text-center text-xs text-zinc-500">
-                {searchQuery.trim() ? `No messages matching "${searchQuery}"` : `No messages in ${folder}`}
+            {loadingList ? (
+              <div className="py-20 flex flex-col items-center justify-center gap-2.5 text-zinc-500 text-xs">
+                <RefreshCw className="w-5 h-5 text-cyan-400 animate-spin" />
+                <span>Loading messages...</span>
+              </div>
+            ) : paginatedMessages.length === 0 ? (
+              <div className="py-20 flex flex-col items-center justify-center gap-2.5 text-center px-4">
+                <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", isDark ? "bg-[#141419] border-white/[0.08] text-zinc-500" : "bg-slate-100 border-slate-200 text-slate-400")}>
+                  {(() => {
+                    const fLower = folder.toLowerCase();
+                    if (fLower.includes("draft")) return <FileText className="w-6 h-6 text-amber-400/80" />;
+                    if (fLower.includes("sent")) return <Send className="w-6 h-6 text-cyan-400/80" />;
+                    if (fLower.includes("junk") || fLower.includes("spam")) return <ShieldAlert className="w-6 h-6 text-amber-400/80" />;
+                    if (fLower.includes("trash")) return <Trash2 className="w-6 h-6 text-rose-400/80" />;
+                    if (folder.startsWith("__group__")) return <Users className="w-6 h-6 text-cyan-400/80" />;
+                    return <Inbox className="w-6 h-6 text-cyan-400/80" />;
+                  })()}
+                </div>
+                <div className="space-y-0.5">
+                  <p className={cn("text-xs font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                    {searchQuery.trim()
+                      ? `No results for "${searchQuery}"`
+                      : folder.startsWith("__group__")
+                      ? `No messages matching ${folder.slice(9)} group`
+                      : `No messages in ${folder}`}
+                  </p>
+                  <p className="text-[11px] text-zinc-500">
+                    {folder.toLowerCase().includes("draft")
+                      ? "Unsent draft emails will be saved here"
+                      : folder.toLowerCase().includes("sent")
+                      ? "Emails you send will appear here"
+                      : folder.toLowerCase().includes("trash")
+                      ? "Deleted emails are kept here until permanently deleted"
+                      : "Your inbox is clear"}
+                  </p>
+                </div>
               </div>
             ) : (
               paginatedMessages.map((m) => {

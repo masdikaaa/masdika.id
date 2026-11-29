@@ -137,10 +137,51 @@ function EmailServiceDetailContent() {
   const [showTerminate, setShowTerminate] = useState(false);
   const [terminating, setTerminating] = useState(false);
 
+  // Change Mailbox Password Modal
+  const [changePasswordTarget, setChangePasswordTarget] = useState<{ id: number; email: string } | null>(null);
+  const [newMailboxPassword, setNewMailboxPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+
   // Upgrade Plan Modal
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [selectedPlanForUpgrade, setSelectedPlanForUpgrade] = useState<string>("");
   const [upgrading, setUpgrading] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!changePasswordTarget || !newMailboxPassword.trim()) return;
+    if (newMailboxPassword.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/mailboxes`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mailboxId: changePasswordTarget.id,
+          password: newMailboxPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to update password");
+        return;
+      }
+      toast.success(data.message || "Password updated successfully!");
+      // Update revealedPasswords cache if present
+      if (revealedPasswords[changePasswordTarget.id]) {
+        setRevealedPasswords((prev) => ({ ...prev, [changePasswordTarget.id]: newMailboxPassword }));
+      }
+      setChangePasswordTarget(null);
+      setNewMailboxPassword("");
+    } catch {
+      toast.error("Failed to update password");
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   const handleUpgradePlan = async (targetPlanName: string) => {
     if (!serviceId || !targetPlanName) return;
@@ -982,6 +1023,17 @@ function EmailServiceDetailContent() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
+                    type="button"
+                    onClick={() => {
+                      setChangePasswordTarget({ id: mb.id, email: mb.email });
+                      setNewMailboxPassword("");
+                    }}
+                    className="h-9 px-3 rounded-xl text-xs font-bold border border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
+                    Change Password
+                  </button>
+                  <button
                     onClick={() => { setSelectedMailboxId(mb.id); setTab("webmail"); }}
                     className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                   >
@@ -1365,6 +1417,79 @@ function EmailServiceDetailContent() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Mailbox Password Modal */}
+      {changePasswordTarget && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className={cn("w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+            <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-cyan-400" />
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Change Mailbox Password</h3>
+              </div>
+              <button
+                type="button"
+                disabled={changingPassword}
+                onClick={() => setChangePasswordTarget(null)}
+                className="p-1.5 rounded-lg border text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleChangePassword}>
+              <div className="p-5 space-y-3.5 text-xs">
+                <div>
+                  <span className={cn("font-medium text-[11px] block", isDark ? "text-zinc-400" : "text-slate-500")}>Mailbox Address</span>
+                  <span className={cn("font-mono font-bold text-sm", isDark ? "text-white" : "text-slate-900")}>{changePasswordTarget.email}</span>
+                </div>
+                <div className="space-y-1.5">
+                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>New Password</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    value={newMailboxPassword}
+                    onChange={(e) => setNewMailboxPassword(e.target.value)}
+                    placeholder="Enter new strong password (min. 8 chars)"
+                    className={cn(
+                      "w-full h-10 rounded-xl px-3 border focus:outline-none focus:border-cyan-400 font-mono text-xs",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                    )}
+                  />
+                  <p className="text-[10px] text-zinc-500">
+                    This password will be immediately updated on the SMTP submission relay and Dovecot IMAP server.
+                  </p>
+                </div>
+              </div>
+              <div className={cn("px-5 py-3 border-t flex items-center justify-end gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <button
+                  type="button"
+                  disabled={changingPassword}
+                  onClick={() => setChangePasswordTarget(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={changingPassword || newMailboxPassword.length < 8}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  {changingPassword ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Updating...</span>
+                    </>
+                  ) : (
+                    <span>Update Password</span>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

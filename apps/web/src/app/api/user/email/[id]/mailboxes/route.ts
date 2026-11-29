@@ -183,3 +183,57 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
 
   return NextResponse.json({ success: true });
 }
+
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  const user = authResult.user!;
+  const { id } = await props.params;
+  const serviceId = Number(id);
+  if (!Number.isFinite(serviceId)) {
+    return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const mailboxId = Number(body?.mailboxId);
+  const newPassword = typeof body?.password === 'string' ? body.password : '';
+
+  if (!Number.isFinite(mailboxId)) {
+    return NextResponse.json({ error: 'Valid mailboxId is required.' }, { status: 400 });
+  }
+  if (newPassword.length < 8 || newPassword.length > 128) {
+    return NextResponse.json({ error: 'Password must be between 8 and 128 characters.' }, { status: 400 });
+  }
+
+  const mb = await prisma.emailMailbox.findFirst({
+    where: { id: mailboxId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
+  });
+  if (!mb) {
+    return NextResponse.json({ error: 'Mailbox not found' }, { status: 404 });
+  }
+  if (mb.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: 'Service must be RUNNING to change mailbox password' }, { status: 403 });
+  }
+
+  try {
+    // Re-provision / update password on physical node (KumoMTA & Dovecot)
+    await provisionMailboxOnNode({
+      email: mb.email,
+      password: newPassword,
+      quotaMb: mb.quotaMb,
+    });
+
+    // Update in database with deterministic encryption
+    await prisma.emailMailbox.update({
+      where: { id: mb.id },
+      data: {
+        passwordEnc: encryptDeterministic(newPassword),
+      },
+    });
+
+    return NextResponse.json({ success: true, message: `Password for ${mb.email} updated successfully.` });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || 'Failed to update mailbox password' }, { status: 500 });
+  }
+}
