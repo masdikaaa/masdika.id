@@ -510,16 +510,20 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
               </button>
             </div>
 
-            {/* Code Area with Line Numbers (Identical to File CDN & Gambar 1) */}
-            <div className="p-3.5 sm:p-5 flex text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed bg-slate-50/70 dark:bg-[#0a0b10]">
-              <div className="select-none pr-3 sm:pr-4 text-right text-slate-400 dark:text-zinc-600 font-mono text-[11px] sm:text-xs border-r border-slate-200/90 dark:border-white/[0.08] space-y-0.5 min-w-[1.8rem] sm:min-w-[2.2rem] shrink-0">
-                {SNIPPETS[activeSnippetTab].trim().split("\n").map((_, i) => (
-                  <div key={i}>{i + 1}</div>
+            {/* Code Area with Synchronized Line Numbers (1:1 Locked Alignment) */}
+            <div className="p-3.5 sm:p-5 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-slate-50/70 dark:bg-[#0a0b10]">
+              <div className="table w-full border-collapse">
+                {SNIPPETS[activeSnippetTab].trim().split("\n").map((line, i) => (
+                  <div key={i} className="table-row leading-relaxed">
+                    <span className="table-cell select-none pr-3 sm:pr-4 text-right text-slate-400 dark:text-zinc-600 border-r border-slate-200/90 dark:border-white/[0.08] min-w-[1.8rem] sm:min-w-[2.2rem] whitespace-nowrap align-top">
+                      {i + 1}
+                    </span>
+                    <span className="table-cell pl-3 sm:pl-4 text-slate-800 dark:text-zinc-200 whitespace-pre">
+                      {line || "\u00A0"}
+                    </span>
+                  </div>
                 ))}
               </div>
-              <pre className="pl-3 sm:pl-4 font-mono text-[11px] sm:text-xs text-slate-800 dark:text-zinc-200 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden leading-relaxed flex-1">
-                <code>{SNIPPETS[activeSnippetTab].trim()}</code>
-              </pre>
             </div>
           </div>
         </section>
