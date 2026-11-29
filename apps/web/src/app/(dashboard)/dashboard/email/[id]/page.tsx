@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -31,9 +32,10 @@ import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
+import { SmtpGuideTab } from "@/components/email/SmtpGuideTab";
 import { WebmailClient } from "@/components/email/WebmailClient";
 
-type TabId = "domains" | "mailboxes" | "webmail" | "logs";
+type TabId = "domains" | "mailboxes" | "guide" | "webmail" | "logs";
 
 export default function EmailServiceDetailPage() {
   const { theme } = useTheme();
@@ -385,7 +387,7 @@ export default function EmailServiceDetailPage() {
 
         <button
           onClick={() => setShowTerminate(true)}
-          className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+          className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Terminate Service
@@ -408,6 +410,7 @@ export default function EmailServiceDetailPage() {
           {[
             { id: "domains", label: "Domains & DNS", icon: Globe, count: service.domains?.length ?? 0 },
             { id: "mailboxes", label: "Mailboxes & SMTP", icon: KeyRound, count: service.mailboxes?.length ?? 0 },
+            { id: "guide", label: "SMTP Docs", icon: BookOpen },
             { id: "webmail", label: "Webmail", icon: Inbox },
             { id: "logs", label: "Delivery Logs", icon: Activity },
           ].map((t) => {
@@ -476,7 +479,7 @@ export default function EmailServiceDetailPage() {
             <button
               type="button"
               onClick={() => setTab("mailboxes")}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shrink-0 cursor-pointer self-start sm:self-center"
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shrink-0 cursor-pointer self-start sm:self-center inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               Create Mailbox →
             </button>
@@ -488,12 +491,12 @@ export default function EmailServiceDetailPage() {
               value={newDomain}
               onChange={(e) => setNewDomain(e.target.value)}
               placeholder="Optional: Add custom domain (e.g. mail.yourdomain.com)"
-              className={cn("flex-1 rounded-xl px-4 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn("flex-1 h-10 rounded-xl px-4 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
             <button
               type="submit"
               disabled={addingDomain}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shrink-0"
+              className="h-10 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               {addingDomain ? "Generating DKIM..." : "Add Custom Domain"}
@@ -518,18 +521,18 @@ export default function EmailServiceDetailPage() {
                     </span>
                   </div>
                   {!isSystem && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => handleVerifyDns(dom.id)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer"
+                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                       >
                         Verify DNS
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteDomain(dom.id)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
+                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                       >
                         Delete
                       </button>
@@ -547,12 +550,12 @@ export default function EmailServiceDetailPage() {
                       Add these 4 DNS records at your domain registrar (Cloudflare, Namecheap, etc.), then click <span className="text-cyan-400 font-bold">Verify DNS</span>:
                     </p>
                     {[
-                      { label: "MX", host: dom.domain, value: dom.mxRecord },
+                      { label: "MX (Priority 10)", host: dom.domain, value: dom.mxRecord, copyValue: String(dom.mxRecord || "").replace(/^10\s+/, "") },
                       { label: "TXT (SPF)", host: dom.domain, value: dom.spfRecord },
                       { label: "TXT (DKIM)", host: `${dom.dkimSelector}._domainkey.${dom.domain}`, value: dom.dkimPublicKey },
                       { label: "TXT (DMARC)", host: `_dmarc.${dom.domain}`, value: dom.dmarcRecord },
                     ].map((rec) => (
-                      <div key={rec.label} className={cn("p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                      <div key={rec.label} className={cn("p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-cyan-400">{rec.label}</span>
@@ -562,8 +565,8 @@ export default function EmailServiceDetailPage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => copyText(rec.value, rec.label)}
-                          className="px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer self-start sm:self-center"
+                          onClick={() => copyText(rec.copyValue || rec.value, rec.label)}
+                          className="h-8 px-3 rounded-lg border border-cyan-500/20 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center whitespace-nowrap"
                         >
                           <Copy className="w-3 h-3" /> Copy
                         </button>
@@ -587,15 +590,27 @@ export default function EmailServiceDetailPage() {
                 <p className={cn("font-mono mt-1 truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
                   {endpoints.smtpHost} • Port {endpoints.smtpPort} (STARTTLS)
                 </p>
+                <p className={cn("text-[11px] mt-0.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Username: full mailbox email • Password: mailbox password
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => copyText(endpoints.smtpHost, "SMTP Host")}
-                className="p-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
-                title="Copy SMTP Host"
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setTab("guide")}
+                  className="h-8 px-3 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <BookOpen className="w-3 h-3" /> Docs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyText(endpoints.smtpHost, "SMTP Host")}
+                  className="h-8 w-8 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center justify-center cursor-pointer"
+                  title="Copy SMTP Host"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -603,11 +618,14 @@ export default function EmailServiceDetailPage() {
                 <p className={cn("font-mono mt-1 truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
                   {endpoints.imapHost} • Port {endpoints.imapPort} (SSL/TLS)
                 </p>
+                <p className={cn("text-[11px] mt-0.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Anti-Blacklist Pacing Active • Safe for large campaigns
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => copyText(endpoints.imapHost, "IMAP Host")}
-                className="p-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
+                className="h-8 w-8 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center justify-center shrink-0 cursor-pointer"
                 title="Copy IMAP Host"
               >
                 <Copy className="w-3.5 h-3.5" />
@@ -615,14 +633,14 @@ export default function EmailServiceDetailPage() {
             </div>
           </div>
 
-          <form onSubmit={handleCreateMailbox} className={cn("p-4 sm:p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <form onSubmit={handleCreateMailbox} className={cn("p-4 sm:p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <input
               type="text"
               value={mbLocalPart}
               onChange={(e) => setMbLocalPart(e.target.value)}
               placeholder="username (e.g. noreply)"
               required
-              className={cn("rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn("h-10 rounded-xl px-3.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
 
             {/* Styled Custom Domain Dropdown */}
@@ -631,7 +649,7 @@ export default function EmailServiceDetailPage() {
                 type="button"
                 onClick={() => setMbDomainOpen((o) => !o)}
                 className={cn(
-                  "w-full h-full min-h-[42px] rounded-xl px-3.5 py-2.5 text-sm border flex items-center justify-between gap-2 transition-all cursor-pointer",
+                  "w-full h-10 rounded-xl px-3.5 text-sm border flex items-center justify-between gap-2 transition-all cursor-pointer",
                   mbDomainOpen
                     ? "border-cyan-400 ring-1 ring-cyan-400/30"
                     : isDark
@@ -709,7 +727,7 @@ export default function EmailServiceDetailPage() {
                 placeholder="Password (min 8 chars)"
                 required
                 className={cn(
-                  "w-full rounded-xl pl-3.5 pr-10 py-2.5 text-sm border focus:outline-none focus:border-cyan-400",
+                  "w-full h-10 rounded-xl pl-3.5 pr-10 text-sm border focus:outline-none focus:border-cyan-400",
                   isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
                 )}
               />
@@ -728,7 +746,7 @@ export default function EmailServiceDetailPage() {
             <button
               type="submit"
               disabled={addingMb || !service.domains?.length || !mbDomainId}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              className="h-10 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               {addingMb ? "Creating..." : "Create Mailbox"}
@@ -737,10 +755,10 @@ export default function EmailServiceDetailPage() {
 
           <div className="space-y-2.5">
             {service.mailboxes?.map((mb: any) => (
-              <div key={mb.id} className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+              <div key={mb.id} className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
                 <div>
                   <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-cyan-400" />
+                    <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
                     <span className={cn("text-sm font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>{mb.email}</span>
                     <button onClick={() => copyText(mb.email, "Email")} className="text-cyan-400 hover:text-cyan-300 cursor-pointer"><Copy className="w-3.5 h-3.5" /></button>
                   </div>
@@ -756,16 +774,16 @@ export default function EmailServiceDetailPage() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => { setSelectedMailboxId(mb.id); setTab("webmail"); }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer"
+                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                   >
                     Open Webmail
                   </button>
                   <button
                     onClick={() => handleDeleteMailbox(mb.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
+                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                   >
                     Delete
                   </button>
@@ -774,6 +792,21 @@ export default function EmailServiceDetailPage() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* Tab 3: SMTP Relay Credentials & Integration Guide */}
+      {tab === "guide" && (
+        <SmtpGuideTab
+          smtpHost={endpoints.smtpHost}
+          smtpPort={endpoints.smtpPort}
+          imapHost={endpoints.imapHost}
+          imapPort={endpoints.imapPort}
+          sampleEmail={service.mailboxes?.[0]?.email || `noreply@${service.domains?.[0]?.domain || "masdikacloud.my.id"}`}
+          dailySendLimit={Number(service.dailySendLimit || 300)}
+          planName={service.planName}
+          isDark={isDark}
+          onGoMailboxes={() => setTab("mailboxes")}
+        />
       )}
 
       {/* Tab 3: Built-in Roundcube-Style Webmail */}
@@ -805,7 +838,7 @@ export default function EmailServiceDetailPage() {
                 type="button"
                 onClick={loadLogs}
                 className={cn(
-                  "px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 self-start sm:self-auto shrink-0",
+                  "h-9 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap",
                   isDark ? "bg-white/[0.04] border-white/[0.08] text-cyan-400 hover:bg-white/[0.08]" : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
                 )}
               >
