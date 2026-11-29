@@ -75,6 +75,7 @@ export default function DashboardOverview() {
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
 
   useEffect(() => {
+    document.title = "Dashboard";
     const safeJson = (res: Response) => (res.ok ? res.json() : Promise.resolve(null));
 
     Promise.all([

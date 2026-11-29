@@ -39,6 +39,18 @@ async function runEnsureEmailServicePlans(): Promise<void> {
             isPopular: def.isPopular,
           },
         });
+      } else {
+        await prisma.plan.updateMany({
+          where: { name: def.name, service: 'EMAIL_SMTP' },
+          data: {
+            isPopular: def.isPopular,
+            description: def.description,
+            price: def.price,
+            hourlyPrice: def.hourlyPrice,
+            limits: JSON.stringify(def.limits),
+            isActive: def.isActive,
+          },
+        });
       }
     }
   } catch (err) {

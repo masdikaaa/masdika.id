@@ -43,6 +43,13 @@ import { FaqSection } from "@/components/ui/FaqSection";
 import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
 import { cn } from "@/lib/utils";
 import type { OfficialEmailServicePlan } from "@/lib/email-service-plans";
+import {
+  SiNodedotjs,
+  SiPython,
+  SiPhp,
+  SiGo,
+  SiLaravel,
+} from "react-icons/si";
 
 const EMAIL_TERMINAL_LOGS = [
   { time: "00:01", module: "DNS", message: "Verifying forward and reverse DNS records (smtp.masdikacloud.my.id)..." },
@@ -462,28 +469,29 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
 
               {/* Tabs / Switcher */}
               <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-1 min-w-0 px-1">
-                {(["node", "python", "php", "go", "laravel"] as const).map((tab) => {
-                  const labels = {
-                    node: "Node.js (nodemailer)",
-                    python: "Python (smtplib)",
-                    php: "PHP (PHPMailer)",
-                    go: "Go (net/smtp)",
-                    laravel: "Laravel (.env)",
-                  };
-                  const isActive = activeSnippetTab === tab;
+                {[
+                  { id: "node", label: "Node.js (nodemailer)", icon: SiNodedotjs, color: "text-[#5FA04E]" },
+                  { id: "python", label: "Python (smtplib)", icon: SiPython, color: "text-[#3776AB]" },
+                  { id: "php", label: "PHP (PHPMailer)", icon: SiPhp, color: "text-[#777BB4]" },
+                  { id: "go", label: "Go (net/smtp)", icon: SiGo, color: "text-[#00ADD8]" },
+                  { id: "laravel", label: "Laravel (.env)", icon: SiLaravel, color: "text-[#FF2D20]" },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeSnippetTab === item.id;
                   return (
                     <button
-                      key={tab}
+                      key={item.id}
                       type="button"
-                      onClick={() => setActiveSnippetTab(tab)}
+                      onClick={() => setActiveSnippetTab(item.id as typeof activeSnippetTab)}
                       className={cn(
-                        "px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                        "inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
                         isActive
                           ? "bg-white dark:bg-cyan-500/20 text-slate-900 dark:text-cyan-300 border border-slate-300/80 dark:border-cyan-500/40 shadow-xs font-bold"
                           : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-white/5"
                       )}
                     >
-                      {labels[tab]}
+                      <Icon className={cn("w-3.5 h-3.5 shrink-0", item.color)} />
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}

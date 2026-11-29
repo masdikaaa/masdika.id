@@ -10,10 +10,13 @@ import { decryptDeterministic } from '@/lib/encryption';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Cloud Infrastructure, AI Gateway & Billing Console',
+  title: {
+    default: 'Dashboard',
+    template: '%s',
+  },
   description: 'Manage your Cloud VPS, Managed Databases, Managed Apps, Object Storage, File CDN, AI Gateway API keys, and Pay-As-You-Go billing from one cloud console.',
   openGraph: {
-    title: 'Cloud Infrastructure, AI Gateway & Billing Console',
+    title: 'Dashboard',
     description: 'Manage your Cloud VPS, Managed Databases, Managed Apps, Object Storage, File CDN, AI Gateway API keys, and Pay-As-You-Go billing from one cloud console.',
     url: 'https://www.masdika.id/dashboard',
     siteName: 'Masdika',
