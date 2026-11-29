@@ -223,9 +223,9 @@ export function WebmailClient({
       } else {
         setIdentity({
           displayName: currentMailbox.localPart || "",
-          organization: "Masdika Cloud",
+          organization: "",
           replyTo: "",
-          signature: `--\n${currentMailbox.localPart}\n${currentMailbox.email}`,
+          signature: "",
         });
       }
     } catch {}
@@ -253,21 +253,30 @@ export function WebmailClient({
 
   const allKnownContacts = useMemo(() => {
     const map = new Map<string, { name: string; email: string }>();
-    for (const mb of mailboxes) {
-      if (mb.email) map.set(mb.email.toLowerCase(), { name: mb.localPart || mb.email, email: mb.email });
+    const ownEmails = new Set(
+      mailboxes.map((m) => m.email?.toLowerCase()).filter(Boolean) as string[]
+    );
+    if (currentMailbox?.email) {
+      ownEmails.add(currentMailbox.email.toLowerCase());
     }
     for (const m of messages) {
-      if (m.toAddress) map.set(m.toAddress.toLowerCase(), { name: m.toName || m.toAddress, email: m.toAddress });
-      if (m.fromAddress) map.set(m.fromAddress.toLowerCase(), { name: m.fromName || m.fromAddress, email: m.fromAddress });
+      if (m.toAddress && !ownEmails.has(m.toAddress.toLowerCase())) {
+        map.set(m.toAddress.toLowerCase(), { name: m.toName || m.toAddress, email: m.toAddress });
+      }
+      if (m.fromAddress && !ownEmails.has(m.fromAddress.toLowerCase())) {
+        map.set(m.fromAddress.toLowerCase(), { name: m.fromName || m.fromAddress, email: m.fromAddress });
+      }
     }
     try {
       const stored = JSON.parse(localStorage.getItem("masdika_recent_recipients") || "[]");
       for (const s of stored) {
-        if (s.email) map.set(s.email.toLowerCase(), s);
+        if (s.email && !ownEmails.has(s.email.toLowerCase())) {
+          map.set(s.email.toLowerCase(), s);
+        }
       }
     } catch {}
     return Array.from(map.values());
-  }, [mailboxes, messages]);
+  }, [currentMailbox, mailboxes, messages]);
 
   const toSuggestions = useMemo(() => {
     if (!composeTo.trim()) return allKnownContacts.slice(0, 8);
@@ -520,14 +529,14 @@ export function WebmailClient({
   return (
     <div className="space-y-4">
       {/* Roundcube Top Toolbar */}
-      <div className={cn("p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3", isDark ? "bg-[#101014]/80 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="relative">
+      <div className={cn("p-3 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-2.5", isDark ? "bg-[#101014]/80 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto md:flex-1">
+          <div className="relative w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setMailboxMenuOpen((o) => !o)}
               className={cn(
-                "rounded-xl px-3.5 py-2 text-xs font-mono border flex items-center justify-between gap-2 min-w-[200px] transition-all cursor-pointer",
+                "h-9 w-full sm:w-auto sm:min-w-[210px] rounded-xl px-3.5 text-xs font-mono border flex items-center justify-between gap-2 transition-all cursor-pointer",
                 mailboxMenuOpen
                   ? "border-cyan-400 ring-1 ring-cyan-400/30"
                   : isDark
@@ -597,7 +606,7 @@ export function WebmailClient({
               e.preventDefault();
               loadFolder(folder, searchQuery);
             }}
-            className="relative flex-1 sm:flex-initial"
+            className="relative w-full sm:w-64"
           >
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -653,11 +662,29 @@ export function WebmailClient({
         </div>
       </div>
 
-      {/* 3-Pane Responsive Webmail Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[580px]">
+      {/* 3-Pane Responsive Webmail Layout (macOS Window Frame) */}
+      <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#0d0e12] border-white/[0.08]" : "bg-slate-50 border-slate-200 shadow-sm")}>
+        {/* macOS Window Title Bar */}
+        <div className={cn("px-4 py-2.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#121318] border-white/[0.08]" : "bg-slate-100/90 border-slate-200")}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
+            </div>
+            <span className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-400" : "text-slate-600")}>
+              {currentMailbox?.email || "Webmail"}
+            </span>
+          </div>
+          <span className={cn("text-[11px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-500")}>
+            {folder}
+          </span>
+        </div>
+
+        <div className="p-2.5 sm:p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:min-h-[560px]">
         {/* Left: Folders & Mailbox Storage Monitor */}
         <div className={cn(
-          "lg:col-span-2 p-2 sm:p-3 rounded-2xl border flex lg:flex-col justify-between items-center lg:items-stretch gap-2 lg:gap-3 overflow-x-auto scrollbar-none",
+          "lg:col-span-2 p-1.5 sm:p-2.5 rounded-xl border flex lg:flex-col justify-between items-center lg:items-stretch gap-2 lg:gap-3 overflow-x-auto scrollbar-none",
           isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
         )}>
           <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 w-auto lg:w-full shrink-0">
@@ -1022,6 +1049,7 @@ export function WebmailClient({
             </div>
           )}
         </div>
+        </div>
       </div>
 
       {/* Rich HTML Compose Modal */}
@@ -1343,12 +1371,12 @@ export function WebmailClient({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Organization</label>
+                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Organization (Optional)</label>
                   <input
                     type="text"
                     value={identity.organization}
                     onChange={(e) => setIdentity((prev) => ({ ...prev, organization: e.target.value }))}
-                    placeholder="e.g. Masdika Cloud"
+                    placeholder="e.g. Acme Corp"
                     className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
@@ -1364,12 +1392,12 @@ export function WebmailClient({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Signature</label>
+                <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>Signature (Optional)</label>
                 <textarea
                   rows={4}
                   value={identity.signature}
                   onChange={(e) => setIdentity((prev) => ({ ...prev, signature: e.target.value }))}
-                  placeholder="e.g. --&#10;Masdika Support Team&#10;support@masdika.id"
+                  placeholder="Optional email signature..."
                   className={cn("w-full rounded-xl p-3 border font-mono text-xs focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                 />
               </div>
