@@ -199,7 +199,7 @@ export default function NewEmailServicePage() {
             <div className="flex items-center justify-between">
               <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>1. Select Mail Plan</h2>
               <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
-                {plans.length} Official Tiers (500 MB – 100 GB)
+                {plans.length} Official Tiers (500 MB - 100 GB)
               </span>
             </div>
 
@@ -370,12 +370,12 @@ export default function NewEmailServicePage() {
               </div>
               <div>
                 <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>SERVICE NAME</div>
-                <div className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>{name.trim() || "—"}</div>
+                <div className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>{name.trim() || "-"}</div>
               </div>
               <div>
                 <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>QUOTAS &amp; ACCESS</div>
                 <div className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>
-                  {selectedPlan ? `${selectedPlan.storage || `${selectedPlan.storageGb} GB`} • ${selectedPlan.maxDomains} Domains • ${selectedPlan.maxMailboxes} Mailboxes` : "—"}
+                  {selectedPlan ? `${selectedPlan.storage || `${selectedPlan.storageGb} GB`} • ${selectedPlan.maxDomains} Domains • ${selectedPlan.maxMailboxes} Mailboxes` : "-"}
                 </div>
               </div>
 

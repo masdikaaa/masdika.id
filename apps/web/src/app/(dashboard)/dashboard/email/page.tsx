@@ -298,7 +298,7 @@ export default function EmailServicesPage() {
                   {isSuspended && (
                     <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[11px] flex items-center gap-2 mb-3">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{svc.suspendReason || "Suspended — top up balance to reactivate."}</span>
+                      <span className="truncate">{svc.suspendReason || "Suspended - top up balance to reactivate."}</span>
                     </div>
                   )}
 

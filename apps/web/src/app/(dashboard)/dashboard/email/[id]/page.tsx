@@ -144,7 +144,7 @@ export default function EmailServiceDetailPage() {
       toast.success("All DNS records (MX, SPF, DKIM) verified!", { id: t });
     } else {
       const c = json.checks || {};
-      toast.error(`DNS incomplete — MX: ${c.mxOk ? "OK" : "Missing"}, SPF: ${c.spfOk ? "OK" : "Missing"}, DKIM: ${c.dkimOk ? "OK" : "Missing"}`, { id: t });
+      toast.error(`DNS incomplete - MX: ${c.mxOk ? "OK" : "Missing"}, SPF: ${c.spfOk ? "OK" : "Missing"}, DKIM: ${c.dkimOk ? "OK" : "Missing"}`, { id: t });
     }
     loadService();
   };
@@ -437,7 +437,7 @@ export default function EmailServiceDetailPage() {
               <div>
                 <p className="font-bold">Default Domain Ready: @masdikacloud.my.id</p>
                 <p className={cn("mt-0.5 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  You can create mailboxes immediately using <span className="font-mono font-semibold text-cyan-400">@masdikacloud.my.id</span>. Adding your own custom domain is optional — just configure the MX, SPF, DKIM, and DMARC records below.
+                  You can create mailboxes immediately using <span className="font-mono font-semibold text-cyan-400">@masdikacloud.my.id</span>. Adding your own custom domain is optional - just configure the MX, SPF, DKIM, and DMARC records below.
                 </p>
               </div>
             </div>
@@ -507,7 +507,7 @@ export default function EmailServiceDetailPage() {
 
                 {isSystem ? (
                   <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    Managed by Masdika Cloud — MX, SPF, DKIM, and DMARC records are pre-configured and verified automatically.
+                    Managed by Masdika Cloud - MX, SPF, DKIM, and DMARC records are pre-configured and verified automatically.
                   </p>
                 ) : (
                   <div className="space-y-2 text-xs">

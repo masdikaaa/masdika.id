@@ -174,7 +174,7 @@ export default function AdminEmailSmtpPage() {
           },
           {
             label: 'Cluster Pool',
-            value: capacity ? `${capacity.allocatedGb} / ${capacity.totalPoolGb} GB` : '—',
+            value: capacity ? `${capacity.allocatedGb} / ${capacity.totalPoolGb} GB` : '-',
             sub: capacity ? `${capacity.freeGb.toFixed(1)} GB free` : 'Pool telemetry',
             icon: Server,
           },
