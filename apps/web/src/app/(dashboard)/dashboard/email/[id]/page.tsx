@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   Copy,
   Eye,
   EyeOff,
@@ -319,41 +319,46 @@ export default function EmailServiceDetailPage() {
 
   return (
     <div className="space-y-6 w-full">
+      {/* Back Button */}
+      <div>
+        <Link
+          href="/dashboard/email"
+          className={cn(
+            "inline-flex items-center gap-2 text-xs font-medium px-4 py-2 rounded-full transition-all border w-fit cursor-pointer",
+            isDark
+              ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+              : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
+          )}
+        >
+          <ChevronLeft className="w-4 h-4" />
+          Back to Email &amp; SMTP
+        </Link>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard/email"
-            className={cn(
-              "p-2 rounded-xl border transition-colors",
-              isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]" : "bg-white border-slate-200 text-slate-700"
-            )}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className={cn("text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>{service.name}</h1>
-              <span
-                className={cn(
-                  "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border",
-                  service.status === "SUSPENDED"
-                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                    : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                )}
-              >
-                {service.status === "SUSPENDED" ? "Suspended (Grace Period)" : service.status}
-              </span>
-            </div>
-            <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-              {service.planName} • {service.storageGb} GB Storage • {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
-            </p>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className={cn("text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>{service.name}</h1>
+            <span
+              className={cn(
+                "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border",
+                service.status === "SUSPENDED"
+                  ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                  : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+              )}
+            >
+              {service.status === "SUSPENDED" ? "Suspended (Grace Period)" : service.status}
+            </span>
           </div>
+          <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+            {service.planName} • {service.storageGb} GB Storage • {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
+          </p>
         </div>
 
         <button
           onClick={() => setShowTerminate(true)}
-          className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+          className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Terminate Service

@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
+  ChevronLeft,
   Globe,
   HardDrive,
   Mail,
@@ -145,11 +145,13 @@ export default function NewEmailServicePage() {
           <Link
             href="/dashboard/email"
             className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-colors",
-              isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]" : "bg-white border-slate-200 text-slate-700"
+              "inline-flex items-center gap-2 text-xs font-medium px-4 py-2 rounded-full transition-all border w-fit cursor-pointer",
+              isDark
+                ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+                : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
             )}
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ChevronLeft className="w-4 h-4" />
             Back to Email &amp; SMTP
           </Link>
           <div className="flex items-center gap-2.5 flex-wrap">
