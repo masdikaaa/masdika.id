@@ -88,7 +88,7 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
   {
     name: 'Mail Pro 50 GB',
     service: 'EMAIL_SMTP',
-    description: 'High-throughput transactional email relay and team webmail with 50 GB NVMe mail storage.',
+    description: 'High-throughput transactional email relay and team webmail with 50 GB SSD mail storage.',
     price: 110000,
     hourlyPrice: 151,
     limits: {

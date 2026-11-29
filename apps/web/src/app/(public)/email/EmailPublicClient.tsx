@@ -48,7 +48,7 @@ const EMAIL_TERMINAL_LOGS = [
   { time: "00:01", module: "DNS", message: "Verifying forward and reverse DNS records (smtp.masdikacloud.my.id)..." },
   { time: "00:02", module: "SECURITY", message: "Generating 2048-bit RSA DKIM keypair and rotating selector..." },
   { time: "00:03", module: "AUTH", message: "Validating SPF include:_spf.masdika.id & DMARC p=quarantine..." },
-  { time: "00:04", module: "STORAGE", message: "Allocating NVMe Maildir volume and quota limits..." },
+  { time: "00:04", module: "STORAGE", message: "Allocating SSD Maildir volume and quota limits..." },
   { time: "00:05", module: "POSTFIX", message: "Binding TLS 1.3 submission daemon on Port 587 & SMTPS Port 465..." },
   { time: "00:06", module: "DOVECOT", message: "Initializing IMAP/Webmail authentication engine..." },
   { time: "00:07", module: "HEALTHY", message: "Mail relay operational. 10.0/10.0 deliverability score achieved.", isCommand: true },
@@ -595,7 +595,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
                               {p.name}
                             </div>
                             <div className="text-xs text-cyan-600 dark:text-cyan-400 font-semibold mt-0.5 truncate">
-                              {p.limits.storage} NVMe Storage
+                              {p.limits.storage} SSD Storage
                             </div>
                           </div>
                         </div>
@@ -668,7 +668,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mt-1.5">
-                  Includes {activePlan.name}, {activePlan.limits.storage} NVMe Storage, {activePlan.limits.maxDomains} Domains, {activePlan.limits.maxMailboxes} Mailboxes, and 2048-bit DKIM Key Rotation.
+                  Includes {activePlan.name}, {activePlan.limits.storage} SSD Storage, {activePlan.limits.maxDomains} Domains, {activePlan.limits.maxMailboxes} Mailboxes, and 2048-bit DKIM Key Rotation.
                 </p>
               </div>
 
@@ -724,7 +724,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
               { icon: Bot, title: "Vacation Autoresponder", desc: "Smart 24-hour rate limit per sender with automated suppression of bulk newsletters." },
               { icon: Inbox, title: "Full Browser Webmail", desc: "Rich webmail interface for managing drafts, sent mail, folders, and attachments." },
               { icon: Globe, title: "Multi-Domain Support", desc: "Host multiple company domains and separate mailbox branding under a single service." },
-              { icon: HardDrive, title: "Dedicated NVMe Storage", desc: "Fast Maildir storage backed by low-latency NVMe SSDs in our Indonesian datacenter." },
+              { icon: HardDrive, title: "Dedicated SSD Storage", desc: "Fast Maildir storage backed by high-speed SSDs in our Indonesian datacenter." },
               { icon: Zap, title: "Ports 587 & 465 Relay", desc: "Support for standard STARTTLS submission on Port 587 and implicit SSL on Port 465." },
               { icon: Activity, title: "Real-Time Delivery Logs", desc: "Audit outgoing delivery attempts, bounced recipients, and queue statuses in dashboard." },
             ].map((feat, i) => (
