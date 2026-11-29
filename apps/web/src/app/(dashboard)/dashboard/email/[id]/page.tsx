@@ -175,7 +175,7 @@ function EmailServiceDetailContent() {
         logs: "Delivery Logs",
       };
       const sub = tabNames[tab] ? ` (${tabNames[tab]})` : "";
-      document.title = `${service.name}${sub} - Email & SMTP Relay | Masdika Cloud`;
+      document.title = `${service.name}${sub} - Email & SMTP Relay`;
     }
   }, [service?.name, tab]);
 
