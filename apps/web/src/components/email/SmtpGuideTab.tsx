@@ -385,8 +385,8 @@ func main() {
             {/* Feature 2: DKIM Selector Rotation */}
             <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                  <RefreshCw className="w-5 h-5 text-emerald-400" />
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                  <RefreshCw className="w-5 h-5 text-cyan-400" />
                 </div>
                 <div>
                   <h4 className="font-bold text-sm">DKIM Selector Rotation</h4>
@@ -398,7 +398,7 @@ func main() {
               </p>
               <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
                 <div>• Standard: 2048-bit RSA (industry gold standard)</div>
-                <div>• DNS Key: <span className="text-emerald-400">&lt;selector&gt;._domainkey.yourdomain.com</span></div>
+                <div>• DNS Key: <span className="text-cyan-400">&lt;selector&gt;._domainkey.yourdomain.com</span></div>
                 <div>• Zero downtime transition for receiving mailboxes</div>
               </div>
             </div>
@@ -406,8 +406,8 @@ func main() {
             {/* Feature 3: DMARC Policy Wizard */}
             <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-amber-400" />
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-cyan-400" />
                 </div>
                 <div>
                   <h4 className="font-bold text-sm">Custom DMARC Policy Wizard</h4>
@@ -418,17 +418,17 @@ func main() {
                 Choose between <strong>Relaxed (p=none)</strong> for monitoring, <strong>Quarantine (p=quarantine)</strong> for sending spoofed emails to Spam, or <strong>Strict Reject (p=reject)</strong> for enterprise anti-phishing defense.
               </p>
               <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
-                <div>• Automated XML report destination (<span className="text-amber-400">rua=mailto:...</span>)</div>
+                <div>• Automated XML report destination (<span className="text-cyan-400">rua=mailto:...</span>)</div>
                 <div>• Alignment modes: Relaxed (r) or Strict (s)</div>
-                <div>• Gradual percentage enforcement slider (<span className="text-amber-400">pct=100</span>)</div>
+                <div>• Gradual percentage enforcement slider (<span className="text-cyan-400">pct=100</span>)</div>
               </div>
             </div>
 
             {/* Feature 4: Webmail, Groups & Filters */}
             <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0">
-                  <Users className="w-5 h-5 text-purple-400" />
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5 text-cyan-400" />
                 </div>
                 <div>
                   <h4 className="font-bold text-sm">Webmail Groups &amp; Filter Rules</h4>
@@ -452,7 +452,7 @@ func main() {
       {section === "deliverability" && (
         <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <ShieldCheck className="w-5 h-5 text-cyan-400" />
             <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
               Deliverability Engine &amp; 10/10 Mail-Tester Checklist
             </h3>
@@ -464,7 +464,7 @@ func main() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div className={cn("p-3.5 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
               <div className="font-bold text-cyan-400 flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-cyan-400" />
                 1. FQDN EHLO Banner
               </div>
               <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
@@ -474,7 +474,7 @@ func main() {
 
             <div className={cn("p-3.5 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
               <div className="font-bold text-cyan-400 flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-cyan-400" />
                 2. RFC List-Unsubscribe
               </div>
               <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
@@ -484,11 +484,11 @@ func main() {
 
             <div className={cn("p-3.5 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
               <div className="font-bold text-cyan-400 flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-cyan-400" />
                 3. Multipart Text Fallback
               </div>
               <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-                HTML emails are automatically packaged with a clean plain-text alternative part, eliminating SpamAssassin <span className="font-mono text-amber-400">MIME_HTML_ONLY</span> penalties.
+                HTML emails are automatically packaged with a clean plain-text alternative part, eliminating SpamAssassin <span className="font-mono text-cyan-400">MIME_HTML_ONLY</span> penalties.
               </p>
             </div>
           </div>
