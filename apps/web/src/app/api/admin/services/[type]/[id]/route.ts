@@ -53,6 +53,15 @@ async function settleAdminTerminatedInvoice(type: string, id: number, record: an
         type: 'OBJECT_STORAGE',
       });
       break;
+    case 'email':
+      await settleServicePaygInvoices(prisma, {
+        userId,
+        serviceIdField: 'emailServiceId',
+        serviceId: id,
+        serviceName: record?.name,
+        type: 'EMAIL_SMTP',
+      });
+      break;
   }
 }
 
@@ -164,6 +173,23 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
           await prisma.objectStorageKey.deleteMany({ where: { serviceId: id } });
           await prisma.objectStorageBucket.deleteMany({ where: { serviceId: id } });
           result = await prisma.objectStorageService.delete({ where: { id } });
+          break;
+        }
+        case 'email': {
+          try {
+            const [mbs, doms] = await Promise.all([
+              prisma.emailMailbox.findMany({ where: { serviceId: id }, select: { email: true } }),
+              prisma.emailDomain.findMany({ where: { serviceId: id }, select: { domain: true } }),
+            ]);
+            const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+            for (const mb of mbs) await deleteMailboxOnNode(mb.email).catch(() => {});
+            for (const dom of doms) await deleteMailDomainOnNode(dom.domain).catch(() => {});
+          } catch (err) {
+            console.warn(`[Mail-Cleanup] Failed to delete email service ${id} resources:`, err);
+          }
+          await prisma.emailMailbox.deleteMany({ where: { serviceId: id } });
+          await prisma.emailDomain.deleteMany({ where: { serviceId: id } });
+          result = await prisma.emailService.delete({ where: { id } });
           break;
         }
         case 'kubernetes': 
@@ -354,6 +380,40 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
             objSoft.user.name || 'Customer',
             objSoft.planName,
             objSoft.name
+          ).catch(console.error);
+        }
+        break;
+      }
+      case 'email': {
+        const mailSoft = await prisma.emailService.findUnique({
+          where: { id },
+          include: { user: true },
+        });
+        if (mailSoft) {
+          try {
+            const [mbs, doms] = await Promise.all([
+              prisma.emailMailbox.findMany({ where: { serviceId: id }, select: { email: true } }),
+              prisma.emailDomain.findMany({ where: { serviceId: id }, select: { domain: true } }),
+            ]);
+            const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+            for (const mb of mbs) await deleteMailboxOnNode(mb.email).catch(() => {});
+            for (const dom of doms) await deleteMailDomainOnNode(dom.domain).catch(() => {});
+          } catch (err) {
+            console.warn(`[Mail-Cleanup] Failed to terminate email service ${id} resources:`, err);
+          }
+          await prisma.emailMailbox.deleteMany({ where: { serviceId: id } });
+          await prisma.emailDomain.deleteMany({ where: { serviceId: id } });
+        }
+        result = await prisma.emailService.update({
+          where: { id },
+          data: { status: statusValue, terminationDate: new Date() },
+        });
+        if (mailSoft?.user) {
+          sendTerminationEmail(
+            mailSoft.user.email,
+            mailSoft.user.name || 'Customer',
+            mailSoft.planName,
+            mailSoft.name
           ).catch(console.error);
         }
         break;

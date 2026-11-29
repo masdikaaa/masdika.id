@@ -1141,6 +1141,144 @@ export async function GET(req: Request) {
     }
 
     // ----------------------------------------------------
+    // 8. EMAIL & SMTP RELAY SERVICES (PAYG)
+    // ----------------------------------------------------
+    const activeEmailServices = await prisma.emailService.findMany({
+      where: {
+        status: { in: ['RUNNING', 'STOPPED'] },
+        billingMode: 'PAYG',
+        hourlyRate: { gt: 0 },
+      },
+      include: { user: true },
+    });
+
+    for (const mailSvc of activeEmailServices) {
+      const costThisHour = mailSvc.hourlyRate;
+      try {
+        await prisma.$transaction(async (tx) => {
+          const updateResult = await tx.user.updateMany({
+            where: { id: mailSvc.userId, balance: { gte: costThisHour } },
+            data: { balance: { decrement: costThisHour } },
+          });
+          if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+          await tx.emailService.update({
+            where: { id: mailSvc.id },
+            data: {
+              accumulatedCost: { increment: costThisHour },
+              lastBilledAt: now,
+            },
+          });
+
+          const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
+          await upsertPaygRunningInvoice(tx, {
+            userId: mailSvc.userId,
+            serviceIdField: 'emailServiceId',
+            serviceId: mailSvc.id,
+            type: 'EMAIL_SMTP',
+            amountToAdd: costThisHour,
+            serviceName: mailSvc.name,
+            fallbackAmount: (mailSvc.accumulatedCost || 0) + costThisHour,
+            extraDetails: {
+              planName: mailSvc.planName,
+              storageGb: mailSvc.storageGb,
+              billingMode: mailSvc.billingMode,
+            },
+          });
+        });
+      } catch (e: any) {
+        if (e.message === 'INSUFFICIENT_BALANCE') {
+          const defaultTermination = new Date(now);
+          defaultTermination.setDate(defaultTermination.getDate() + 3);
+
+          await prisma.emailService.update({
+            where: { id: mailSvc.id },
+            data: {
+              status: 'SUSPENDED',
+              suspendReason: 'Insufficient balance for Pay as You Go hourly email/SMTP billing.',
+              terminationDate: defaultTermination,
+            },
+          });
+
+          try {
+            const mailboxes = await prisma.emailMailbox.findMany({
+              where: { serviceId: mailSvc.id },
+              select: { id: true, email: true },
+            });
+            const { setMailboxSuspendedOnNode } = await import('@/lib/kumo-mail');
+            for (const mb of mailboxes) {
+              await setMailboxSuspendedOnNode(mb.email, true).catch(() => {});
+            }
+            await prisma.emailMailbox.updateMany({
+              where: { serviceId: mailSvc.id },
+              data: { isSuspended: true },
+            });
+          } catch (stopErr) {
+            console.error(`Failed to suspend mailboxes for EmailService ${mailSvc.id}:`, stopErr);
+          }
+
+          try {
+            const { sendAdminServiceSuspendedEmail } = await import('@/lib/email');
+            const email = decryptDeterministic(mailSvc.user.email) || mailSvc.user.email;
+            const name = decryptDeterministic(mailSvc.user.name) || mailSvc.user.name;
+            await sendPaygSuspendedEmail(email, name, `${mailSvc.name} (${mailSvc.planName})`, 'Insufficient balance for hourly billing');
+            await sendAdminServiceSuspendedEmail(name, email, mailSvc.name, 'Email & SMTP Relay').catch((err) => console.error(err));
+          } catch (emailErr) {
+            console.error(`Failed to send email service suspension email ${mailSvc.id}:`, emailErr);
+          }
+        }
+      }
+    }
+
+    const expiredEmailServices = await prisma.emailService.findMany({
+      where: {
+        status: 'SUSPENDED',
+        terminationDate: { lte: now },
+      },
+      include: { user: true },
+    });
+
+    for (const expMail of expiredEmailServices) {
+      try {
+        const [mailboxes, domains] = await Promise.all([
+          prisma.emailMailbox.findMany({ where: { serviceId: expMail.id }, select: { email: true } }),
+          prisma.emailDomain.findMany({ where: { serviceId: expMail.id }, select: { domain: true } }),
+        ]);
+        const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+        for (const mb of mailboxes) {
+          await deleteMailboxOnNode(mb.email).catch(() => {});
+        }
+        for (const dom of domains) {
+          await deleteMailDomainOnNode(dom.domain).catch(() => {});
+        }
+        await prisma.emailMailbox.deleteMany({ where: { serviceId: expMail.id } });
+        await prisma.emailDomain.deleteMany({ where: { serviceId: expMail.id } });
+        await prisma.emailService.update({
+          where: { id: expMail.id },
+          data: { status: 'TERMINATED' },
+        });
+        await settleServicePaygInvoices(prisma, {
+          userId: expMail.userId,
+          serviceIdField: 'emailServiceId',
+          serviceId: expMail.id,
+          serviceName: expMail.name,
+          type: 'EMAIL_SMTP',
+        });
+
+        try {
+          const { sendTerminationEmail } = await import('@/lib/email');
+          const email = decryptDeterministic(expMail.user.email) || expMail.user.email;
+          const name = decryptDeterministic(expMail.user.name) || expMail.user.name;
+          await sendTerminationEmail(email, name, expMail.planName, expMail.name);
+        } catch (emailErr) {
+          console.error('Failed to send email service termination email:', emailErr);
+        }
+      } catch (termErr) {
+        console.error(`Failed to terminate expired email service ${expMail.id}:`, termErr);
+      }
+    }
+
+    // ----------------------------------------------------
     // LOW BALANCE NOTIFICATIONS (ALL PAYG SERVICES)
     // Checks all active services (VPS, IPs, Subscriptions)
     // and sends warning email to customers with remaining runtime <= 24 hours.

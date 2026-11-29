@@ -42,6 +42,7 @@ const SIDEBAR_LINKS = [
   { name: "Model Context Protocol", href: "/admin/mcp", icon: Bot, color: "text-cyan-400", group: "Cloud Services" },
   { name: "Cloudflared Tunnels", href: "/admin/cloudflared", icon: SiCloudflare, color: "text-cyan-400", group: "Cloud Services" },
   { name: "DNS Management", href: "/admin/dns", icon: Globe, color: "text-cyan-400", group: "Cloud Services" },
+  { name: "Email & SMTP", href: "/admin/settings?tab=smtp", icon: Mail, color: "text-cyan-400", group: "Cloud Services" },
 
   { name: "Customers", href: "/admin/customers", icon: Users, color: "text-cyan-400", group: "Billing & Subscriptions" },
   { name: "Invoices", href: "/admin/invoices", icon: Receipt, color: "text-cyan-400", group: "Billing & Subscriptions" },

@@ -622,6 +622,90 @@ export async function attemptAutoUnsuspendObjectStorage(serviceId: number) {
   }
 }
 
+export async function attemptAutoUnsuspendEmailService(serviceId: number) {
+  try {
+    const mailSvc = await prisma.emailService.findUnique({
+      where: { id: serviceId },
+      include: { user: true },
+    });
+    if (!mailSvc || !mailSvc.user) return { success: false, message: 'Email service not found' };
+    if (mailSvc.status !== 'SUSPENDED') return { success: false, message: 'Email service is not suspended' };
+
+    if (!isBillingSuspension(mailSvc.suspendReason)) {
+      return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
+    }
+
+    const cost = mailSvc.hourlyRate > 0 ? mailSvc.hourlyRate : 1;
+    if (mailSvc.user.balance < cost) {
+      return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const lockSvc = await tx.emailService.updateMany({
+        where: { id: mailSvc.id, status: 'SUSPENDED' },
+        data: {
+          status: 'RUNNING',
+          suspendReason: null,
+          terminationDate: null,
+          accumulatedCost: { increment: cost },
+          lastBilledAt: new Date(),
+        },
+      });
+      if (lockSvc.count === 0) throw new Error('ALREADY_UNSUSPENDED');
+
+      const updateResult = await tx.user.updateMany({
+        where: { id: mailSvc.userId, balance: { gte: cost } },
+        data: { balance: { decrement: cost } },
+      });
+      if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+      const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
+      await upsertPaygRunningInvoice(tx, {
+        userId: mailSvc.userId,
+        serviceIdField: 'emailServiceId',
+        serviceId: mailSvc.id,
+        type: 'EMAIL_SMTP',
+        amountToAdd: cost,
+        serviceName: mailSvc.name,
+        fallbackAmount: (mailSvc.accumulatedCost || 0) + cost,
+        extraDetails: {
+          planName: mailSvc.planName,
+          storageGb: mailSvc.storageGb,
+          billingMode: mailSvc.billingMode,
+        },
+      });
+    });
+
+    try {
+      const mailboxes = await prisma.emailMailbox.findMany({
+        where: { serviceId: mailSvc.id },
+        select: { email: true },
+      });
+      const { setMailboxSuspendedOnNode } = await import('@/lib/kumo-mail');
+      for (const mb of mailboxes) {
+        await setMailboxSuspendedOnNode(mb.email, false).catch(() => {});
+      }
+      await prisma.emailMailbox.updateMany({
+        where: { serviceId: mailSvc.id },
+        data: { isSuspended: false },
+      });
+    } catch (startErr) {
+      console.error(`[Auto-Unsuspend] Failed to re-enable mailboxes for EmailService ${mailSvc.id}:`, startErr);
+    }
+
+    const email = decryptDeterministic(mailSvc.user.email) || mailSvc.user.email;
+    const name = decryptDeterministic(mailSvc.user.name) || mailSvc.user.name;
+    if (email) {
+      sendReactivatedEmail(email, name, mailSvc.name, 'Email & SMTP Relay').catch(console.error);
+      sendAdminServiceReactivatedEmail(name, email, mailSvc.name, 'Email & SMTP Relay').catch(console.error);
+    }
+
+    return { success: true, unsuspended: true };
+  } catch (err: any) {
+    return { success: false, message: err.message };
+  }
+}
+
 /**
  * Attempts to unsuspend an App Platform service if user has sufficient balance.
  */
@@ -781,6 +865,14 @@ export async function attemptAutoUnsuspendAllForUser(userId: number) {
       const res = await attemptAutoUnsuspendAppPlatform(app.id);
       if (res.unsuspended) appPlatformCount++;
     }
+
+    const suspendedEmails = await prisma.emailService.findMany({
+      where: { userId, status: 'SUSPENDED' },
+      select: { id: true },
+    });
+    for (const mailSvc of suspendedEmails) {
+      await attemptAutoUnsuspendEmailService(mailSvc.id);
+    }
   } catch (err) {
     console.error(`[Auto-Unsuspend] Failed to auto-unsuspend all for user ${userId}:`, err);
     errors.push(err);
@@ -868,6 +960,14 @@ export async function attemptAutoUnsuspendAll() {
     for (const app of suspendedAppPlatforms) {
       const res = await attemptAutoUnsuspendAppPlatform(app.id);
       if (res.unsuspended) appPlatformCount++;
+    }
+
+    const suspendedEmails = await prisma.emailService.findMany({
+      where: { status: 'SUSPENDED' },
+      select: { id: true },
+    });
+    for (const mailSvc of suspendedEmails) {
+      await attemptAutoUnsuspendEmailService(mailSvc.id);
     }
   } catch (err) {
     console.error('[Auto-Unsuspend] Global auto-unsuspend batch failed:', err);

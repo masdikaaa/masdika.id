@@ -239,6 +239,17 @@ export default function FileCdnClient({
 
         {/* ── 1. VALUE PILLARS (4 Trust Highlights, Equal Height & Native CSS Variables) ────────── */}
         <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              CORE ADVANTAGES
+            </span>
+            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              Engineered for Fast &amp; Ephemeral Delivery
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+              Sub-15ms Indonesian edge peering, disk-level auto-scrubbing, REST &amp; cURL uploads, and DDoS-shielded SSD arrays.
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
             {[
               { 

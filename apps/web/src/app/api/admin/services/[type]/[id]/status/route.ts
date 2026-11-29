@@ -332,6 +332,59 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
         break;
       }
 
+      case 'email': {
+        const mailSvc = await prisma.emailService.findUnique({
+          where: { id },
+          include: { user: true },
+        });
+        if (!mailSvc) return NextResponse.json({ error: 'Email service not found' }, { status: 404 });
+
+        try {
+          const mailboxes = await prisma.emailMailbox.findMany({
+            where: { serviceId: mailSvc.id },
+            select: { email: true },
+          });
+          const { setMailboxSuspendedOnNode } = await import('@/lib/kumo-mail');
+          for (const mb of mailboxes) {
+            await setMailboxSuspendedOnNode(mb.email, suspend).catch(() => {});
+          }
+          await prisma.emailMailbox.updateMany({
+            where: { serviceId: mailSvc.id },
+            data: { isSuspended: suspend },
+          });
+        } catch (err) {
+          console.error(`Failed to update mailboxes for EmailService ${mailSvc.id}:`, err);
+        }
+
+        result = await prisma.emailService.update({
+          where: { id },
+          data: {
+            status: suspend ? 'SUSPENDED' : 'RUNNING',
+            suspendReason: suspendReasonValue,
+            terminationDate: gracePeriodDeadline,
+          },
+        });
+
+        if (mailSvc.user) {
+          if (suspend) {
+            sendAppSuspendedGracePeriodEmail({
+              email: mailSvc.user.email,
+              userName: mailSvc.user.name || 'Customer',
+              appName: mailSvc.name,
+              appType: `Email & SMTP Relay (${mailSvc.planName})`,
+              terminationDate: gracePeriodDeadline!,
+              hourlyRate: mailSvc.hourlyRate,
+              reason: suspendReasonValue || 'Administrative suspension',
+            }).catch(console.error);
+            sendAdminServiceSuspendedEmail(mailSvc.user.name || 'Customer', mailSvc.user.email, mailSvc.name, 'Email & SMTP Relay').catch(console.error);
+          } else {
+            sendReactivatedEmail(mailSvc.user.email, mailSvc.user.name || 'Customer', mailSvc.planName, mailSvc.name).catch(console.error);
+            sendAdminServiceReactivatedEmail(mailSvc.user.name || 'Customer', mailSvc.user.email, mailSvc.name, 'Email & SMTP Relay').catch(console.error);
+          }
+        }
+        break;
+      }
+
       case 'kubernetes': {
         const cluster = await prisma.kubernetesCluster.findUnique({
           where: { id },

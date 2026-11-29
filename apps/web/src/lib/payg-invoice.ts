@@ -9,13 +9,15 @@ export type PaygServiceInvoiceType =
   | 'MANAGED_APP'
   | 'MANAGED_DATABASE'
   | 'OBJECT_STORAGE'
-  | 'APP_PLATFORM';
+  | 'APP_PLATFORM'
+  | 'EMAIL_SMTP';
 
 export type ServiceIdField =
   | 'appServiceId'
   | 'databaseServiceId'
   | 'objectStorageServiceId'
-  | 'appPlatformServiceId';
+  | 'appPlatformServiceId'
+  | 'emailServiceId';
 
 function normalizeInvoiceNumberToPayg(invoiceNumber: string): string {
   if (invoiceNumber.startsWith('INV-S3-')) {
@@ -293,7 +295,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
 
   const activeStatuses = ['PROVISIONING', 'RUNNING', 'STOPPED', 'SUSPENDED', 'ACTIVE'];
 
-  const [apps, dbs, s3s, appPlatforms, reservedIps, vpsServices, subscriptions, existingInvoices] = await Promise.all([
+  const [apps, dbs, s3s, appPlatforms, emailServices, reservedIps, vpsServices, subscriptions, existingInvoices] = await Promise.all([
     prisma.appService.findMany({
       where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
     }),
@@ -306,6 +308,11 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     prisma.appPlatformService.findMany({
       where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
     }),
+    prisma.emailService?.findMany
+      ? prisma.emailService.findMany({
+          where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
+        })
+      : Promise.resolve([]),
     prisma.reservedIp.findMany({
       where: { userId, hourlyRate: { gt: 0 } },
     }),
@@ -325,7 +332,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
       where: {
         userId,
         OR: [
-          { type: { in: ['MANAGED_APP', 'MANAGED_DATABASE', 'OBJECT_STORAGE', 'APP_PLATFORM', 'IP_RESERVATION'] } },
+          { type: { in: ['MANAGED_APP', 'MANAGED_DATABASE', 'OBJECT_STORAGE', 'APP_PLATFORM', 'EMAIL_SMTP', 'IP_RESERVATION'] } },
           { invoiceNumber: { startsWith: 'INV-S3-' } },
           { reference: 'PAYG_RUNNING' },
           { status: 'PAYG_RUNNING' },
@@ -434,6 +441,24 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     });
   }
 
+  for (const mailSvc of emailServices) {
+    await reconcileItem({
+      serviceIdField: 'emailServiceId',
+      serviceId: mailSvc.id,
+      type: 'EMAIL_SMTP',
+      serviceName: mailSvc.name,
+      accumulatedCost: mailSvc.accumulatedCost || 0,
+      paidAt: mailSvc.lastBilledAt || mailSvc.createdAt,
+      extraDetails: {
+        planName: mailSvc.planName,
+        storageGb: mailSvc.storageGb,
+        maxDomains: mailSvc.maxDomains,
+        maxMailboxes: mailSvc.maxMailboxes,
+        billingMode: mailSvc.billingMode,
+      },
+    });
+  }
+
   for (const db of dbs) {
     await reconcileItem({
       serviceIdField: 'databaseServiceId',
@@ -487,6 +512,24 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
         memoryMb: app.memoryMb,
         storageGb: app.storageGb,
         billingMode: app.billingMode,
+      },
+    });
+  }
+
+  for (const mailSvc of emailServices) {
+    await reconcileItem({
+      serviceIdField: 'emailServiceId',
+      serviceId: mailSvc.id,
+      type: 'EMAIL_SMTP',
+      serviceName: mailSvc.name,
+      accumulatedCost: mailSvc.accumulatedCost || 0,
+      paidAt: mailSvc.lastBilledAt || mailSvc.createdAt,
+      extraDetails: {
+        planName: mailSvc.planName,
+        storageGb: mailSvc.storageGb,
+        maxDomains: mailSvc.maxDomains,
+        maxMailboxes: mailSvc.maxMailboxes,
+        billingMode: mailSvc.billingMode,
       },
     });
   }
@@ -597,6 +640,10 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
       isStillActive = dbs.some((d) => matchesServiceInvoice(inv, 'databaseServiceId', d.id, d.name));
     } else if (inv.type === 'OBJECT_STORAGE') {
       isStillActive = s3s.some((s) => matchesServiceInvoice(inv, 'objectStorageServiceId', s.id, s.name));
+    } else if (inv.type === 'EMAIL_SMTP') {
+      isStillActive = emailServices.some((m: { id: number; name: string }) =>
+        matchesServiceInvoice(inv, 'emailServiceId', m.id, m.name)
+      );
     } else if (inv.type === 'IP_RESERVATION') {
       try {
         const ipId = Number(inv.details ? JSON.parse(inv.details)?.reservedIpId : NaN);

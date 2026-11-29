@@ -5,6 +5,7 @@ import { ensureAppPlansExist } from "@/lib/app-plans-server";
 import { ensureAppPlatformPlansExist } from "@/lib/app-platform-plans-server";
 import { ensureObjectStoragePlansExist } from "@/lib/object-storage-plans-server";
 import { ensureCdnPlansExist } from "@/lib/cdn-plans-server";
+import { ensureEmailServicePlansExist } from "@/lib/email-service-plans-server";
 
 export async function GET() {
   try {
@@ -19,8 +20,13 @@ export async function GET() {
     const hasAppPlatformPlans = plans.some((p) => p.service === "APP_PLATFORM");
     const hasObjPlans = plans.some((p) => p.service === "OBJECT_STORAGE");
     const hasCdnPlans = plans.some((p) => p.service === "CDN");
+    const hasEmailPlans = plans.some((p) => p.service === "EMAIL_SMTP");
 
     let needsRefetch = false;
+    if (!hasEmailPlans) {
+      await ensureEmailServicePlansExist();
+      needsRefetch = true;
+    }
     if (!hasDbPlans) {
       await ensureDatabasePlansExist();
       needsRefetch = true;

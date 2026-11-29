@@ -71,6 +71,11 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
+    const emailServices = await prisma.emailService.findMany({
+      where: { userId, status: { not: "TERMINATED" } },
+      orderBy: { createdAt: "desc" },
+    });
+
     const commitment = await getUserServicesCommitment(userId);
 
     const user = await prisma.user.findUnique({
@@ -88,6 +93,7 @@ export async function GET(req: NextRequest) {
         appServices,
         appPlatformServices,
         objectStorageServices,
+        emailServices,
         commitment,
         activeMonthlyCommitment: commitment.totalMonthly,
         reservedIps,

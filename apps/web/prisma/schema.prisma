@@ -76,6 +76,9 @@ model User {
   aiGatewayKeys         AiGatewayKey[]
   aiUsageLogs           AiUsageLog[]
   dnsZones              DnsZone[]
+  emailServices         EmailService[]
+  emailDomains          EmailDomain[]
+  emailMailboxes        EmailMailbox[]
 
   @@index([createdAt])
 }
@@ -1552,6 +1555,91 @@ model DnsTelemetrySample {
   createdAt        DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model EmailService {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  name            String
+  planName        String    // e.g. "MAIL-STARTER", "MAIL-PRO", "MAIL-ENTERPRISE"
+
+  // Resource Specs (AGENTS.md Standard)
+  cpuShares       Float     @default(0)
+  memoryMb        Int       @default(0)
+  storageGb       Int       @default(10)
+  maxDomains      Int       @default(1)
+  maxMailboxes    Int       @default(10)
+  dailySendLimit  Int       @default(1000)
+
+  // Billing Fields (AGENTS.md Standard)
+  billingMode     String    @default("PAYG") // "PAYG" | "MONTHLY"
+  monthlyPrice    Int       @default(25000)
+  hourlyRate      Int       @default(35)
+  accumulatedCost Int       @default(0)
+  lastBilledAt    DateTime?
+
+  // Lifecycle Management (AGENTS.md Standard)
+  status          String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
+  suspendReason   String?
+  terminationDate DateTime?
+
+  // Physical / Infrastructure Reference
+  node            String?   @default("kumomta-dovecot")
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domains         EmailDomain[]
+  mailboxes       EmailMailbox[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model EmailDomain {
+  id            Int          @id @default(autoincrement())
+  serviceId     Int
+  userId        Int
+  domain        String       @unique
+  dkimSelector  String       @default("kumo")
+  dkimPublicKey String       @db.Text
+  spfRecord     String
+  dmarcRecord   String
+  mxRecord      String
+  dnsVerified   Boolean      @default(false)
+  status        String       @default("ACTIVE")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  service       EmailService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mailboxes     EmailMailbox[]
+
+  @@index([serviceId])
+  @@index([userId])
+}
+
+model EmailMailbox {
+  id          Int          @id @default(autoincrement())
+  serviceId   Int
+  domainId    Int
+  userId      Int
+  localPart   String
+  email       String       @unique
+  passwordEnc String
+  quotaMb     Int          @default(1024)
+  isActive    Boolean      @default(true)
+  isSuspended Boolean      @default(false)
+  lastLoginAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  service     EmailService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  domain      EmailDomain  @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@index([domainId])
+  @@index([userId])
 }
 
 

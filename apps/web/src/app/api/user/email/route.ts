@@ -1,0 +1,264 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth-middleware';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/get-ip';
+import { assertSufficientCommitmentBalance } from '@/lib/billing-commitment';
+import { ensureEmailServicePlansExist } from '@/lib/email-service-plans-server';
+import { getEmailClusterCapacity, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
+import { createServiceOrderInvoice } from '@/lib/payg-invoice';
+import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
+import { decryptDeterministic } from '@/lib/encryption';
+import { isServiceEnabled } from '@/lib/service-availability';
+
+export async function GET() {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) {
+    return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  }
+  const user = authResult.user!;
+
+  try {
+    await ensureEmailServicePlansExist();
+    const [isEmailEnabled, cfg, dbPlans, services] = await Promise.all([
+      isServiceEnabled('email_smtp_enabled'),
+      getSmtpRuntimeConfig(),
+      prisma.plan.findMany({
+        where: { service: 'EMAIL_SMTP', isActive: true },
+        orderBy: { price: 'asc' },
+      }),
+      prisma.emailService.findMany({
+        where: { userId: user.id, status: { not: 'TERMINATED' } },
+        include: {
+          domains: { orderBy: { createdAt: 'desc' } },
+          mailboxes: {
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              domainId: true,
+              localPart: true,
+              email: true,
+              quotaMb: true,
+              isActive: true,
+              isSuspended: true,
+              lastLoginAt: true,
+              createdAt: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const plans = dbPlans.map((p) => {
+      let parsed: any = {};
+      try {
+        parsed = JSON.parse(p.limits || '{}');
+      } catch {}
+      return {
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        storage: parsed.storage || `${Number(parsed.storageGb) || 1} GB`,
+        storageGb: Number(parsed.storageGb) || 1,
+        storageMb: Number(parsed.storageMb) || (Number(parsed.storageGb) || 1) * 1024,
+        maxDomains: Number(parsed.maxDomains) || 1,
+        maxMailboxes: Number(parsed.maxMailboxes) || 5,
+        dailySendLimit: Number(parsed.dailySendLimit) || 500,
+        monthlyPrice: p.price,
+        hourlyRate: p.hourlyPrice || Math.max(1, Math.ceil(p.price / 730)),
+        isPopular: p.isPopular,
+      };
+    });
+
+    return NextResponse.json({
+      success: true,
+      enabled: isEmailEnabled && cfg.enabled && cfg.configured,
+      smtpHost: cfg.smtpHost,
+      smtpPort: cfg.smtpPort,
+      imapHost: cfg.imapHost,
+      imapPort: cfg.imapPort,
+      publicIp: cfg.publicIp,
+      plans,
+      data: services,
+    });
+  } catch (err: any) {
+    console.error('GET /api/user/email error:', err);
+    return NextResponse.json({ error: err?.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) {
+    return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  }
+  const user = authResult.user!;
+
+  const clientIp = getClientIp(req);
+  const allowed = await checkRateLimit('EMAIL_DEPLOY', `${user.id}:${clientIp}`, 5, 30);
+  if (!allowed) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
+  }
+
+  try {
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid request payload' }, { status: 400 });
+    }
+
+    const cleanName = typeof body.name === 'string' ? body.name.trim() : '';
+    if (!cleanName || !/^[a-zA-Z0-9_\-\.\s]{2,50}$/.test(cleanName)) {
+      return NextResponse.json(
+        { error: 'Service name must be 2-50 characters (letters, numbers, spaces, dots, hyphens, underscores).' },
+        { status: 400 }
+      );
+    }
+
+    const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const planId = Number(body.planId);
+    if (!Number.isFinite(planId)) {
+      return NextResponse.json({ error: 'Valid planId is required.' }, { status: 400 });
+    }
+
+    await ensureEmailServicePlansExist();
+    const plan = await prisma.plan.findFirst({
+      where: { id: planId, service: 'EMAIL_SMTP', isActive: true },
+    });
+    if (!plan) {
+      return NextResponse.json({ error: 'Selected Email & SMTP plan not found.' }, { status: 404 });
+    }
+
+    let limits: any = {};
+    try {
+      limits = JSON.parse(plan.limits || '{}');
+    } catch {}
+    const storageGb = Number(limits.storageGb) || 5;
+    const maxDomains = Number(limits.maxDomains) || 1;
+    const maxMailboxes = Number(limits.maxMailboxes) || 5;
+    const dailySendLimit = Number(limits.dailySendLimit) || 500;
+    const monthlyPrice = plan.price;
+    const hourlyRate = plan.hourlyPrice || Math.max(1, Math.ceil(monthlyPrice / 730));
+
+    // Pre-flight check: verify KumoMTA Mail Control API is enabled, reachable & has sufficient capacity
+    const [isEmailEnabled, cfg] = await Promise.all([
+      isServiceEnabled('email_smtp_enabled'),
+      getSmtpRuntimeConfig(),
+    ]);
+    if (!isEmailEnabled || !cfg.enabled || !cfg.configured) {
+      return NextResponse.json({ error: 'Email & SMTP Relay service is currently disabled by administrator.' }, { status: 503 });
+    }
+    const requiredGb = Number(limits.storageMb) ? Number(limits.storageMb) / 1024 : storageGb;
+    const capacity = await getEmailClusterCapacity();
+    if (!capacity.available || capacity.freeGb < requiredGb) {
+      return NextResponse.json(
+        {
+          error:
+            capacity.reason ||
+            `Mail server capacity is full (${capacity.freeGb.toFixed(1)} GB free, requires ${requiredGb.toFixed(1)} GB).`,
+        },
+        { status: 503 }
+      );
+    }
+
+    const upfrontCost = billingMode === 'MONTHLY' ? monthlyPrice : hourlyRate;
+    const terminationDate =
+      billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+
+    const created = await prisma.$transaction(async (tx) => {
+      // Serialize concurrent orders per user to prevent commitment race conditions
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+
+      const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+      await assertSufficientCommitmentBalance({
+        userId: user.id,
+        userBalance: dbUserBal?.balance || 0,
+        newServiceMonthly: monthlyPrice,
+        serviceName: `Email & SMTP (${plan.name})`,
+        tx,
+      });
+
+      const dec = await tx.user.updateMany({
+        where: { id: user.id, balance: { gte: upfrontCost } },
+        data: { balance: { decrement: upfrontCost } },
+      });
+      if (dec.count === 0) {
+        throw new Error('INSUFFICIENT_BALANCE');
+      }
+
+      const svc = await tx.emailService.create({
+        data: {
+          userId: user.id,
+          name: cleanName,
+          planName: plan.name,
+          storageGb,
+          maxDomains,
+          maxMailboxes,
+          dailySendLimit,
+          billingMode,
+          monthlyPrice,
+          hourlyRate,
+          accumulatedCost: billingMode === 'PAYG' ? hourlyRate : 0,
+          lastBilledAt: new Date(),
+          status: 'RUNNING',
+          terminationDate,
+          node: 'kumomta-dovecot',
+        },
+      });
+
+      await createServiceOrderInvoice(tx, {
+        userId: user.id,
+        serviceIdField: 'emailServiceId',
+        serviceId: svc.id,
+        type: 'EMAIL_SMTP',
+        amount: upfrontCost,
+        billingMode,
+        serviceName: svc.name,
+        extraDetails: {
+          planName: svc.planName,
+          storageGb: svc.storageGb,
+          maxDomains: svc.maxDomains,
+          maxMailboxes: svc.maxMailboxes,
+          billingMode,
+        },
+      });
+
+      return svc;
+    });
+
+    try {
+      const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });
+      if (dbUser) {
+        const email = decryptDeterministic(dbUser.email) || dbUser.email;
+        const name = decryptDeterministic(dbUser.name) || dbUser.name || 'Customer';
+        sendCustomerPaymentSuccessEmail({
+          toEmail: email,
+          customerName: name,
+          type: 'SUBSCRIPTION',
+          planName: created.planName,
+          serviceName: `Email & SMTP Relay - ${created.name}`,
+          amount: upfrontCost,
+          invoiceNumber: `EMAIL-${created.id}`,
+        }).catch(console.error);
+        sendAdminNewOrderEmail({
+          customerName: name,
+          customerEmail: email,
+          type: 'SUBSCRIPTION',
+          planName: created.planName,
+          serviceName: `Email & SMTP Relay - ${created.name}`,
+          amount: upfrontCost,
+          paymentMethod: 'Account Balance',
+          invoiceNumber: `EMAIL-${created.id}`,
+        }).catch(console.error);
+      }
+    } catch {}
+
+    return NextResponse.json({ success: true, data: created }, { status: 201 });
+  } catch (err: any) {
+    if (err?.message === 'INSUFFICIENT_BALANCE' || err?.status === 402) {
+      return NextResponse.json({ error: err?.message || 'Insufficient balance for this order.' }, { status: 402 });
+    }
+    console.error('POST /api/user/email error:', err);
+    return NextResponse.json({ error: err?.message || 'Failed to create Email & SMTP service' }, { status: 500 });
+  }
+}

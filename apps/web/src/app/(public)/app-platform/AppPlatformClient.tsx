@@ -192,6 +192,17 @@ export default function AppPlatformClient({
 
         {/* ── 1. VALUE PILLARS ──────────────────────────────────────────── */}
         <section className="relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              CORE ADVANTAGES
+            </span>
+            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              Built for Modern Container Workloads
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+              Native BuildKit pipelines, Git push webhooks, instant TLS routing, and live container terminal access.
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
             {[
               {

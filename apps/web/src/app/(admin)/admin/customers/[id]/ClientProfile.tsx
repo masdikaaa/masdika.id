@@ -655,6 +655,39 @@ export default function ClientProfile({ userId }: { userId: string }) {
       createdAt: obj.createdAt,
       rawData: obj
     })) || []),
+    ...(user.emailServices?.map((mailSvc: any) => ({
+      id: mailSvc.id,
+      category: 'Email & SMTP Relay',
+      type: 'email',
+      name: mailSvc.name || `Email & SMTP #${mailSvc.id}`,
+      detail: (
+        <div className="flex flex-col gap-0.5 mt-0.5">
+          <div className="text-sm font-medium truncate">
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-800")}>
+                  {mailSvc.billingMode === 'PAYG' ? 'Pay As You Go' : 'Monthly'}
+                </span>
+              </div>
+              <span className={cn(isDark ? "text-zinc-300" : "text-slate-600")}>
+                Expires: {mailSvc.terminationDate ? new Date(mailSvc.terminationDate).toLocaleDateString() : 'N/A'}
+              </span>
+              <span className={cn("text-[11px] font-normal font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Registration Date: {mailSvc.createdAt ? new Date(mailSvc.createdAt).toLocaleDateString() : 'N/A'}
+              </span>
+            </div>
+          </div>
+          <div className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+            {mailSvc.planName} • {mailSvc.storageGb} GB • {mailSvc.maxDomains} Domains • Rp {mailSvc.hourlyRate?.toLocaleString('id-ID')}/hr
+          </div>
+        </div>
+      ),
+      status: mailSvc.status,
+      suspendReason: mailSvc.suspendReason,
+      icon: <Mail className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
+      createdAt: mailSvc.createdAt,
+      rawData: mailSvc
+    })) || []),
 
   ] : [];
 

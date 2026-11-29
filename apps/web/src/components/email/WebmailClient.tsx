@@ -1,0 +1,623 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  Archive,
+  Code2,
+  Download,
+  FileText,
+  Forward,
+  Inbox,
+  MailCheck,
+  MailOpen,
+  Paperclip,
+  RefreshCw,
+  Reply,
+  ReplyAll,
+  Search,
+  Send,
+  ShieldAlert,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import "react-quill-new/dist/quill.snow.css";
+
+const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
+
+interface WebmailClientProps {
+  serviceId: string;
+  mailboxes: any[];
+  selectedMailboxId: number | "";
+  onSelectMailbox: (id: number) => void;
+  isDark: boolean;
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function WebmailClient({
+  serviceId,
+  mailboxes,
+  selectedMailboxId,
+  onSelectMailbox,
+  isDark,
+}: WebmailClientProps) {
+  const [folder, setFolder] = useState("INBOX");
+  const [folders, setFolders] = useState<any[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [selectedUids, setSelectedUids] = useState<number[]>([]);
+  const [activeMessage, setActiveMessage] = useState<any>(null);
+  const [viewMode, setViewMode] = useState<"html" | "text">("html");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loadingList, setLoadingList] = useState(false);
+  const [loadingMsg, setLoadingMsg] = useState(false);
+
+  // Compose state
+  const [showCompose, setShowCompose] = useState(false);
+  const [showCcBcc, setShowCcBcc] = useState(false);
+  const [composeTo, setComposeTo] = useState("");
+  const [composeCc, setComposeCc] = useState("");
+  const [composeBcc, setComposeBcc] = useState("");
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeHtml, setComposeHtml] = useState("");
+  const [composeRawHtmlMode, setComposeRawHtmlMode] = useState(false);
+  const [composeInReplyTo, setComposeInReplyTo] = useState<string | undefined>(undefined);
+  const [attachments, setAttachments] = useState<Array<{ filename: string; contentType: string; contentBase64: string; size: number }>>([]);
+  const [sending, setSending] = useState(false);
+
+  const quillModules = useMemo(
+    () => ({
+      toolbar: [
+        [{ header: [1, 2, 3, false] }],
+        ["bold", "italic", "underline", "strike"],
+        [{ color: [] }, { background: [] }],
+        [{ list: "ordered" }, { list: "bullet" }],
+        ["link", "blockquote", "code-block"],
+        ["clean"],
+      ],
+    }),
+    []
+  );
+
+  const loadFolder = async (targetFolder = folder, q = searchQuery) => {
+    if (!selectedMailboxId) return;
+    setLoadingList(true);
+    setSelectedUids([]);
+    try {
+      const qs = new URLSearchParams({
+        mailboxId: String(selectedMailboxId),
+        folder: targetFolder,
+      });
+      if (q.trim()) qs.set("q", q.trim());
+      const res = await fetch(`/api/user/email/${serviceId}/webmail?${qs.toString()}`, { cache: "no-store" });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setFolders(json.folders || []);
+        setMessages(json.messages || []);
+      } else {
+        toast.error(json.error || "Failed to load mailbox");
+      }
+    } finally {
+      setLoadingList(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedMailboxId) {
+      setActiveMessage(null);
+      loadFolder(folder, "");
+    }
+  }, [selectedMailboxId, folder]);
+
+  const openMessage = async (uid: number) => {
+    if (!selectedMailboxId) return;
+    setLoadingMsg(true);
+    try {
+      const res = await fetch(
+        `/api/user/email/${serviceId}/webmail?mailboxId=${selectedMailboxId}&folder=${encodeURIComponent(folder)}&uid=${uid}`,
+        { cache: "no-store" }
+      );
+      const json = await res.json();
+      if (res.ok && json.message) {
+        setActiveMessage(json.message);
+        setViewMode(json.message.html ? "html" : "text");
+        setMessages((prev) => prev.map((m) => (m.uid === uid ? { ...m, seen: true } : m)));
+      }
+    } finally {
+      setLoadingMsg(false);
+    }
+  };
+
+  const runAction = async (action: string, uids: number[], destination?: string) => {
+    if (!selectedMailboxId || uids.length === 0) return;
+    const res = await fetch(`/api/user/email/${serviceId}/webmail`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, mailboxId: Number(selectedMailboxId), folder, uids, destination }),
+    });
+    if (!res.ok) {
+      toast.error("Action failed");
+      return;
+    }
+    if (action === "delete" || action === "move") {
+      toast.success(action === "move" ? `Moved to ${destination}` : "Deleted");
+      if (activeMessage && uids.includes(activeMessage.uid)) setActiveMessage(null);
+      loadFolder();
+    } else if (action === "markRead") {
+      setMessages((prev) => prev.map((m) => (uids.includes(m.uid) ? { ...m, seen: true } : m)));
+    } else if (action === "markUnread") {
+      setMessages((prev) => prev.map((m) => (uids.includes(m.uid) ? { ...m, seen: false } : m)));
+    } else if (action === "star" || action === "unstar") {
+      const starred = action === "star";
+      setMessages((prev) => prev.map((m) => (uids.includes(m.uid) ? { ...m, flagged: starred } : m)));
+      if (activeMessage && uids.includes(activeMessage.uid)) {
+        setActiveMessage((prev: any) => ({ ...prev, flagged: starred }));
+      }
+    }
+  };
+
+  const openComposer = (mode: "new" | "reply" | "replyAll" | "forward") => {
+    setComposeRawHtmlMode(false);
+    setAttachments([]);
+    if (mode === "new") {
+      setComposeTo("");
+      setComposeCc("");
+      setComposeBcc("");
+      setShowCcBcc(false);
+      setComposeSubject("");
+      setComposeHtml("");
+      setComposeInReplyTo(undefined);
+    } else if (activeMessage) {
+      const origBody = activeMessage.html || `<pre>${activeMessage.text || ""}</pre>`;
+      const quoteHeader = `<br/><br/><blockquote style="border-left:2px solid #22d3ee;padding-left:12px;color:#64748b;">On ${activeMessage.date ? new Date(activeMessage.date).toLocaleString() : ""}, ${activeMessage.from} wrote:<br/>${origBody}</blockquote>`;
+      if (mode === "reply") {
+        setComposeTo(activeMessage.fromAddress || activeMessage.from || "");
+        setComposeCc("");
+        setShowCcBcc(false);
+        setComposeSubject(activeMessage.subject?.startsWith("Re:") ? activeMessage.subject : `Re: ${activeMessage.subject}`);
+        setComposeHtml(quoteHeader);
+        setComposeInReplyTo(activeMessage.messageId || undefined);
+      } else if (mode === "replyAll") {
+        setComposeTo(activeMessage.fromAddress || activeMessage.from || "");
+        setComposeCc(activeMessage.cc || "");
+        setShowCcBcc(Boolean(activeMessage.cc));
+        setComposeSubject(activeMessage.subject?.startsWith("Re:") ? activeMessage.subject : `Re: ${activeMessage.subject}`);
+        setComposeHtml(quoteHeader);
+        setComposeInReplyTo(activeMessage.messageId || undefined);
+      } else if (mode === "forward") {
+        setComposeTo("");
+        setComposeCc("");
+        setShowCcBcc(false);
+        setComposeSubject(activeMessage.subject?.startsWith("Fwd:") ? activeMessage.subject : `Fwd: ${activeMessage.subject}`);
+        setComposeHtml(`<br/><br/>---------- Forwarded message ---------<br/>From: ${activeMessage.from}<br/>Subject: ${activeMessage.subject}<br/><br/>${origBody}`);
+        setComposeInReplyTo(undefined);
+      }
+    }
+    setShowCompose(true);
+  };
+
+  const handleFileAttach = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.size > 8 * 1024 * 1024) {
+        toast.error(`${file.name} exceeds 8 MB limit`);
+        continue;
+      }
+      const buf = await file.arrayBuffer();
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      setAttachments((prev) => [
+        ...prev,
+        {
+          filename: file.name,
+          contentType: file.type || "application/octet-stream",
+          contentBase64: b64,
+          size: file.size,
+        },
+      ]);
+    }
+    e.target.value = "";
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedMailboxId || !composeTo.trim()) return;
+    setSending(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/webmail`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "send",
+          mailboxId: Number(selectedMailboxId),
+          to: composeTo,
+          cc: composeCc,
+          bcc: composeBcc,
+          subject: composeSubject,
+          html: composeHtml,
+          inReplyTo: composeInReplyTo,
+          attachments: attachments.map(({ filename, contentType, contentBase64 }) => ({
+            filename,
+            contentType,
+            contentBase64,
+          })),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to send email");
+      toast.success("Email sent via KumoMTA & saved to Sent!");
+      setShowCompose(false);
+      if (folder === "Sent") loadFolder("Sent");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedUids.length === messages.length) setSelectedUids([]);
+    else setSelectedUids(messages.map((m) => m.uid));
+  };
+
+  const toggleUid = (uid: number) => {
+    setSelectedUids((prev) => (prev.includes(uid) ? prev.filter((x) => x !== uid) : [...prev, uid]));
+  };
+
+  const getFolderIcon = (name: string) => {
+    const n = name.toLowerCase();
+    if (n === "inbox") return Inbox;
+    if (n.includes("sent")) return Send;
+    if (n.includes("draft")) return FileText;
+    if (n.includes("junk") || n.includes("spam")) return ShieldAlert;
+    if (n.includes("trash")) return Trash2;
+    return Archive;
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Roundcube Top Toolbar */}
+      <div className={cn("p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3", isDark ? "bg-[#101014]/80 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <select
+            value={selectedMailboxId}
+            onChange={(e) => onSelectMailbox(Number(e.target.value))}
+            className={cn("rounded-xl px-3.5 py-2 text-xs font-mono border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+          >
+            <option value="">Select mailbox...</option>
+            {mailboxes.map((m) => (
+              <option key={m.id} value={m.id}>{m.email}</option>
+            ))}
+          </select>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadFolder(folder, searchQuery);
+            }}
+            className="relative"
+          >
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search mail..."
+              className={cn("pl-8 pr-3 py-2 rounded-xl text-xs border w-48 sm:w-64 focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+            />
+          </form>
+
+          <button
+            onClick={() => loadFolder(folder, searchQuery)}
+            disabled={loadingList || !selectedMailboxId}
+            className="px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer flex items-center gap-1.5"
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5", loadingList && "animate-spin")} />
+            Refresh
+          </button>
+        </div>
+
+        <button
+          onClick={() => openComposer("new")}
+          disabled={!selectedMailboxId}
+          className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+        >
+          <Send className="w-3.5 h-3.5" />
+          Compose
+        </button>
+      </div>
+
+      {/* 3-Pane Roundcube Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[580px]">
+        {/* Left: Folders */}
+        <div className={cn("lg:col-span-2 p-3 rounded-2xl border space-y-1", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className={cn("px-2 py-1 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>Folders</div>
+          {(folders.length > 0 ? folders : [{ path: "INBOX", name: "INBOX", unseen: 0 }, { path: "Sent", name: "Sent", unseen: 0 }, { path: "Drafts", name: "Drafts", unseen: 0 }, { path: "Junk", name: "Junk", unseen: 0 }, { path: "Trash", name: "Trash", unseen: 0 }]).map((f) => {
+            const Icon = getFolderIcon(f.name);
+            const active = folder === f.path;
+            return (
+              <button
+                key={f.path}
+                onClick={() => setFolder(f.path)}
+                className={cn(
+                  "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors",
+                  active ? "bg-cyan-500/15 text-cyan-400" : isDark ? "text-zinc-400 hover:bg-white/[0.04]" : "text-slate-600 hover:bg-slate-100"
+                )}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{f.name}</span>
+                </span>
+                {f.unseen > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400 text-slate-950">{f.unseen}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Middle: Message List */}
+        <div className={cn("lg:col-span-4 rounded-2xl border flex flex-col overflow-hidden", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className={cn("px-3 py-2.5 border-b flex items-center justify-between gap-2 text-xs", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={messages.length > 0 && selectedUids.length === messages.length}
+                onChange={toggleSelectAll}
+                className="accent-cyan-400"
+              />
+              <span className="text-[11px] font-semibold text-zinc-400">
+                {selectedUids.length > 0 ? `${selectedUids.length} selected` : `${messages.length} messages`}
+              </span>
+            </label>
+            {selectedUids.length > 0 && (
+              <div className="flex items-center gap-1">
+                <button title="Mark Read" onClick={() => runAction("markRead", selectedUids)} className="p-1.5 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><MailOpen className="w-3.5 h-3.5" /></button>
+                <button title="Mark Unread" onClick={() => runAction("markUnread", selectedUids)} className="p-1.5 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><MailCheck className="w-3.5 h-3.5" /></button>
+                <button title="Move to Trash" onClick={() => runAction("move", selectedUids, "Trash")} className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto max-h-[540px] divide-y divide-inherit">
+            {messages.length === 0 ? (
+              <div className="py-16 text-center text-xs text-zinc-500">No messages in {folder}</div>
+            ) : (
+              messages.map((m) => (
+                <div
+                  key={m.uid}
+                  className={cn(
+                    "px-3 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer",
+                    activeMessage?.uid === m.uid
+                      ? "bg-cyan-500/10"
+                      : isDark
+                      ? "hover:bg-white/[0.04]"
+                      : "hover:bg-slate-50"
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedUids.includes(m.uid)}
+                    onChange={() => toggleUid(m.uid)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-1 accent-cyan-400 shrink-0"
+                  />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      runAction(m.flagged ? "unstar" : "star", [m.uid]);
+                    }}
+                    className="mt-0.5 shrink-0 cursor-pointer"
+                  >
+                    <Star className={cn("w-3.5 h-3.5", m.flagged ? "fill-amber-400 text-amber-400" : "text-zinc-500")} />
+                  </button>
+                  <div className="min-w-0 flex-1" onClick={() => openMessage(m.uid)}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn("text-xs truncate flex items-center gap-1.5", !m.seen ? "font-bold text-cyan-400" : isDark ? "text-zinc-300" : "text-slate-700")}>
+                        {!m.seen && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />}
+                        {m.fromName || m.fromAddress || "Unknown"}
+                      </span>
+                      <span className="text-[10px] text-zinc-500 shrink-0">{m.date ? new Date(m.date).toLocaleDateString() : ""}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1.5 mt-0.5">
+                      <span className={cn("text-xs truncate", !m.seen ? "font-bold" : "", isDark ? "text-white" : "text-slate-900")}>{m.subject}</span>
+                      {m.hasAttachments && <Paperclip className="w-3 h-3 text-zinc-400 shrink-0" />}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Right: Reading Pane */}
+        <div className={cn("lg:col-span-6 rounded-2xl border flex flex-col overflow-hidden", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+          {loadingMsg ? (
+            <div className="flex-1 flex items-center justify-center py-20">
+              <RefreshCw className="w-6 h-6 text-cyan-400 animate-spin" />
+            </div>
+          ) : activeMessage ? (
+            <div className="flex flex-col h-full">
+              {/* Message Header & Actions */}
+              <div className={cn("p-4 border-b space-y-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className={cn("text-base font-bold leading-snug", isDark ? "text-white" : "text-slate-900")}>{activeMessage.subject}</h3>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button title="Reply" onClick={() => openComposer("reply")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Reply className="w-4 h-4" /></button>
+                    <button title="Reply All" onClick={() => openComposer("replyAll")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><ReplyAll className="w-4 h-4" /></button>
+                    <button title="Forward" onClick={() => openComposer("forward")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Forward className="w-4 h-4" /></button>
+                    <button title="Mark Junk" onClick={() => runAction("move", [activeMessage.uid], "Junk")} className="p-2 rounded-lg hover:bg-amber-500/15 text-amber-400 cursor-pointer"><ShieldAlert className="w-4 h-4" /></button>
+                    <button title="Delete" onClick={() => runAction(folder === "Trash" ? "delete" : "move", [activeMessage.uid], "Trash")} className="p-2 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="space-y-0.5">
+                    <div className={isDark ? "text-zinc-300" : "text-slate-700"}><b>From:</b> {activeMessage.from}</div>
+                    <div className={isDark ? "text-zinc-400" : "text-slate-500"}><b>To:</b> {activeMessage.to}</div>
+                    {activeMessage.cc && <div className={isDark ? "text-zinc-400" : "text-slate-500"}><b>CC:</b> {activeMessage.cc}</div>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-zinc-500">{activeMessage.date ? new Date(activeMessage.date).toLocaleString() : ""}</span>
+                    {activeMessage.html && (
+                      <div className={cn("inline-flex rounded-lg p-0.5 border text-[11px]", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+                        <button onClick={() => setViewMode("html")} className={cn("px-2 py-0.5 rounded-md font-bold cursor-pointer", viewMode === "html" ? "bg-cyan-400 text-slate-950" : "text-zinc-400")}>HTML</button>
+                        <button onClick={() => setViewMode("text")} className={cn("px-2 py-0.5 rounded-md font-bold cursor-pointer", viewMode === "text" ? "bg-cyan-400 text-slate-950" : "text-zinc-400")}>Text</button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Attachments */}
+                {activeMessage.attachments?.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {activeMessage.attachments.map((att: any) => (
+                      <a
+                        key={att.index}
+                        href={`/api/user/email/${serviceId}/webmail?mailboxId=${selectedMailboxId}&folder=${encodeURIComponent(folder)}&uid=${activeMessage.uid}&attachmentIndex=${att.index}`}
+                        className={cn("px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-2 transition-colors", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-200 hover:border-cyan-400" : "bg-slate-50 border-slate-200 text-slate-800 hover:border-cyan-500")}
+                      >
+                        <Paperclip className="w-3.5 h-3.5 text-cyan-400" />
+                        <span className="truncate max-w-[160px] font-medium">{att.filename}</span>
+                        <span className="text-[10px] text-zinc-500">{formatBytes(att.size)}</span>
+                        <Download className="w-3.5 h-3.5 text-cyan-400" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Message Body (HTML Sandboxed Iframe or Plain Text) */}
+              <div className="flex-1 overflow-auto">
+                {viewMode === "html" && activeMessage.html ? (
+                  <iframe
+                    title="Email HTML Body"
+                    sandbox="allow-popups"
+                    srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.6;color:#0f172a;background:#ffffff;word-break:break-word;}img{max-width:100%;height:auto;}a{color:#0891b2;}</style></head><body>${activeMessage.html}</body></html>`}
+                    className="w-full h-full min-h-[420px] bg-white border-0"
+                  />
+                ) : (
+                  <pre className={cn("p-4 text-sm whitespace-pre-wrap font-sans leading-relaxed", isDark ? "text-zinc-200" : "text-slate-800")}>
+                    {activeMessage.text || "(Empty message)"}
+                  </pre>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center py-20 text-zinc-500 text-xs gap-2">
+              <Inbox className="w-8 h-8 text-zinc-600" />
+              <span>Select a message to read</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Rich HTML Compose Modal */}
+      {showCompose && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSend}
+            className={cn(
+              "w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]",
+              isDark ? "bg-[#101014] border-white/[0.1]" : "bg-white border-slate-200"
+            )}
+          >
+            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+              <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                <Send className="w-4 h-4 text-cyan-400" /> Compose Message
+              </h3>
+              <button type="button" onClick={() => setShowCompose(false)} className="p-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 overflow-y-auto flex-1">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  required
+                  value={composeTo}
+                  onChange={(e) => setComposeTo(e.target.value)}
+                  placeholder="To (comma separated)"
+                  className={cn("flex-1 rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+                <button type="button" onClick={() => setShowCcBcc(!showCcBcc)} className="px-3 py-2 rounded-xl text-xs font-bold border border-cyan-500/20 text-cyan-400 cursor-pointer">
+                  CC / BCC
+                </button>
+              </div>
+
+              {showCcBcc && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="text" value={composeCc} onChange={(e) => setComposeCc(e.target.value)} placeholder="CC" className={cn("rounded-xl px-3.5 py-2 text-sm border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
+                  <input type="text" value={composeBcc} onChange={(e) => setComposeBcc(e.target.value)} placeholder="BCC" className={cn("rounded-xl px-3.5 py-2 text-sm border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
+                </div>
+              )}
+
+              <input
+                type="text"
+                required
+                value={composeSubject}
+                onChange={(e) => setComposeSubject(e.target.value)}
+                placeholder="Subject"
+                className={cn("w-full rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              />
+
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase text-zinc-400">Message Body (HTML)</span>
+                <button
+                  type="button"
+                  onClick={() => setComposeRawHtmlMode(!composeRawHtmlMode)}
+                  className="text-xs font-bold text-cyan-400 flex items-center gap-1 cursor-pointer"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  {composeRawHtmlMode ? "Switch to Visual Editor" : "Edit Raw HTML"}
+                </button>
+              </div>
+
+              {composeRawHtmlMode ? (
+                <textarea
+                  rows={10}
+                  value={composeHtml}
+                  onChange={(e) => setComposeHtml(e.target.value)}
+                  placeholder="<h1>Hello</h1><p>Raw HTML email body...</p>"
+                  className={cn("w-full rounded-xl px-3.5 py-2 text-xs font-mono border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+              ) : (
+                <div className="bg-white text-slate-900 rounded-xl overflow-hidden border border-slate-200">
+                  <ReactQuill theme="snow" value={composeHtml} onChange={setComposeHtml} modules={quillModules} className="min-h-[220px]" />
+                </div>
+              )}
+
+              {/* Attachment chips */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <label className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 cursor-pointer flex items-center gap-1.5">
+                  <Paperclip className="w-3.5 h-3.5" />
+                  Attach Files
+                  <input type="file" multiple onChange={handleFileAttach} className="hidden" />
+                </label>
+                {attachments.map((att, idx) => (
+                  <span key={idx} className={cn("px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-800")}>
+                    {att.filename} ({formatBytes(att.size)})
+                    <button type="button" onClick={() => setAttachments((p) => p.filter((_, i) => i !== idx))} className="text-rose-400 cursor-pointer"><X className="w-3 h-3" /></button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className={cn("px-5 py-3.5 border-t flex justify-end gap-2", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+              <button type="button" onClick={() => setShowCompose(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Cancel</button>
+              <button type="submit" disabled={sending} className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5">
+                <Send className="w-3.5 h-3.5" />
+                {sending ? "Sending..." : "Send Email"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

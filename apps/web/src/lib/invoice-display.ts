@@ -9,6 +9,7 @@ export type InvoiceDisplayCategory =
   | 'MANAGED_APP'
   | 'MANAGED_DATABASE'
   | 'APP_PLATFORM'
+  | 'EMAIL_SMTP'
   | 'SUBSCRIPTION'
   | 'OTHER';
 
@@ -42,6 +43,7 @@ function formatServiceDisplayName(serviceCode?: string | null): string {
   if (!s) return 'Cloud Service';
   if (s === 'CDN' || s === 'FILE_CDN') return 'File CDN';
   if (s === 'OBJECT_STORAGE' || s === 'S3') return 'Object Storage';
+  if (s === 'EMAIL_SMTP' || s === 'SMTP' || s === 'EMAIL') return 'Email & SMTP Relay';
   if (s === 'MANAGED_APP' || s === 'APPS') return 'Managed App';
   if (s === 'APP_PLATFORM') return 'App Platform';
   if (s === 'MANAGED_DATABASE' || s === 'DATABASE') return 'Managed Database';
@@ -241,6 +243,28 @@ export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
       title: `Object Storage${pkgText ? ` • ${pkgText}` : ''}`,
       subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
       description: `S3-compatible Object Storage bucket & IAM capacity allocation${planLabel ? ` (${planLabel} Plan)` : ''}${instanceName ? ` for instance "${instanceName}"` : ''}.`,
+      billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
+      specs,
+      parsedDetails: details,
+    };
+  }
+
+  if (type === 'EMAIL_SMTP') {
+    const storageGb = details?.storageGb;
+    const planLabel = details?.planName || (storageGb ? `${storageGb} GB` : '');
+    const instanceName = details?.name || '';
+    const pkgText = [planLabel, instanceName ? `(${instanceName})` : ''].filter(Boolean).join(' ');
+
+    const specs: InvoiceSpecBadge[] = [];
+    if (storageGb) specs.push({ kind: 'disk', label: `${storageGb} GB Mail Storage` });
+    else if (planLabel) specs.push({ kind: 'plan', label: planLabel });
+    specs.push({ kind: 'ip', label: 'SMTP / IMAP / Webmail' });
+
+    return {
+      category: 'EMAIL_SMTP',
+      title: `Email & SMTP Relay${pkgText ? ` • ${pkgText}` : ''}`,
+      subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
+      description: `Managed KumoMTA SMTP Relay & Dovecot Webmail service${planLabel ? ` (${planLabel})` : ''}${instanceName ? ` for "${instanceName}"` : ''}.`,
       billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
       specs,
       parsedDetails: details,

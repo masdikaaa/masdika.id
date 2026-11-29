@@ -11,6 +11,7 @@ import { invalidateCustomerRustFSCache } from '@/lib/customer-rustfs';
 import { invalidateK8sClusterConfigCache, validateSafeKubeConfig } from '@/lib/k8s-database';
 import { invalidatePublicSettingsCache } from '@/lib/settings';
 import { invalidatePowerDnsCache } from '@/lib/powerdns';
+import { invalidateSmtpConfigCache } from '@/lib/kumo-mail';
 import { SERVICE_SETTING_KEYS } from '@/lib/service-availability';
 import { revalidatePath } from 'next/cache';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -110,6 +111,18 @@ export async function GET() {
     settingsObj['powerdns_nameservers'] = settingsObj['powerdns_nameservers'] || process.env.POWERDNS_NAMESERVERS || '';
     settingsObj['powerdns_resolver'] = settingsObj['powerdns_resolver'] || process.env.POWERDNS_RESOLVER || '';
     settingsObj['powerdns_public_ip'] = settingsObj['powerdns_public_ip'] || process.env.POWERDNS_PUBLIC_IP || '';
+
+    // KumoMTA SMTP & Dovecot Mail Control API Settings
+    const hasSmtpApiKey = Boolean(settingsObj['smtp_api_key'] || process.env.SMTP_CONTROL_API_KEY);
+    settingsObj['smtp_service_enabled'] = settingsObj['smtp_service_enabled'] ?? (process.env.SMTP_SERVICE_ENABLED ?? 'true');
+    settingsObj['smtp_api_url'] = settingsObj['smtp_api_url'] || process.env.SMTP_CONTROL_API_URL || '';
+    settingsObj['smtp_api_key'] = hasSmtpApiKey ? MASKED_SECRET : '';
+    settingsObj['smtp_host'] = settingsObj['smtp_host'] || process.env.KUMO_SMTP_HOST || 'smtp.masdikacloud.my.id';
+    settingsObj['smtp_port'] = settingsObj['smtp_port'] || process.env.KUMO_SMTP_PORT || '587';
+    settingsObj['imap_host'] = settingsObj['imap_host'] || process.env.KUMO_IMAP_HOST || 'smtp.masdikacloud.my.id';
+    settingsObj['imap_port'] = settingsObj['imap_port'] || process.env.KUMO_IMAP_PORT || '993';
+    settingsObj['smtp_public_ip'] = settingsObj['smtp_public_ip'] || process.env.KUMO_PUBLIC_IP || '103.247.10.61';
+    settingsObj['smtp_max_pool_gb'] = settingsObj['smtp_max_pool_gb'] || '500';
 
     return NextResponse.json({
       user: {
@@ -321,6 +334,33 @@ export async function PUT(req: Request) {
     if (powerdns_resolver !== undefined) settingsToUpdate.push({ key: 'powerdns_resolver', value: String(powerdns_resolver).trim().toLowerCase() });
     if (powerdns_public_ip !== undefined) settingsToUpdate.push({ key: 'powerdns_public_ip', value: String(powerdns_public_ip).trim() });
 
+    // KumoMTA SMTP & Dovecot Mail Control API Settings
+    const {
+      smtp_service_enabled,
+      email_smtp_enabled,
+      smtp_api_url,
+      smtp_api_key,
+      smtp_host,
+      smtp_port,
+      imap_host,
+      imap_port,
+      smtp_public_ip,
+      smtp_max_pool_gb,
+    } = body;
+
+    if (smtp_service_enabled !== undefined) settingsToUpdate.push({ key: 'smtp_service_enabled', value: String(smtp_service_enabled) });
+    if (email_smtp_enabled !== undefined) settingsToUpdate.push({ key: 'email_smtp_enabled', value: String(email_smtp_enabled) });
+    if (smtp_api_url !== undefined) settingsToUpdate.push({ key: 'smtp_api_url', value: String(smtp_api_url).trim().replace(/\/+$/, '') });
+    if (smtp_api_key !== undefined && smtp_api_key !== MASKED_SECRET && String(smtp_api_key).trim() !== '') {
+      settingsToUpdate.push({ key: 'smtp_api_key', value: encryptDeterministic(String(smtp_api_key).trim()) });
+    }
+    if (smtp_host !== undefined) settingsToUpdate.push({ key: 'smtp_host', value: String(smtp_host).trim().toLowerCase() });
+    if (smtp_port !== undefined) settingsToUpdate.push({ key: 'smtp_port', value: String(smtp_port).trim() });
+    if (imap_host !== undefined) settingsToUpdate.push({ key: 'imap_host', value: String(imap_host).trim().toLowerCase() });
+    if (imap_port !== undefined) settingsToUpdate.push({ key: 'imap_port', value: String(imap_port).trim() });
+    if (smtp_public_ip !== undefined) settingsToUpdate.push({ key: 'smtp_public_ip', value: String(smtp_public_ip).trim() });
+    if (smtp_max_pool_gb !== undefined) settingsToUpdate.push({ key: 'smtp_max_pool_gb', value: String(Math.max(10, Number(smtp_max_pool_gb) || 500)) });
+
     // SSRF & Kubeconfig exec-plugin pre-flight validation before persisting settings
     try {
       const endpointChecks: Array<[unknown, string]> = [
@@ -330,6 +370,7 @@ export async function PUT(req: Request) {
         [managed_app_api_server, 'Managed App API Server'],
         [app_platform_api_server, 'Cloud Apps API Server'],
         [powerdns_api_url, 'PowerDNS API URL'],
+        [smtp_api_url, 'KumoMTA Control API URL'],
       ];
       for (const [val, label] of endpointChecks) {
         if (val !== undefined && String(val).trim() !== '') {
@@ -362,6 +403,7 @@ export async function PUT(req: Request) {
     invalidateK8sClusterConfigCache();
     await invalidatePublicSettingsCache();
     invalidatePowerDnsCache();
+    invalidateSmtpConfigCache();
     try {
       revalidatePath('/', 'layout');
     } catch {}

@@ -3,7 +3,7 @@ import { useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from "react";
-import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe } from "lucide-react";
+import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe, Mail } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,7 +20,7 @@ export default function SettingsPage() {
   const isDark = theme === "dark";
   const inputClass = isDark ? inputClassDark : inputClassLight;
   const labelClass = isDark ? labelClassDark : labelClassLight;
-  const [activeTab, setActiveTab] = useUrlTab<'profile' | 'contact' | 'website' | 'seo' | 'security' | 'services' | 'storage' | 'customer-storage' | 'database' | 'apps' | 'cloud-apps' | 'powerdns'>('profile', { allowed: ['profile', 'contact', 'website', 'seo', 'security', 'services', 'storage', 'customer-storage', 'database', 'apps', 'cloud-apps', 'powerdns'] as const });
+  const [activeTab, setActiveTab] = useUrlTab<'profile' | 'contact' | 'website' | 'seo' | 'security' | 'services' | 'storage' | 'customer-storage' | 'database' | 'apps' | 'cloud-apps' | 'powerdns' | 'smtp'>('profile', { allowed: ['profile', 'contact', 'website', 'seo', 'security', 'services', 'storage', 'customer-storage', 'database', 'apps', 'cloud-apps', 'powerdns', 'smtp'] as const });
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User, desc: 'Manage personal info' },
@@ -35,6 +35,7 @@ export default function SettingsPage() {
     { id: 'apps', label: 'Managed Apps (Kubernetes)', icon: Boxes, desc: 'Kubernetes Cluster & Let\'s Encrypt SSL for Apps' },
     { id: 'cloud-apps', label: 'Cloud Apps (Kubernetes)', icon: Boxes, desc: 'Kubernetes Cluster & Let\'s Encrypt SSL for Cloud Apps' },
     { id: 'powerdns', label: 'PowerDNS (DNS)', icon: Globe, desc: 'Authoritative DNS & Public Resolver' },
+    { id: 'smtp', label: 'SMTP / KumoMTA', icon: Mail, desc: 'Email Relay, Dovecot IMAP & Webmail' },
   ];
 
   const [profilePreview, setProfilePreview] = useState<string | null>(null);
@@ -101,6 +102,11 @@ export default function SettingsPage() {
   const [powerDnsTestResult, setPowerDnsTestResult] = useState<{ success: boolean; message: string; latencyMs?: number } | null>(null);
   const [showPowerDnsApiKey, setShowPowerDnsApiKey] = useState(false);
 
+  // KumoMTA SMTP State
+  const [testingSmtp, setTestingSmtp] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<{ success: boolean; message: string; latencyMs?: number } | null>(null);
+  const [showSmtpApiKey, setShowSmtpApiKey] = useState(false);
+
 
 
   const [formData, setFormData] = useState({
@@ -139,6 +145,7 @@ export default function SettingsPage() {
     managed_app_enabled: true,
     cdn_enabled: true,
     object_storage_enabled: true,
+    email_smtp_enabled: true,
     ai_gateway_enabled: true,
     reserved_ip_enabled: true,
     vpc_enabled: true,
@@ -205,7 +212,17 @@ export default function SettingsPage() {
     powerdns_api_key: "",
     powerdns_nameservers: "",
     powerdns_resolver: "",
-    powerdns_public_ip: ""
+    powerdns_public_ip: "",
+    // KumoMTA SMTP & Dovecot Settings
+    smtp_service_enabled: true,
+    smtp_api_url: "",
+    smtp_api_key: "",
+    smtp_host: "smtp.masdikacloud.my.id",
+    smtp_port: "587",
+    imap_host: "smtp.masdikacloud.my.id",
+    imap_port: "993",
+    smtp_public_ip: "103.247.10.61",
+    smtp_max_pool_gb: "500",
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -277,6 +294,7 @@ export default function SettingsPage() {
             customer_rustfs_secret_key: data.settings?.customer_rustfs_secret_key || "",
             customer_rustfs_cdn_bucket_prefix: data.settings?.customer_rustfs_cdn_bucket_prefix || "masdika-cdn-u",
             object_storage_enabled: data.settings?.object_storage_enabled !== "false",
+            email_smtp_enabled: data.settings?.email_smtp_enabled !== "false",
             object_storage_rate_per_gb: data.settings?.object_storage_rate_per_gb || "500",
 
             managed_db_auth_mode: data.settings?.managed_db_auth_mode || "KUBECONFIG",
@@ -317,7 +335,16 @@ export default function SettingsPage() {
             powerdns_api_key: data.settings?.powerdns_api_key || "",
             powerdns_nameservers: data.settings?.powerdns_nameservers || "",
             powerdns_resolver: data.settings?.powerdns_resolver || "",
-            powerdns_public_ip: data.settings?.powerdns_public_ip || ""
+            powerdns_public_ip: data.settings?.powerdns_public_ip || "",
+            smtp_service_enabled: data.settings?.smtp_service_enabled !== "false",
+            smtp_api_url: data.settings?.smtp_api_url || "",
+            smtp_api_key: data.settings?.smtp_api_key || "",
+            smtp_host: data.settings?.smtp_host || "smtp.masdikacloud.my.id",
+            smtp_port: data.settings?.smtp_port || "587",
+            imap_host: data.settings?.imap_host || "smtp.masdikacloud.my.id",
+            imap_port: data.settings?.imap_port || "993",
+            smtp_public_ip: data.settings?.smtp_public_ip || "103.247.10.61",
+            smtp_max_pool_gb: data.settings?.smtp_max_pool_gb || "500",
           });
           if (data.settings?.profileImage) {
             setProfilePreview(data.settings?.profileImage);
@@ -497,6 +524,35 @@ export default function SettingsPage() {
       setAppK3sTestResult({ success: false, message: e?.message || "Connection failed" });
     } finally {
       setTestingAppK3s(false);
+    }
+  };
+
+  const handleTestSmtp = async () => {
+    setTestingSmtp(true);
+    setSmtpTestResult(null);
+    const toastId = toast.loading("Connecting to KumoMTA Mail Control API...");
+    try {
+      const res = await fetch("/api/admin/smtp/test-connection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          apiUrl: formData.smtp_api_url,
+          apiKey: formData.smtp_api_key,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message || "Connected to KumoMTA Mail Control API!", { id: toastId });
+        setSmtpTestResult({ success: true, message: data.message, latencyMs: data.latencyMs });
+      } else {
+        toast.error(data.message || "Connection failed", { id: toastId });
+        setSmtpTestResult({ success: false, message: data.message || "Failed to connect to KumoMTA Mail Control API", latencyMs: data.latencyMs });
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Connection failed", { id: toastId });
+      setSmtpTestResult({ success: false, message: e?.message || "Connection failed" });
+    } finally {
+      setTestingSmtp(false);
     }
   };
 
@@ -1639,6 +1695,11 @@ export default function SettingsPage() {
                         key: "app_platform_enabled" as const,
                         title: "Enable App Platform",
                         description: "When disabled, customers cannot deploy new Git-to-Web PaaS applications (Node.js, Python, Go, PHP, Static HTML, Dockerfile).",
+                      },
+                      {
+                        key: "email_smtp_enabled" as const,
+                        title: "Enable Email & SMTP Relay",
+                        description: "When disabled, customers cannot deploy new KumoMTA SMTP Relay & Dovecot Webmail services.",
                       },
                     ].map((svc) => {
                       const enabled = Boolean(formData[svc.key]);
@@ -3050,6 +3111,202 @@ export default function SettingsPage() {
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save PowerDNS Settings"}</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+
+            {/* KumoMTA SMTP & Webmail Tab */}
+            {activeTab === 'smtp' && (
+              <motion.div
+                key="smtp"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-6"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn(
+                    "p-6 rounded-2xl border backdrop-blur-xl space-y-6 relative overflow-hidden",
+                    isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+                  )}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                    <div>
+                      <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                        <Mail className="w-5 h-5 text-cyan-400" /> KumoMTA SMTP &amp; Dovecot Mail Server
+                      </h2>
+                      <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        Connect your KumoMTA Mail Control HTTP API and configure SMTP/IMAP endpoints shown to customers.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleTestSmtp}
+                      disabled={testingSmtp}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                    >
+                      <RefreshCw className={cn("w-3.5 h-3.5", testingSmtp && "animate-spin")} />
+                      <span>{testingSmtp ? "Testing Connection..." : "Test SMTP API Connection"}</span>
+                    </button>
+                  </div>
+
+                  {smtpTestResult && (
+                    <div className={cn(
+                      "p-4 rounded-xl border text-xs flex items-start gap-3 transition-all",
+                      smtpTestResult.success
+                        ? isDark ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : isDark ? "bg-red-500/10 border-red-500/20 text-red-400" : "bg-red-50 border-red-200 text-red-800"
+                    )}>
+                      {smtpTestResult.success ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      )}
+                      <div className="flex items-center justify-between w-full">
+                        <p className="font-semibold">{smtpTestResult.message}</p>
+                        {smtpTestResult.latencyMs !== undefined && (
+                          <span className="font-mono text-[11px] opacity-80">{smtpTestResult.latencyMs}ms</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-6 relative z-20">
+                    <div className="pt-1">
+                      <AdminCheckbox
+                        checked={formData.smtp_service_enabled}
+                        onChange={(checked) => setFormData(prev => ({ ...prev, smtp_service_enabled: checked }))}
+                        label="Enable Email & SMTP Relay Service for Customers"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2 md:col-span-2">
+                        <label className={labelClass}>Mail Control API URL *</label>
+                        <input
+                          type="text"
+                          name="smtp_api_url"
+                          value={formData.smtp_api_url}
+                          onChange={handleChange}
+                          placeholder="e.g. http://192.168.79.22:8090"
+                          className={inputClass}
+                        />
+                        <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                          Base HTTP URL of the Masdika Mail Control Agent managing KumoMTA &amp; Dovecot.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 md:col-span-2">
+                        <label className={labelClass}>Mail Control API Key *</label>
+                        <div className="relative">
+                          <input
+                            type={showSmtpApiKey ? "text" : "password"}
+                            name="smtp_api_key"
+                            value={formData.smtp_api_key}
+                            onChange={handleChange}
+                            placeholder={formData.smtp_api_key === "••••••••" ? "•••••••• (Configured and encrypted)" : "Enter X-API-Key"}
+                            className={cn(inputClass, "pr-10")}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowSmtpApiKey(!showSmtpApiKey)}
+                            className={cn("absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-700")}
+                          >
+                            {showSmtpApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className={labelClass}>SMTP Relay Hostname</label>
+                        <input
+                          type="text"
+                          name="smtp_host"
+                          value={formData.smtp_host}
+                          onChange={handleChange}
+                          placeholder="smtp.masdikacloud.my.id"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className={labelClass}>SMTP Submission Port (STARTTLS)</label>
+                        <input
+                          type="text"
+                          name="smtp_port"
+                          value={formData.smtp_port}
+                          onChange={handleChange}
+                          placeholder="587"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className={labelClass}>IMAP Hostname</label>
+                        <input
+                          type="text"
+                          name="imap_host"
+                          value={formData.imap_host}
+                          onChange={handleChange}
+                          placeholder="smtp.masdikacloud.my.id"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className={labelClass}>IMAP SSL/TLS Port</label>
+                        <input
+                          type="text"
+                          name="imap_port"
+                          value={formData.imap_port}
+                          onChange={handleChange}
+                          placeholder="993"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className={labelClass}>Public Mail Server IPv4</label>
+                        <input
+                          type="text"
+                          name="smtp_public_ip"
+                          value={formData.smtp_public_ip}
+                          onChange={handleChange}
+                          placeholder="103.247.10.61"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className={labelClass}>Max Mail Storage Pool (GB)</label>
+                        <input
+                          type="number"
+                          min={10}
+                          name="smtp_max_pool_gb"
+                          value={formData.smtp_max_pool_gb}
+                          onChange={handleChange}
+                          placeholder="500"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={cn("pt-6 border-t flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{saving ? "Saving Changes..." : "Save SMTP Settings"}</span>
                     </button>
                   </div>
                 </motion.div>

@@ -5,12 +5,14 @@ import { ensureDatabasePlansExist } from "@/lib/database-plans-server";
 import { ensureAppPlansExist } from "@/lib/app-plans-server";
 import { ensureAppPlatformPlansExist } from "@/lib/app-platform-plans-server";
 import { ensureObjectStoragePlansExist } from "@/lib/object-storage-plans-server";
+import { ensureEmailServicePlansExist } from "@/lib/email-service-plans-server";
 
 export const VALID_SERVICES = [
   'DATABASE',
   'APP',
   'APP_PLATFORM',
   'OBJECT_STORAGE',
+  'EMAIL_SMTP',
   'CDN',
 ] as const;
 
@@ -19,12 +21,13 @@ export async function GET(req: NextRequest) {
     const auth = await requireAuth({ allowedRoles: ['ADMIN'] });
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-    // Ensure all managed database, managed app, app platform & object storage plans exist
+    // Ensure all managed database, managed app, app platform, object storage & email/SMTP plans exist
     await Promise.all([
       ensureDatabasePlansExist(),
       ensureAppPlansExist(),
       ensureAppPlatformPlansExist(),
       ensureObjectStoragePlansExist(),
+      ensureEmailServicePlansExist(),
     ]);
 
     // Auto-purge any lingering obsolete plans outside the official active services (safe against FK constraints)

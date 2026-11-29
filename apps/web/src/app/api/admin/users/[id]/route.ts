@@ -47,6 +47,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
         appServices: true,
         appPlatformServices: true,
         objectStorageServices: true,
+        emailServices: true,
       }
     });
 
@@ -187,6 +188,21 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
       console.warn('Admin User Deletion: Failed to cleanup Customer RustFS resources:', e?.message);
     }
 
+    // 5b. Cleanup Email & SMTP Relay resources on Mail Server
+    try {
+      const [mbs, doms] = await Promise.all([
+        prisma.emailMailbox.findMany({ where: { userId: user.id }, select: { email: true } }),
+        prisma.emailDomain.findMany({ where: { userId: user.id }, select: { domain: true } }),
+      ]);
+      if (mbs.length > 0 || doms.length > 0) {
+        const { deleteMailboxOnNode, deleteMailDomainOnNode } = await import('@/lib/kumo-mail');
+        for (const mb of mbs) await deleteMailboxOnNode(mb.email).catch(() => {});
+        for (const dom of doms) await deleteMailDomainOnNode(dom.domain).catch(() => {});
+      }
+    } catch (e: any) {
+      console.warn('Admin User Deletion: Failed to cleanup Mail resources:', e?.message);
+    }
+
     // 6. Find all SecureMedia files for this user and delete physically
     const secureFiles = await prisma.secureMedia.findMany({
       where: { userId: user.id, isFolder: false }
@@ -258,6 +274,9 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     await prisma.databaseService.deleteMany({ where: { userId: user.id } });
     await prisma.appService.deleteMany({ where: { userId: user.id } });
     await prisma.objectStorageService.deleteMany({ where: { userId: user.id } });
+    await prisma.emailMailbox.deleteMany({ where: { userId: user.id } });
+    await prisma.emailDomain.deleteMany({ where: { userId: user.id } });
+    await prisma.emailService.deleteMany({ where: { userId: user.id } });
     await prisma.cdnApiKey.deleteMany({ where: { userId: user.id } });
     await prisma.cdnBucket.deleteMany({ where: { userId: user.id } });
     await prisma.aiUsageLog.deleteMany({ where: { userId: user.id } });

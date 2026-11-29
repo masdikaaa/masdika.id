@@ -122,6 +122,18 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
       },
     });
 
+    // Category H: Email & SMTP Relay Services (Running or Stopped with hourlyRate > 0)
+    const activeEmailServices = await prisma.emailService.findMany({
+      where: {
+        status: { in: ["RUNNING", "STOPPED"] },
+        hourlyRate: { gt: 0 },
+        user: { isSuspended: false },
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, balance: true } },
+      },
+    });
+
     // 3. Pricing lookup for effective rates (e.g. stopped VPS storage rate)
     const pricingItems = await prisma.vpsPricing.findMany();
     const pricing: Record<string, number> = {};
@@ -235,6 +247,16 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
         type: "Object Storage",
         hourlyRate: obj.hourlyRate,
         ipAddress: obj.planName,
+        publicIp: null,
+      });
+    }
+
+    for (const mailSvc of activeEmailServices) {
+      addService(mailSvc.user, {
+        name: `${mailSvc.name} (${mailSvc.storageGb} GB)`,
+        type: "Email & SMTP Relay",
+        hourlyRate: mailSvc.hourlyRate,
+        ipAddress: mailSvc.planName,
         publicIp: null,
       });
     }

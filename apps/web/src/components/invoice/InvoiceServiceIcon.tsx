@@ -19,6 +19,7 @@ import {
   Box,
   Globe,
   Sparkles,
+  Mail,
 } from 'lucide-react';
 import { SiKubernetes } from 'react-icons/si';
 import { cn } from '@/lib/utils';
@@ -60,6 +61,9 @@ export function getInvoiceServiceIcon(serviceOrInvoice?: any, className = "w-4 h
     if (t === 'MANAGED_DATABASE') {
       return <Database className={cn(className, "text-cyan-400")} />;
     }
+    if (t === 'EMAIL_SMTP') {
+      return <Mail className={cn(className, "text-cyan-400")} />;
+    }
 
     const s = (
       inv.subscription?.plan?.service ||
@@ -91,6 +95,9 @@ function getServiceIconByString(s: string, className = "w-4 h-4 shrink-0") {
   }
   if (s.includes('APP_PLATFORM')) {
     return <Globe className={cn(className, "text-cyan-400")} />;
+  }
+  if (s.includes('EMAIL_SMTP') || s.includes('SMTP') || s.includes('MAIL')) {
+    return <Mail className={cn(className, "text-cyan-400")} />;
   }
   if (s.includes('STORAGE') || s.includes('CDN')) {
     return <UploadCloud className={cn(className, "text-cyan-400")} />;

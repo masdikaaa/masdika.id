@@ -9,7 +9,8 @@ export type ServiceSettingKey =
   | 'ai_gateway_enabled'
   | 'reserved_ip_enabled'
   | 'vpc_enabled'
-  | 'app_platform_enabled';
+  | 'app_platform_enabled'
+  | 'email_smtp_enabled';
 
 export const SERVICE_SETTING_KEYS: readonly ServiceSettingKey[] = [
   'vps_enabled',
@@ -21,6 +22,7 @@ export const SERVICE_SETTING_KEYS: readonly ServiceSettingKey[] = [
   'reserved_ip_enabled',
   'vpc_enabled',
   'app_platform_enabled',
+  'email_smtp_enabled',
 ] as const;
 
 export async function isServiceEnabled(key: ServiceSettingKey): Promise<boolean> {

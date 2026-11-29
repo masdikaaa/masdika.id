@@ -96,6 +96,16 @@ export async function GET(req: NextRequest) {
       }
     });
 
+    const activeEmailServices = await prisma.emailService.findMany({
+      where: {
+        status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
+        hourlyRate: { gt: 0 }
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, image: true, balance: true } }
+      }
+    });
+
     // 3. Group by customer
     const customersMap = new Map<number, any>();
 
@@ -218,6 +228,21 @@ export async function GET(req: NextRequest) {
         accumulatedCost: obj.accumulatedCost || 0,
         status: obj.status,
         createdAt: obj.createdAt
+      });
+    }
+
+    for (const mailSvc of activeEmailServices) {
+      addServiceToCustomer(mailSvc.user.id, mailSvc.user, {
+        id: `email-${mailSvc.id}`,
+        type: 'Email & SMTP Relay',
+        name: `${mailSvc.name} (${mailSvc.storageGb} GB)`,
+        ipAddress: mailSvc.planName,
+        publicIp: null,
+        hourlyRate: mailSvc.status === 'SUSPENDED' ? 0 : mailSvc.hourlyRate,
+        fullHourlyRate: mailSvc.hourlyRate,
+        accumulatedCost: mailSvc.accumulatedCost || 0,
+        status: mailSvc.status,
+        createdAt: mailSvc.createdAt
       });
     }
 

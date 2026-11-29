@@ -8,6 +8,7 @@ export interface UserServicesCommitment {
   reservedIpMonthly: number;
   objectStorageMonthly: number;
   appPlatformMonthly: number;
+  emailMonthly: number;
   totalMonthly: number;
   activeVpsCount: number;
   activeDbCount: number;
@@ -16,6 +17,7 @@ export interface UserServicesCommitment {
   activeSubCount: number;
   activeIpCount: number;
   activeObjectStorageCount: number;
+  activeEmailCount: number;
   totalActiveCount: number;
 }
 
@@ -32,7 +34,7 @@ export async function getUserServicesCommitment(
   userId: number,
   tx: any = prisma
 ): Promise<UserServicesCommitment> {
-  const [activeVps, activeDb, activeApps, activeSubs, activeIps, activeObj, activeAppPlatforms] = await Promise.all([
+  const [activeVps, activeDb, activeApps, activeSubs, activeIps, activeObj, activeAppPlatforms, activeEmails] = await Promise.all([
     tx.vpsService.findMany({
       where: {
         userId,
@@ -86,6 +88,13 @@ export async function getUserServicesCommitment(
       },
       select: { monthlyPrice: true, hourlyRate: true, billingMode: true },
     }),
+    tx.emailService.findMany({
+      where: {
+        userId,
+        status: { notIn: ["TERMINATED"] },
+      },
+      select: { monthlyPrice: true, hourlyRate: true, billingMode: true },
+    }),
   ]);
 
   const vpsMonthly = activeVps.reduce(
@@ -123,8 +132,13 @@ export async function getUserServicesCommitment(
     return sum + (cost || 0);
   }, 0);
 
-  const totalMonthly = vpsMonthly + dbMonthly + appMonthly + subMonthly + reservedIpMonthly + objectStorageMonthly + appPlatformMonthly;
-  const totalActiveCount = activeVps.length + activeDb.length + activeApps.length + activeSubs.length + activeIps.length + activeObj.length + activeAppPlatforms.length;
+  const emailMonthly = activeEmails.reduce((sum: number, m: any) => {
+    const cost = m.monthlyPrice || Math.round((m.hourlyRate || 0) * 730);
+    return sum + (cost || 0);
+  }, 0);
+
+  const totalMonthly = vpsMonthly + dbMonthly + appMonthly + subMonthly + reservedIpMonthly + objectStorageMonthly + appPlatformMonthly + emailMonthly;
+  const totalActiveCount = activeVps.length + activeDb.length + activeApps.length + activeSubs.length + activeIps.length + activeObj.length + activeAppPlatforms.length + activeEmails.length;
 
   return {
     vpsMonthly,
@@ -134,6 +148,7 @@ export async function getUserServicesCommitment(
     subMonthly,
     reservedIpMonthly,
     objectStorageMonthly,
+    emailMonthly,
     totalMonthly,
     activeVpsCount: activeVps.length,
     activeDbCount: activeDb.length,
@@ -142,6 +157,7 @@ export async function getUserServicesCommitment(
     activeSubCount: activeSubs.length,
     activeIpCount: activeIps.length,
     activeObjectStorageCount: activeObj.length,
+    activeEmailCount: activeEmails.length,
     totalActiveCount,
   };
 }
@@ -177,6 +193,7 @@ export async function assertSufficientCommitmentBalance({
     if (commitment.activeSubCount > 0) breakdownParts.push(`${commitment.activeSubCount} Subscription/CDN (Rp ${commitment.subMonthly.toLocaleString("id-ID")}/mo)`);
     if (commitment.activeIpCount > 0) breakdownParts.push(`${commitment.activeIpCount} Reserved IP (Rp ${commitment.reservedIpMonthly.toLocaleString("id-ID")}/mo)`);
     if (commitment.activeObjectStorageCount > 0) breakdownParts.push(`${commitment.activeObjectStorageCount} Object Storage (Rp ${commitment.objectStorageMonthly.toLocaleString("id-ID")}/mo)`);
+    if (commitment.activeEmailCount > 0) breakdownParts.push(`${commitment.activeEmailCount} Email & SMTP (Rp ${commitment.emailMonthly.toLocaleString("id-ID")}/mo)`);
 
     const activeDetails =
       commitment.totalMonthly > 0

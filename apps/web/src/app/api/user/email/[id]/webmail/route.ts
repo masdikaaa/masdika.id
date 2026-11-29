@@ -1,0 +1,317 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
+import DOMPurify from 'isomorphic-dompurify';
+import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth-middleware';
+import { decryptDeterministic } from '@/lib/encryption';
+import { getSmtpRuntimeConfig, sendMailViaNode } from '@/lib/kumo-mail';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/get-ip';
+
+async function getImapClient(email: string, password: string) {
+  const cfg = await getSmtpRuntimeConfig();
+  let host = cfg.imapHost || '192.168.79.22';
+  try {
+    const parsedUrl = new URL(cfg.apiUrl);
+    if (parsedUrl.hostname) host = parsedUrl.hostname;
+  } catch {}
+
+  const client = new ImapFlow({
+    host,
+    port: cfg.imapPort || 993,
+    secure: (cfg.imapPort || 993) === 993,
+    auth: { user: email, pass: password },
+    tls: { rejectUnauthorized: false },
+    logger: false,
+  });
+  await client.connect();
+  return client;
+}
+
+function hasAttachmentInStructure(node: any): boolean {
+  if (!node) return false;
+  if (node.disposition === 'attachment') return true;
+  if (Array.isArray(node.childNodes)) {
+    return node.childNodes.some((child: any) => hasAttachmentInStructure(child));
+  }
+  return false;
+}
+
+function inlineCidImages(html: string, attachments: any[]): string {
+  let out = html;
+  for (const att of attachments) {
+    if (att.cid && att.content) {
+      const cleanCid = String(att.cid).replace(/^<|>$/g, '');
+      const dataUri = `data:${att.contentType || 'application/octet-stream'};base64,${Buffer.from(att.content).toString('base64')}`;
+      out = out.split(`cid:${cleanCid}`).join(dataUri);
+    }
+  }
+  return out;
+}
+
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  const user = authResult.user!;
+  const { id } = await props.params;
+  const serviceId = Number(id);
+
+  const mailboxId = Number(req.nextUrl.searchParams.get('mailboxId'));
+  const folder = req.nextUrl.searchParams.get('folder') || 'INBOX';
+  const uidParam = req.nextUrl.searchParams.get('uid');
+  const attachmentIndexParam = req.nextUrl.searchParams.get('attachmentIndex');
+  const query = (req.nextUrl.searchParams.get('q') || '').trim().toLowerCase();
+
+  const mb = await prisma.emailMailbox.findFirst({
+    where: { id: mailboxId, serviceId, userId: user.id, isSuspended: false },
+    include: { service: { select: { status: true } } },
+  });
+  if (!mb || mb.service.status === 'SUSPENDED' || mb.service.status === 'TERMINATED') {
+    return NextResponse.json({ error: 'Active mailbox not found or service suspended' }, { status: 403 });
+  }
+
+  const password = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
+  let client: ImapFlow | null = null;
+  try {
+    client = await getImapClient(mb.email, password);
+    const list = await client.list({ statusQuery: { unseen: true, messages: true } });
+    const folders = list.map((f) => ({
+      path: f.path,
+      name: f.name,
+      specialUse: f.specialUse || null,
+      unseen: f.status?.unseen || 0,
+      messages: f.status?.messages || 0,
+    }));
+
+    const lock = await client.getMailboxLock(folder);
+    try {
+      if (uidParam) {
+        const uid = Number(uidParam);
+        const msg = await client.fetchOne(String(uid), { source: true, flags: true, envelope: true }, { uid: true });
+        if (!msg || !msg.source) {
+          return NextResponse.json({ error: 'Message not found' }, { status: 404 });
+        }
+
+        const parsed = await simpleParser(msg.source);
+
+        if (attachmentIndexParam !== null) {
+          const idx = Number(attachmentIndexParam);
+          const att = (parsed.attachments || [])[idx];
+          if (!att) {
+            return NextResponse.json({ error: 'Attachment not found' }, { status: 404 });
+          }
+          const filename = (att.filename || `attachment-${idx}`).replace(/"/g, '');
+          return new NextResponse(new Uint8Array(att.content), {
+            status: 200,
+            headers: {
+              'Content-Type': att.contentType || 'application/octet-stream',
+              'Content-Disposition': `attachment; filename="${filename}"`,
+            },
+          });
+        }
+
+        await client.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true }).catch(() => {});
+
+        const rawHtml = typeof parsed.html === 'string' ? parsed.html : '';
+        const withCid = rawHtml ? inlineCidImages(rawHtml, parsed.attachments || []) : '';
+        const safeHtml = withCid
+          ? DOMPurify.sanitize(withCid, {
+              ADD_TAGS: ['style'],
+              ADD_ATTR: ['target', 'style', 'class', 'bgcolor', 'align', 'valign', 'width', 'height', 'cellpadding', 'cellspacing', 'border'],
+            })
+          : null;
+
+        return NextResponse.json({
+          success: true,
+          message: {
+            uid,
+            messageId: parsed.messageId || null,
+            subject: parsed.subject || '(No Subject)',
+            from: parsed.from?.text || '',
+            fromAddress: parsed.from?.value?.[0]?.address || '',
+            to: Array.isArray(parsed.to) ? parsed.to.map((t) => t.text).join(', ') : parsed.to?.text || '',
+            cc: Array.isArray(parsed.cc) ? parsed.cc.map((t) => t.text).join(', ') : parsed.cc?.text || '',
+            date: parsed.date?.toISOString() || null,
+            flagged: msg.flags?.has('\\Flagged') ?? false,
+            html: safeHtml,
+            text: parsed.text || '',
+            attachments: (parsed.attachments || []).map((a, index) => ({
+              index,
+              filename: a.filename || `attachment-${index + 1}`,
+              contentType: a.contentType || 'application/octet-stream',
+              size: a.size,
+            })),
+          },
+        });
+      }
+
+      const status = await client.status(folder, { messages: true, unseen: true });
+      const total = (status && typeof status === 'object' ? status.messages : 0) || 0;
+      let messages: any[] = [];
+      if (total > 0) {
+        const start = Math.max(1, total - 99);
+        for await (const msg of client.fetch(`${start}:${total}`, {
+          envelope: true,
+          flags: true,
+          uid: true,
+          bodyStructure: true,
+        })) {
+          const fromObj = msg.envelope?.from?.[0];
+          const item = {
+            uid: msg.uid,
+            subject: msg.envelope?.subject || '(No Subject)',
+            fromName: fromObj?.name || '',
+            fromAddress: fromObj?.address || '',
+            date: msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null,
+            seen: msg.flags?.has('\\Seen') ?? false,
+            flagged: msg.flags?.has('\\Flagged') ?? false,
+            hasAttachments: hasAttachmentInStructure(msg.bodyStructure),
+          };
+          if (
+            !query ||
+            item.subject.toLowerCase().includes(query) ||
+            item.fromName.toLowerCase().includes(query) ||
+            item.fromAddress.toLowerCase().includes(query)
+          ) {
+            messages.push(item);
+          }
+        }
+        messages.reverse();
+      }
+
+      return NextResponse.json({
+        success: true,
+        folders,
+        unseen: (status && typeof status === 'object' ? status.unseen : 0) || 0,
+        total,
+        messages,
+      });
+    } finally {
+      lock.release();
+    }
+  } catch (err: any) {
+    console.error('Webmail GET error:', err);
+    return NextResponse.json({ error: err?.message || 'Failed to load mailbox' }, { status: 500 });
+  } finally {
+    if (client) await client.logout().catch(() => {});
+  }
+}
+
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  const user = authResult.user!;
+  const { id } = await props.params;
+  const serviceId = Number(id);
+
+  const body = await req.json().catch(() => null);
+  const mailboxId = Number(body?.mailboxId);
+  const action = String(body?.action || 'send');
+
+  const mb = await prisma.emailMailbox.findFirst({
+    where: { id: mailboxId, serviceId, userId: user.id, isSuspended: false },
+    include: { service: true },
+  });
+  if (!mb || mb.service.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'Active mailbox not found or service suspended' }, { status: 403 });
+  }
+
+  const password = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
+
+  if (action === 'send') {
+    const clientIp = getClientIp(req);
+    const allowed = await checkRateLimit('WEBMAIL_SEND', `${user.id}:${clientIp}`, 30, 60);
+    if (!allowed) {
+      return NextResponse.json({ error: 'Rate limit exceeded. Please wait before sending more emails.' }, { status: 429 });
+    }
+
+    const cleanHeader = (v: string) => v.replace(/[\r\n]+/g, ' ').trim();
+    const parseAddrList = (v: any) =>
+      Array.isArray(v)
+        ? v.map((x: any) => cleanHeader(String(x))).filter(Boolean)
+        : String(v || '')
+            .split(',')
+            .map((x) => cleanHeader(x))
+            .filter(Boolean);
+
+    const to = parseAddrList(body?.to);
+    const cc = parseAddrList(body?.cc);
+    const bcc = parseAddrList(body?.bcc);
+    const subject = cleanHeader(String(body?.subject || '(No Subject)'));
+    const text = body?.text ? String(body.text) : undefined;
+    const html = body?.html ? String(body.html) : undefined;
+    const inReplyTo = body?.inReplyTo ? cleanHeader(String(body.inReplyTo)) : undefined;
+    const attachments = Array.isArray(body?.attachments) ? body.attachments : [];
+
+    if (to.length === 0 && cc.length === 0 && bcc.length === 0) {
+      return NextResponse.json({ error: 'At least one recipient is required.' }, { status: 400 });
+    }
+
+    const res = await sendMailViaNode({
+      from: mb.email,
+      to,
+      cc,
+      bcc,
+      subject,
+      text,
+      html,
+      inReplyTo,
+      attachments,
+      authUser: mb.email,
+    });
+
+    // Append sent copy to IMAP Sent folder (like Roundcube)
+    if (res.rawBase64) {
+      let client: ImapFlow | null = null;
+      try {
+        client = await getImapClient(mb.email, password);
+        await client.append('Sent', Buffer.from(res.rawBase64, 'base64'), ['\\Seen']).catch(() => {});
+      } catch {
+      } finally {
+        if (client) await client.logout().catch(() => {});
+      }
+    }
+
+    return NextResponse.json({ success: true, data: { status: res.status, messageId: res.messageId } });
+  }
+
+  const folder = String(body?.folder || 'INBOX');
+  const uids: number[] = Array.isArray(body?.uids)
+    ? body.uids.map((u: any) => Number(u)).filter((n: number) => Number.isFinite(n))
+    : Number.isFinite(Number(body?.uid))
+    ? [Number(body.uid)]
+    : [];
+
+  if (uids.length === 0) {
+    return NextResponse.json({ error: 'Valid uid or uids is required' }, { status: 400 });
+  }
+
+  const uidRange = uids.join(',');
+  let client: ImapFlow | null = null;
+  try {
+    client = await getImapClient(mb.email, password);
+    const lock = await client.getMailboxLock(folder);
+    try {
+      if (action === 'delete') {
+        await client.messageDelete(uidRange, { uid: true });
+      } else if (action === 'move') {
+        const destination = String(body?.destination || 'Trash');
+        await client.messageMove(uidRange, destination, { uid: true });
+      } else if (action === 'markRead') {
+        await client.messageFlagsAdd(uidRange, ['\\Seen'], { uid: true });
+      } else if (action === 'markUnread') {
+        await client.messageFlagsRemove(uidRange, ['\\Seen'], { uid: true });
+      } else if (action === 'star') {
+        await client.messageFlagsAdd(uidRange, ['\\Flagged'], { uid: true });
+      } else if (action === 'unstar') {
+        await client.messageFlagsRemove(uidRange, ['\\Flagged'], { uid: true });
+      }
+      return NextResponse.json({ success: true });
+    } finally {
+      lock.release();
+    }
+  } finally {
+    if (client) await client.logout().catch(() => {});
+  }
+}

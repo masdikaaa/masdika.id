@@ -1,0 +1,610 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Copy,
+  Eye,
+  EyeOff,
+  Globe,
+  Inbox,
+  KeyRound,
+  Mail,
+  Plus,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  Trash2,
+  Activity,
+} from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
+import { cn } from "@/lib/utils";
+import { formatRupiah } from "@/lib/billing";
+import { toast } from "sonner";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { WebmailClient } from "@/components/email/WebmailClient";
+
+type TabId = "domains" | "mailboxes" | "webmail" | "logs";
+
+export default function EmailServiceDetailPage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const serviceId = params?.id;
+
+  const [tab, setTab] = useState<TabId>("domains");
+  const [loading, setLoading] = useState(true);
+  const [service, setService] = useState<any>(null);
+  const [endpoints, setEndpoints] = useState({ smtpHost: "smtp.masdikacloud.my.id", smtpPort: 587, imapHost: "smtp.masdikacloud.my.id", imapPort: 993, publicIp: "103.247.10.61" });
+
+  // Domain Form
+  const [newDomain, setNewDomain] = useState("");
+  const [addingDomain, setAddingDomain] = useState(false);
+
+  // Mailbox Form
+  const [mbDomainId, setMbDomainId] = useState<number | "">("");
+  const [mbLocalPart, setMbLocalPart] = useState("");
+  const [mbPassword, setMbPassword] = useState("");
+  const [addingMb, setAddingMb] = useState(false);
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<number, string>>({});
+
+  // Webmail State
+  const [selectedMailboxId, setSelectedMailboxId] = useState<number | "">("");
+  const [folder, setFolder] = useState("INBOX");
+  const [folders, setFolders] = useState<any[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [activeMessage, setActiveMessage] = useState<any>(null);
+  const [loadingMail, setLoadingMail] = useState(false);
+  const [showCompose, setShowCompose] = useState(false);
+  const [composeTo, setComposeTo] = useState("");
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeBody, setComposeBody] = useState("");
+  const [sendingMail, setSendingMail] = useState(false);
+
+  // Logs State
+  const [logs, setLogs] = useState<any[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // Terminate modal
+  const [showTerminate, setShowTerminate] = useState(false);
+  const [terminating, setTerminating] = useState(false);
+
+  const loadService = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}`, { cache: "no-store" });
+      const json = await res.json();
+      if (json.success) {
+        setService(json.data);
+        setEndpoints({
+          smtpHost: json.smtpHost,
+          smtpPort: json.smtpPort,
+          imapHost: json.imapHost,
+          imapPort: json.imapPort,
+          publicIp: json.publicIp,
+        });
+        if (json.data.domains?.length > 0 && !mbDomainId) {
+          setMbDomainId(json.data.domains[0].id);
+        }
+        if (json.data.mailboxes?.length > 0 && !selectedMailboxId) {
+          setSelectedMailboxId(json.data.mailboxes[0].id);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (serviceId) loadService();
+  }, [serviceId]);
+
+  const copyText = (val: string, label: string) => {
+    navigator.clipboard.writeText(val);
+    toast.success(`${label} copied`);
+  };
+
+  const handleAddDomain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDomain.trim()) return;
+    setAddingDomain(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/domains`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ domain: newDomain.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to add domain");
+      toast.success("Domain added & DKIM key generated!");
+      setNewDomain("");
+      await loadService();
+    } finally {
+      setAddingDomain(false);
+    }
+  };
+
+  const handleVerifyDns = async (domainId: number) => {
+    const t = toast.loading("Checking MX, SPF & DKIM records...");
+    const res = await fetch(`/api/user/email/${serviceId}/domains`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ domainId }),
+    });
+    const json = await res.json();
+    if (res.ok && json.data?.dnsVerified) {
+      toast.success("All DNS records (MX, SPF, DKIM) verified!", { id: t });
+    } else {
+      const c = json.checks || {};
+      toast.error(`DNS incomplete — MX: ${c.mxOk ? "OK" : "Missing"}, SPF: ${c.spfOk ? "OK" : "Missing"}, DKIM: ${c.dkimOk ? "OK" : "Missing"}`, { id: t });
+    }
+    loadService();
+  };
+
+  const handleDeleteDomain = async (domainId: number) => {
+    const res = await fetch(`/api/user/email/${serviceId}/domains?domainId=${domainId}`, { method: "DELETE" });
+    if (res.ok) {
+      toast.success("Domain removed");
+      loadService();
+    } else {
+      toast.error("Failed to remove domain");
+    }
+  };
+
+  const handleCreateMailbox = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mbDomainId || !mbLocalPart.trim() || !mbPassword) return;
+    setAddingMb(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/mailboxes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ domainId: Number(mbDomainId), localPart: mbLocalPart.trim(), password: mbPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to create mailbox");
+      toast.success(`Mailbox ${json.data.email} created!`);
+      setMbLocalPart("");
+      setMbPassword("");
+      await loadService();
+    } finally {
+      setAddingMb(false);
+    }
+  };
+
+  const handleRevealPassword = async (mailboxId: number) => {
+    if (revealedPasswords[mailboxId]) {
+      const copy = { ...revealedPasswords };
+      delete copy[mailboxId];
+      setRevealedPasswords(copy);
+      return;
+    }
+    const res = await fetch(`/api/user/email/${serviceId}/mailboxes?mailboxId=${mailboxId}`);
+    const json = await res.json();
+    if (res.ok && json.password) {
+      setRevealedPasswords((prev) => ({ ...prev, [mailboxId]: json.password }));
+    }
+  };
+
+  const handleDeleteMailbox = async (mailboxId: number) => {
+    const res = await fetch(`/api/user/email/${serviceId}/mailboxes?mailboxId=${mailboxId}`, { method: "DELETE" });
+    if (res.ok) {
+      toast.success("Mailbox deleted");
+      loadService();
+    }
+  };
+
+  const loadWebmail = async (mbId = selectedMailboxId, targetFolder = folder) => {
+    if (!mbId) return;
+    setLoadingMail(true);
+    setActiveMessage(null);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/webmail?mailboxId=${mbId}&folder=${encodeURIComponent(targetFolder)}`);
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setFolders(json.folders || []);
+        setMessages(json.messages || []);
+      } else {
+        toast.error(json.error || "Failed to load mailbox");
+      }
+    } finally {
+      setLoadingMail(false);
+    }
+  };
+
+  const openMessage = async (uid: number) => {
+    if (!selectedMailboxId) return;
+    setLoadingMail(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/webmail?mailboxId=${selectedMailboxId}&folder=${encodeURIComponent(folder)}&uid=${uid}`);
+      const json = await res.json();
+      if (res.ok && json.message) {
+        setActiveMessage(json.message);
+        setMessages((prev) => prev.map((m) => (m.uid === uid ? { ...m, seen: true } : m)));
+      }
+    } finally {
+      setLoadingMail(false);
+    }
+  };
+
+  const handleSendWebmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedMailboxId || !composeTo.trim()) return;
+    setSendingMail(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/webmail`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "send",
+          mailboxId: Number(selectedMailboxId),
+          to: composeTo,
+          subject: composeSubject,
+          text: composeBody,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to send email");
+      toast.success("Email queued via KumoMTA!");
+      setShowCompose(false);
+      setComposeTo("");
+      setComposeSubject("");
+      setComposeBody("");
+    } finally {
+      setSendingMail(false);
+    }
+  };
+
+  const handleDeleteWebmailMsg = async (uid: number) => {
+    if (!selectedMailboxId) return;
+    const res = await fetch(`/api/user/email/${serviceId}/webmail`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete", mailboxId: Number(selectedMailboxId), folder, uid }),
+    });
+    if (res.ok) {
+      toast.success("Message deleted");
+      setActiveMessage(null);
+      loadWebmail();
+    }
+  };
+
+  const loadLogs = async () => {
+    setLoadingLogs(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/logs`);
+      const json = await res.json();
+      if (json.success) setLogs(json.logs || []);
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab === "webmail" && selectedMailboxId) loadWebmail();
+    if (tab === "logs") loadLogs();
+  }, [tab, selectedMailboxId, folder]);
+
+  const handleTerminate = async () => {
+    setTerminating(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success("Email & SMTP service terminated.");
+        router.push("/dashboard/email");
+      } else {
+        toast.error("Failed to terminate service");
+      }
+    } finally {
+      setTerminating(false);
+      setShowTerminate(false);
+    }
+  };
+
+  if (loading || !service) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center">
+        <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 w-full">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard/email"
+            className={cn(
+              "p-2 rounded-xl border transition-colors",
+              isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]" : "bg-white border-slate-200 text-slate-700"
+            )}
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className={cn("text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>{service.name}</h1>
+              <span
+                className={cn(
+                  "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border",
+                  service.status === "SUSPENDED"
+                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                    : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                )}
+              >
+                {service.status === "SUSPENDED" ? "Suspended (Grace Period)" : service.status}
+              </span>
+            </div>
+            <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+              {service.planName} • {service.storageGb} GB Storage • {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setShowTerminate(true)}
+          className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          Terminate Service
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className={cn("flex items-center gap-2 border-b pb-3 overflow-x-auto", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+        {[
+          { id: "domains", label: "Domains & DNS", icon: Globe },
+          { id: "mailboxes", label: "Mailboxes & SMTP Auth", icon: KeyRound },
+          { id: "webmail", label: "Webmail", icon: Inbox },
+          { id: "logs", label: "Delivery Logs", icon: Activity },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id as TabId)}
+              className={cn(
+                "px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shrink-0",
+                active
+                  ? "bg-cyan-400 text-slate-950"
+                  : isDark
+                  ? "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Domains & DNS */}
+      {tab === "domains" && (
+        <div className="space-y-6">
+          <form onSubmit={handleAddDomain} className={cn("p-5 rounded-2xl border flex flex-col sm:flex-row gap-3", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+            <input
+              type="text"
+              value={newDomain}
+              onChange={(e) => setNewDomain(e.target.value)}
+              placeholder="Enter your domain (e.g. mycompany.com)"
+              className={cn("flex-1 rounded-xl px-4 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+            />
+            <button
+              type="submit"
+              disabled={addingDomain}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              {addingDomain ? "Generating DKIM..." : "Add Domain"}
+            </button>
+          </form>
+
+          {service.domains?.map((dom: any) => (
+            <div key={dom.id} className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Globe className="w-5 h-5 text-cyan-400" />
+                  <span className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>{dom.domain}</span>
+                  <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold border", dom.dnsVerified ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30")}>
+                    {dom.dnsVerified ? "DNS Verified" : "DNS Pending"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleVerifyDns(dom.id)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer"
+                  >
+                    Verify DNS
+                  </button>
+                  <button
+                    onClick={() => handleDeleteDomain(dom.id)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                {[
+                  { label: "MX", host: dom.domain, value: dom.mxRecord },
+                  { label: "TXT (SPF)", host: dom.domain, value: dom.spfRecord },
+                  { label: "TXT (DKIM)", host: `${dom.dkimSelector}._domainkey.${dom.domain}`, value: dom.dkimPublicKey },
+                  { label: "TXT (DMARC)", host: `_dmarc.${dom.domain}`, value: dom.dmarcRecord },
+                ].map((rec) => (
+                  <div key={rec.label} className={cn("p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-cyan-400 mr-2">{rec.label}</span>
+                      <span className={cn("font-mono text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>{rec.host}</span>
+                      <p className={cn("font-mono text-[11px] truncate mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>{rec.value}</p>
+                    </div>
+                    <button
+                      onClick={() => copyText(rec.value, rec.label)}
+                      className="px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" /> Copy
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Tab 2: Mailboxes & SMTP Auth */}
+      {tab === "mailboxes" && (
+        <div className="space-y-6">
+          <div className={cn("p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-2 gap-4 text-xs", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+            <div>
+              <div className="font-bold text-cyan-400 uppercase">SMTP Outbound (Nodemailer / Laravel / App)</div>
+              <p className={cn("font-mono mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>
+                Host: {endpoints.smtpHost} • Port: {endpoints.smtpPort} (STARTTLS)
+              </p>
+            </div>
+            <div>
+              <div className="font-bold text-cyan-400 uppercase">IMAP Inbound (Outlook / Thunderbird)</div>
+              <p className={cn("font-mono mt-1", isDark ? "text-zinc-200" : "text-slate-800")}>
+                Host: {endpoints.imapHost} • Port: {endpoints.imapPort} (SSL/TLS)
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleCreateMailbox} className={cn("p-5 rounded-2xl border grid grid-cols-1 md:grid-cols-4 gap-3", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+            <input
+              type="text"
+              value={mbLocalPart}
+              onChange={(e) => setMbLocalPart(e.target.value)}
+              placeholder="username (e.g. noreply)"
+              required
+              className={cn("rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+            />
+            <select
+              value={mbDomainId}
+              onChange={(e) => setMbDomainId(Number(e.target.value))}
+              required
+              className={cn("rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+            >
+              <option value="">Select domain...</option>
+              {service.domains?.map((d: any) => (
+                <option key={d.id} value={d.id}>@{d.domain}</option>
+              ))}
+            </select>
+            <input
+              type="password"
+              value={mbPassword}
+              onChange={(e) => setMbPassword(e.target.value)}
+              placeholder="Password (min 8 chars)"
+              required
+              className={cn("rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+            />
+            <button
+              type="submit"
+              disabled={addingMb || !service.domains?.length}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              {addingMb ? "Creating..." : "Create Mailbox"}
+            </button>
+          </form>
+
+          <div className="space-y-2.5">
+            {service.mailboxes?.map((mb: any) => (
+              <div key={mb.id} className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-cyan-400" />
+                    <span className={cn("text-sm font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>{mb.email}</span>
+                    <button onClick={() => copyText(mb.email, "Email")} className="text-cyan-400 hover:text-cyan-300 cursor-pointer"><Copy className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <div className={cn("text-xs mt-1 font-mono flex items-center gap-2", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    <span>Password: {revealedPasswords[mb.id] || "••••••••••••"}</span>
+                    <button onClick={() => handleRevealPassword(mb.id)} className="text-cyan-400 hover:text-cyan-300 cursor-pointer">
+                      {revealedPasswords[mb.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                    {revealedPasswords[mb.id] && (
+                      <button onClick={() => copyText(revealedPasswords[mb.id], "Password")} className="text-cyan-400 hover:text-cyan-300 cursor-pointer">
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => { setSelectedMailboxId(mb.id); setTab("webmail"); }}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer"
+                  >
+                    Open Webmail
+                  </button>
+                  <button
+                    onClick={() => handleDeleteMailbox(mb.id)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Built-in Roundcube-Style Webmail */}
+      {tab === "webmail" && (
+        <WebmailClient
+          serviceId={String(serviceId)}
+          mailboxes={service.mailboxes || []}
+          selectedMailboxId={selectedMailboxId}
+          onSelectMailbox={(id) => setSelectedMailboxId(id)}
+          isDark={isDark}
+        />
+      )}
+
+      {/* Tab 4: Delivery Logs */}
+      {tab === "logs" && (
+        <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className="flex items-center justify-between">
+            <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Recent KumoMTA Delivery Logs</h3>
+            <button onClick={loadLogs} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 cursor-pointer flex items-center gap-1.5">
+              <RefreshCw className={cn("w-3.5 h-3.5", loadingLogs && "animate-spin")} /> Refresh
+            </button>
+          </div>
+          {logs.length === 0 ? (
+            <p className="text-xs text-zinc-500 py-6 text-center">No delivery logs found for your domains yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {logs.map((l, idx) => (
+                <div key={`${l.id}-${idx}`} className={cn("p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                  <div>
+                    <span className={cn("font-bold mr-2", l.type === "Delivery" ? "text-emerald-400" : l.type === "Bounce" ? "text-rose-400" : "text-cyan-400")}>{l.type}</span>
+                    <span className="font-mono">{l.sender} → {l.recipient}</span>
+                    {l.message && <p className="text-[11px] text-zinc-500 mt-0.5">{l.message}</p>}
+                  </div>
+                  <span className="text-[11px] text-zinc-500 shrink-0">{l.eventTime ? new Date(l.eventTime).toLocaleString() : ""}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <ConfirmModal
+        isOpen={showTerminate}
+        onClose={() => setShowTerminate(false)}
+        onConfirm={handleTerminate}
+        title="Terminate Email & SMTP Service?"
+        description="This will permanently delete all domains, DKIM keys, and mailboxes for this service."
+        confirmText={terminating ? "Terminating..." : "Terminate"}
+        variant="danger"
+      />
+    </div>
+  );
+}
