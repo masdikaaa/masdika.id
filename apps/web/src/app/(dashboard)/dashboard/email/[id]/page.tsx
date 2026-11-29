@@ -54,6 +54,7 @@ export default function EmailServiceDetailPage() {
   const [mbDomainOpen, setMbDomainOpen] = useState(false);
   const [mbLocalPart, setMbLocalPart] = useState("");
   const [mbPassword, setMbPassword] = useState("");
+  const [showMbPassword, setShowMbPassword] = useState(false);
   const [addingMb, setAddingMb] = useState(false);
   const [revealedPasswords, setRevealedPasswords] = useState<Record<number, string>>({});
 
@@ -675,14 +676,30 @@ export default function EmailServiceDetailPage() {
               )}
             </div>
 
-            <input
-              type="password"
-              value={mbPassword}
-              onChange={(e) => setMbPassword(e.target.value)}
-              placeholder="Password (min 8 chars)"
-              required
-              className={cn("rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
-            />
+            <div className="relative">
+              <input
+                type={showMbPassword ? "text" : "password"}
+                value={mbPassword}
+                onChange={(e) => setMbPassword(e.target.value)}
+                placeholder="Password (min 8 chars)"
+                required
+                className={cn(
+                  "w-full rounded-xl pl-3.5 pr-10 py-2.5 text-sm border focus:outline-none focus:border-cyan-400",
+                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                )}
+              />
+              <button
+                type="button"
+                onClick={() => setShowMbPassword((v) => !v)}
+                aria-label={showMbPassword ? "Hide password" : "Show password"}
+                className={cn(
+                  "absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-colors cursor-pointer",
+                  isDark ? "text-zinc-400 hover:text-cyan-400" : "text-slate-500 hover:text-cyan-600"
+                )}
+              >
+                {showMbPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             <button
               type="submit"
               disabled={addingMb || !service.domains?.length || !mbDomainId}
