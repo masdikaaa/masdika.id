@@ -26,6 +26,7 @@ import {
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { WebmailClient } from "@/components/email/WebmailClient";
@@ -352,7 +353,7 @@ export default function EmailServiceDetailPage() {
             </span>
           </div>
           <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
-            {service.planName} • {service.storageGb} GB Storage • {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
+            {service.planName} • {formatEmailStorageLabel(service.planName, service.storageGb, service.storageMb)} Storage • {service.billingMode === "MONTHLY" ? `${formatRupiah(service.monthlyPrice)}/mo` : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}
           </p>
         </div>
 

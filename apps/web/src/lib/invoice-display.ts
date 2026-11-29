@@ -251,12 +251,21 @@ export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
 
   if (type === 'EMAIL_SMTP') {
     const storageGb = details?.storageGb;
+    const storageMb = details?.storageMb;
     const planLabel = details?.planName || (storageGb ? `${storageGb} GB` : '');
     const instanceName = details?.name || '';
     const pkgText = [planLabel, instanceName ? `(${instanceName})` : ''].filter(Boolean).join(' ');
+    const storageText =
+      typeof storageMb === 'number' && storageMb > 0 && storageMb < 1024
+        ? `${storageMb} MB`
+        : typeof planLabel === 'string' && planLabel.includes('500 MB')
+        ? '500 MB'
+        : storageGb
+        ? `${storageGb} GB`
+        : null;
 
     const specs: InvoiceSpecBadge[] = [];
-    if (storageGb) specs.push({ kind: 'disk', label: `${storageGb} GB Mail Storage` });
+    if (storageText) specs.push({ kind: 'disk', label: `${storageText} Mail Storage` });
     else if (planLabel) specs.push({ kind: 'plan', label: planLabel });
     specs.push({ kind: 'ip', label: 'SMTP / IMAP / Webmail' });
 

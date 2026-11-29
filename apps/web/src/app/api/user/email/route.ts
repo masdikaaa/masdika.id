@@ -238,6 +238,7 @@ export async function POST(req: NextRequest) {
         extraDetails: {
           planName: svc.planName,
           storageGb: svc.storageGb,
+          storageMb: Number(limits.storageMb) || svc.storageGb * 1024,
           maxDomains: svc.maxDomains,
           maxMailboxes: svc.maxMailboxes,
           billingMode,

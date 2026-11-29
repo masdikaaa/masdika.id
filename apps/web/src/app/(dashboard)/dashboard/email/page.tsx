@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 
 export default function EmailServicesPage() {
   const { theme } = useTheme();
@@ -337,7 +338,7 @@ export default function EmailServicesPage() {
                     <div className={cn("p-2 rounded-lg border", isDark ? "bg-white/[0.02] border-white/5" : "bg-slate-50 border-slate-200")}>
                       <span className={cn("text-[10px] font-bold uppercase tracking-wider block", isDark ? "text-zinc-500" : "text-slate-400")}>Quota &amp; Send</span>
                       <span className="font-semibold text-[11px] whitespace-nowrap">
-                        {svc.storageGb} GB • {Number(svc.dailySendLimit || 0).toLocaleString()}/d
+                        {formatEmailStorageLabel(svc.planName, svc.storageGb, svc.storageMb)} • {Number(svc.dailySendLimit || 0).toLocaleString()}/d
                       </span>
                     </div>
                   </div>

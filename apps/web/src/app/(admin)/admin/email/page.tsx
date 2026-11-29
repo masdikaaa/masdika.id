@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
+import { formatEmailStorageLabel } from '@/lib/email-service-plans';
 import { toast } from 'sonner';
 import {
   Mail,
@@ -302,7 +303,7 @@ export default function AdminEmailSmtpPage() {
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-sm">{svc.name}</div>
                         <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                          {svc.planName} • {svc.storageGb} GB
+                          {svc.planName} • {formatEmailStorageLabel(svc.planName, svc.storageGb, svc.storageMb)}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">

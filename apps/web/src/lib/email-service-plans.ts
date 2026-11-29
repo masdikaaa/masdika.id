@@ -120,3 +120,23 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
     isPopular: false,
   },
 ];
+
+export function formatEmailStorageLabel(
+  planName?: string | null,
+  storageGb?: number | null,
+  storageMb?: number | null
+): string {
+  if (typeof storageMb === 'number' && storageMb > 0) {
+    return storageMb >= 1024 && storageMb % 1024 === 0
+      ? `${storageMb / 1024} GB`
+      : `${storageMb} MB`;
+  }
+  if (planName) {
+    const matched = OFFICIAL_EMAIL_SERVICE_PLANS.find(
+      (p) => p.name.toLowerCase() === planName.toLowerCase()
+    );
+    if (matched) return matched.limits.storage;
+    if (planName.includes('500 MB')) return '500 MB';
+  }
+  return `${Number(storageGb) || 1} GB`;
+}
