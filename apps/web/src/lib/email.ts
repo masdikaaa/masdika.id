@@ -2132,7 +2132,7 @@ function getServiceUsageGuide(serviceName: string, baseUrl: string): string {
           <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 2: Connect Domain or Use Free masdikacloud.my.id</p>
           <p style="margin: 0 0 12px 0; color: #9ca3af; font-size: 13px;">Your service comes with a ready-to-use domain or you can link your custom domain with 1-click SPF, DKIM (2048-bit), and DMARC verification.</p>
           <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 3: Connect via SMTP or Webmail</p>
-          <p style="margin: 0; color: #9ca3af; font-size: 13px;">Send emails via SMTP host <code style="background: #1e293b; color: #06b6d4; padding: 2px 6px; border-radius: 4px; font-size: 12px;">smtp.masdika.id</code> (Port 587 / 465) or access the built-in Webmail client.</p>
+          <p style="margin: 0; color: #9ca3af; font-size: 13px;">Send emails via SMTP host <code style="background: #1e293b; color: #06b6d4; padding: 2px 6px; border-radius: 4px; font-size: 12px;">mail.masdika.id</code> (Port 587 / 465) or access the built-in Webmail client.</p>
         </td></tr>
       </table>`,
   };

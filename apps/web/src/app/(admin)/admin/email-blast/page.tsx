@@ -2532,7 +2532,7 @@ export default function EmailBlastPage() {
                     required
                     value={smtpConfig.host}
                     onChange={(e) => setSmtpConfig(prev => ({ ...prev, host: e.target.value }))}
-                    placeholder="smtp.masdika.id or smtp.gmail.com"
+                    placeholder="mail.masdika.id or smtp.gmail.com"
                     className={cn(
                       "w-full px-3.5 py-2 rounded-xl border text-xs sm:text-sm outline-none transition-colors font-mono",
                       isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-600 focus:border-cyan-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-cyan-600"
