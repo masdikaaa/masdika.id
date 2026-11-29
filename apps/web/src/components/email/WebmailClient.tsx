@@ -1007,9 +1007,9 @@ export function WebmailClient({
                 <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", isDark ? "bg-[#141419] border-white/[0.08] text-zinc-500" : "bg-slate-100 border-slate-200 text-slate-400")}>
                   {(() => {
                     const fLower = folder.toLowerCase();
-                    if (fLower.includes("draft")) return <FileText className="w-6 h-6 text-amber-400/80" />;
+                    if (fLower.includes("draft")) return <FileText className="w-6 h-6 text-cyan-400/80" />;
                     if (fLower.includes("sent")) return <Send className="w-6 h-6 text-cyan-400/80" />;
-                    if (fLower.includes("junk") || fLower.includes("spam")) return <ShieldAlert className="w-6 h-6 text-amber-400/80" />;
+                    if (fLower.includes("junk") || fLower.includes("spam")) return <ShieldAlert className="w-6 h-6 text-zinc-400" />;
                     if (fLower.includes("trash")) return <Trash2 className="w-6 h-6 text-rose-400/80" />;
                     if (folder.startsWith("__group__")) return <Users className="w-6 h-6 text-cyan-400/80" />;
                     return <Inbox className="w-6 h-6 text-cyan-400/80" />;
@@ -1091,7 +1091,7 @@ export function WebmailClient({
                         <span className={cn("text-xs truncate flex items-center gap-1.5", !m.seen ? "font-bold text-cyan-400" : isDark ? "text-zinc-300" : "text-slate-700")}>
                           {!m.seen && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />}
                           {isDraftFolder && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/25">
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">
                               Draft
                             </span>
                           )}
