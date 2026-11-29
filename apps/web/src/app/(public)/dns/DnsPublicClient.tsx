@@ -508,7 +508,7 @@ export default function DnsPublicClient({
 
             <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
-                imageSrc="/images/dns-hero.webp"
+                imageSrc="/images/mascots/dns-hero.webp"
                 imageAlt="Masdika SafeDNS Resolver and Authoritative DNS"
                 imageWidth={1536}
                 imageHeight={1024}

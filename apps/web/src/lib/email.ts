@@ -2037,7 +2037,8 @@ export async function sendCustomerPaymentSuccessEmail(details: {
   serviceName?: string;
   amount: number;
   invoiceNumber: string;
-  expiresAt?: Date;
+  expiresAt?: Date | null;
+  billingMode?: string;
 }) {
   if (!process.env.SMTP_HOST) return;
 
@@ -2050,9 +2051,9 @@ export async function sendCustomerPaymentSuccessEmail(details: {
 
   let serviceGuide = '';
   if (!isTopUp && details.serviceName) {
-    const expiryStr = details.expiresAt
-      ? details.expiresAt.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })
-      : 'N/A';
+    const expiryRow = details.expiresAt
+      ? `<tr><td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Expires</td><td style="padding: 4px 0; color: #f59e0b; font-size: 13px; text-align: right;">${details.expiresAt.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</td></tr>`
+      : `<tr><td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Billing Cycle</td><td style="padding: 4px 0; color: #10b981; font-size: 13px; text-align: right; font-weight: 600;">${details.billingMode === 'MONTHLY' ? 'Monthly Auto-Renew' : 'Pay-As-You-Go (Continuous)'}</td></tr>`;
 
     serviceGuide = `
     <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 25px 0;">
@@ -2062,7 +2063,7 @@ export async function sendCustomerPaymentSuccessEmail(details: {
           <table width="100%" border="0" cellpadding="0" cellspacing="0">
             <tr><td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Plan</td><td style="padding: 4px 0; color: #ffffff; font-size: 13px; text-align: right;">${details.planName}</td></tr>
             <tr><td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Service</td><td style="padding: 4px 0; color: #06b6d4; font-size: 13px; text-align: right;">${details.serviceName?.replace('_', ' ')}</td></tr>
-            <tr><td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Expires</td><td style="padding: 4px 0; color: #f59e0b; font-size: 13px; text-align: right;">${expiryStr}</td></tr>
+            ${expiryRow}
           </table>
         </td>
       </tr>
@@ -2122,9 +2123,25 @@ function getServiceUsageGuide(serviceName: string, baseUrl: string): string {
           <p style="margin: 0; color: #9ca3af; font-size: 13px;">You can also upload via API: <code style="background: #1e293b; color: #06b6d4; padding: 2px 6px; border-radius: 4px; font-size: 12px;">POST /api/user/cdn/upload</code> with your API key.</p>
         </td></tr>
       </table>`,
+    'EMAIL': `
+      <h3 style="color: #06b6d4; margin: 20px 0 10px 0; font-size: 16px;">📧 Getting Started with Email & SMTP Relay</h3>
+      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 15px;">
+        <tr><td style="background-color: #020617; padding: 16px; border-radius: 8px; border: 1px solid #1e293b;">
+          <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 1: Open Your Email Dashboard</p>
+          <p style="margin: 0 0 12px 0; color: #9ca3af; font-size: 13px;">Go to <a href="${baseUrl}/dashboard/email" style="color: #06b6d4;">Dashboard → Email & SMTP</a> to manage your mailboxes and domains.</p>
+          <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 2: Connect Domain or Use Free masdikacloud.my.id</p>
+          <p style="margin: 0 0 12px 0; color: #9ca3af; font-size: 13px;">Your service comes with a ready-to-use domain or you can link your custom domain with 1-click SPF, DKIM (2048-bit), and DMARC verification.</p>
+          <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 3: Connect via SMTP or Webmail</p>
+          <p style="margin: 0; color: #9ca3af; font-size: 13px;">Send emails via SMTP host <code style="background: #1e293b; color: #06b6d4; padding: 2px 6px; border-radius: 4px; font-size: 12px;">mail.masdika.id</code> (Port 587 / 465) or access the built-in Webmail client.</p>
+        </td></tr>
+      </table>`,
   };
 
-  return guides[serviceName] || '';
+  const key = Object.keys(guides).find(
+    (k) => serviceName.toUpperCase().includes(k) || (k === 'EMAIL' && (serviceName.toUpperCase().includes('MAIL') || serviceName.toUpperCase().includes('SMTP')))
+  );
+
+  return key ? guides[key] : (guides[serviceName] || '');
 }
 
 export const sendAdminServiceSuspendedEmail = async (customerName: string, customerEmail: string, serviceName: string, serviceType: string) => {

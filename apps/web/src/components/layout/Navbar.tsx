@@ -11,6 +11,7 @@ import {
   Users,
   FileText,
   ChevronRight,
+  ChevronLeft,
   Home,
   User,
   Server,
@@ -171,6 +172,13 @@ const DEV_MENU_ITEMS: MenuItem[] = [
     icon: Boxes,
     badge: "New",
   },
+  {
+    title: "Email & SMTP",
+    description: "Enterprise mailboxes, 2048-bit DKIM rotation, DMARC wizard & high deliverability relay.",
+    href: "/email",
+    icon: Mail,
+    badge: "New",
+  },
 ];
 
 export function Navbar({ socialLinks }: { socialLinks?: any }) {
@@ -185,7 +193,17 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
   const [exploreItems, setExploreItems] = useState(EXPLORE_MENU_ITEMS);
   const [devItems, setDevItems] = useState(DEV_MENU_ITEMS);
   const [companyItems, setCompanyItems] = useState(COMPANY_MENU_ITEMS);
+  const [menuPage, setMenuPage] = useState(0);
+  const [mobileMenuPages, setMobileMenuPages] = useState<Record<string, number>>({});
   const [session, setSession] = useState<any>(null);
+
+  const getMobilePage = (menuName: string) => mobileMenuPages[menuName] || 0;
+  const setMobilePage = (menuName: string, p: number) =>
+    setMobileMenuPages((prev) => ({ ...prev, [menuName]: p }));
+
+  useEffect(() => {
+    setMenuPage(0);
+  }, [activeMenu]);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
@@ -537,9 +555,15 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
               <div className="flex-1 p-6 lg:p-7 flex flex-col justify-center">
                 {(() => {
                   const currentItems = activeMenu === "Explore" ? exploreItems : activeMenu === "Profile" ? companyItems : devItems;
-                  const mid = Math.ceil(currentItems.length / 2);
-                  const leftCol = currentItems.slice(0, mid);
-                  const rightCol = currentItems.slice(mid);
+                  const ITEMS_PER_PAGE = 6;
+                  const totalPages = Math.ceil(currentItems.length / ITEMS_PER_PAGE);
+                  const safePage = Math.min(menuPage, Math.max(0, totalPages - 1));
+                  const pagedItems = currentItems.length > 6
+                    ? currentItems.slice(safePage * ITEMS_PER_PAGE, (safePage + 1) * ITEMS_PER_PAGE)
+                    : currentItems;
+                  const mid = Math.ceil(pagedItems.length / 2);
+                  const leftCol = pagedItems.slice(0, mid);
+                  const rightCol = pagedItems.slice(mid);
 
                   const renderMenuItem = (item: (typeof currentItems)[0]) => (
                     <Link
@@ -584,13 +608,79 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
                   );
 
                   return (
-                    <div className="grid grid-cols-2 gap-x-6">
-                      <div className="flex flex-col gap-y-3">
-                        {leftCol.map(renderMenuItem)}
+                    <div className="flex flex-col justify-between min-h-[260px]">
+                      <div className="grid grid-cols-2 gap-x-6">
+                        <div className="flex flex-col gap-y-3">
+                          {leftCol.map(renderMenuItem)}
+                        </div>
+                        <div className="flex flex-col gap-y-3">
+                          {rightCol.map(renderMenuItem)}
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-y-3">
-                        {rightCol.map(renderMenuItem)}
-                      </div>
+
+                      {totalPages > 1 && (
+                        <div className="flex items-center justify-between pt-3 mt-3 border-t border-[var(--border-primary)] text-xs text-[var(--text-secondary)]">
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <span>
+                              Showing {safePage * ITEMS_PER_PAGE + 1}–{Math.min(currentItems.length, (safePage + 1) * ITEMS_PER_PAGE)} of {currentItems.length}
+                            </span>
+                            <span className="text-[var(--text-muted)]">•</span>
+                            <span className="text-cyan-600 dark:text-cyan-400 font-semibold">Page {safePage + 1} of {totalPages}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={safePage === 0}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setMenuPage((p) => Math.max(0, p - 1));
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-primary)] hover:border-cyan-500/40 hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                              title="Previous Page"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" />
+                              <span>Prev</span>
+                            </button>
+
+                            <div className="flex items-center gap-1.5 px-1">
+                              {Array.from({ length: totalPages }).map((_, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setMenuPage(idx);
+                                  }}
+                                  className={cn(
+                                    "h-2 rounded-full transition-all cursor-pointer",
+                                    idx === safePage
+                                      ? "w-5 bg-cyan-400"
+                                      : "w-2 bg-[var(--border-primary)] hover:bg-cyan-500/50"
+                                  )}
+                                  title={`Go to page ${idx + 1}`}
+                                />
+                              ))}
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={safePage >= totalPages - 1}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setMenuPage((p) => Math.min(totalPages - 1, p + 1));
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-primary)] hover:border-cyan-500/40 hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                              title="Next Page"
+                            >
+                              <span>Next</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -641,47 +731,124 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
 
                       {isOpenState && (
                         <div className="flex flex-col gap-1.5 mt-1 pl-4 pr-1 pb-2">
-                          {menuList.map((item) => (
-                            <Link
-                              key={item.title}
-                              href={item.href}
-                              onClick={() => {
-                                setIsOpen(false);
-                                setOpenState(false);
-                              }}
-                              className="flex items-center gap-3 p-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] hover:border-cyan-500/30 transition-colors"
-                            >
-                              <div className={cn("w-8 h-8 rounded-md flex items-center justify-center shrink-0 border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-                                <item.icon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-0.5">
-                                  <span className="font-semibold text-xs text-[var(--text-primary)]">
-                                    {item.title}
-                                  </span>
-                                  {"badge" in item && item.badge && (
-                                    <span className={cn(
-                                      "px-1.5 py-0.5 rounded-full text-[8px] font-semibold uppercase shrink-0 flex items-center gap-1",
-                                      item.badge === "Live"
-                                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25"
-                                        : "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20"
-                                    )}>
-                                      {item.badge === "Live" && (
-                                        <span className="relative flex h-1 w-1">
-                                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                          <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500" />
+                          {(() => {
+                            const MOBILE_PAGE_SIZE = 4;
+                            const totalMobilePages = Math.ceil(menuList.length / MOBILE_PAGE_SIZE);
+                            const currentMobilePage = Math.min(getMobilePage(link.name), Math.max(0, totalMobilePages - 1));
+                            const pagedMenuList = menuList.length > MOBILE_PAGE_SIZE
+                              ? menuList.slice(currentMobilePage * MOBILE_PAGE_SIZE, (currentMobilePage + 1) * MOBILE_PAGE_SIZE)
+                              : menuList;
+
+                            return (
+                              <>
+                                {pagedMenuList.map((item) => (
+                                  <Link
+                                    key={item.title}
+                                    href={item.href}
+                                    onClick={() => {
+                                      setIsOpen(false);
+                                      setOpenState(false);
+                                    }}
+                                    className="flex items-center gap-3 p-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] hover:border-cyan-500/30 transition-colors"
+                                  >
+                                    <div className={cn("w-8 h-8 rounded-md flex items-center justify-center shrink-0 border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                                      <item.icon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2 mb-0.5">
+                                        <span className="font-semibold text-xs text-[var(--text-primary)]">
+                                          {item.title}
                                         </span>
-                                      )}
-                                      <span>{item.badge}</span>
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-[11px] text-[var(--text-muted)] line-clamp-1">
-                                  {item.description}
-                                </p>
-                              </div>
-                            </Link>
-                          ))}
+                                        {"badge" in item && item.badge && (
+                                          <span className={cn(
+                                            "px-1.5 py-0.5 rounded-full text-[8px] font-semibold uppercase shrink-0 flex items-center gap-1",
+                                            item.badge === "Live"
+                                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25"
+                                              : "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20"
+                                          )}>
+                                            {item.badge === "Live" && (
+                                              <span className="relative flex h-1 w-1">
+                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                                                <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500" />
+                                              </span>
+                                            )}
+                                            <span>{item.badge}</span>
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="text-[11px] text-[var(--text-muted)] line-clamp-1">
+                                        {item.description}
+                                      </p>
+                                    </div>
+                                  </Link>
+                                ))}
+
+                                {totalMobilePages > 1 && (
+                                  <div className="flex items-center justify-between pt-2 px-1 text-xs text-[var(--text-secondary)]">
+                                    <div className="flex items-center gap-1.5 font-medium text-[11px]">
+                                      <span>
+                                        {currentMobilePage * MOBILE_PAGE_SIZE + 1}–{Math.min(menuList.length, (currentMobilePage + 1) * MOBILE_PAGE_SIZE)} of {menuList.length}
+                                      </span>
+                                      <span className="text-[var(--text-muted)]">•</span>
+                                      <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
+                                        Page {currentMobilePage + 1}/{totalMobilePages}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        disabled={currentMobilePage === 0}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          setMobilePage(link.name, Math.max(0, currentMobilePage - 1));
+                                        }}
+                                        className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md border border-[var(--border-primary)] hover:border-cyan-500/40 hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] text-[11px] font-semibold disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                                      >
+                                        <ChevronLeft className="w-3 h-3" />
+                                        <span>Prev</span>
+                                      </button>
+
+                                      <div className="flex items-center gap-1 px-1">
+                                        {Array.from({ length: totalMobilePages }).map((_, idx) => (
+                                          <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              setMobilePage(link.name, idx);
+                                            }}
+                                            className={cn(
+                                              "h-1.5 rounded-full transition-all cursor-pointer",
+                                              idx === currentMobilePage
+                                                ? "w-3.5 bg-cyan-400"
+                                                : "w-1.5 bg-[var(--border-primary)] hover:bg-cyan-500/50"
+                                            )}
+                                            title={`Page ${idx + 1}`}
+                                          />
+                                        ))}
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        disabled={currentMobilePage >= totalMobilePages - 1}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          setMobilePage(link.name, Math.min(totalMobilePages - 1, currentMobilePage + 1));
+                                        }}
+                                        className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md border border-[var(--border-primary)] hover:border-cyan-500/40 hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] text-[11px] font-semibold disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                                      >
+                                        <span>Next</span>
+                                        <ChevronRight className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>

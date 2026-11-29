@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from "react";
 import { Reorder } from "framer-motion";
-import { GripVertical, Calendar, Briefcase, Users, FileText, BookOpen, Save, RotateCcw, UploadCloud, Code, Compass, User, Server, LayoutDashboard, Star, Database, Cloud, Box , RefreshCw , Settings, Terminal, CodeXml, Rocket, Boxes, Sparkles, AppWindow } from "lucide-react";
+import { GripVertical, Calendar, Briefcase, Users, FileText, BookOpen, Save, RotateCcw, UploadCloud, Code, Compass, User, Server, LayoutDashboard, Star, Database, Cloud, Box , RefreshCw , Settings, Terminal, CodeXml, Rocket, Boxes, Sparkles, AppWindow, Mail } from "lucide-react";
 import { SiKubernetes } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ const MENU_META: Record<string, { label: string; description: string; icon: Reac
   "managed-db":  { label: "Managed DB",      description: "High-performance managed MySQL, MariaDB, PostgreSQL & MongoDB.", icon: Database,  color: "text-cyan-400", bg: "bg-cyan-500/10" },
   "app-platform": { label: "App Platform",   description: "Git-to-Container PaaS with BuildKit, CI/CD webhooks & live Linux PTY.", icon: AppWindow, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   "managed-apps": { label: "Managed Apps",   description: "Deploy Hermes Agent, 9Router, n8n, OpenCode, OpenClaw & OmniRoute on Kubernetes.", icon: Boxes, color: "text-cyan-400", bg: "bg-cyan-500/10" },
+  email:         { label: "Email & SMTP",   description: "Enterprise mailboxes, 2048-bit DKIM rotation, DMARC wizard & high deliverability relay.", icon: Mail, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   about:     { label: "About",               description: "Learn more about who we are and what we do.",                  icon: User,      color: "text-cyan-400", bg: "bg-cyan-500/10" },
   services:  { label: "Services",            description: "Professional services tailored for your needs.",               icon: Server,    color: "text-cyan-400", bg: "bg-cyan-500/10" },
   portfolio: { label: "Portfolio",           description: "A showcase of our past projects and achievements.",            icon: LayoutDashboard, color: "text-cyan-400", bg: "bg-cyan-500/10" },
@@ -31,8 +32,8 @@ const MENU_META: Record<string, { label: string; description: string; icon: Reac
 const DEFAULT_ORDER  = ['events', 'vacancies', 'community', 'blog', 'series'];
 const DEFAULT_BADGES = { events: 'New', vacancies: 'New', series: 'New' } as Record<string, string | false>;
 
-const DEFAULT_DEV_ORDER  = ['ai-gateway', 'object-storage', 'upload', 'vps', 'app-catalog', 'managed-db', 'app-platform', 'managed-apps'];
-const DEFAULT_DEV_BADGES = { 'ai-gateway': 'New', 'object-storage': 'New', upload: 'New', vps: 'Premium', 'app-catalog': '1-Click', 'managed-db': 'New', 'app-platform': 'New', 'managed-apps': 'New' } as Record<string, string | false>;
+const DEFAULT_DEV_ORDER  = ['ai-gateway', 'object-storage', 'upload', 'vps', 'app-catalog', 'managed-db', 'app-platform', 'managed-apps', 'email'];
+const DEFAULT_DEV_BADGES = { 'ai-gateway': 'New', 'object-storage': 'New', upload: 'New', vps: 'Premium', 'app-catalog': '1-Click', 'managed-db': 'New', 'app-platform': 'New', 'managed-apps': 'New', email: 'New' } as Record<string, string | false>;
 
 const DEFAULT_COMPANY_ORDER  = ['about', 'services', 'portfolio', 'skills'];
 const DEFAULT_COMPANY_BADGES = {} as Record<string, string | false>;

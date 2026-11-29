@@ -502,7 +502,7 @@ export default function MirrorClient() {
 
             <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
-                imageSrc="/images/mirror-hero.webp"
+                imageSrc="/images/mascots/mirror-hero.webp"
                 imageAlt="Masdika Linux Repository & ISO Mirror"
                 imageWidth={1230}
                 imageHeight={1278}

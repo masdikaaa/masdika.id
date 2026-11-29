@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -30,10 +30,12 @@ interface EmailClusterCapacity {
   reason?: string;
 }
 
-export default function NewEmailServicePage() {
+function NewEmailServiceContent() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const planParam = searchParams.get("plan");
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -65,7 +67,11 @@ export default function NewEmailServicePage() {
           setEnabled(emailJson.enabled !== false);
           if (Array.isArray(emailJson.plans)) {
             setPlans(emailJson.plans);
+            const matchedPlan = planParam
+              ? emailJson.plans.find((p: any) => p.name.toLowerCase() === planParam.toLowerCase())
+              : null;
             const pop =
+              matchedPlan ||
               emailJson.plans.find((p: any) => p.isPopular && fitsCapacity(p)) ||
               emailJson.plans.find((p: any) => fitsCapacity(p)) ||
               emailJson.plans.find((p: any) => p.isPopular) ||
@@ -466,5 +472,19 @@ export default function NewEmailServicePage() {
         </div>
       </div>
     </form>
+  );
+}
+
+export default function NewEmailServicePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
+        </div>
+      }
+    >
+      <NewEmailServiceContent />
+    </Suspense>
   );
 }

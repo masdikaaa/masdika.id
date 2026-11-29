@@ -2,7 +2,7 @@
 
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
-import { Layers, ArrowUpCircle, AlertTriangle, CheckCircle2, Clock, XCircle, Box, Server, Database, Activity, PackageOpen, RefreshCw, Terminal, UploadCloud, Code, CreditCard, Boxes } from "lucide-react";
+import { Layers, ArrowUpCircle, AlertTriangle, CheckCircle2, Clock, XCircle, Box, Server, Database, Activity, PackageOpen, RefreshCw, Terminal, UploadCloud, Code, CreditCard, Boxes, Mail } from "lucide-react";
 import { SiKubernetes } from "react-icons/si";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ export default function MyServicesPage() {
   const [vpsServices, setVpsServices] = useState<any[]>([]);
   const [databaseServices, setDatabaseServices] = useState<any[]>([]);
   const [appServices, setAppServices] = useState<any[]>([]);
+  const [emailServices, setEmailServices] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useUrlNumber("page", 1);
@@ -29,11 +30,12 @@ export default function MyServicesPage() {
 
   const fetchServices = async () => {
     try {
-      const [billingRes, vpsRes, dbRes, appRes, plansRes] = await Promise.all([
+      const [billingRes, vpsRes, dbRes, appRes, emailRes, plansRes] = await Promise.all([
         fetch("/api/user/billing"),
         fetch("/api/user/vps"),
         fetch("/api/user/database"),
         fetch("/api/user/apps"),
+        fetch("/api/user/email"),
         fetch("/api/public/plans")
       ]);
 
@@ -58,6 +60,16 @@ export default function MyServicesPage() {
         const appData = await appRes.json();
         if (appData.success && Array.isArray(appData.data)) {
           setAppServices(appData.data);
+        }
+      }
+
+      if (emailRes.ok) {
+        const emailData = await emailRes.json();
+        if (emailData.success && Array.isArray(emailData.data)) {
+          setEmailServices(emailData.data.map((item: any) => ({
+            ...item,
+            isEmailService: true,
+          })));
         }
       }
 
@@ -135,7 +147,7 @@ export default function MyServicesPage() {
     return higherPlans.length > 0;
   };
 
-  const allServices = [...subscriptions, ...vpsServices, ...databaseServices, ...appServices];
+  const allServices = [...subscriptions, ...vpsServices, ...databaseServices, ...appServices, ...emailServices];
 
   const totalHourlyBurnRate = allServices.reduce((sum, service) => {
     if (service.status === 'TERMINATED' || service.status === 'SUSPENDED') return sum;
@@ -507,6 +519,87 @@ export default function MyServicesPage() {
                           className="flex-1 h-10 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 px-4 rounded-xl text-xs font-bold flex items-center justify-center transition-all text-slate-950"
                         >
                           Manage App
+                        </Link>
+                      ) : (
+                        <div className="flex-1 h-10 bg-red-500/5 text-red-500/40 border border-red-500/10 px-4 rounded-xl text-xs font-bold flex items-center justify-center cursor-not-allowed">
+                          Terminated
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                );
+              } else if (item.isEmailService) {
+                const emailSvc = item;
+                const colorClass = "from-cyan-500/20 text-cyan-400 border-cyan-500/30";
+                return (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ delay: idx * 0.05 }}
+                    key={`email-${emailSvc.id}`}
+                    className={cn(
+                      "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
+                      isDark ? "bg-[#111116] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
+                      emailSvc.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
+                    )}
+                  >
+                    <div className="flex justify-between items-start mb-6 relative z-10">
+                      <div className="flex gap-3.5 items-center min-w-0">
+                        <div className={cn("w-12 h-12 rounded-xl bg-gradient-to-br border flex items-center justify-center shrink-0", colorClass)}>
+                          <Mail className="w-6 h-6 text-cyan-400 group-hover:scale-110 transition-transform duration-300" strokeWidth={1.5} />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className={cn("text-base sm:text-lg font-bold group-hover:text-cyan-400 transition-colors leading-tight mb-1 truncate", isDark ? "text-white" : "text-slate-900")}>
+                            {emailSvc.name}
+                          </h3>
+                          <p className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>
+                            EMAIL &amp; SMTP RELAY
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
+                        {getStatusBadge(emailSvc.status === 'RUNNING' ? 'ACTIVE' : emailSvc.status)}
+                      </div>
+
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Tier</span>
+                        <span className={cn("text-xs font-bold tracking-wide truncate", isDark ? "text-white" : "text-slate-900")}>
+                          {emailSvc.planName}
+                        </span>
+                      </div>
+
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Storage</span>
+                        <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>
+                          {emailSvc.storageGb >= 1 ? `${emailSvc.storageGb} GB` : `${Math.round(emailSvc.storageGb * 1024)} MB`}
+                        </span>
+                      </div>
+
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <div className="flex flex-col">
+                          <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Rate</span>
+                          <span className="text-xs text-cyan-400 font-bold mt-1">
+                            {formatRupiah(emailSvc.hourlyRate)}/hr (PAYG)
+                          </span>
+                        </div>
+                        <span className={cn("text-lg font-black tracking-tight text-right", isDark ? "text-white" : "text-slate-900")}>
+                          {formatRupiah(emailSvc.monthlyPrice)}
+                          <span className={cn("text-xs font-bold ml-1", isDark ? "text-zinc-500" : "text-slate-400")}>/mo</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 pt-5 border-t border-white/[0.08] flex items-center gap-3 relative z-10">
+                      {emailSvc.status !== 'TERMINATED' ? (
+                        <Link
+                          href={`/dashboard/email/${emailSvc.id}`}
+                          className="flex-1 h-10 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 px-4 rounded-xl text-xs font-bold flex items-center justify-center transition-all text-slate-950"
+                        >
+                          Manage Email
                         </Link>
                       ) : (
                         <div className="flex-1 h-10 bg-red-500/5 text-red-500/40 border border-red-500/10 px-4 rounded-xl text-xs font-bold flex items-center justify-center cursor-not-allowed">

@@ -119,6 +119,8 @@ export function Footer({ socialLinks }: { socialLinks?: any }) {
                   { name: 'App Platform', path: '/app-platform' },
                   { name: 'Managed Database', path: '/managed-db' },
                   { name: 'Managed Apps', path: '/managed-apps' },
+                  { name: 'Email & SMTP', path: '/email' },
+                  { name: 'Object Storage', path: '/object-storage' },
                   { name: 'App Catalog', path: '/app-catalog' },
                 ].map((link, idx) => (
                   <li key={idx}>

@@ -264,6 +264,7 @@ export async function POST(req: NextRequest) {
           serviceName: `Email & SMTP Relay - ${created.name}`,
           amount: upfrontCost,
           invoiceNumber: `EMAIL-${created.id}`,
+          billingMode: created.billingMode,
         }).catch(console.error);
         sendAdminNewOrderEmail({
           customerName: name,

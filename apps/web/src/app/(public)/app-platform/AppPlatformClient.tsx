@@ -175,7 +175,7 @@ export default function AppPlatformClient({
 
             <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
-                imageSrc="/images/app-platform-hero.webp"
+                imageSrc="/images/mascots/app-platform-hero.webp"
                 imageAlt="Masdika App Platform - Git-to-Container Deployment"
                 imageWidth={1230}
                 imageHeight={1278}
