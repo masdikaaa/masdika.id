@@ -165,6 +165,20 @@ function EmailServiceDetailContent() {
     if (serviceId) loadService();
   }, [serviceId]);
 
+  useEffect(() => {
+    if (service?.name) {
+      const tabNames: Record<TabId, string> = {
+        domains: "Domains & DNS",
+        mailboxes: "Mailboxes & SMTP",
+        guide: "SMTP Docs",
+        webmail: "Webmail",
+        logs: "Delivery Logs",
+      };
+      const sub = tabNames[tab] ? ` (${tabNames[tab]})` : "";
+      document.title = `${service.name}${sub} - Email & SMTP Relay | Masdika Cloud`;
+    }
+  }, [service?.name, tab]);
+
   const copyText = (val: string, label: string) => {
     navigator.clipboard.writeText(val);
     toast.success(`${label} copied`);
