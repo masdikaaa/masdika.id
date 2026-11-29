@@ -1,7 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Check, Copy, KeyRound, Lock, Server, ShieldCheck, Terminal } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  BookOpen,
+  Bot,
+  Check,
+  ChevronRight,
+  Code2,
+  Copy,
+  ExternalLink,
+  Filter,
+  Globe,
+  Inbox,
+  KeyRound,
+  Lock,
+  Mail,
+  RefreshCw,
+  Send,
+  Server,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Terminal,
+  Users,
+  Zap,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -17,7 +44,8 @@ interface SmtpGuideTabProps {
   onGoMailboxes: () => void;
 }
 
-type LangTab = "env" | "nodejs" | "python" | "php";
+type GuideSection = "snippets" | "features" | "clients" | "deliverability";
+type LangTab = "env" | "nodejs" | "python" | "php" | "go" | "curl";
 
 export function SmtpGuideTab({
   smtpHost,
@@ -30,6 +58,7 @@ export function SmtpGuideTab({
   isDark,
   onGoMailboxes,
 }: SmtpGuideTabProps) {
+  const [section, setSection] = useState<GuideSection>("snippets");
   const [lang, setLang] = useState<LangTab>("env");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -61,7 +90,7 @@ MAIL_FROM_NAME="Masdika App"`,
 const transporter = nodemailer.createTransport({
   host: "${smtpHost}",
   port: ${smtpPort},
-  secure: false, // STARTTLS on port 587 (set true for port 465)
+  secure: false, // true for port 465, false for port 587 (STARTTLS)
   auth: {
     user: "${userExample}",
     pass: process.env.SMTP_PASSWORD,
@@ -69,10 +98,11 @@ const transporter = nodemailer.createTransport({
 });
 
 await transporter.sendMail({
-  from: '"Your App" <${userExample}>',
-  to: "customer@example.com",
+  from: '"Masdika App" <${userExample}>',
+  to: "recipient@example.com",
   subject: "Welcome to Masdika Cloud",
-  html: "<p>Hello from Masdika Cloud SMTP Relay!</p>",
+  text: "Hello! This email was sent via Masdika Cloud SMTP Relay.",
+  html: "<h2>Welcome!</h2><p>This email was sent via Masdika Cloud SMTP Relay.</p>",
 });`,
     },
     python: {
@@ -82,9 +112,9 @@ from email.message import EmailMessage
 
 msg = EmailMessage()
 msg["From"] = "${userExample}"
-msg["To"] = "customer@example.com"
-msg["Subject"] = "Transactional Alert"
-msg.set_content("Sent via Masdika Cloud SMTP Relay.")
+msg["To"] = "recipient@example.com"
+msg["Subject"] = "Welcome from Masdika Cloud"
+msg.set_content("This email was securely delivered via Masdika Cloud SMTP Relay.")
 
 with smtplib.SMTP("${smtpHost}", ${smtpPort}) as server:
     server.starttls()
@@ -93,7 +123,7 @@ with smtplib.SMTP("${smtpHost}", ${smtpPort}) as server:
     },
     php: {
       title: "WordPress / PHPMailer Settings",
-      code: `// WordPress WP Mail SMTP -> Other SMTP / PHPMailer
+      code: `// WordPress WP Mail SMTP -> Other SMTP or custom PHPMailer
 $mail->isSMTP();
 $mail->Host       = '${smtpHost}';
 $mail->SMTPAuth   = true;
@@ -103,10 +133,43 @@ $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
 $mail->Port       = ${smtpPort};
 $mail->setFrom('${userExample}', 'Masdika App');`,
     },
+    go: {
+      title: "Go (net/smtp)",
+      code: `package main
+
+import (
+	"net/smtp"
+)
+
+func main() {
+	from := "${userExample}"
+	password := "YOUR_MAILBOX_PASSWORD"
+	to := []string{"recipient@example.com"}
+	smtpHost := "${smtpHost}"
+	smtpPort := "587"
+
+	message := []byte("Subject: Transactional Notification\\r\\n\\r\\nSent via Masdika Cloud.")
+	auth := smtp.PlainAuth("", from, password, smtpHost)
+
+	err := smtp.SendMail(smtpHost+":"+smtpPort, auth, from, to, message)
+	if err != nil {
+		panic(err)
+	}
+}`,
+    },
+    curl: {
+      title: "cURL / SMTP CLI Direct Test",
+      code: `curl --url 'smtp://${smtpHost}:587' \\
+  --ssl-reqd \\
+  --mail-from '${userExample}' \\
+  --mail-rcpt 'recipient@example.com' \\
+  --user '${userExample}:YOUR_MAILBOX_PASSWORD' \\
+  -T <(echo -e "From: ${userExample}\\nTo: recipient@example.com\\nSubject: SMTP Test\\n\\nSent from Masdika Cloud CLI.")`,
+    },
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Credentials Summary Card */}
       <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -116,7 +179,7 @@ $mail->setFrom('${userExample}', 'Masdika App');`,
               SMTP &amp; IMAP Relay Credentials
             </h3>
             <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Use any mailbox you created in <span className="font-semibold text-cyan-400">Mailboxes &amp; SMTP</span> as your SMTP username and password.
+              Authenticate using any active mailbox created under <span className="font-semibold text-cyan-400">Mailboxes &amp; SMTP</span>.
             </p>
           </div>
           <button
@@ -173,113 +236,320 @@ $mail->setFrom('${userExample}', 'Masdika App');`,
         <div className={cn("p-3 rounded-xl border text-xs flex items-start gap-2.5", isDark ? "bg-white/[0.02] border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
           <Lock className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
           <div>
-            <span className="font-bold">SMTP Password &amp; Sender Rule:</span> Password is the exact mailbox password you set when creating the mailbox (click the eye icon in <span className="font-semibold text-cyan-400">Mailboxes &amp; SMTP</span> to reveal/copy). For security, your <span className="font-mono">From</span> address must match your authenticated SMTP username.
+            <span className="font-bold">Sender Address Rule:</span> For anti-spoofing and security compliance, your outgoing <span className="font-mono text-cyan-400">From</span> header must match the authenticated SMTP mailbox address.
           </div>
         </div>
       </div>
 
-      {/* Code Snippets Card */}
-      <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-        <div className="flex items-center gap-2">
-          <Terminal className="w-4 h-4 text-cyan-400" />
-          <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-            Quick Integration Snippets
-          </h3>
-        </div>
+      {/* Guide Navigation Bar */}
+      <div
+        className={cn(
+          "flex items-center gap-1.5 p-1 rounded-xl border overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-fit",
+          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+        )}
+      >
+        {[
+          { id: "snippets", label: "Integration Snippets", icon: Terminal },
+          { id: "features", label: "All Platform Features", icon: Sparkles },
+          { id: "deliverability", label: "Deliverability & 10/10 Score", icon: ShieldCheck },
+          { id: "clients", label: "Email Clients (Outlook / Mail)", icon: Smartphone },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = section === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSection(tab.id as GuideSection)}
+              className={cn(
+                "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                active
+                  ? "bg-cyan-400 text-slate-950 shadow-sm"
+                  : isDark
+                  ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-        <div className={cn(
-          "rounded-2xl border overflow-hidden shadow-lg",
-          isDark ? "border-white/[0.1] bg-[#0b0d12]" : "border-slate-800 bg-slate-950 text-slate-100"
-        )}>
-          {/* macOS Traffic Lights + Tabs Header Bar (Aligned with AI Gateway Playground) */}
+      {/* SECTION 1: CODE INTEGRATION SNIPPETS */}
+      {section === "snippets" && (
+        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-cyan-400" />
+              <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                Integration Code Snippets
+              </h3>
+            </div>
+            <span className={cn("text-[11px] font-mono", isDark ? "text-zinc-500" : "text-slate-400")}>
+              Plug &amp; play SMTP configs
+            </span>
+          </div>
+
           <div className={cn(
-            "flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 border-b",
-            isDark ? "bg-[#12151e] border-white/[0.07]" : "bg-slate-900 border-slate-800"
+            "rounded-2xl border overflow-hidden shadow-lg",
+            isDark ? "border-white/[0.1] bg-[#0b0d12]" : "border-slate-800 bg-slate-950 text-slate-100"
           )}>
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              {/* macOS traffic lights */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ff5f56] shrink-0" />
-                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ffbd2e] shrink-0" />
-                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#27c93f] shrink-0" />
+            {/* macOS Traffic Lights Header Bar */}
+            <div className={cn(
+              "flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 border-b",
+              isDark ? "bg-[#12151e] border-white/[0.07]" : "bg-slate-900 border-slate-800"
+            )}>
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ff5f56] shrink-0" />
+                  <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ffbd2e] shrink-0" />
+                  <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#27c93f] shrink-0" />
+                </div>
+
+                <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {[
+                    { id: "env", label: "Laravel / .env" },
+                    { id: "nodejs", label: "Node.js" },
+                    { id: "python", label: "Python" },
+                    { id: "php", label: "WordPress / PHP" },
+                    { id: "go", label: "Go" },
+                    { id: "curl", label: "cURL / CLI" },
+                  ].map((item) => {
+                    const active = lang === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setLang(item.id as LangTab)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                          active
+                            ? "bg-cyan-400 text-slate-950 font-bold shadow-2xs"
+                            : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+                        )}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Language Pills in Header Bar */}
-              <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {[
-                  { id: "env", label: "Laravel / .env" },
-                  { id: "nodejs", label: "Node.js" },
-                  { id: "python", label: "Python" },
-                  { id: "php", label: "WordPress / PHP" },
-                ].map((item) => {
-                  const active = lang === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setLang(item.id as LangTab)}
-                      className={cn(
-                        "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer outline-none focus:outline-none",
-                        active
-                          ? "bg-cyan-400 text-slate-950 font-bold shadow-2xs"
-                          : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
+              <button
+                type="button"
+                onClick={() => copyBlock(snippets[lang].code, `code-${lang}`, snippets[lang].title)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0 text-cyan-400 hover:text-cyan-300"
+                title="Copy code snippet"
+              >
+                {copiedId === `code-${lang}` ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedId === `code-${lang}` ? "Copied" : "Copy Code"}</span>
+              </button>
+            </div>
+
+            <pre className="p-4 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden leading-relaxed bg-[#0b0d12] text-zinc-100 selection:bg-cyan-500/30">
+              <code className="text-zinc-100 font-mono block whitespace-pre" style={{ color: "#f8fafc" }}>
+                {snippets[lang].code}
+              </code>
+            </pre>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2: ALL PLATFORM FEATURES DEEP-DIVE */}
+      {section === "features" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Feature 1: Autoresponder / Out of Office */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                  <Bot className="w-5 h-5 text-cyan-400" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm">Autoresponder / Out of Office</h4>
+                  <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>Vacation auto-replies &amp; ticket confirmations</p>
+                </div>
+              </div>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                Configure automatic replies per mailbox. The engine automatically filters out infinite loops by restricting replies to <strong>1 response per sender every 24 hours</strong>, and automatically skips automated messages, bounces, and newsletters.
+              </p>
+              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+                <div>• Supported tags: <span className="text-cyan-400">&#123;sender&#125;</span>, <span className="text-cyan-400">&#123;subject&#125;</span></div>
+                <div>• Optional vacation schedule: Start &amp; End Date range</div>
+                <div>• Zero-loop safety: Auto-Suppresses mailing lists</div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => copyBlock(snippets[lang].code, `code-${lang}`, snippets[lang].title)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0 text-cyan-400 hover:text-cyan-300 outline-none focus:outline-none"
-              title="Copy snippet"
-            >
-              {copiedId === `code-${lang}` ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedId === `code-${lang}` ? "Copied" : "Copy Code"}</span>
-            </button>
+            {/* Feature 2: DKIM Selector Rotation */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                  <RefreshCw className="w-5 h-5 text-emerald-400" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm">DKIM Selector Rotation</h4>
+                  <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>Zero-downtime cryptographic key rotation</p>
+                </div>
+              </div>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                Rotate 2048-bit RSA signing keys seamlessly. The system generates fresh keypairs under new selectors (e.g. <span className="font-mono text-cyan-400">kumo2</span>, <span className="font-mono text-cyan-400">kumo3</span>), updating outgoing signatures instantly without dropping deliveries.
+              </p>
+              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+                <div>• Standard: 2048-bit RSA (industry gold standard)</div>
+                <div>• DNS Key: <span className="text-emerald-400">&lt;selector&gt;._domainkey.yourdomain.com</span></div>
+                <div>• Zero downtime transition for receiving mailboxes</div>
+              </div>
+            </div>
+
+            {/* Feature 3: DMARC Policy Wizard */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-amber-400" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm">Custom DMARC Policy Wizard</h4>
+                  <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>1-Click anti-spoofing security levels</p>
+                </div>
+              </div>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                Choose between <strong>Relaxed (p=none)</strong> for monitoring, <strong>Quarantine (p=quarantine)</strong> for sending spoofed emails to Spam, or <strong>Strict Reject (p=reject)</strong> for enterprise anti-phishing defense.
+              </p>
+              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+                <div>• Automated XML report destination (<span className="text-amber-400">rua=mailto:...</span>)</div>
+                <div>• Alignment modes: Relaxed (r) or Strict (s)</div>
+                <div>• Gradual percentage enforcement slider (<span className="text-amber-400">pct=100</span>)</div>
+              </div>
+            </div>
+
+            {/* Feature 4: Webmail, Groups & Filters */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5 text-purple-400" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm">Webmail Groups &amp; Filter Rules</h4>
+                  <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>Outlook-style organization &amp; categories</p>
+                </div>
+              </div>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                Organize incoming mail into virtual categories like <strong>Abuse</strong>, <strong>Billing</strong>, or <strong>Notifications</strong> based on pattern matching. Move to Trash with confirmation, restore back to Inbox, and attach files up to 10MB.
+              </p>
+              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+                <div>• Full folder sync: INBOX, Sent, Drafts, Junk, Trash</div>
+                <div>• Safe restore from Trash back to Inbox</div>
+                <div>• Multi-recipient autocomplete &amp; rich HTML editor</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 3: DELIVERABILITY & 10/10 SCORE CHECKLIST */}
+      {section === "deliverability" && (
+        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Deliverability Engine &amp; 10/10 Mail-Tester Checklist
+            </h3>
+          </div>
+          <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+            Masdika Cloud SMTP Relay is pre-tuned for maximum inbox placement across Gmail, Yahoo, Microsoft 365, and corporate firewalls. Follow this checklist to guarantee a perfect 10/10 mail-tester score:
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className={cn("p-3.5 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+              <div className="font-bold text-cyan-400 flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                1. FQDN EHLO Banner
+              </div>
+              <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                Our gateway greets remote MTA servers with the fully qualified domain <span className="font-mono text-cyan-400">smtp.masdikacloud.my.id</span>, matching reverse DNS (rDNS PTR).
+              </p>
+            </div>
+
+            <div className={cn("p-3.5 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+              <div className="font-bold text-cyan-400 flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                2. RFC List-Unsubscribe
+              </div>
+              <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                Every outgoing email automatically carries compliant <span className="font-mono text-cyan-400">List-Unsubscribe: mailto + https</span> headers, fulfilling Gmail and Yahoo 2024+ bulk sender requirements.
+              </p>
+            </div>
+
+            <div className={cn("p-3.5 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+              <div className="font-bold text-cyan-400 flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                3. Multipart Text Fallback
+              </div>
+              <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                HTML emails are automatically packaged with a clean plain-text alternative part, eliminating SpamAssassin <span className="font-mono text-amber-400">MIME_HTML_ONLY</span> penalties.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 4: EMAIL CLIENT CONFIGURATION (OUTLOOK, THUNDERBIRD, APPLE MAIL) */}
+      {section === "clients" && (
+        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className="flex items-center gap-2">
+            <Smartphone className="w-5 h-5 text-cyan-400" />
+            <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Desktop &amp; Mobile Client Configuration
+            </h3>
+          </div>
+          <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+            Connect your mailbox to desktop and mobile email apps using standard IMAP and SMTP settings:
+          </p>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className={cn("border-b", isDark ? "border-white/[0.08] text-zinc-400" : "border-slate-200 text-slate-500")}>
+                  <th className="py-2.5 px-3 font-bold">Protocol</th>
+                  <th className="py-2.5 px-3 font-bold">Server Hostname</th>
+                  <th className="py-2.5 px-3 font-bold">Port</th>
+                  <th className="py-2.5 px-3 font-bold">Security / Encryption</th>
+                  <th className="py-2.5 px-3 font-bold">Authentication</th>
+                </tr>
+              </thead>
+              <tbody className={cn("divide-y font-mono", isDark ? "divide-white/[0.06] text-zinc-200" : "divide-slate-200 text-slate-800")}>
+                <tr>
+                  <td className="py-2.5 px-3 font-bold text-cyan-400 font-sans">Incoming (IMAP)</td>
+                  <td className="py-2.5 px-3">{imapHost}</td>
+                  <td className="py-2.5 px-3">{imapPort}</td>
+                  <td className="py-2.5 px-3 font-sans">SSL / TLS</td>
+                  <td className="py-2.5 px-3 font-sans">Full Email &amp; Password</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-3 font-bold text-cyan-400 font-sans">Outgoing (SMTP)</td>
+                  <td className="py-2.5 px-3">{smtpHost}</td>
+                  <td className="py-2.5 px-3">{smtpPort} (or 465)</td>
+                  <td className="py-2.5 px-3 font-sans">STARTTLS (or SSL on 465)</td>
+                  <td className="py-2.5 px-3 font-sans">Full Email &amp; Password</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
-          <pre className="p-4 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden leading-relaxed bg-[#0b0d12] text-zinc-100 selection:bg-cyan-500/30">
-            <code className="text-zinc-100 font-mono block whitespace-pre" style={{ color: "#f8fafc" }}>
-              {snippets[lang].code}
-            </code>
-          </pre>
-        </div>
-      </div>
-
-      {/* Broadcast Pacing & Anti-Blacklist Protection Guide */}
-      <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-            Broadcast Safety &amp; Anti-Blacklist Engine
-          </h3>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className={cn("p-3.5 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-            <div className="font-bold text-cyan-400">1. Smart Queue Pacing</div>
-            <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Large broadcasts are queued in Masdika Mail Relay and paced automatically (Gmail 30/min, Yahoo 20/min, Outlook 25/min, global 60/min) with automatic rate-limit backoff so our IP stays clean.
-            </p>
-          </div>
-          <div className={cn("p-3.5 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-            <div className="font-bold text-cyan-400">2. Plan Quota ({planName})</div>
-            <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Your service allows up to <span className="font-bold text-cyan-400">{dailySendLimit.toLocaleString()} emails/day</span> with authenticated DKIM + SPF + DMARC alignment on every outbound message.
-            </p>
-          </div>
-          <div className={cn("p-3.5 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-            <div className="font-bold text-cyan-400">3. Deliverability Best Practices</div>
-            <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-              For high-volume campaigns, use your own verified custom domain (with MX + SPF + DKIM + DMARC), send only to opt-in recipients, and keep bounce rates under 2%.
-            </p>
+          <div className={cn("p-3.5 rounded-xl border text-xs space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+            <span className="font-bold text-zinc-200">Supported Email Clients:</span>
+            <div className="flex flex-wrap gap-2 text-[11px] pt-1">
+              {["Microsoft Outlook", "Mozilla Thunderbird", "Apple Mail (macOS / iOS)", "Gmail Mobile App (IMAP)", "Samsung Mail", "Spark"].map((c) => (
+                <span key={c} className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 font-medium">
+                  {c}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
