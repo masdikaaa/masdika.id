@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 import type { OfficialEmailServicePlan } from "@/lib/email-service-plans";
 
 const EMAIL_TERMINAL_LOGS = [
-  { time: "00:01", module: "DNS", message: "Verifying forward and reverse DNS records (mail.masdika.id)..." },
+  { time: "00:01", module: "DNS", message: "Verifying forward and reverse DNS records (smtp.masdika.id)..." },
   { time: "00:02", module: "SECURITY", message: "Generating 2048-bit RSA DKIM keypair and rotating selector..." },
   { time: "00:03", module: "AUTH", message: "Validating SPF include:_spf.masdika.id & DMARC p=quarantine..." },
   { time: "00:04", module: "STORAGE", message: "Allocating NVMe Maildir volume and quota limits..." },
@@ -96,7 +96,7 @@ const SNIPPETS = {
   node: `const nodemailer = require("nodemailer");
 
 const transporter = nodemailer.createTransport({
-  host: "mail.masdika.id",
+  host: "smtp.masdika.id",
   port: 587,
   secure: false, // true for 465, false for 587 (STARTTLS)
   auth: {
@@ -122,7 +122,7 @@ sendMail();`,
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
-SMTP_HOST = "mail.masdika.id"
+SMTP_HOST = "smtp.masdika.id"
 SMTP_PORT = 587
 USERNAME = "noreply@yourdomain.com"
 PASSWORD = "YOUR_SMTP_PASSWORD"
@@ -151,7 +151,7 @@ $mail = new PHPMailer(true);
 
 try {
     $mail->isSMTP();
-    $mail->Host       = 'mail.masdika.id';
+    $mail->Host       = 'smtp.masdika.id';
     $mail->SMTPAuth   = true;
     $mail->Username   = 'billing@yourdomain.com';
     $mail->Password   = 'YOUR_SMTP_PASSWORD';
@@ -183,7 +183,7 @@ func main() {
 	pass := "YOUR_SMTP_PASSWORD"
 	to := []string{"ops@company.com"}
 
-	host := "mail.masdika.id"
+	host := "smtp.masdika.id"
 	port := "587"
 	addr := host + ":" + port
 
@@ -202,7 +202,7 @@ func main() {
 
   laravel: `# In your .env file
 MAIL_MAILER=smtp
-MAIL_HOST=mail.masdika.id
+MAIL_HOST=smtp.masdika.id
 MAIL_PORT=587
 MAIL_USERNAME=noreply@yourdomain.com
 MAIL_PASSWORD=your_secure_mailbox_password
@@ -410,7 +410,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
                 },
                 {
                   protocol: "PTR & TLS 1.3 Strict Cipher",
-                  record: "mail.masdika.id (Reverse DNS matched)",
+                  record: "smtp.masdika.id (Reverse DNS matched)",
                   status: "PASS",
                   desc: "Perfect forward secrecy with end-to-end STARTTLS encryption.",
                 },
