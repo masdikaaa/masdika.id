@@ -20,9 +20,13 @@ export async function GET(
 
   const mb = await prisma.emailMailbox.findFirst({
     where: { id: mailboxId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
   });
   if (!mb) {
     return NextResponse.json({ error: 'Mailbox not found' }, { status: 404 });
+  }
+  if (mb.service.status === 'SUSPENDED' || mb.service.status === 'TERMINATED') {
+    return NextResponse.json({ error: `Email service is ${mb.service.status}. Autoresponder settings are unavailable.` }, { status: 403 });
   }
 
   return NextResponse.json({
