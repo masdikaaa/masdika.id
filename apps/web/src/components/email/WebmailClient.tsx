@@ -498,10 +498,18 @@ export function WebmailClient({
 
   const handleFileAttach = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    let currentTotalSize = attachments.reduce((sum, a) => sum + (a.size || 0), 0);
+    const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB per file (Google standard)
+    const MAX_TOTAL_SIZE = 25 * 1024 * 1024; // 25 MB total attachments
+
     for (const file of files) {
-      if (file.size > 8 * 1024 * 1024) {
-        toast.error(`${file.name} exceeds 8 MB limit`);
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name} exceeds the 25 MB limit`);
         continue;
+      }
+      if (currentTotalSize + file.size > MAX_TOTAL_SIZE) {
+        toast.error(`Total attachments exceed the 25 MB limit (Google standard)`);
+        break;
       }
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
@@ -512,6 +520,7 @@ export function WebmailClient({
         b64 += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
       }
       b64 = btoa(b64);
+      currentTotalSize += file.size;
       setAttachments((prev) => [
         ...prev,
         {
@@ -1499,7 +1508,7 @@ export function WebmailClient({
                   )}
                 >
                   <Paperclip className="w-3.5 h-3.5" />
-                  Attach Files
+                  Attach Files (max 25 MB)
                   <input type="file" multiple onChange={handleFileAttach} className="hidden" />
                 </label>
                 {attachments.map((att, idx) => (

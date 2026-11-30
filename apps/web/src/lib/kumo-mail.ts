@@ -194,7 +194,7 @@ export async function sendMailViaNode(params: {
   attachments?: Array<{ filename: string; contentType: string; contentBase64: string }>;
   authUser: string;
 }): Promise<{ messageId?: string; status: string; rawBase64?: string }> {
-  return mailAgentRequest('/send', { method: 'POST', body: params, timeoutMs: 20_000 });
+  return mailAgentRequest('/send', { method: 'POST', body: params, timeoutMs: 60_000 });
 }
 
 export async function learnSpamOnNode(action: 'spam' | 'ham', rawBase64: string): Promise<void> {

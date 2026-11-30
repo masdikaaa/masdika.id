@@ -301,8 +301,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         contentBase64: b64,
       };
     });
-    if (totalAttBytes > 15 * 1024 * 1024) {
-      return NextResponse.json({ error: 'Total attachments exceed 15 MB limit.' }, { status: 400 });
+    if (totalAttBytes > 25 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Total attachments exceed 25 MB limit.' }, { status: 400 });
     }
 
     // Enforce plan dailySendLimit per service (24h sliding window)

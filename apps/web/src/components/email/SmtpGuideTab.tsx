@@ -698,7 +698,7 @@ func main() {
                 </div>
               </div>
               <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
-                Organize incoming mail into virtual categories like <strong>Abuse</strong>, <strong>Billing</strong>, or <strong>Notifications</strong> based on pattern matching. Move to Trash with confirmation, restore back to Inbox, and attach files up to 10MB.
+                Organize incoming mail into virtual categories like <strong>Abuse</strong>, <strong>Billing</strong>, or <strong>Notifications</strong> based on pattern matching. Move to Trash with confirmation, restore back to Inbox, and attach files up to 25 MB (Google standard).
               </p>
               <div className={cn("text-[11px] font-mono space-y-1 p-2.5 rounded-xl border", isDark ? "bg-black/20 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                 <div>• Full folder sync: INBOX, Sent, Drafts, Junk, Trash</div>
