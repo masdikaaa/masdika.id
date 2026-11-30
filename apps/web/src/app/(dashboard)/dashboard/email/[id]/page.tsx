@@ -453,21 +453,33 @@ function EmailServiceDetailContent() {
     }
   };
 
-  const loadLogs = async () => {
-    setLoadingLogs(true);
+  const loadLogs = async (silent = false) => {
+    if (!silent) setLoadingLogs(true);
     try {
       const res = await fetch(`/api/user/email/${serviceId}/logs`);
       const json = await res.json();
       if (json.success) setLogs(json.logs || []);
     } finally {
-      setLoadingLogs(false);
+      if (!silent) setLoadingLogs(false);
     }
   };
 
   useEffect(() => {
     if (tab === "webmail" && selectedMailboxId) loadWebmail();
-    if (tab === "logs") loadLogs();
   }, [tab, selectedMailboxId, folder]);
+
+  useEffect(() => {
+    if (tab !== "logs" || !serviceId) return;
+    loadLogs(false);
+
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        loadLogs(true);
+      }
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [tab, serviceId]);
 
   const handleTerminate = async () => {
     setTerminating(true);
@@ -1163,16 +1175,22 @@ function EmailServiceDetailContent() {
           <div className={cn("p-4 sm:p-5 border-b space-y-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  Delivery Logs
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    Delivery Logs
+                  </h3>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Live
+                  </span>
+                </div>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                   Real-time SMTP reception, outbound queue, and remote server status telemetry.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={loadLogs}
+                onClick={() => loadLogs(false)}
                 className={cn(
                   "h-9 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap",
                   isDark ? "bg-white/[0.04] border-white/[0.08] text-cyan-400 hover:bg-white/[0.08]" : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
