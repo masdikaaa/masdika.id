@@ -91,24 +91,59 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         } catch {}
       }
       const usedQuotaMb = service.mailboxes.reduce((sum, m) => sum + (m.quotaMb || 0), 0);
-      const remainingQuotaMb = Math.max(0, planStorageMb - usedQuotaMb);
-      if (remainingQuotaMb < 50) {
-        throw Object.assign(
-          new Error(`Total storage quota (${planStorageMb} MB) for ${service.planName} is fully allocated.`),
-          { status: 400 }
-        );
-      }
+      let remainingQuotaMb = Math.max(0, planStorageMb - usedQuotaMb);
 
-      const defaultShareMb = Math.min(
-        remainingQuotaMb,
-        Math.max(50, Math.floor(planStorageMb / Math.max(1, service.maxMailboxes)))
-      );
-      const quotaMb = requestedQuotaMb !== null ? Math.floor(requestedQuotaMb) : defaultShareMb;
-      if (quotaMb > remainingQuotaMb) {
-        throw Object.assign(
-          new Error(`Requested quota (${quotaMb} MB) exceeds remaining plan storage (${remainingQuotaMb} MB).`),
-          { status: 400 }
+      let quotaMb: number;
+      if (requestedQuotaMb !== null) {
+        quotaMb = Math.floor(requestedQuotaMb);
+        if (remainingQuotaMb < 50 || quotaMb > remainingQuotaMb) {
+          throw Object.assign(
+            new Error(`Requested quota (${quotaMb} MB) exceeds remaining plan storage (${remainingQuotaMb} MB). Edit existing mailbox quotas first to free up space.`),
+            { status: 400 }
+          );
+        }
+      } else if (remainingQuotaMb >= 50 && service.mailboxes.length === 0) {
+        // First mailbox gets the full plan storage by default (e.g., 500 MB on a 500 MB plan)
+        quotaMb = planStorageMb;
+      } else if (remainingQuotaMb >= Math.max(50, Math.floor(planStorageMb / Math.max(1, service.maxMailboxes)))) {
+        // Enough unallocated space left: give equal share or remaining
+        quotaMb = remainingQuotaMb;
+      } else {
+        // Auto-rebalance existing mailboxes equally so new mailbox fits within planStorageMb
+        const newTotalCount = service.mailboxes.length + 1;
+        const equalShareMb = Math.floor(planStorageMb / newTotalCount);
+        if (equalShareMb < 50) {
+          throw Object.assign(
+            new Error(`Total storage quota (${planStorageMb} MB) for ${service.planName} is insufficient to split across ${newTotalCount} mailboxes (minimum 50 MB each).`),
+            { status: 400 }
+          );
+        }
+        for (const existingMb of service.mailboxes) {
+          if ((existingMb.quotaMb || 0) > equalShareMb) {
+            const existingPass = decryptDeterministic(existingMb.passwordEnc) || existingMb.passwordEnc;
+            await provisionMailboxOnNode({
+              email: existingMb.email,
+              password: existingPass,
+              quotaMb: equalShareMb,
+            });
+            await tx.emailMailbox.update({
+              where: { id: existingMb.id },
+              data: { quotaMb: equalShareMb },
+            });
+          }
+        }
+        const newUsedQuotaMb = service.mailboxes.reduce(
+          (sum, m) => sum + Math.min(m.quotaMb || 0, equalShareMb),
+          0
         );
+        remainingQuotaMb = Math.max(0, planStorageMb - newUsedQuotaMb);
+        quotaMb = Math.min(equalShareMb, remainingQuotaMb);
+        if (quotaMb < 50) {
+          throw Object.assign(
+            new Error(`Total storage quota (${planStorageMb} MB) for ${service.planName} is fully allocated.`),
+            { status: 400 }
+          );
+        }
       }
 
       const dom = await tx.emailDomain.findFirst({
@@ -204,44 +239,98 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
   const body = await req.json().catch(() => null);
   const mailboxId = Number(body?.mailboxId);
-  const newPassword = typeof body?.password === 'string' ? body.password : '';
+  const hasPasswordUpdate = typeof body?.password === 'string' && body.password.length > 0;
+  const newPassword = hasPasswordUpdate ? body.password : '';
+  const hasQuotaUpdate = body?.quotaMb !== undefined && body?.quotaMb !== null && body?.quotaMb !== '';
+  const newQuotaMb = hasQuotaUpdate ? Math.floor(Number(body.quotaMb)) : null;
 
   if (!Number.isFinite(mailboxId)) {
     return NextResponse.json({ error: 'Valid mailboxId is required.' }, { status: 400 });
   }
-  if (newPassword.length < 8 || newPassword.length > 128) {
+  if (!hasPasswordUpdate && !hasQuotaUpdate) {
+    return NextResponse.json({ error: 'Provide a new password or quotaMb to update.' }, { status: 400 });
+  }
+  if (hasPasswordUpdate && (newPassword.length < 8 || newPassword.length > 128)) {
     return NextResponse.json({ error: 'Password must be between 8 and 128 characters.' }, { status: 400 });
+  }
+  if (hasQuotaUpdate && (!Number.isFinite(newQuotaMb) || (newQuotaMb as number) < 50)) {
+    return NextResponse.json({ error: 'Mailbox quota must be at least 50 MB.' }, { status: 400 });
   }
 
   const mb = await prisma.emailMailbox.findFirst({
     where: { id: mailboxId, serviceId, userId: user.id },
-    include: { service: { select: { status: true } } },
+    include: {
+      service: {
+        select: {
+          status: true,
+          planName: true,
+          storageGb: true,
+          mailboxes: { select: { id: true, quotaMb: true } },
+        },
+      },
+    },
   });
   if (!mb) {
     return NextResponse.json({ error: 'Mailbox not found' }, { status: 404 });
   }
   if (mb.service.status !== 'RUNNING') {
-    return NextResponse.json({ error: 'Service must be RUNNING to change mailbox password' }, { status: 403 });
+    return NextResponse.json({ error: 'Service must be RUNNING to update mailbox settings' }, { status: 403 });
   }
 
+  let finalQuotaMb = mb.quotaMb;
+  if (hasQuotaUpdate && newQuotaMb !== null) {
+    const plan = await prisma.plan.findFirst({
+      where: { name: mb.service.planName, service: 'EMAIL_SMTP' },
+      select: { limits: true },
+    });
+    let planStorageMb = mb.service.storageGb * 1024;
+    if (plan?.limits) {
+      try {
+        const parsed = JSON.parse(plan.limits);
+        if (Number(parsed.storageMb) > 0) planStorageMb = Number(parsed.storageMb);
+      } catch {}
+    }
+    const otherUsedMb = mb.service.mailboxes
+      .filter((m) => m.id !== mb.id)
+      .reduce((sum, m) => sum + (m.quotaMb || 0), 0);
+    const maxAllowedMb = Math.max(0, planStorageMb - otherUsedMb);
+    if (newQuotaMb > maxAllowedMb) {
+      return NextResponse.json(
+        { error: `Requested quota (${newQuotaMb} MB) exceeds remaining plan storage (${maxAllowedMb} MB available).` },
+        { status: 400 }
+      );
+    }
+    finalQuotaMb = newQuotaMb;
+  }
+
+  const finalPassword = hasPasswordUpdate
+    ? newPassword
+    : decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
+
   try {
-    // Re-provision / update password on physical node (KumoMTA & Dovecot)
+    // Re-provision / update password & quota on physical node (KumoMTA & Dovecot)
     await provisionMailboxOnNode({
       email: mb.email,
-      password: newPassword,
-      quotaMb: mb.quotaMb,
+      password: finalPassword,
+      quotaMb: finalQuotaMb,
     });
 
-    // Update in database with deterministic encryption
     await prisma.emailMailbox.update({
       where: { id: mb.id },
       data: {
-        passwordEnc: encryptDeterministic(newPassword),
+        ...(hasPasswordUpdate ? { passwordEnc: encryptDeterministic(newPassword) } : {}),
+        ...(hasQuotaUpdate ? { quotaMb: finalQuotaMb } : {}),
       },
     });
 
-    return NextResponse.json({ success: true, message: `Password for ${mb.email} updated successfully.` });
+    const updatedMsg = hasPasswordUpdate && hasQuotaUpdate
+      ? `Password and quota (${finalQuotaMb} MB) for ${mb.email} updated successfully.`
+      : hasQuotaUpdate
+      ? `Storage quota for ${mb.email} updated to ${finalQuotaMb} MB.`
+      : `Password for ${mb.email} updated successfully.`;
+
+    return NextResponse.json({ success: true, message: updatedMsg, quotaMb: finalQuotaMb });
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed to update mailbox password' }, { status: 500 });
+    return NextResponse.json({ error: err?.message || 'Failed to update mailbox' }, { status: 500 });
   }
 }

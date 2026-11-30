@@ -4,8 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, Eye, EyeOff, ArrowLeft, ShieldCheck, Sun, Moon, Zap, Server } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowLeft, ShieldCheck, Sun, Moon, Zap, Server, ScanFace, Fingerprint } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
+import { startAuthentication } from "@simplewebauthn/browser";
+import { detectBiometricCapabilityLabel } from "@/components/settings/BiometricPasskeysSection";
 import { motion } from "framer-motion";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { toast } from "sonner";
@@ -27,10 +29,22 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [biometricSupported, setBiometricSupported] = useState(false);
+  const [biometricLoading, setBiometricLoading] = useState(false);
   const formLoadTimeRef = useRef(0);
+  const biometricCap = detectBiometricCapabilityLabel();
 
   useEffect(() => {
     formLoadTimeRef.current = Date.now();
+    if (
+      typeof window !== "undefined" &&
+      window.PublicKeyCredential &&
+      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function"
+    ) {
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then((ok) => setBiometricSupported(ok))
+        .catch(() => setBiometricSupported(false));
+    }
   }, []);
 
   useEffect(() => {
@@ -85,6 +99,56 @@ export default function LoginPage() {
     } catch (err) {
       toast.error("Something went wrong!");
       setLoading(false);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    setBiometricLoading(true);
+    try {
+      const optRes = await fetch("/api/auth/passkey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "options",
+          email: email.trim() || undefined,
+        }),
+      });
+      const optJson = await optRes.json();
+      if (!optRes.ok || !optJson.options) {
+        throw new Error(optJson.error || "Failed to initialize biometric login");
+      }
+
+      const assertion = await startAuthentication({ optionsJSON: optJson.options });
+
+      const verifyRes = await fetch("/api/auth/passkey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          response: assertion,
+          rememberMe,
+        }),
+      });
+      const verifyJson = await verifyRes.json();
+      if (!verifyRes.ok) {
+        throw new Error(verifyJson.error || "Biometric authentication failed");
+      }
+
+      toast.success("Biometric login successful! Redirecting...");
+      if (verifyJson.user?.role === "ADMIN" || verifyJson.user?.role === "SUPER_ADMIN") {
+        router.push("/admin");
+      } else {
+        router.push("/dashboard");
+      }
+      router.refresh();
+    } catch (err: any) {
+      if (err?.name === "NotAllowedError") {
+        toast.info("Biometric verification cancelled.");
+      } else {
+        toast.error(err?.message || "Biometric login failed");
+      }
+    } finally {
+      setBiometricLoading(false);
     }
   };
 
@@ -408,6 +472,29 @@ export default function LoginPage() {
                     <FcGoogle className="w-5 h-5" />
                     <span className="text-sm font-bold">Sign in with Google</span>
                   </a>
+
+                  {biometricSupported && (
+                    <button
+                      type="button"
+                      disabled={biometricLoading || loading}
+                      onClick={handleBiometricLogin}
+                      className={cn(
+                        "w-full flex items-center justify-center gap-3 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
+                        isDark
+                          ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300"
+                          : "border-cyan-200 bg-cyan-50/70 hover:bg-cyan-100 text-cyan-800 shadow-sm"
+                      )}
+                    >
+                      {biometricCap.preferFaceIcon ? (
+                        <ScanFace className="w-5 h-5 text-cyan-400" />
+                      ) : (
+                        <Fingerprint className="w-5 h-5 text-cyan-400" />
+                      )}
+                      <span className="text-sm font-bold">
+                        {biometricLoading ? "Verifying Biometrics..." : `Sign in with ${biometricCap.label}`}
+                      </span>
+                    </button>
+                  )}
                 </>
               )}
 

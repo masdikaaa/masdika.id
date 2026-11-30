@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select';
 import { BrowserIcon } from '@/components/ui/BrowserIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SshKeysManagerSection } from '@/components/settings/SshKeysManagerSection';
+import { BiometricPasskeysSection } from '@/components/settings/BiometricPasskeysSection';
 
 const COUNTRY_OPTIONS = [
   { value: "ID", label: "🇮🇩 Indonesia" },
@@ -995,6 +996,9 @@ export default function SettingsPage() {
                 transition={{ duration: 0.2 }}
                 className="space-y-6 w-full max-w-full min-w-0"
               >
+                {/* Biometric / Face ID & Passkey Login */}
+                <BiometricPasskeysSection isDark={isDark} />
+
                 {/* Change Password Card */}
                 <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   

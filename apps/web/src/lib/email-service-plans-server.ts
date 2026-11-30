@@ -39,19 +39,9 @@ async function runEnsureEmailServicePlans(): Promise<void> {
             isPopular: def.isPopular,
           },
         });
-      } else {
-        await prisma.plan.updateMany({
-          where: { name: def.name, service: 'EMAIL_SMTP' },
-          data: {
-            isPopular: def.isPopular,
-            description: def.description,
-            price: def.price,
-            hourlyPrice: def.hourlyPrice,
-            limits: JSON.stringify(def.limits),
-            isActive: def.isActive,
-          },
-        });
       }
+      // When existing already exists in DB, do NOT overwrite it:
+      // This preserves any dynamic price/limit/isPopular/isActive updates made by the admin in /admin/plans!
     }
   } catch (err) {
     console.error('Failed to ensure Email & SMTP plans:', err);

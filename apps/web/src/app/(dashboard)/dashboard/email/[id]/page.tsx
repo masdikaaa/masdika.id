@@ -20,6 +20,7 @@ import {
   Inbox,
   KeyRound,
   Mail,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -160,6 +161,51 @@ function EmailServiceDetailContent() {
   const [dmarcWizardDomain, setDmarcWizardDomain] = useState<any | null>(null);
   const [dkimRotationDomain, setDkimRotationDomain] = useState<any | null>(null);
   const [autoresponderMailbox, setAutoresponderMailbox] = useState<any | null>(null);
+  const [editQuotaTarget, setEditQuotaTarget] = useState<{ id: number; email: string; quotaMb: number } | null>(null);
+  const [newQuotaMb, setNewQuotaMb] = useState<string>("");
+  const [updatingQuota, setUpdatingQuota] = useState(false);
+
+  const handleUpdateQuota = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editQuotaTarget) return;
+    const quotaNum = Math.floor(Number(newQuotaMb));
+    if (!Number.isFinite(quotaNum) || quotaNum < 50) {
+      toast.error("Mailbox quota must be at least 50 MB");
+      return;
+    }
+    setUpdatingQuota(true);
+    try {
+      const res = await fetch(`/api/user/email/${serviceId}/mailboxes`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mailboxId: editQuotaTarget.id,
+          quotaMb: quotaNum,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to update mailbox quota");
+        return;
+      }
+      toast.success(data.message || "Mailbox quota updated!");
+      setService((prev: any) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          mailboxes: (prev.mailboxes || []).map((m: any) =>
+            m.id === editQuotaTarget.id ? { ...m, quotaMb: data.quotaMb ?? quotaNum } : m
+          ),
+        };
+      });
+      setEditQuotaTarget(null);
+      setNewQuotaMb("");
+    } catch {
+      toast.error("Failed to update mailbox quota");
+    } finally {
+      setUpdatingQuota(false);
+    }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1214,6 +1260,26 @@ function EmailServiceDetailContent() {
                       <span className={cn("font-semibold font-mono", isDark ? "text-zinc-300" : "text-slate-800")}>
                         {formatBytes(mb.usedBytes || 0)} / {mb.quotaMb || 1024} MB
                       </span>
+                      <button
+                        type="button"
+                        disabled={service.status === "SUSPENDED"}
+                        onClick={() => {
+                          setEditQuotaTarget({ id: mb.id, email: mb.email, quotaMb: mb.quotaMb || 500 });
+                          setNewQuotaMb(String(mb.quotaMb || 500));
+                        }}
+                        title="Edit mailbox storage quota"
+                        className={cn(
+                          "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold transition-colors",
+                          service.status === "SUSPENDED"
+                            ? "opacity-40 cursor-not-allowed text-zinc-500"
+                            : isDark
+                            ? "text-cyan-400 hover:bg-cyan-500/15 cursor-pointer"
+                            : "text-cyan-600 hover:bg-cyan-50 cursor-pointer"
+                        )}
+                      >
+                        <Pencil className="w-2.5 h-2.5" />
+                        Edit
+                      </button>
                     </div>
                     {(() => {
                       const quotaBytes = (mb.quotaMb || 1024) * 1024 * 1024;
@@ -1821,6 +1887,103 @@ function EmailServiceDetailContent() {
           }}
         />
       )}
+
+      {/* Edit Mailbox Quota Modal */}
+      {editQuotaTarget && (() => {
+        const matchedPlan = OFFICIAL_EMAIL_SERVICE_PLANS.find(
+          (p) => p.name.toLowerCase() === String(service.planName || "").toLowerCase()
+        );
+        const totalPlanMb =
+          Number(service.storageMb) ||
+          matchedPlan?.limits?.storageMb ||
+          Math.round(Number(service.storageGb || 1) * 1024);
+        const otherAllocatedMb = (service.mailboxes || [])
+          .filter((m: any) => m.id !== editQuotaTarget.id)
+          .reduce((sum: number, m: any) => sum + (m.quotaMb || 0), 0);
+        const maxAvailableMb = Math.max(50, totalPlanMb - otherAllocatedMb);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+            <div
+              className={cn(
+                "w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl",
+                isDark ? "bg-[#111115] border-white/[0.1]" : "bg-white border-slate-200"
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+                    <HardDrive className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      Edit Mailbox Storage Quota
+                    </h3>
+                    <p className="text-[11px] font-mono text-zinc-400">{editQuotaTarget.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !updatingQuota && setEditQuotaTarget(null)}
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleUpdateQuota} className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <label className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                      Storage Limit (MB)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setNewQuotaMb(String(maxAvailableMb))}
+                      className="text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                    >
+                      Use Max ({maxAvailableMb} MB)
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    min={50}
+                    max={maxAvailableMb}
+                    value={newQuotaMb}
+                    onChange={(e) => setNewQuotaMb(e.target.value)}
+                    required
+                    className={cn(
+                      "w-full h-10 rounded-xl px-3.5 text-sm font-mono border focus:outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                    )}
+                  />
+                  <p className="text-[11px] text-zinc-400 mt-1.5">
+                    Plan capacity: {totalPlanMb} MB total • {maxAvailableMb} MB available for this mailbox (min 50 MB).
+                  </p>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={updatingQuota}
+                    onClick={() => setEditQuotaTarget(null)}
+                    className={cn(
+                      "h-9 px-4 rounded-xl text-xs font-bold border cursor-pointer",
+                      isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                    )}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updatingQuota}
+                    className="h-9 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+                  >
+                    {updatingQuota ? "Saving..." : "Save Quota"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

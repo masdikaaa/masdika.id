@@ -80,8 +80,24 @@ model User {
   emailDomains          EmailDomain[]
   emailMailboxes        EmailMailbox[]
   emailDeliveryLogs     EmailDeliveryLog[]
+  passkeys              Passkey[]
 
   @@index([createdAt])
+}
+
+model Passkey {
+  id           String    @id @default(cuid())
+  userId       Int
+  credentialId String    @unique
+  publicKey    String
+  counter      Int       @default(0)
+  deviceName   String    @default("Biometric Device")
+  transports   String[]  @default([])
+  lastUsedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Project {

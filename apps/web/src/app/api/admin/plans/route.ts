@@ -6,6 +6,7 @@ import { ensureAppPlansExist } from "@/lib/app-plans-server";
 import { ensureAppPlatformPlansExist } from "@/lib/app-platform-plans-server";
 import { ensureObjectStoragePlansExist } from "@/lib/object-storage-plans-server";
 import { ensureEmailServicePlansExist } from "@/lib/email-service-plans-server";
+import { ensureCdnPlansExist } from "@/lib/cdn-plans-server";
 
 export const VALID_SERVICES = [
   'DATABASE',
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
       ensureAppPlatformPlansExist(),
       ensureObjectStoragePlansExist(),
       ensureEmailServicePlansExist(),
+      ensureCdnPlansExist(),
     ]);
 
     // Auto-purge any lingering obsolete plans outside the official active services (safe against FK constraints)
