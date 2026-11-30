@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import {
+  BookOpen,
   Check,
   ChevronDown,
   Copy,
+  HelpCircle,
   Info,
   Shield,
   ShieldAlert,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/Select";
 
 interface DmarcWizardModalProps {
   domain: any;
@@ -53,6 +56,7 @@ export function DmarcWizardModal({
   const [aspf, setAspf] = useState<"r" | "s">("r");
   const [pct, setPct] = useState(100);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Compute live DNS TXT record
@@ -192,6 +196,42 @@ export function DmarcWizardModal({
 
         {/* Content Body */}
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-700">
+          {/* Educational DMARC Guide Banner */}
+          <div className={cn("p-3.5 rounded-xl border text-xs", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+            <button
+              type="button"
+              onClick={() => setShowGuide((v) => !v)}
+              className="w-full flex items-center justify-between text-left cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span className="font-bold">What is DMARC and which policy should I pick?</span>
+              </div>
+              <ChevronDown className={cn("w-4 h-4 text-zinc-400 group-hover:text-cyan-400 transition-transform", showGuide && "rotate-180")} />
+            </button>
+            {showGuide && (
+              <div className={cn("mt-3 pt-3 border-t space-y-2.5 leading-relaxed", isDark ? "border-white/[0.06] text-zinc-300" : "border-slate-200 text-slate-600")}>
+                <p>
+                  <strong>DMARC (Domain-based Message Authentication, Reporting, and Conformance)</strong> is an email security protocol that verifies your domain authenticity and tells mail providers (Gmail, Outlook, Yahoo) how to treat unauthenticated emails.
+                </p>
+                <div className="space-y-1.5 pl-2 border-l-2 border-cyan-500/40">
+                  <div>
+                    <strong className="text-sky-400">1. Relaxed / Monitoring (p=none):</strong> Safest mode for onboarding. Emails are delivered normally without intervention. You receive XML diagnostic reports at your RUA email to review all sending IPs before enforcing blocks.
+                  </div>
+                  <div>
+                    <strong className="text-amber-400">2. Quarantine (p=quarantine):</strong> Recommended balance. Spoofed or unauthorized emails failing SPF/DKIM land directly in the recipient&apos;s Spam/Junk folder.
+                  </div>
+                  <div>
+                    <strong className="text-emerald-400">3. Strict Reject (p=reject):</strong> Maximum enterprise security. Emails failing authentication are permanently dropped at the connection level and never reach inboxes.
+                  </div>
+                </div>
+                <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Best Practice: Start with <strong>Quarantine</strong> or <strong>Monitoring</strong>. Once all valid sending services (transactional apps, webhooks) pass SPF &amp; DKIM, upgrade to <strong>Strict Reject</strong>.
+                </p>
+              </div>
+            )}
+          </div>
+
           {/* Policy Level Presets */}
           <div>
             <label className={cn("text-xs font-bold uppercase tracking-wider block mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
@@ -289,36 +329,32 @@ export function DmarcWizardModal({
               <div className={cn("p-3.5 rounded-xl border mt-2.5 space-y-3", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <label className={cn("font-medium block mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
+                    <label className={cn("font-medium block mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
                       DKIM Identifier Alignment
                     </label>
-                    <select
+                    <Select
                       value={adkim}
-                      onChange={(e) => setAdkim(e.target.value as "r" | "s")}
-                      className={cn(
-                        "w-full h-9 px-2.5 rounded-lg border text-xs font-mono focus:outline-none focus:border-cyan-400",
-                        isDark ? "bg-[#0a0a0c] border-white/[0.1] text-white" : "bg-white border-slate-200"
-                      )}
-                    >
-                      <option value="r">Relaxed (r) - Default</option>
-                      <option value="s">Strict (s) - Exact match only</option>
-                    </select>
+                      onChange={(val) => setAdkim(val as "r" | "s")}
+                      options={[
+                        { value: "r", label: "Relaxed (r) - Default" },
+                        { value: "s", label: "Strict (s) - Exact match only" },
+                      ]}
+                      className="w-full text-xs"
+                    />
                   </div>
                   <div>
-                    <label className={cn("font-medium block mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
+                    <label className={cn("font-medium block mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
                       SPF Identifier Alignment
                     </label>
-                    <select
+                    <Select
                       value={aspf}
-                      onChange={(e) => setAspf(e.target.value as "r" | "s")}
-                      className={cn(
-                        "w-full h-9 px-2.5 rounded-lg border text-xs font-mono focus:outline-none focus:border-cyan-400",
-                        isDark ? "bg-[#0a0a0c] border-white/[0.1] text-white" : "bg-white border-slate-200"
-                      )}
-                    >
-                      <option value="r">Relaxed (r) - Default</option>
-                      <option value="s">Strict (s) - Exact match only</option>
-                    </select>
+                      onChange={(val) => setAspf(val as "r" | "s")}
+                      options={[
+                        { value: "r", label: "Relaxed (r) - Default" },
+                        { value: "s", label: "Strict (s) - Exact match only" },
+                      ]}
+                      className="w-full text-xs"
+                    />
                   </div>
                 </div>
 

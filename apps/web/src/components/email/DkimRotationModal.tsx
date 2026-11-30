@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  BookOpen,
   Check,
+  ChevronDown,
   Copy,
   KeyRound,
   RefreshCw,
@@ -47,6 +49,7 @@ export function DkimRotationModal({
   const [selector, setSelector] = useState(suggestedSelector);
   const [rotating, setRotating] = useState(false);
   const [rotatedResult, setRotatedResult] = useState<any>(null);
+  const [showGuide, setShowGuide] = useState(false);
 
   const handleRotate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,6 +133,39 @@ export function DkimRotationModal({
 
         {/* Content Body */}
         <div className="p-4 sm:p-5 space-y-4">
+          {/* Educational DKIM Guide Banner */}
+          <div className={cn("p-3.5 rounded-xl border text-xs", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+            <button
+              type="button"
+              onClick={() => setShowGuide((v) => !v)}
+              className="w-full flex items-center justify-between text-left cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span className="font-bold">What is DKIM Rotation and why is it important?</span>
+              </div>
+              <ChevronDown className={cn("w-4 h-4 text-zinc-400 group-hover:text-cyan-400 transition-transform", showGuide && "rotate-180")} />
+            </button>
+            {showGuide && (
+              <div className={cn("mt-3 pt-3 border-t space-y-2.5 leading-relaxed", isDark ? "border-white/[0.06] text-zinc-300" : "border-slate-200 text-slate-600")}>
+                <p>
+                  <strong>DKIM (DomainKeys Identified Mail)</strong> attaches a cryptographic signature to every outgoing email. The receiving server validates this signature against the public key published in your domain&apos;s DNS.
+                </p>
+                <div className="space-y-1.5 pl-2 border-l-2 border-cyan-500/40">
+                  <div>
+                    <strong>Why Rotate Keys?</strong> Security standards (NIST SP 800-57 &amp; RFC 6376) recommend rotating signing keys every 3 to 6 months. In the unlikely event that an older private key is compromised, rotation renders that key unusable for newly forged mail.
+                  </div>
+                  <div>
+                    <strong>Dual-Selector Zero Downtime:</strong> The mail cluster generates a fresh 2048-bit RSA keypair under a new selector (e.g. from <span className="font-mono text-cyan-400">kumo</span> to <span className="font-mono text-cyan-400">kumo2</span>). New outbound mail is signed with the new key immediately.
+                  </div>
+                  <div>
+                    <strong>7-Day Overlap Rule:</strong> Because emails sent right before rotation may still be queued or in transit across the Internet, keep the old selector in your DNS provider for 7 days before removing it.
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
           {!rotatedResult ? (
             <form onSubmit={handleRotate} className="space-y-4">
               {/* Notice */}
@@ -262,6 +298,16 @@ export function DkimRotationModal({
                     {rotatedResult.value}
                   </code>
                 </div>
+              </div>
+
+              {/* Next steps checklist */}
+              <div className={cn("p-3.5 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#111116] border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                <span className="font-bold text-[11px] uppercase tracking-wider text-cyan-400 block">Next Steps at your DNS Registrar:</span>
+                <ol className="list-decimal list-inside space-y-1 text-[11px] leading-relaxed">
+                  <li>Log in to your DNS provider (Cloudflare, Namecheap, cPanel, etc.).</li>
+                  <li>Add a new <strong>TXT record</strong> with Host: <code className="font-mono text-cyan-400 font-bold">{rotatedResult.name}</code> and paste the Public Key value above.</li>
+                  <li>Keep your previous selector in DNS for <strong>7 days</strong> so queued in-flight emails can still be verified without bounces, then remove it.</li>
+                </ol>
               </div>
 
               <div className="pt-2 flex justify-end">

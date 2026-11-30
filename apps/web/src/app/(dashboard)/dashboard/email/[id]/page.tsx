@@ -684,13 +684,28 @@ function EmailServiceDetailContent() {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setTab("mailboxes")}
-              className="h-10 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shrink-0 cursor-pointer w-full sm:w-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
-            >
-              Create Mailbox →
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setTab("guide")}
+                className={cn(
+                  "h-10 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer w-full sm:w-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
+                  isDark
+                    ? "border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20"
+                    : "border-cyan-200 bg-white text-cyan-700 hover:bg-cyan-50 shadow-2xs"
+                )}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                DNS &amp; Security Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("mailboxes")}
+                className="h-10 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer w-full sm:w-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
+              >
+                Create Mailbox →
+              </button>
+            </div>
           </div>
 
           <form onSubmit={handleAddDomain} className={cn("p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
@@ -732,12 +747,12 @@ function EmailServiceDetailContent() {
                     </span>
                   </div>
                   {!isSystem && (
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={() => setDmarcWizardDomain(dom)}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
                           isDark
                             ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
                             : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
@@ -750,7 +765,7 @@ function EmailServiceDetailContent() {
                         type="button"
                         onClick={() => setDkimRotationDomain(dom)}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
                           isDark
                             ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
                             : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
@@ -763,7 +778,7 @@ function EmailServiceDetailContent() {
                         type="button"
                         onClick={() => handleVerifyDns(dom.id)}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
                           isDark
                             ? "bg-white/10 hover:bg-white/15 text-white border-white/15"
                             : "bg-slate-900 hover:bg-slate-800 text-white border-slate-900 shadow-xs"
@@ -776,7 +791,7 @@ function EmailServiceDetailContent() {
                         type="button"
                         onClick={() => setDeleteDomainTarget({ id: dom.id, domain: dom.domain })}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors border",
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors border w-full sm:w-auto",
                           isDark
                             ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20"
                             : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
@@ -812,14 +827,14 @@ function EmailServiceDetailContent() {
                           )}
                         >
                           {/* macOS Traffic Lights Header Bar */}
-                          <div className={cn("px-3.5 sm:px-4 py-2 border-b flex items-center justify-between gap-3", isDark ? "bg-[#12151e] border-white/[0.06]" : "bg-slate-100 border-slate-200")}>
-                            <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={cn("px-3.5 sm:px-4 py-2 border-b flex items-center justify-between gap-2.5 sm:gap-3", isDark ? "bg-[#12151e] border-white/[0.06]" : "bg-slate-100 border-slate-200")}>
+                            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] shrink-0" />
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e] shrink-0" />
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f] shrink-0" />
                               </div>
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0">
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0 whitespace-nowrap">
                                 {rec.label}
                               </span>
                               <span className={cn("font-mono text-[11px] truncate hidden sm:inline", isDark ? "text-zinc-400" : "text-slate-600")} title={rec.host}>
@@ -833,7 +848,7 @@ function EmailServiceDetailContent() {
                                   type="button"
                                   onClick={() => setDmarcWizardDomain(dom)}
                                   className={cn(
-                                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
+                                    "hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
                                     isDark
                                       ? "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20"
                                       : "text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200"
@@ -849,7 +864,7 @@ function EmailServiceDetailContent() {
                                   type="button"
                                   onClick={() => setDkimRotationDomain(dom)}
                                   className={cn(
-                                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
+                                    "hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
                                     isDark
                                       ? "text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10"
                                       : "text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 shadow-2xs"

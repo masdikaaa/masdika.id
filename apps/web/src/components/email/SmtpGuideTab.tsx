@@ -51,7 +51,7 @@ interface SmtpGuideTabProps {
   onGoMailboxes: () => void;
 }
 
-type GuideSection = "snippets" | "features" | "clients" | "deliverability";
+type GuideSection = "snippets" | "dns_auth" | "features" | "deliverability" | "clients";
 type LangTab = "env" | "nodejs" | "python" | "php" | "go" | "curl";
 
 export function SmtpGuideTab({
@@ -258,6 +258,7 @@ func main() {
         >
           {[
             { id: "snippets", label: "Integration Snippets", icon: Terminal },
+            { id: "dns_auth", label: "DNS & Security (DKIM / DMARC)", icon: Globe },
             { id: "features", label: "All Platform Features", icon: Sparkles },
             { id: "deliverability", label: "Deliverability & 10/10 Score", icon: ShieldCheck },
             { id: "clients", label: "Email Clients (Outlook / Mail)", icon: Smartphone },
@@ -372,6 +373,248 @@ func main() {
                 {snippets[lang].code}
               </code>
             </pre>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION: DNS & AUTHENTICATION GUIDE (DKIM, DMARC, SPF, MX) */}
+      {section === "dns_auth" && (
+        <div className="space-y-4">
+          {/* Header Overview Card */}
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5 text-cyan-400" />
+              </div>
+              <div>
+                <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  DNS Records &amp; Cryptographic Email Authentication Guide
+                </h3>
+                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Understand how MX, SPF, DKIM Rotation, and DMARC Wizard cooperate to guarantee 100% inbox deliverability and prevent email spoofing.
+                </p>
+              </div>
+            </div>
+            <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+              Modern receiving mail servers (such as Google Gmail, Microsoft 365, Yahoo, and corporate spam filters) enforce strict cryptographic checks on incoming messages. If any of these four records are missing or misconfigured, emails may land in spam or be rejected entirely.
+            </p>
+          </div>
+
+          {/* Core 4 Records Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Record 1: MX */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  MX (Priority 10)
+                </span>
+                <span className={cn("text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-500")}>Mail Exchanger</span>
+              </div>
+              <h4 className="font-bold text-sm">Inbound Mail Routing</h4>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                The MX record tells the global internet where to deliver incoming emails addressed to your domain (e.g. <span className="font-mono text-cyan-400">@yourdomain.com</span>). Pointing priority 10 to our cluster routes inbound mail straight into your webmail and IMAP inboxes.
+              </p>
+              <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono", isDark ? "bg-black/20 border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                Host: <span className="text-cyan-400 font-bold">@</span> | Value: <span className="text-cyan-400 font-bold">10 {smtpHost}</span>
+              </div>
+            </div>
+
+            {/* Record 2: SPF */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  TXT (SPF)
+                </span>
+                <span className={cn("text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-500")}>Sender Policy Framework</span>
+              </div>
+              <h4 className="font-bold text-sm">Authorized Outbound IPs</h4>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                SPF acts as a public whitelist in DNS. It explicitly permits Masdika Cloud IP addresses to transmit email for your domain name, blocking unauthorized servers that try to forge your sender address.
+              </p>
+              <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono", isDark ? "bg-black/20 border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                Value: <span className="text-cyan-400 font-bold">v=spf1 ip4:103.247.10.61 a:{smtpHost} ~all</span>
+              </div>
+            </div>
+
+            {/* Record 3: DKIM */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  TXT (DKIM)
+                </span>
+                <span className={cn("text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-500")}>DomainKeys Identified Mail</span>
+              </div>
+              <h4 className="font-bold text-sm">2048-bit Cryptographic Signature</h4>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                Every outgoing email is digitally stamped with a private key. The receiver uses your public DNS key to verify that the message content was not tampered with in transit.
+              </p>
+              <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono", isDark ? "bg-black/20 border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                Host: <span className="text-cyan-400 font-bold">&lt;selector&gt;._domainkey</span> | Standard: <span className="text-cyan-400 font-bold">RSA 2048-bit</span>
+              </div>
+            </div>
+
+            {/* Record 4: DMARC */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  TXT (DMARC)
+                </span>
+                <span className={cn("text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-500")}>Policy &amp; Reporting</span>
+              </div>
+              <h4 className="font-bold text-sm">Enforcement Rules &amp; Anti-Spoofing</h4>
+              <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                DMARC is the overarching rulebook that tells Gmail and Outlook what to do when an email claiming to be from your domain fails SPF or DKIM checks.
+              </p>
+              <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono", isDark ? "bg-black/20 border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                Host: <span className="text-cyan-400 font-bold">_dmarc</span> | Policy: <span className="text-cyan-400 font-bold">p=none | p=quarantine | p=reject</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Deep-Dive 1: DKIM Rotation */}
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <RefreshCw className="w-5 h-5 text-cyan-400" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm sm:text-base">DKIM Key Rotation Deep-Dive</h4>
+                <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Why security standards mandate periodic selector rotation and how zero-downtime works
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className={cn("p-3 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                  <div className="font-bold text-cyan-400 flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Why Rotate Every 6 Months?
+                  </div>
+                  <p className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                    According to NIST SP 800-57 guidelines, long-lived cryptographic keys accumulate risk over time. Rotating keys regularly ensures that even if an old private key were theoretically leaked, it cannot be abused to forge new messages.
+                  </p>
+                </div>
+
+                <div className={cn("p-3 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                  <div className="font-bold text-cyan-400 flex items-center gap-1.5">
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Dual-Selector Architecture
+                  </div>
+                  <p className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                    DKIM uses selectors (e.g. <span className="font-mono text-cyan-400">kumo</span>, <span className="font-mono text-cyan-400">kumo2</span>). During rotation, a new selector is generated and immediately begins signing outgoing mail. Older sent emails continue validating seamlessly against the old selector.
+                  </p>
+                </div>
+
+                <div className={cn("p-3 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                  <div className="font-bold text-cyan-400 flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" />
+                    The 7-Day Overlap Rule
+                  </div>
+                  <p className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                    After creating your new DKIM DNS record, leave the previous selector active in your DNS provider for 7 days. This allows queued or delayed emails already in transit to verify without bounce errors before cleaning up old records.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Deep-Dive 2: DMARC Policy Wizard */}
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-cyan-400" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm sm:text-base">DMARC Policy Wizard &amp; Protection Levels</h4>
+                <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Choose the right enforcement level for your organization&apos;s security posture
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className={cn("p-3.5 rounded-xl border space-y-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sky-400">Relaxed / Monitoring</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">p=none</span>
+                </div>
+                <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  <strong>Safe Evaluation Mode:</strong> Mailbox providers deliver all messages normally. You receive daily aggregate XML reports at your designated RUA inbox detailing which IPs send mail on your behalf.
+                </p>
+                <div className={cn("text-[11px] pt-1 border-t", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
+                  Best for: New domain setup and auditing legacy sending services.
+                </div>
+              </div>
+
+              <div className={cn("p-3.5 rounded-xl border space-y-2 border-amber-500/30 bg-amber-500/[0.03]")}>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-amber-400">Quarantine</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">p=quarantine</span>
+                </div>
+                <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  <strong>Recommended Protection:</strong> Legitimate mail arrives in the inbox. Unauthorized spoofed mail failing SPF/DKIM is automatically diverted into the recipient&apos;s Spam/Junk folder.
+                </p>
+                <div className={cn("text-[11px] pt-1 border-t", isDark ? "border-white/[0.06] text-amber-400/80" : "border-slate-200 text-amber-700")}>
+                  Best for: Standard production domains and business transactional apps.
+                </div>
+              </div>
+
+              <div className={cn("p-3.5 rounded-xl border space-y-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-emerald-400">Strict Reject</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">p=reject</span>
+                </div>
+                <p className={cn("leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  <strong>Zero-Trust Security:</strong> Any unauthenticated email claiming to originate from your domain is hard-rejected at SMTP connection time. It is completely dropped and never delivered.
+                </p>
+                <div className={cn("text-[11px] pt-1 border-t", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
+                  Best for: Financial portals, e-commerce stores, and high-value brands.
+                </div>
+              </div>
+            </div>
+
+            {/* Alignment and Percentage options */}
+            <div className={cn("p-3.5 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+              <h5 className="font-bold text-cyan-400">Advanced DMARC Settings</h5>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] leading-relaxed">
+                <div>
+                  <span className="font-bold block mb-0.5">DKIM &amp; SPF Alignment (adkim / aspf):</span>
+                  <span className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                    <strong>Relaxed (r)</strong> allows organizational subdomains (e.g. <span className="font-mono">app.domain.com</span>) to align with parent domain. <strong>Strict (s)</strong> mandates an exact host match. Relaxed is recommended for almost all applications.
+                  </span>
+                </div>
+                <div>
+                  <span className="font-bold block mb-0.5">Gradual Rollout (pct):</span>
+                  <span className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                    The percentage tag tells mail servers what fraction of unverified messages to subject to the policy (e.g. <span className="font-mono">pct=25</span> tests quarantine on 25% of mail before ramping up to 100%).
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Registrar Instructions (Cloudflare, Namecheap, etc.) */}
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className="flex items-center gap-2">
+              <Server className="w-4 h-4 text-cyan-400" />
+              <h4 className="font-bold text-sm">Important DNS Registrar Guidelines</h4>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
+              <div className={cn("p-3 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className="font-bold text-cyan-400 block">Cloudflare Users: Disable Proxy</span>
+                <p className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Ensure all MX and mail-related TXT records have the Cloudflare Proxy status set to <strong>DNS Only (Grey Cloud)</strong>. Proxying email hostnames through Cloudflare HTTP CDN will prevent mail servers from connecting.
+                </p>
+              </div>
+              <div className={cn("p-3 rounded-xl border space-y-1", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className="font-bold text-cyan-400 block">Host Name Syntax</span>
+                <p className={cn(isDark ? "text-zinc-400" : "text-slate-600")}>
+                  When entering records into Namecheap, GoDaddy, or cPanel, enter <span className="font-mono font-bold text-cyan-400">@</span> for root domain records (MX &amp; SPF). For DKIM, enter <span className="font-mono font-bold text-cyan-400">&lt;selector&gt;._domainkey</span> without re-typing your domain at the end.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}
