@@ -361,19 +361,19 @@ export function DmarcWizardModal({
               </button>
             </div>
 
-            <div className={cn("rounded-xl border overflow-hidden", isDark ? "bg-[#09090c] border-white/[0.08]" : "bg-slate-950 border-slate-800 text-white")}>
-              <div className={cn("px-3.5 py-1.5 border-b flex items-center justify-between text-[11px] font-mono", isDark ? "bg-[#12151e] border-white/[0.06] text-zinc-400" : "bg-slate-900 border-slate-800 text-slate-400")}>
+            <div className={cn("rounded-xl border overflow-hidden", isDark ? "bg-[#09090c] border-white/[0.08]" : "bg-white border-slate-200")}>
+              <div className={cn("px-3.5 py-1.5 border-b flex items-center justify-between text-[11px] font-mono", isDark ? "bg-[#12151e] border-white/[0.06] text-zinc-400" : "bg-slate-100 border-slate-200 text-slate-600")}>
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-[#ff5f56]" />
                   <span className="w-2 h-2 rounded-full bg-[#ffbd2e]" />
                   <span className="w-2 h-2 rounded-full bg-[#27c93f]" />
-                  <span className="ml-1.5 text-zinc-300 font-bold">TXT</span>
-                  <span>_dmarc.{domain.domain}</span>
+                  <span className={cn("ml-1.5 font-bold", isDark ? "text-zinc-300" : "text-slate-900")}>TXT</span>
+                  <span className={isDark ? "text-zinc-400" : "text-slate-700"}>_dmarc.{domain.domain}</span>
                 </div>
-                <span className="text-[10px] text-zinc-500">TTL: 3600</span>
+                <span className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>TTL: 3600</span>
               </div>
-              <div className="p-3 overflow-x-auto">
-                <code className="text-xs font-mono text-cyan-300 whitespace-pre select-all block">
+              <div className={cn("p-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#09090c]" : "bg-slate-50")}>
+                <code className={cn("text-xs font-mono whitespace-pre select-all block", isDark ? "text-cyan-300" : "text-cyan-800 font-semibold")}>
                   {generatedRecord}
                 </code>
               </div>

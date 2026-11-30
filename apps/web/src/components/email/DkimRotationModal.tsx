@@ -233,8 +233,8 @@ export function DkimRotationModal({
               </div>
 
               {/* DNS Card with Traffic Lights Header */}
-              <div className={cn("rounded-2xl border overflow-hidden shadow-sm", isDark ? "bg-[#0b0d12] border-white/[0.08]" : "bg-slate-950 border-slate-800 text-slate-100")}>
-                <div className={cn("px-4 py-2 border-b flex items-center justify-between gap-3", isDark ? "bg-[#12151e] border-white/[0.06]" : "bg-slate-900 border-slate-800")}>
+              <div className={cn("rounded-2xl border overflow-hidden shadow-sm", isDark ? "bg-[#0b0d12] border-white/[0.08]" : "bg-white border-slate-200")}>
+                <div className={cn("px-4 py-2 border-b flex items-center justify-between gap-3", isDark ? "bg-[#12151e] border-white/[0.06]" : "bg-slate-100 border-slate-200")}>
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
@@ -242,18 +242,23 @@ export function DkimRotationModal({
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 ml-2">
                       TXT (DKIM)
                     </span>
-                    <span className="font-mono text-xs text-zinc-300">{rotatedResult.name}</span>
+                    <span className={cn("font-mono text-xs", isDark ? "text-zinc-300" : "text-slate-600")}>{rotatedResult.name}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => copyText(rotatedResult.value, "DKIM Public Key")}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 cursor-pointer transition-colors"
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
+                      isDark
+                        ? "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20"
+                        : "text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200"
+                    )}
                   >
                     <Copy className="w-3 h-3" /> Copy Value
                   </button>
                 </div>
-                <div className="p-3.5 overflow-x-auto scrollbar-thin scrollbar-thumb-zinc-700">
-                  <code className="text-xs font-mono text-zinc-100 whitespace-pre block select-all">
+                <div className={cn("p-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0b0d12]" : "bg-slate-50")}>
+                  <code className={cn("text-xs font-mono whitespace-pre block select-all", isDark ? "text-zinc-100" : "text-slate-900")}>
                     {rotatedResult.value}
                   </code>
                 </div>

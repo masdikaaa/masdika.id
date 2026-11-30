@@ -787,11 +787,11 @@ function EmailServiceDetailContent() {
                           key={rec.label}
                           className={cn(
                             "rounded-2xl border overflow-hidden shadow-sm transition-all",
-                            isDark ? "bg-[#0b0d12] border-white/[0.08]" : "bg-slate-950 border-slate-800 text-slate-100"
+                            isDark ? "bg-[#0b0d12] border-white/[0.08]" : "bg-white border-slate-200"
                           )}
                         >
                           {/* macOS Traffic Lights Header Bar */}
-                          <div className={cn("px-3.5 sm:px-4 py-2 border-b flex items-center justify-between gap-3", isDark ? "bg-[#12151e] border-white/[0.06]" : "bg-slate-900 border-slate-800")}>
+                          <div className={cn("px-3.5 sm:px-4 py-2 border-b flex items-center justify-between gap-3", isDark ? "bg-[#12151e] border-white/[0.06]" : "bg-slate-100 border-slate-200")}>
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] shrink-0" />
@@ -801,7 +801,7 @@ function EmailServiceDetailContent() {
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0">
                                 {rec.label}
                               </span>
-                              <span className="font-mono text-[11px] text-zinc-400 truncate hidden sm:inline" title={rec.host}>
+                              <span className={cn("font-mono text-[11px] truncate hidden sm:inline", isDark ? "text-zinc-400" : "text-slate-600")} title={rec.host}>
                                 {rec.host}
                               </span>
                             </div>
@@ -811,7 +811,12 @@ function EmailServiceDetailContent() {
                                 <button
                                   type="button"
                                   onClick={() => setDmarcWizardDomain(dom)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 cursor-pointer transition-colors"
+                                  className={cn(
+                                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
+                                    isDark
+                                      ? "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20"
+                                      : "text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200"
+                                  )}
                                   title="Open DMARC Security Wizard"
                                 >
                                   <ShieldCheck className="w-3 h-3" />
@@ -822,7 +827,12 @@ function EmailServiceDetailContent() {
                                 <button
                                   type="button"
                                   onClick={() => setDkimRotationDomain(dom)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors"
+                                  className={cn(
+                                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors",
+                                    isDark
+                                      ? "text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10"
+                                      : "text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 shadow-2xs"
+                                  )}
                                   title="Rotate DKIM Key & Selector"
                                 >
                                   <RefreshCw className="w-3 h-3 text-cyan-400" />
@@ -832,7 +842,12 @@ function EmailServiceDetailContent() {
                               <button
                                 type="button"
                                 onClick={() => copyText(rec.copyValue || rec.value, rec.label)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 cursor-pointer transition-colors shrink-0"
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors shrink-0",
+                                  isDark
+                                    ? "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20"
+                                    : "text-cyan-700 hover:text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200"
+                                )}
                               >
                                 <Copy className="w-3 h-3" />
                                 <span>Copy</span>
@@ -841,14 +856,14 @@ function EmailServiceDetailContent() {
                           </div>
 
                           {/* Hostname info on mobile */}
-                          <div className="px-3.5 py-1.5 border-b border-white/[0.04] bg-white/[0.02] flex items-center justify-between text-[11px] font-mono sm:hidden">
-                            <span className="text-zinc-500">Host:</span>
-                            <span className="text-zinc-300 truncate max-w-[220px]">{rec.host}</span>
+                          <div className={cn("px-3.5 py-1.5 border-b flex items-center justify-between text-[11px] font-mono sm:hidden", isDark ? "border-white/[0.04] bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
+                            <span className={cn(isDark ? "text-zinc-500" : "text-slate-500")}>Host:</span>
+                            <span className={cn("truncate max-w-[220px]", isDark ? "text-zinc-300" : "text-slate-800")}>{rec.host}</span>
                           </div>
 
                           {/* Horizontally scrollable code block without truncation */}
-                          <div className="p-3 sm:p-3.5 overflow-x-auto scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
-                            <code className="text-xs font-mono text-zinc-100 whitespace-pre block select-all" style={{ color: "#f8fafc" }}>
+                          <div className={cn("p-3 sm:p-3.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0b0d12]" : "bg-slate-50")}>
+                            <code className={cn("text-xs font-mono whitespace-pre block select-all", isDark ? "text-zinc-100" : "text-slate-900")}>
                               {rec.value}
                             </code>
                           </div>
