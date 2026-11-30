@@ -40,6 +40,8 @@ export default function AdminEmailSmtpPage() {
   const [currentPage, setCurrentPage] = useUrlNumber('page', 1);
   const ITEMS_PER_PAGE = 10;
   const [terminateTarget, setTerminateTarget] = useState<any>(null);
+  const [suspendTarget, setSuspendTarget] = useState<any>(null);
+  const [suspendReason, setSuspendReason] = useState<string>('Suspended by Administrator');
   const [actingId, setActingId] = useState<number | null>(null);
 
   const fetchMonitor = async () => {
@@ -66,21 +68,25 @@ export default function AdminEmailSmtpPage() {
     fetchMonitor();
   }, []);
 
-  const handleToggleSuspend = async (svc: any) => {
-    const suspend = svc.status !== 'SUSPENDED';
-    setActingId(svc.id);
+  const executeSuspend = async () => {
+    if (!suspendTarget) return;
+    const suspend = suspendTarget.status !== 'SUSPENDED';
+    setActingId(suspendTarget.id);
     try {
-      const res = await fetch(`/api/admin/services/email/${svc.id}/status`, {
+      const res = await fetch(`/api/admin/services/email/${suspendTarget.id}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          suspend,
           action: suspend ? 'suspend' : 'unsuspend',
-          reason: suspend ? 'Suspended by Administrator' : undefined,
+          status: suspend ? 'SUSPENDED' : 'RUNNING',
+          reason: suspend ? (suspendReason.trim() || 'Suspended by Administrator') : undefined,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'Action failed');
       toast.success(suspend ? 'Email service suspended & mailboxes disabled' : 'Email service unsuspended');
+      setSuspendTarget(null);
       fetchMonitor();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to update status');
@@ -364,7 +370,10 @@ export default function AdminEmailSmtpPage() {
                             <button
                               type="button"
                               disabled={actingId === svc.id}
-                              onClick={() => handleToggleSuspend(svc)}
+                              onClick={() => {
+                                setSuspendTarget(svc);
+                                setSuspendReason(svc.suspendReason || 'Suspended by Administrator');
+                              }}
                               className={cn(
                                 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer disabled:opacity-50',
                                 isSuspended
@@ -430,7 +439,10 @@ export default function AdminEmailSmtpPage() {
                         <button
                           type="button"
                           disabled={actingId === svc.id}
-                          onClick={() => handleToggleSuspend(svc)}
+                          onClick={() => {
+                            setSuspendTarget(svc);
+                            setSuspendReason(svc.suspendReason || 'Suspended by Administrator');
+                          }}
                           className={cn(
                             'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer disabled:opacity-50',
                             isSuspended ? 'border-emerald-500/30 text-emerald-400' : 'border-amber-500/30 text-amber-400'
@@ -466,13 +478,53 @@ export default function AdminEmailSmtpPage() {
       </div>
 
       <ConfirmModal
+        isOpen={!!suspendTarget}
+        onClose={() => setSuspendTarget(null)}
+        onConfirm={executeSuspend}
+        title={suspendTarget?.status === 'SUSPENDED' ? `Unsuspend "${suspendTarget?.name}"?` : `Suspend "${suspendTarget?.name}"?`}
+        description={
+          suspendTarget?.status === 'SUSPENDED'
+            ? 'This will reactivate mailboxes, re-enable SMTP authentication and outbound relaying for this customer.'
+            : 'This will disable all customer mailboxes and outbound SMTP relaying, start the 3-day grace period, and notify the customer.'
+        }
+        confirmText={
+          actingId === suspendTarget?.id
+            ? (suspendTarget?.status === 'SUSPENDED' ? 'Unsuspending...' : 'Suspending...')
+            : (suspendTarget?.status === 'SUSPENDED' ? 'Yes, Unsuspend' : 'Yes, Suspend')
+        }
+        cancelText="Cancel"
+        variant={suspendTarget?.status === 'SUSPENDED' ? 'success' : 'warning'}
+        isLoading={actingId === suspendTarget?.id}
+      >
+        {suspendTarget?.status !== 'SUSPENDED' && (
+          <div className="mt-3 text-left">
+            <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
+              Suspension Reason
+            </label>
+            <input
+              type="text"
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+              placeholder="e.g. Terms violation, overdue payment..."
+              className={cn(
+                "w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-cyan-500 transition-colors",
+                isDark ? "bg-[#0a0a0c] border-white/10 text-white placeholder:text-zinc-600" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+              )}
+            />
+          </div>
+        )}
+      </ConfirmModal>
+
+      <ConfirmModal
         isOpen={!!terminateTarget}
         onClose={() => setTerminateTarget(null)}
         onConfirm={handleTerminate}
         title={`Terminate "${terminateTarget?.name}"?`}
-        description="This will permanently delete all customer mailboxes, custom domains, and settle PAYG invoices."
-        confirmText={actingId === terminateTarget?.id ? 'Terminating...' : 'Terminate'}
+        description="This will permanently delete all customer mailboxes, custom domains, cryptographic DKIM signing keys, and settle PAYG invoices. This action cannot be undone."
+        confirmText={actingId === terminateTarget?.id ? 'Terminating...' : 'Yes, Terminate'}
+        cancelText="Cancel"
         variant="danger"
+        isLoading={actingId === terminateTarget?.id}
       />
     </div>
   );

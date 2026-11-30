@@ -157,6 +157,7 @@ export default function AdminCustomerCdnPage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          suspend: nextStatus === "SUSPENDED",
           status: nextStatus,
           reason: nextStatus === "SUSPENDED" ? "Suspended by Administrator" : undefined,
         }),

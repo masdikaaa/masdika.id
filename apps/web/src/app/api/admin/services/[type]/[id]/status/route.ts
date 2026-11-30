@@ -21,11 +21,25 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
     if (isNaN(id)) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
 
     const body = await req.json();
-    const { suspend, reason } = body;
+    let isSuspend = body.suspend;
+    if (typeof isSuspend !== 'boolean') {
+      if (typeof body.action === 'string') {
+        const act = body.action.toLowerCase();
+        if (act === 'suspend') isSuspend = true;
+        else if (act === 'unsuspend') isSuspend = false;
+      } else if (typeof body.status === 'string') {
+        const st = body.status.toUpperCase();
+        if (st === 'SUSPENDED') isSuspend = true;
+        else if (st === 'ACTIVE' || st === 'RUNNING') isSuspend = false;
+      }
+    }
 
-    if (typeof suspend !== 'boolean') {
+    if (typeof isSuspend !== 'boolean') {
       return NextResponse.json({ error: 'suspend must be a boolean' }, { status: 400 });
     }
+
+    const suspend = isSuspend;
+    const reason = body.reason;
 
     const statusValue = suspend ? 'SUSPENDED' : 'ACTIVE';
     const suspendReasonValue = suspend ? (reason || 'Suspended by Administrator') : null;
