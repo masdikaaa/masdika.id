@@ -125,7 +125,9 @@ function EmailServiceDetailContent() {
         return (
           String(l.sender || "").toLowerCase().includes(q) ||
           String(l.recipient || "").toLowerCase().includes(q) ||
-          String(l.message || "").toLowerCase().includes(q)
+          String(l.message || "").toLowerCase().includes(q) ||
+          String(l.friendlyMessage || "").toLowerCase().includes(q) ||
+          String(l.rawMessage || "").toLowerCase().includes(q)
         );
       }
       return true;
@@ -1192,8 +1194,8 @@ function EmailServiceDetailContent() {
                 {[
                   { id: "all", label: "All Events", count: logs.length },
                   { id: "Delivery", label: "Delivered", count: logs.filter((l) => l.type === "Delivery").length },
-                  { id: "Reception", label: "Queued", count: logs.filter((l) => l.type === "Reception").length },
-                  { id: "Bounce", label: "Bounce / Defer", count: logs.filter((l) => l.type === "Bounce" || l.type === "TransientFailure").length },
+                  { id: "Reception", label: "In Relay / Received", count: logs.filter((l) => l.type === "Reception").length },
+                  { id: "Bounce", label: "Bounce / Retrying", count: logs.filter((l) => l.type === "Bounce" || l.type === "TransientFailure").length },
                 ].map((f) => {
                   const active = logsFilter === f.id;
                   return (
@@ -1275,24 +1277,48 @@ function EmailServiceDetailContent() {
                   </thead>
                   <tbody className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
                     {paginatedLogs.map((l, idx) => {
-                      const badgeCls =
-                        l.type === "Delivery"
-                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                          : l.type === "Bounce" || l.type === "TransientFailure"
-                          ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                          : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+                      const isDelivery = l.type === "Delivery";
+                      const isBounce = l.type === "Bounce";
+                      const isRetry = l.type === "TransientFailure";
+
+                      const badgeCls = isDelivery
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                        : isBounce
+                        ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                        : isRetry
+                        ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                        : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+
+                      const displayType = isDelivery
+                        ? "DELIVERED"
+                        : isBounce
+                        ? "BOUNCED"
+                        : isRetry
+                        ? "RETRYING"
+                        : "RECEIVED";
+
+                      const primaryMsg = l.friendlyMessage || l.message || (l.type === "Reception" ? "Accepted into relay queue" : "-");
+                      const rawDetail = l.rawMessage && l.rawMessage !== primaryMsg ? l.rawMessage : null;
+
                       return (
                         <tr key={`${l.id}-${idx}`} className={cn("transition-colors", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80")}>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border", badgeCls)}>
-                              {l.type}
+                              {displayType}
                             </span>
                           </td>
                           <td className="py-3 px-4 font-mono text-[11px] truncate max-w-[190px]">{l.sender || "-"}</td>
                           <td className="py-3 px-4 font-mono text-[11px] truncate max-w-[210px]">{l.recipient || "-"}</td>
-                          <td className={cn("py-3 px-4 font-mono text-[11px] max-w-[300px] truncate", isDark ? "text-zinc-400" : "text-slate-600")} title={l.message || ""}>
-                            {l.code ? `[${l.code}] ` : ""}
-                            {l.message || (l.type === "Reception" ? "Accepted into relay queue" : "-")}
+                          <td className={cn("py-3 px-4 font-mono text-[11px] max-w-[340px]", isDark ? "text-zinc-300" : "text-slate-700")} title={l.rawMessage || l.message || ""}>
+                            <div className="flex items-center gap-1.5">
+                              {l.code ? <span className="font-bold text-cyan-400 shrink-0">[{l.code}]</span> : null}
+                              <span className="truncate">{primaryMsg}</span>
+                            </div>
+                            {rawDetail && (
+                              <div className="text-[10px] text-zinc-500 truncate mt-0.5 font-mono" title={rawDetail}>
+                                Remote: {rawDetail}
+                              </div>
+                            )}
                           </td>
                           <td className={cn("py-3 px-4 text-right text-[11px] whitespace-nowrap font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
                             {l.eventTime ? new Date(l.eventTime).toLocaleString() : "-"}
@@ -1307,17 +1333,34 @@ function EmailServiceDetailContent() {
               {/* Mobile Cards */}
               <div className={cn("md:hidden divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
                 {paginatedLogs.map((l, idx) => {
-                  const badgeCls =
-                    l.type === "Delivery"
-                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                      : l.type === "Bounce" || l.type === "TransientFailure"
-                      ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                      : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+                  const isDelivery = l.type === "Delivery";
+                  const isBounce = l.type === "Bounce";
+                  const isRetry = l.type === "TransientFailure";
+
+                  const badgeCls = isDelivery
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : isBounce
+                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                    : isRetry
+                    ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                    : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+
+                  const displayType = isDelivery
+                    ? "DELIVERED"
+                    : isBounce
+                    ? "BOUNCED"
+                    : isRetry
+                    ? "RETRYING"
+                    : "RECEIVED";
+
+                  const primaryMsg = l.friendlyMessage || l.message || (l.type === "Reception" ? "Accepted into relay queue" : "-");
+                  const rawDetail = l.rawMessage && l.rawMessage !== primaryMsg ? l.rawMessage : null;
+
                   return (
                     <div key={`${l.id}-mob-${idx}`} className="p-4 space-y-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border", badgeCls)}>
-                          {l.type}
+                          {displayType}
                         </span>
                         <span className="text-[10px] font-mono text-zinc-500">
                           {l.eventTime ? new Date(l.eventTime).toLocaleString() : "-"}
@@ -1333,12 +1376,17 @@ function EmailServiceDetailContent() {
                           <span className={cn("break-all font-semibold", isDark ? "text-zinc-200" : "text-slate-900")}>{l.recipient || "-"}</span>
                         </div>
                       </div>
-                      {(l.message || l.code) && (
-                        <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono break-all leading-relaxed", isDark ? "bg-black/40 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
-                          {l.code ? <span className="font-bold text-cyan-400 mr-1.5">[{l.code}]</span> : null}
-                          {l.message}
+                      <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono break-all leading-relaxed", isDark ? "bg-black/40 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+                        <div className="flex items-start gap-1.5">
+                          {l.code ? <span className="font-bold text-cyan-400 shrink-0">[{l.code}]</span> : null}
+                          <span className="leading-snug">{primaryMsg}</span>
                         </div>
-                      )}
+                        {rawDetail && (
+                          <div className="text-[10px] text-zinc-500 mt-1 pt-1 border-t border-white/[0.06] font-mono">
+                            Remote: {rawDetail}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

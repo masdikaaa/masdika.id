@@ -79,6 +79,7 @@ model User {
   emailServices         EmailService[]
   emailDomains          EmailDomain[]
   emailMailboxes        EmailMailbox[]
+  emailDeliveryLogs     EmailDeliveryLog[]
 
   @@index([createdAt])
 }
@@ -1591,6 +1592,7 @@ model EmailService {
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   domains         EmailDomain[]
   mailboxes       EmailMailbox[]
+  deliveryLogs    EmailDeliveryLog[]
 
   @@index([userId])
   @@index([status])
@@ -1648,6 +1650,33 @@ model EmailMailbox {
   @@index([serviceId])
   @@index([domainId])
   @@index([userId])
+}
+
+model EmailDeliveryLog {
+  id           Int          @id @default(autoincrement())
+  serviceId    Int
+  userId       Int
+  eventId      String       // unique event/trace id from KumoMTA
+  type         String       // "DELIVERY", "RECEPTION", "TRANSIENTFAILURE", "BOUNCE"
+  sender       String
+  recipient    String
+  code         Int?
+  message      String?      @db.Text
+  eventTime    DateTime     @default(now())
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  service      EmailService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, eventId, type])
+  @@index([serviceId])
+  @@index([userId])
+  @@index([type])
+  @@index([sender])
+  @@index([recipient])
+  @@index([eventTime])
+  @@index([createdAt])
 }
 
 
