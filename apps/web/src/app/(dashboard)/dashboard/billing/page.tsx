@@ -2,7 +2,7 @@
 
 import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
-import { Receipt, Globe, Clock, CheckCircle, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter } from "lucide-react";
+import { Receipt, Globe, Clock, CheckCircle, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter, AppWindow, Mail } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah, getCycleText } from "@/lib/billing";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -386,7 +386,7 @@ export default function CustomerBillingPage() {
                       return (
                         <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
                           <div className="flex items-center gap-3 overflow-hidden">
-                            <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                            <AppWindow className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{app.name}</span>
@@ -466,7 +466,7 @@ export default function CustomerBillingPage() {
                       return (
                         <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
                           <div className="flex items-center gap-3 overflow-hidden">
-                            <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
+                            <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{mailSvc.name}</span>

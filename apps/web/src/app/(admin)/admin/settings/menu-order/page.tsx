@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from "react";
 import { Reorder } from "framer-motion";
-import { GripVertical, Calendar, Briefcase, Users, FileText, BookOpen, Save, RotateCcw, UploadCloud, Code, Compass, User, Server, LayoutDashboard, Star, Database, Cloud, Box , RefreshCw , Settings, Terminal, CodeXml, Rocket, Boxes, Sparkles, AppWindow, Mail } from "lucide-react";
+import { GripVertical, Calendar, Briefcase, Users, FileText, BookOpen, Save, RotateCcw, UploadCloud, Code, Compass, User, Server, LayoutDashboard, Star, Database, Cloud, Box , RefreshCw , Settings, Terminal, CodeXml, Rocket, Boxes, Sparkles, AppWindow, Mail, HardDrive } from "lucide-react";
 import { SiKubernetes } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ const MENU_META: Record<string, { label: string; description: string; icon: Reac
   series:    { label: "Series",              description: "Structured learning paths covering networking, cloud, DevOps.", icon: BookOpen,  color: "text-cyan-400",   bg: "bg-cyan-500/10"   },
   "ai-gateway": { label: "AI Gateway", description: "Unified multi-model AI API gateway with 70+ AI models & Rupiah Pay-As-You-Go.", icon: Sparkles, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   upload:    { label: "File CDN",       description: "Securely upload temporary files up to 100MB.",                 icon: UploadCloud, color: "text-cyan-400", bg: "bg-cyan-500/10" },
-  "object-storage": { label: "Object Storage", description: "S3-compatible buckets with IAM keys and presigned URLs.", icon: Database, color: "text-cyan-400", bg: "bg-cyan-500/10" },
+  "object-storage": { label: "Object Storage", description: "S3-compatible buckets with IAM keys and presigned URLs.", icon: HardDrive, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   vps:       { label: "Cloud VPS",           description: "High-performance virtual private servers.",                    icon: Terminal,     color: "text-cyan-400", bg: "bg-cyan-500/10" },
   "app-catalog": { label: "App Catalog",     description: "1-Click automated deployment for Docker & AI stacks.",          icon: Rocket,    color: "text-cyan-400", bg: "bg-cyan-500/10" },
   "managed-db":  { label: "Managed DB",      description: "High-performance managed MySQL, MariaDB, PostgreSQL & MongoDB.", icon: Database,  color: "text-cyan-400", bg: "bg-cyan-500/10" },

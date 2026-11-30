@@ -3,7 +3,7 @@ import { useUrlNumber, useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from 'react';
-import { User, Activity, FileText, Settings, ShieldAlert, ArrowLeft, Database, Key, KeyRound, Server, CheckCircle, XCircle, Clock, AlertTriangle, Ban, Box, Globe, Music, Edit3, Terminal, UploadCloud, Mail, Send, Eye, Paperclip, Trash2, RefreshCw, Filter, Search, History, Calendar } from 'lucide-react';
+import { User, Activity, FileText, Settings, ShieldAlert, ArrowLeft, Database, Key, KeyRound, Server, CheckCircle, XCircle, Clock, AlertTriangle, Ban, Box, Boxes, AppWindow, HardDrive, Globe, Music, Edit3, Terminal, UploadCloud, Mail, Send, Eye, Paperclip, Trash2, RefreshCw, Filter, Search, History, Calendar } from 'lucide-react';
 import { useTheme } from "@/components/ThemeProvider";
 import { SiKubernetes } from 'react-icons/si';
 import { toast } from 'sonner';
@@ -586,7 +586,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
       ),
       status: app.status,
       suspendReason: app.suspendReason,
-      icon: <Box className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
+      icon: <Boxes className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
       createdAt: app.createdAt,
       rawData: app
     })) || []),
@@ -619,7 +619,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
       ),
       status: app.status,
       suspendReason: app.suspendReason,
-      icon: <Globe className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
+      icon: <AppWindow className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
       createdAt: app.createdAt,
       rawData: app
     })) || []),
@@ -652,7 +652,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
       ),
       status: obj.status,
       suspendReason: obj.suspendReason,
-      icon: <Database className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
+      icon: <HardDrive className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
       createdAt: obj.createdAt,
       rawData: obj
     })) || []),

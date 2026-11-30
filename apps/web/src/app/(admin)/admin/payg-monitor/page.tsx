@@ -3,7 +3,7 @@ import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 import React, { useState, useEffect, Fragment } from "react";
 import { toast } from "sonner";
-import { Activity, Clock, Loader2, Save, RefreshCw, Terminal, Network, Globe, Package, Info, Users, Layers, Wallet, CheckCircle2, AlertTriangle, XCircle, AlertCircle, ChevronDown, Zap, Mail, Send, Database } from "lucide-react";
+import { Activity, Clock, Loader2, Save, RefreshCw, Terminal, Network, Globe, Package, Info, Users, Layers, Wallet, CheckCircle2, AlertTriangle, XCircle, AlertCircle, ChevronDown, Zap, Mail, Send, Database, HardDrive, UploadCloud, Boxes, AppWindow, Sparkles } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { formatRupiah } from "@/lib/billing";
 import { Pagination } from "@/components/ui/Pagination";
@@ -154,11 +154,34 @@ export default function PaygMonitorPage() {
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'VPS': return <Terminal className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
-      case 'Reserved IP': return <Network className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
-      case 'Database': return <Database className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-emerald-400" : "text-emerald-700")} />;
-      case 'App Platform': return <Globe className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
-      default: return <Package className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'VPS':
+      case 'Cloud VPS':
+        return <Terminal className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'Reserved IP':
+        return <Network className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'Database':
+      case 'Managed DB':
+      case 'Managed Database':
+        return <Database className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-emerald-400" : "text-emerald-700")} />;
+      case 'App Platform':
+        return <AppWindow className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'Managed App':
+      case 'Managed Apps':
+        return <Boxes className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'Object Storage':
+        return <HardDrive className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'File CDN':
+        return <UploadCloud className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'Email & SMTP Relay':
+      case 'Email & SMTP':
+      case 'Email':
+        return <Mail className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'AI Gateway':
+        return <Sparkles className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'Subscription':
+        return <Layers className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      default:
+        return <Boxes className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
     }
   };
 

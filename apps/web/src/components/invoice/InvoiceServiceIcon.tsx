@@ -16,8 +16,8 @@ import {
   Database,
   HardDrive,
   Gift,
-  Box,
-  Globe,
+  Boxes,
+  AppWindow,
   Sparkles,
   Mail,
 } from 'lucide-react';
@@ -53,10 +53,10 @@ export function getInvoiceServiceIcon(serviceOrInvoice?: any, className = "w-4 h
       return <HardDrive className={cn(className, "text-cyan-400")} />;
     }
     if (t === 'MANAGED_APP') {
-      return <Box className={cn(className, "text-cyan-400")} />;
+      return <Boxes className={cn(className, "text-cyan-400")} />;
     }
     if (t === 'APP_PLATFORM') {
-      return <Globe className={cn(className, "text-cyan-400")} />;
+      return <AppWindow className={cn(className, "text-cyan-400")} />;
     }
     if (t === 'MANAGED_DATABASE') {
       return <Database className={cn(className, "text-cyan-400")} />;
@@ -91,10 +91,10 @@ function getServiceIconByString(s: string, className = "w-4 h-4 shrink-0") {
     return <Database className={cn(className, "text-cyan-400")} />;
   }
   if (s.includes('MANAGED_APP') || s.includes('APPS')) {
-    return <Box className={cn(className, "text-cyan-400")} />;
+    return <Boxes className={cn(className, "text-cyan-400")} />;
   }
   if (s.includes('APP_PLATFORM')) {
-    return <Globe className={cn(className, "text-cyan-400")} />;
+    return <AppWindow className={cn(className, "text-cyan-400")} />;
   }
   if (s.includes('EMAIL_SMTP') || s.includes('SMTP') || s.includes('MAIL')) {
     return <Mail className={cn(className, "text-cyan-400")} />;

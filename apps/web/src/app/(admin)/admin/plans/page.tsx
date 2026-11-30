@@ -8,7 +8,7 @@ import {
   Plus, Edit2, Trash2, Server, Zap, Database, Boxes, Check, X, ShieldAlert,
   CheckCircle, FileText, FileVideo, Music, PlaySquare, Cloud, Activity,
   UploadCloud, RefreshCw, LayoutDashboard, Search, LayoutGrid, Table as TableIcon,
-  HardDrive, Cpu, Layers, Sparkles, SlidersHorizontal, ArrowUpDown, MapPin, Globe, Mail
+  HardDrive, Cpu, Layers, Sparkles, SlidersHorizontal, ArrowUpDown, MapPin, Globe, Mail, AppWindow
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { formatRupiah } from "@/lib/billing";
@@ -492,7 +492,7 @@ export default function AdminPlansPage() {
     switch (service) {
       case "DATABASE": return <Database className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "APP": return <Boxes className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
-      case "APP_PLATFORM": return <Globe className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
+      case "APP_PLATFORM": return <AppWindow className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "OBJECT_STORAGE": return <HardDrive className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "EMAIL_SMTP": return <Mail className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "CDN": return <UploadCloud className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
