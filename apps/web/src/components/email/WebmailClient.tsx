@@ -904,30 +904,41 @@ export function WebmailClient({
             <div className={cn("pt-2 lg:pt-3 border-t w-full", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <div className={cn("p-2.5 rounded-xl border space-y-1.5 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-[11px]">
-                    <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className={cn("flex items-center gap-1.5 font-bold text-[11px]", isDark ? "text-white" : "text-slate-900")}>
+                    <HardDrive className={cn("w-3.5 h-3.5", isDark ? "text-cyan-400" : "text-cyan-600")} />
                     Storage
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowStorageDetails((v) => !v)}
-                    className="text-[10px] text-cyan-400 hover:underline cursor-pointer"
+                    className={cn(
+                      "text-[10px] font-semibold cursor-pointer transition-colors px-1.5 py-0.5 rounded border flex items-center gap-1",
+                      isDark
+                        ? "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 border-cyan-500/30 hover:bg-cyan-500/20"
+                        : "text-cyan-700 hover:text-cyan-800 bg-cyan-50 border-cyan-300 hover:bg-cyan-100/80 shadow-2xs"
+                    )}
                   >
                     {showStorageDetails ? "Hide" : "Details"}
                   </button>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div className={cn("w-full h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/10" : "bg-slate-200")}>
                   <div
                     className={cn(
                       "h-full transition-all rounded-full",
-                      usage.percent > 90 ? "bg-rose-500" : usage.percent > 75 ? "bg-amber-400" : "bg-cyan-400"
+                      usage.percent > 90
+                        ? "bg-rose-500"
+                        : usage.percent > 75
+                        ? "bg-amber-400"
+                        : isDark
+                        ? "bg-cyan-400"
+                        : "bg-cyan-600"
                     )}
                     style={{ width: `${Math.max(2, Math.min(100, usage.percent))}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-zinc-500 font-mono">
+                <div className={cn("flex items-center justify-between text-[10px] font-mono", isDark ? "text-zinc-500" : "text-slate-500")}>
                   <span>{formatBytes(usage.usedBytes)} / {usage.quotaMb} MB</span>
-                  <span className={cn(usage.percent > 90 ? "text-rose-400 font-bold" : usage.percent > 75 ? "text-amber-400" : "text-zinc-400")}>
+                  <span className={cn(usage.percent > 90 ? "text-rose-500 font-bold" : usage.percent > 75 ? "text-amber-500 font-bold" : isDark ? "text-zinc-400" : "text-slate-600 font-semibold")}>
                     {usage.percent}%
                   </span>
                 </div>
