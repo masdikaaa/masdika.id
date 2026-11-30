@@ -29,6 +29,13 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import {
+  SiLaravel,
+  SiNodedotjs,
+  SiPython,
+  SiPhp,
+  SiGo,
+} from "react-icons/si";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -295,13 +302,13 @@ func main() {
           </div>
 
           <div className={cn(
-            "rounded-2xl border overflow-hidden shadow-lg",
-            isDark ? "border-white/[0.1] bg-[#0b0d12]" : "border-slate-800 bg-slate-950 text-slate-100"
+            "rounded-2xl border overflow-hidden shadow-xl",
+            isDark ? "border-white/[0.1] bg-[#0b0d12]" : "border-slate-200 bg-white"
           )}>
             {/* macOS Traffic Lights Header Bar */}
             <div className={cn(
               "flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 border-b",
-              isDark ? "bg-[#12151e] border-white/[0.07]" : "bg-slate-900 border-slate-800"
+              isDark ? "bg-[#12151e] border-white/[0.07]" : "bg-slate-100 border-slate-200"
             )}>
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -312,27 +319,31 @@ func main() {
 
                 <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {[
-                    { id: "env", label: "Laravel / .env" },
-                    { id: "nodejs", label: "Node.js" },
-                    { id: "python", label: "Python" },
-                    { id: "php", label: "WordPress / PHP" },
-                    { id: "go", label: "Go" },
-                    { id: "curl", label: "cURL / CLI" },
+                    { id: "env", label: "Laravel / .env", icon: SiLaravel },
+                    { id: "nodejs", label: "Node.js", icon: SiNodedotjs },
+                    { id: "python", label: "Python", icon: SiPython },
+                    { id: "php", label: "WordPress / PHP", icon: SiPhp },
+                    { id: "go", label: "Go", icon: SiGo },
+                    { id: "curl", label: "cURL / CLI", icon: Terminal },
                   ].map((item) => {
                     const active = lang === item.id;
+                    const Icon = item.icon;
                     return (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => setLang(item.id as LangTab)}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer",
                           active
                             ? "bg-cyan-400 text-slate-950 font-bold shadow-2xs"
-                            : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+                            : isDark
+                            ? "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
                         )}
                       >
-                        {item.label}
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{item.label}</span>
                       </button>
                     );
                   })}
@@ -342,16 +353,22 @@ func main() {
               <button
                 type="button"
                 onClick={() => copyBlock(snippets[lang].code, `code-${lang}`, snippets[lang].title)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0 text-cyan-400 hover:text-cyan-300"
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0",
+                  isDark ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-700"
+                )}
                 title="Copy code snippet"
               >
-                {copiedId === `code-${lang}` ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedId === `code-${lang}` ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedId === `code-${lang}` ? "Copied" : "Copy Code"}</span>
               </button>
             </div>
 
-            <pre className="p-4 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden leading-relaxed bg-[#0b0d12] text-zinc-100 selection:bg-cyan-500/30">
-              <code className="text-zinc-100 font-mono block whitespace-pre" style={{ color: "#f8fafc" }}>
+            <pre className={cn(
+              "p-4 text-[11px] sm:text-xs font-mono overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden leading-relaxed",
+              isDark ? "bg-[#0b0d12] text-zinc-100 selection:bg-cyan-500/30" : "bg-slate-50 text-slate-900 selection:bg-cyan-500/20"
+            )}>
+              <code className={cn("font-mono block whitespace-pre", isDark ? "text-zinc-100" : "text-slate-900")}>
                 {snippets[lang].code}
               </code>
             </pre>
@@ -377,7 +394,7 @@ func main() {
               <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
                 Configure automatic replies per mailbox. The engine automatically filters out infinite loops by restricting replies to <strong>1 response per sender every 24 hours</strong>, and automatically skips automated messages, bounces, and newsletters.
               </p>
-              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+              <div className={cn("text-[11px] font-mono space-y-1 p-2.5 rounded-xl border", isDark ? "bg-black/20 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                 <div>• Supported tags: <span className="text-cyan-400">&#123;sender&#125;</span>, <span className="text-cyan-400">&#123;subject&#125;</span></div>
                 <div>• Optional vacation schedule: Start &amp; End Date range</div>
                 <div>• Zero-loop safety: Auto-Suppresses mailing lists</div>
@@ -398,7 +415,7 @@ func main() {
               <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
                 Rotate 2048-bit RSA signing keys seamlessly. The system generates fresh keypairs under new selectors (e.g. <span className="font-mono text-cyan-400">kumo2</span>, <span className="font-mono text-cyan-400">kumo3</span>), updating outgoing signatures instantly without dropping deliveries.
               </p>
-              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+              <div className={cn("text-[11px] font-mono space-y-1 p-2.5 rounded-xl border", isDark ? "bg-black/20 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                 <div>• Standard: 2048-bit RSA (industry gold standard)</div>
                 <div>• DNS Key: <span className="text-cyan-400">&lt;selector&gt;._domainkey.yourdomain.com</span></div>
                 <div>• Zero downtime transition for receiving mailboxes</div>
@@ -419,7 +436,7 @@ func main() {
               <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
                 Choose between <strong>Relaxed (p=none)</strong> for monitoring, <strong>Quarantine (p=quarantine)</strong> for sending spoofed emails to Spam, or <strong>Strict Reject (p=reject)</strong> for enterprise anti-phishing defense.
               </p>
-              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+              <div className={cn("text-[11px] font-mono space-y-1 p-2.5 rounded-xl border", isDark ? "bg-black/20 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                 <div>• Automated XML report destination (<span className="text-cyan-400">rua=mailto:...</span>)</div>
                 <div>• Alignment modes: Relaxed (r) or Strict (s)</div>
                 <div>• Gradual percentage enforcement slider (<span className="text-cyan-400">pct=100</span>)</div>
@@ -440,7 +457,7 @@ func main() {
               <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
                 Organize incoming mail into virtual categories like <strong>Abuse</strong>, <strong>Billing</strong>, or <strong>Notifications</strong> based on pattern matching. Move to Trash with confirmation, restore back to Inbox, and attach files up to 10MB.
               </p>
-              <div className="text-[11px] font-mono space-y-1 p-2.5 rounded-xl border bg-black/20 border-white/[0.06] text-zinc-400">
+              <div className={cn("text-[11px] font-mono space-y-1 p-2.5 rounded-xl border", isDark ? "bg-black/20 border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                 <div>• Full folder sync: INBOX, Sent, Drafts, Junk, Trash</div>
                 <div>• Safe restore from Trash back to Inbox</div>
                 <div>• Multi-recipient autocomplete &amp; rich HTML editor</div>
@@ -540,11 +557,17 @@ func main() {
             </table>
           </div>
 
-          <div className={cn("p-3.5 rounded-xl border text-xs space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-            <span className="font-bold text-zinc-200">Supported Email Clients:</span>
+          <div className={cn("p-4 rounded-xl border text-xs space-y-2", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+            <span className={cn("font-bold text-xs", isDark ? "text-zinc-200" : "text-slate-900")}>Supported Email Clients:</span>
             <div className="flex flex-wrap gap-2 text-[11px] pt-1">
               {["Microsoft Outlook", "Mozilla Thunderbird", "Apple Mail (macOS / iOS)", "Gmail Mobile App (IMAP)", "Samsung Mail", "Spark"].map((c) => (
-                <span key={c} className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 font-medium">
+                <span
+                  key={c}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg border font-medium",
+                    isDark ? "border-white/10 bg-white/5 text-zinc-300" : "border-slate-200 bg-white text-slate-800 shadow-2xs"
+                  )}
+                >
                   {c}
                 </span>
               ))}
