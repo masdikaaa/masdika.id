@@ -36,7 +36,7 @@ export default function AdminEmailSmtpPage() {
   const [endpointInfo, setEndpointInfo] = useState({ smtpHost: 'smtp.masdikacloud.my.id', smtpPort: 587 });
 
   const [statusFilter, setStatusFilter] = useUrlString<'all' | 'running' | 'suspended'>('status', 'all');
-  const [searchQuery, setSearchQuery] = useUrlString('search', '');
+  const [searchQuery, setSearchQuery] = useUrlString<string>('search', '');
   const [currentPage, setCurrentPage] = useUrlNumber('page', 1);
   const ITEMS_PER_PAGE = 10;
   const [terminateTarget, setTerminateTarget] = useState<any>(null);

@@ -108,14 +108,14 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   if (dom.domain === DEFAULT_SHARED_MAIL_DOMAIN) {
     return NextResponse.json({ error: 'Default shared system domain cannot be modified.' }, { status: 400 });
   }
+  if (dom.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: `Email service is ${dom.service.status}. It must be RUNNING to modify domain settings.` }, { status: 403 });
+  }
 
   const action = typeof body?.action === 'string' ? body.action : 'verify-dns';
 
   // Action: Rotate DKIM Key & Selector
   if (action === 'rotate-dkim') {
-    if (dom.service.status !== 'RUNNING') {
-      return NextResponse.json({ error: 'Email service must be RUNNING to rotate DKIM' }, { status: 403 });
-    }
     const requestedSelector = typeof body?.selector === 'string' ? body.selector.trim() : undefined;
     if (requestedSelector && !/^[a-zA-Z0-9_-]{1,63}$/.test(requestedSelector)) {
       return NextResponse.json({ error: 'Invalid selector name (alphanumeric, max 63 characters)' }, { status: 400 });
@@ -221,10 +221,14 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
 
   const dom = await prisma.emailDomain.findFirst({
     where: { id: domainId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
   });
   if (!dom) return NextResponse.json({ error: 'Domain not found' }, { status: 404 });
   if (dom.domain === DEFAULT_SHARED_MAIL_DOMAIN) {
     return NextResponse.json({ error: 'Default system domain cannot be deleted.' }, { status: 400 });
+  }
+  if (dom.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: `Email service is ${dom.service.status}. It must be RUNNING to delete domains.` }, { status: 403 });
   }
 
   await deleteMailDomainOnNode(dom.domain).catch(() => {});

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  Activity,
+  AlertTriangle,
   BookOpen,
   Bot,
   Check,
@@ -26,7 +28,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
-  Activity,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -573,19 +574,31 @@ function EmailServiceDetailContent() {
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
+              disabled={service.status === "SUSPENDED"}
               onClick={() => {
                 setSelectedPlanForUpgrade(service.planName);
                 setShowUpgradeModal(true);
               }}
-              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm w-full sm:w-auto"
+              className={cn(
+                "h-9 px-3.5 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm w-full sm:w-auto",
+                service.status === "SUSPENDED"
+                  ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5 opacity-60"
+                  : "bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer"
+              )}
             >
               <TrendingUp className="w-3.5 h-3.5 shrink-0" />
               <span>Upgrade Plan</span>
             </button>
             <button
               type="button"
+              disabled={service.status === "SUSPENDED"}
               onClick={() => setTab("webmail")}
-              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto"
+              className={cn(
+                "h-9 px-3.5 rounded-xl text-xs font-bold border transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap w-full sm:w-auto",
+                service.status === "SUSPENDED"
+                  ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border-white/5 opacity-60"
+                  : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20 cursor-pointer"
+              )}
             >
               <Inbox className="w-3.5 h-3.5 shrink-0" />
               <span>Open Webmail</span>
@@ -601,6 +614,41 @@ function EmailServiceDetailContent() {
           </div>
         </div>
       </div>
+
+      {/* Suspended Grace Period Banner */}
+      {service.status === "SUSPENDED" && (
+        <div
+          className={cn(
+            "p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm",
+            isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-200" : "bg-amber-50 border-amber-200 text-amber-900"
+          )}
+        >
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-sm">
+                Service Suspended (3-Day Grace Period)
+              </h3>
+              <p className={cn("text-xs mt-1 leading-relaxed", isDark ? "text-amber-300/80" : "text-amber-800/90")}>
+                {service.suspendReason || "Insufficient balance for hourly billing. Outbound SMTP and mailbox access are temporarily frozen."}
+                {service.terminationDate && (
+                  <span className="block mt-1 font-semibold">
+                    Permanent deletion scheduled on: {new Date(service.terminationDate).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/billing"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shrink-0 shadow-sm cursor-pointer whitespace-nowrap"
+          >
+            Top Up Balance
+          </Link>
+        </div>
+      )}
 
       {/* Segmented Pill Tab Bar matching Masdika Cloud */}
       <div
@@ -713,16 +761,26 @@ function EmailServiceDetailContent() {
               <Globe className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
+                disabled={service.status === "SUSPENDED"}
                 value={newDomain}
                 onChange={(e) => setNewDomain(e.target.value)}
-                placeholder="Add custom domain (e.g. mail.yourdomain.com)"
-                className={cn("w-full h-11 pl-10 pr-4 rounded-xl text-sm border focus:outline-none focus:border-cyan-400 transition-all shadow-inner", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
+                placeholder={service.status === "SUSPENDED" ? "Service is suspended - top up balance to add domains" : "Add custom domain (e.g. mail.yourdomain.com)"}
+                className={cn(
+                  "w-full h-11 pl-10 pr-4 rounded-xl text-sm border focus:outline-none transition-all shadow-inner",
+                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900",
+                  service.status === "SUSPENDED" ? "opacity-60 cursor-not-allowed" : "focus:border-cyan-400"
+                )}
               />
             </div>
             <button
               type="submit"
-              disabled={addingDomain}
-              className="h-11 px-5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2 shrink-0 shadow-sm w-full sm:w-auto whitespace-nowrap"
+              disabled={addingDomain || service.status === "SUSPENDED"}
+              className={cn(
+                "h-11 px-5 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-2 shrink-0 shadow-sm w-full sm:w-auto whitespace-nowrap",
+                service.status === "SUSPENDED"
+                  ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5 opacity-60"
+                  : "bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+              )}
             >
               <Plus className="w-4 h-4" />
               {addingDomain ? "Generating DKIM..." : "Add Custom Domain"}
@@ -750,12 +808,15 @@ function EmailServiceDetailContent() {
                     <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
                       <button
                         type="button"
+                        disabled={service.status === "SUSPENDED"}
                         onClick={() => setDmarcWizardDomain(dom)}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
-                          isDark
-                            ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
-                            : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
+                          "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
+                          service.status === "SUSPENDED"
+                            ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                            : isDark
+                            ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20 cursor-pointer"
+                            : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200 cursor-pointer"
                         )}
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
@@ -763,12 +824,15 @@ function EmailServiceDetailContent() {
                       </button>
                       <button
                         type="button"
+                        disabled={service.status === "SUSPENDED"}
                         onClick={() => setDkimRotationDomain(dom)}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
-                          isDark
-                            ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
-                            : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
+                          "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
+                          service.status === "SUSPENDED"
+                            ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                            : isDark
+                            ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer"
+                            : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs cursor-pointer"
                         )}
                       >
                         <RefreshCw className="w-3.5 h-3.5 text-cyan-400" />
@@ -776,12 +840,15 @@ function EmailServiceDetailContent() {
                       </button>
                       <button
                         type="button"
+                        disabled={service.status === "SUSPENDED"}
                         onClick={() => handleVerifyDns(dom.id)}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
-                          isDark
-                            ? "bg-white/10 hover:bg-white/15 text-white border-white/15"
-                            : "bg-slate-900 hover:bg-slate-800 text-white border-slate-900 shadow-xs"
+                          "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
+                          service.status === "SUSPENDED"
+                            ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                            : isDark
+                            ? "bg-white/10 hover:bg-white/15 text-white border-white/15 cursor-pointer"
+                            : "bg-slate-900 hover:bg-slate-800 text-white border-slate-900 shadow-xs cursor-pointer"
                         )}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -789,12 +856,15 @@ function EmailServiceDetailContent() {
                       </button>
                       <button
                         type="button"
+                        disabled={service.status === "SUSPENDED"}
                         onClick={() => setDeleteDomainTarget({ id: dom.id, domain: dom.domain })}
                         className={cn(
-                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors border w-full sm:w-auto",
-                          isDark
-                            ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20"
-                            : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                          "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors border w-full sm:w-auto",
+                          service.status === "SUSPENDED"
+                            ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                            : isDark
+                            ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20 cursor-pointer"
+                            : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 cursor-pointer"
                         )}
                       >
                         Delete
@@ -970,25 +1040,33 @@ function EmailServiceDetailContent() {
           <form onSubmit={handleCreateMailbox} className={cn("p-4 sm:p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <input
               type="text"
+              disabled={service.status === "SUSPENDED"}
               value={mbLocalPart}
               onChange={(e) => setMbLocalPart(e.target.value)}
               placeholder="username (e.g. noreply)"
               required
-              className={cn("h-10 rounded-xl px-3.5 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn(
+                "h-10 rounded-xl px-3.5 text-sm border focus:outline-none transition-all",
+                isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900",
+                service.status === "SUSPENDED" ? "opacity-60 cursor-not-allowed" : "focus:border-cyan-400"
+              )}
             />
 
             {/* Styled Custom Domain Dropdown */}
             <div className="relative">
               <button
                 type="button"
+                disabled={service.status === "SUSPENDED"}
                 onClick={() => setMbDomainOpen((o) => !o)}
                 className={cn(
-                  "w-full h-10 rounded-xl px-3.5 text-sm border flex items-center justify-between gap-2 transition-all cursor-pointer",
-                  mbDomainOpen
-                    ? "border-cyan-400 ring-1 ring-cyan-400/30"
+                  "w-full h-10 rounded-xl px-3.5 text-sm border flex items-center justify-between gap-2 transition-all",
+                  service.status === "SUSPENDED"
+                    ? "opacity-60 cursor-not-allowed border-white/[0.08]"
+                    : mbDomainOpen
+                    ? "border-cyan-400 ring-1 ring-cyan-400/30 cursor-pointer"
                     : isDark
-                    ? "border-white/[0.08] hover:border-white/20"
-                    : "border-slate-200 hover:border-slate-300",
+                    ? "border-white/[0.08] hover:border-white/20 cursor-pointer"
+                    : "border-slate-200 hover:border-slate-300 cursor-pointer",
                   isDark ? "bg-[#0a0a0c] text-white" : "bg-slate-50 text-slate-900"
                 )}
               >
@@ -1056,21 +1134,25 @@ function EmailServiceDetailContent() {
             <div className="relative">
               <input
                 type={showMbPassword ? "text" : "password"}
+                disabled={service.status === "SUSPENDED"}
                 value={mbPassword}
                 onChange={(e) => setMbPassword(e.target.value)}
                 placeholder="Password (min 8 chars)"
                 required
                 className={cn(
-                  "w-full h-10 rounded-xl pl-3.5 pr-10 text-sm border focus:outline-none focus:border-cyan-400",
-                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                  "w-full h-10 rounded-xl pl-3.5 pr-10 text-sm border focus:outline-none transition-all",
+                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900",
+                  service.status === "SUSPENDED" ? "opacity-60 cursor-not-allowed" : "focus:border-cyan-400"
                 )}
               />
               <button
                 type="button"
+                disabled={service.status === "SUSPENDED"}
                 onClick={() => setShowMbPassword((v) => !v)}
                 aria-label={showMbPassword ? "Hide password" : "Show password"}
                 className={cn(
-                  "absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-colors cursor-pointer",
+                  "absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition-colors",
+                  service.status === "SUSPENDED" ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                   isDark ? "text-zinc-400 hover:text-cyan-400" : "text-slate-500 hover:text-cyan-600"
                 )}
               >
@@ -1079,8 +1161,13 @@ function EmailServiceDetailContent() {
             </div>
             <button
               type="submit"
-              disabled={addingMb || !service.domains?.length || !mbDomainId}
-              className="h-10 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              disabled={addingMb || !service.domains?.length || !mbDomainId || service.status === "SUSPENDED"}
+              className={cn(
+                "h-10 px-4 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap",
+                service.status === "SUSPENDED"
+                  ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5 opacity-60"
+                  : "bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+              )}
             >
               <Plus className="w-4 h-4" />
               {addingMb ? "Creating..." : "Create Mailbox"}
@@ -1103,7 +1190,15 @@ function EmailServiceDetailContent() {
                   </div>
                   <div className={cn("text-xs mt-1 font-mono flex items-center gap-2", isDark ? "text-zinc-400" : "text-slate-500")}>
                     <span>Password: {revealedPasswords[mb.id] || "••••••••••••"}</span>
-                    <button onClick={() => handleRevealPassword(mb.id)} className="text-cyan-400 hover:text-cyan-300 cursor-pointer">
+                    <button
+                      type="button"
+                      disabled={service.status === "SUSPENDED"}
+                      onClick={() => handleRevealPassword(mb.id)}
+                      className={cn(
+                        "text-cyan-400 hover:text-cyan-300",
+                        service.status === "SUSPENDED" ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                      )}
+                    >
                       {revealedPasswords[mb.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
                     {revealedPasswords[mb.id] && (
@@ -1145,14 +1240,17 @@ function EmailServiceDetailContent() {
                 <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                   <button
                     type="button"
+                    disabled={service.status === "SUSPENDED"}
                     onClick={() => setAutoresponderMailbox(mb)}
                     className={cn(
-                      "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
-                      mb.autoresponderEnabled
-                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                      "h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
+                      service.status === "SUSPENDED"
+                        ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                        : mb.autoresponderEnabled
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer"
                         : isDark
-                        ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
-                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
+                        ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs cursor-pointer"
                     )}
                   >
                     <Bot className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -1160,39 +1258,49 @@ function EmailServiceDetailContent() {
                   </button>
                   <button
                     type="button"
+                    disabled={service.status === "SUSPENDED"}
                     onClick={() => {
                       setChangePasswordTarget({ id: mb.id, email: mb.email });
                       setNewMailboxPassword("");
                     }}
                     className={cn(
-                      "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
-                      isDark
-                        ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
-                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
+                      "h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
+                      service.status === "SUSPENDED"
+                        ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                        : isDark
+                        ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs cursor-pointer"
                     )}
                   >
                     <KeyRound className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span className="truncate">Change Password</span>
                   </button>
                   <button
+                    type="button"
+                    disabled={service.status === "SUSPENDED"}
                     onClick={() => { setSelectedMailboxId(mb.id); setTab("webmail"); }}
                     className={cn(
-                      "h-9 px-3.5 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto",
-                      isDark
-                        ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
-                        : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
+                      "h-9 px-3.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto",
+                      service.status === "SUSPENDED"
+                        ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                        : isDark
+                        ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20 cursor-pointer"
+                        : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200 cursor-pointer"
                     )}
                   >
                     Open Webmail
                   </button>
                   <button
                     type="button"
+                    disabled={service.status === "SUSPENDED"}
                     onClick={() => setDeleteMailboxTarget({ id: mb.id, email: mb.email })}
                     className={cn(
-                      "h-9 px-3.5 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto",
-                      isDark
-                        ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20"
-                        : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                      "h-9 px-3.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto",
+                      service.status === "SUSPENDED"
+                        ? "bg-zinc-800/60 text-zinc-500 border-white/5 cursor-not-allowed opacity-60"
+                        : isDark
+                        ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20 cursor-pointer"
+                        : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 cursor-pointer"
                     )}
                   >
                     Delete
@@ -1221,13 +1329,40 @@ function EmailServiceDetailContent() {
 
       {/* Tab 3: Built-in Roundcube-Style Webmail */}
       {tab === "webmail" && (
-        <WebmailClient
-          serviceId={String(serviceId)}
-          mailboxes={service.mailboxes || []}
-          selectedMailboxId={selectedMailboxId}
-          onSelectMailbox={(id) => setSelectedMailboxId(id)}
-          isDark={isDark}
-        />
+        service.status === "SUSPENDED" ? (
+          <div
+            className={cn(
+              "rounded-2xl border p-12 text-center space-y-4 shadow-sm",
+              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+            )}
+          >
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-7 h-7" />
+            </div>
+            <div>
+              <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                Webmail Locked During Suspension
+              </h3>
+              <p className={cn("text-xs mt-1.5 max-w-md mx-auto leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Webmail and IMAP sync are temporarily unavailable because this service is suspended (3-Day Grace Period). Please top up your account balance to reactivate your mailboxes and resume messaging.
+              </p>
+            </div>
+            <Link
+              href="/dashboard/billing"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shadow-md cursor-pointer"
+            >
+              Top Up Account Balance
+            </Link>
+          </div>
+        ) : (
+          <WebmailClient
+            serviceId={String(serviceId)}
+            mailboxes={service.mailboxes || []}
+            selectedMailboxId={selectedMailboxId}
+            onSelectMailbox={(id) => setSelectedMailboxId(id)}
+            isDark={isDark}
+          />
+        )
       )}
 
       {/* Tab 4: Delivery Logs & Telemetry */}

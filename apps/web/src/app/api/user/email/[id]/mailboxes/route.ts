@@ -17,8 +17,12 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
 
   const mb = await prisma.emailMailbox.findFirst({
     where: { id: mailboxId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
   });
   if (!mb) return NextResponse.json({ error: 'Mailbox not found' }, { status: 404 });
+  if (mb.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: `Email service is ${mb.service.status}. It must be RUNNING to view mailbox credentials.` }, { status: 403 });
+  }
 
   const password = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
   return NextResponse.json({ success: true, email: mb.email, password });
@@ -175,8 +179,12 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
 
   const mb = await prisma.emailMailbox.findFirst({
     where: { id: mailboxId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
   });
   if (!mb) return NextResponse.json({ error: 'Mailbox not found' }, { status: 404 });
+  if (mb.service.status !== 'RUNNING') {
+    return NextResponse.json({ error: `Email service is ${mb.service.status}. It must be RUNNING to delete mailboxes.` }, { status: 403 });
+  }
 
   await deleteMailboxOnNode(mb.email).catch(() => {});
   await prisma.emailMailbox.delete({ where: { id: mb.id } });

@@ -180,8 +180,12 @@ export async function DELETE(
 
   const bucket = await prisma.objectStorageBucket.findFirst({
     where: { serviceId, userId: user.id, name: bucketName },
+    include: { service: { select: { status: true } } },
   });
   if (!bucket) return NextResponse.json({ error: 'Bucket not found' }, { status: 404 });
+  if (bucket.service.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'Service is suspended. Top up balance to manage objects.' }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const key = sanitizeObjectKey(searchParams.get('key') || '');

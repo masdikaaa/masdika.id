@@ -108,8 +108,12 @@ export async function PATCH(
 
   const bucket = await prisma.objectStorageBucket.findFirst({
     where: { serviceId, userId: user.id, name },
+    include: { service: { select: { status: true } } },
   });
   if (!bucket) return NextResponse.json({ error: 'Bucket not found' }, { status: 404 });
+  if (bucket.service.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'Service is suspended. Please top up to update bucket settings.' }, { status: 403 });
+  }
 
   await setCustomerBucketVisibility(bucket.name, visibility);
   const updated = await prisma.objectStorageBucket.update({
@@ -139,8 +143,12 @@ export async function DELETE(
 
   const bucket = await prisma.objectStorageBucket.findFirst({
     where: { serviceId, userId: user.id, name },
+    include: { service: { select: { status: true } } },
   });
   if (!bucket) return NextResponse.json({ error: 'Bucket not found' }, { status: 404 });
+  if (bucket.service.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'Service is suspended. Please top up to update bucket settings.' }, { status: 403 });
+  }
 
   await deleteCustomerBucketCompletely(bucket.name);
   await prisma.objectStorageBucket.delete({ where: { id: bucket.id } });

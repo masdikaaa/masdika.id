@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { OFFICIAL_EMAIL_SERVICE_PLANS } from '../email-service-plans';
+import { OFFICIAL_EMAIL_SERVICE_PLANS, formatEmailStorageLabel } from '../email-service-plans';
 import { getInvoiceDisplayInfo } from '../invoice-display';
 
 describe('Email & SMTP Relay Plans, Billing & Security', () => {
@@ -68,5 +68,12 @@ describe('Email & SMTP Relay Plans, Billing & Security', () => {
       const perMailboxShare = Math.max(50, Math.floor(plan.limits.storageMb / plan.limits.maxMailboxes));
       expect(perMailboxShare * plan.limits.maxMailboxes).toBeLessThanOrEqual(plan.limits.storageMb);
     }
+  });
+
+  it('formatEmailStorageLabel handles Mail Nano 500 MB without misreporting as 1 GB', () => {
+    expect(formatEmailStorageLabel('Mail Nano 500 MB', 1)).toBe('500 MB');
+    expect(formatEmailStorageLabel('Mail Nano 500 MB', 1, 500)).toBe('500 MB');
+    expect(formatEmailStorageLabel('Mail Starter 5 GB', 5)).toBe('5 GB');
+    expect(formatEmailStorageLabel('Mail Growth 30 GB', 30)).toBe('30 GB');
   });
 });

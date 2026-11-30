@@ -117,6 +117,9 @@ export async function PATCH(
     include: { service: { include: { buckets: { select: { name: true } } } } },
   });
   if (!keyRow) return NextResponse.json({ error: 'Key not found' }, { status: 404 });
+  if (keyRow.service.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'Service is suspended. Please top up to update key settings.' }, { status: 403 });
+  }
 
   const nextActive = typeof body.isActive === 'boolean' ? body.isActive : keyRow.isActive;
   const nextPerm = body.permission === 'READ_ONLY' ? 'READ_ONLY' : body.permission === 'READ_WRITE' ? 'READ_WRITE' : (keyRow.permission as 'READ_ONLY' | 'READ_WRITE');
@@ -155,8 +158,12 @@ export async function DELETE(
 
   const keyRow = await prisma.objectStorageKey.findFirst({
     where: { id: keyId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
   });
   if (!keyRow) return NextResponse.json({ error: 'Key not found' }, { status: 404 });
+  if (keyRow.service.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'Service is suspended. Please top up to delete keys.' }, { status: 403 });
+  }
 
   await deleteRustFSServiceAccount(keyRow.accessKey).catch(() => {});
   await prisma.objectStorageKey.delete({ where: { id: keyRow.id } });
