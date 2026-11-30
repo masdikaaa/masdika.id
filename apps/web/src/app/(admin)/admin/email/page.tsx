@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useUrlNumber, useUrlString } from '@/lib/useUrlTab';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
@@ -34,9 +35,9 @@ export default function AdminEmailSmtpPage() {
   const [capacity, setCapacity] = useState<any>(null);
   const [endpointInfo, setEndpointInfo] = useState({ smtpHost: 'smtp.masdikacloud.my.id', smtpPort: 587 });
 
-  const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'suspended'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useUrlString<'all' | 'running' | 'suspended'>('status', 'all');
+  const [searchQuery, setSearchQuery] = useUrlString('search', '');
+  const [currentPage, setCurrentPage] = useUrlNumber('page', 1);
   const ITEMS_PER_PAGE = 10;
   const [terminateTarget, setTerminateTarget] = useState<any>(null);
   const [actingId, setActingId] = useState<number | null>(null);
@@ -456,7 +457,7 @@ export default function AdminEmailSmtpPage() {
             {/* Pagination Footer */}
             <div className={cn('px-4 py-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3', isDark ? 'bg-[#0c0c0e] border-white/[0.08]' : 'bg-slate-50/80 border-slate-200')}>
               <span className={cn('text-xs font-medium', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}-{Math.min(currentPage * ITEMS_PER_PAGE, filteredServices.length)} of {filteredServices.length} services
+                Showing {filteredServices.length === 0 ? '0 of 0' : `${(currentPage - 1) * ITEMS_PER_PAGE + 1}-${Math.min(currentPage * ITEMS_PER_PAGE, filteredServices.length)} of ${filteredServices.length}`} services
               </span>
               <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
             </div>

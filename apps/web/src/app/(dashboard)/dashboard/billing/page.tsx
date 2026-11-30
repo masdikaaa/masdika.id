@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Pagination } from "@/components/ui/Pagination";
 import { useTheme } from "@/components/ThemeProvider";
 import { getInvoiceServiceIcon, InvoiceItemDescription } from "@/components/invoice/InvoiceServiceIcon";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 
 export default function CustomerBillingPage() {
   const fetchBilling = async () => {
@@ -476,7 +477,7 @@ export default function CustomerBillingPage() {
                                 )}
                               </div>
                               <div className={cn("text-xs truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
-                                EMAIL &amp; SMTP ({mailSvc.storageGb} GB) • {mailSvc.billingMode === 'MONTHLY' ? `${formatRupiah(mailSvc.monthlyPrice)}/mo` : `${formatRupiah(mailSvc.hourlyRate)}/hr (PAYG)`}
+                                EMAIL &amp; SMTP ({formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb)}) • {mailSvc.billingMode === 'MONTHLY' ? `${formatRupiah(mailSvc.monthlyPrice)}/mo` : `${formatRupiah(mailSvc.hourlyRate)}/hr (PAYG)`}
                               </div>
                             </div>
                           </div>

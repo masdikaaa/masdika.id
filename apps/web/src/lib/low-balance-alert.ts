@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptDeterministic } from "@/lib/encryption";
 import { sendLowBalanceAlertEmail } from "@/lib/email";
 import { getEffectiveHourlyRate } from "@/lib/vps-billing-rate";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 
 export interface LowBalanceCheckResult {
   checkedCustomers: number;
@@ -253,7 +254,7 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
 
     for (const mailSvc of activeEmailServices) {
       addService(mailSvc.user, {
-        name: `${mailSvc.name} (${mailSvc.storageGb} GB)`,
+        name: `${mailSvc.name} (${formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb)})`,
         type: "Email & SMTP Relay",
         hourlyRate: mailSvc.hourlyRate,
         ipAddress: mailSvc.planName,

@@ -132,11 +132,12 @@ export function formatEmailStorageLabel(
       : `${storageMb} MB`;
   }
   if (planName) {
+    const lower = planName.toLowerCase().trim();
     const matched = OFFICIAL_EMAIL_SERVICE_PLANS.find(
-      (p) => p.name.toLowerCase() === planName.toLowerCase()
+      (p) => p.name.toLowerCase() === lower
     );
     if (matched) return matched.limits.storage;
-    if (planName.includes('500 MB')) return '500 MB';
+    if (lower.includes('500 mb') || lower.includes('500mb') || lower.includes('nano')) return '500 MB';
   }
   return `${Number(storageGb) || 1} GB`;
 }

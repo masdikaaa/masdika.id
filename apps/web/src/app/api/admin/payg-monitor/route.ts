@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { decryptDeterministic } from "@/lib/encryption";
 import { getEffectiveHourlyRate } from "@/lib/vps-billing-rate";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 
 export const dynamic = 'force-dynamic';
 
@@ -235,7 +236,7 @@ export async function GET(req: NextRequest) {
       addServiceToCustomer(mailSvc.user.id, mailSvc.user, {
         id: `email-${mailSvc.id}`,
         type: 'Email & SMTP Relay',
-        name: `${mailSvc.name} (${mailSvc.storageGb} GB)`,
+        name: `${mailSvc.name} (${formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb)})`,
         ipAddress: mailSvc.planName,
         publicIp: null,
         hourlyRate: mailSvc.status === 'SUSPENDED' ? 0 : mailSvc.hourlyRate,

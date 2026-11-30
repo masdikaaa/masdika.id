@@ -17,6 +17,7 @@ import { Select } from '@/components/ui/Select';
 import { LastSeenBadge } from '@/components/ui/LastSeenBadge';
 import { isUserOnline } from '@/lib/last-seen';
 import { EMAIL_LOGO_DATA_URI } from "@/lib/email-assets";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 
 const formatInvoiceNumber = (num: string) => {
   if (!num) return num;
@@ -678,7 +679,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
             </div>
           </div>
           <div className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
-            {mailSvc.planName} • {mailSvc.storageGb} GB • {mailSvc.maxDomains} Domains • Rp {mailSvc.hourlyRate?.toLocaleString('id-ID')}/hr
+            {mailSvc.planName} • {formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb)} • {mailSvc.maxDomains} Domains • Rp {mailSvc.hourlyRate?.toLocaleString('id-ID')}/hr
           </div>
         </div>
       ),

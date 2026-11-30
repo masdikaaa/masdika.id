@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { formatEmailStorageLabel } from '@/lib/email-service-plans';
 
 function generateInvoiceNumber(prefix: string): string {
   return `${prefix}-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -452,6 +453,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
       extraDetails: {
         planName: mailSvc.planName,
         storageGb: mailSvc.storageGb,
+        storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
         maxDomains: mailSvc.maxDomains,
         maxMailboxes: mailSvc.maxMailboxes,
         billingMode: mailSvc.billingMode,
@@ -527,6 +529,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
       extraDetails: {
         planName: mailSvc.planName,
         storageGb: mailSvc.storageGb,
+        storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
         maxDomains: mailSvc.maxDomains,
         maxMailboxes: mailSvc.maxMailboxes,
         billingMode: mailSvc.billingMode,
