@@ -736,7 +736,12 @@ function EmailServiceDetailContent() {
                       <button
                         type="button"
                         onClick={() => setDmarcWizardDomain(dom)}
-                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                        className={cn(
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                          isDark
+                            ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
+                            : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
+                        )}
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
                         DMARC Wizard
@@ -744,7 +749,12 @@ function EmailServiceDetailContent() {
                       <button
                         type="button"
                         onClick={() => setDkimRotationDomain(dom)}
-                        className="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                        className={cn(
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                          isDark
+                            ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
+                            : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
+                        )}
                       >
                         <RefreshCw className="w-3.5 h-3.5 text-cyan-400" />
                         Rotate DKIM
@@ -752,14 +762,25 @@ function EmailServiceDetailContent() {
                       <button
                         type="button"
                         onClick={() => handleVerifyDns(dom.id)}
-                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/10 cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                        className={cn(
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+                          isDark
+                            ? "bg-white/10 hover:bg-white/15 text-white border-white/15"
+                            : "bg-slate-900 hover:bg-slate-800 text-white border-slate-900 shadow-xs"
+                        )}
                       >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                         Verify DNS
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteDomainTarget({ id: dom.id, domain: dom.domain })}
-                        className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                        className={cn(
+                          "h-9 px-3.5 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors border",
+                          isDark
+                            ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20"
+                            : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                        )}
                       >
                         Delete
                       </button>
@@ -1077,10 +1098,10 @@ function EmailServiceDetailContent() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 mt-2 text-xs">
-                    <div className="flex items-center gap-1.5 text-zinc-400">
+                    <div className={cn("flex items-center gap-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                       <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
                       <span>Storage:</span>
-                      <span className="font-semibold font-mono text-zinc-300">
+                      <span className={cn("font-semibold font-mono", isDark ? "text-zinc-300" : "text-slate-800")}>
                         {formatBytes(mb.usedBytes || 0)} / {mb.quotaMb || 1024} MB
                       </span>
                     </div>
@@ -1089,7 +1110,7 @@ function EmailServiceDetailContent() {
                       const pct = quotaBytes > 0 ? Math.min(100, Math.round(((mb.usedBytes || 0) / quotaBytes) * 1000) / 10) : 0;
                       return (
                         <div className="flex items-center gap-1.5">
-                          <div className="w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                          <div className={cn("w-20 h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/10" : "bg-slate-200")}>
                             <div
                               className={cn(
                                 "h-full rounded-full transition-all",
@@ -1114,7 +1135,9 @@ function EmailServiceDetailContent() {
                       "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
                       mb.autoresponderEnabled
                         ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                        : "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
+                        : isDark
+                        ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
                     )}
                   >
                     <Bot className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -1126,21 +1149,36 @@ function EmailServiceDetailContent() {
                       setChangePasswordTarget({ id: mb.id, email: mb.email });
                       setNewMailboxPassword("");
                     }}
-                    className="h-9 px-3 rounded-xl text-xs font-bold border border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors w-full sm:w-auto"
+                    className={cn(
+                      "h-9 px-3 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border w-full sm:w-auto",
+                      isDark
+                        ? "border-white/10 hover:border-cyan-400/40 text-zinc-300 hover:text-white"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
+                    )}
                   >
                     <KeyRound className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span className="truncate">Change Password</span>
                   </button>
                   <button
                     onClick={() => { setSelectedMailboxId(mb.id); setTab("webmail"); }}
-                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto"
+                    className={cn(
+                      "h-9 px-3.5 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto",
+                      isDark
+                        ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
+                        : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
+                    )}
                   >
                     Open Webmail
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteMailboxTarget({ id: mb.id, email: mb.email })}
-                    className="h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto"
+                    className={cn(
+                      "h-9 px-3.5 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center justify-center whitespace-nowrap w-full sm:w-auto",
+                      isDark
+                        ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20"
+                        : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                    )}
                   >
                     Delete
                   </button>
