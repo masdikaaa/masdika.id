@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendReactivatedEmail, sendAdminServiceReactivatedEmail } from '@/lib/email';
+import { formatEmailStorageLabel } from '@/lib/email-service-plans';
 
 function generateOrderId(prefix: string = 'INV') {
   const timestamp = Date.now().toString();
@@ -671,6 +672,7 @@ export async function attemptAutoUnsuspendEmailService(serviceId: number) {
         extraDetails: {
           planName: mailSvc.planName,
           storageGb: mailSvc.storageGb,
+          storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
           billingMode: mailSvc.billingMode,
         },
       });

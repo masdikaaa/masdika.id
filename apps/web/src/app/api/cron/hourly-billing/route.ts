@@ -8,6 +8,7 @@ import { getEffectiveHourlyRate } from "@/lib/vps-billing-rate";
 import { verifyCronSecret } from "@/lib/cron-auth";
 import { settleServicePaygInvoices } from "@/lib/payg-invoice";
 import { getDnsdistStats } from "@/lib/powerdns";
+import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 
 export async function GET(req: Request) {
   try {
@@ -1182,6 +1183,7 @@ export async function GET(req: Request) {
             extraDetails: {
               planName: mailSvc.planName,
               storageGb: mailSvc.storageGb,
+              storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
               billingMode: mailSvc.billingMode,
             },
           });
