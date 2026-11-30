@@ -9,6 +9,7 @@ import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
 import { parseUserAgent } from '@/lib/device';
 import {
+  ensurePasskeyTable,
   getWebAuthnRpConfig,
   signWebAuthnChallenge,
   verifyWebAuthnChallenge,
@@ -22,6 +23,8 @@ export async function GET() {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const user = auth.user!;
+
+  await ensurePasskeyTable();
 
   const passkeys = await prisma.passkey.findMany({
     where: { userId: user.id },
@@ -44,6 +47,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const authUser = auth.user!;
+
+  await ensurePasskeyTable();
 
   try {
     const dbUser = await prisma.user.findUnique({

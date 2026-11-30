@@ -21,6 +21,7 @@ import {
   Users,
   Activity,
   Wallet,
+  ShieldAlert,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Pagination } from '@/components/ui/Pagination';
@@ -31,11 +32,12 @@ export default function AdminEmailSmtpPage() {
 
   const [loading, setLoading] = useState(true);
   const [services, setServices] = useState<any[]>([]);
+  const [recentIssueLogs, setRecentIssueLogs] = useState<any[]>([]);
   const [stats, setStats] = useState<any>({});
   const [capacity, setCapacity] = useState<any>(null);
   const [endpointInfo, setEndpointInfo] = useState({ smtpHost: 'smtp.masdikacloud.my.id', smtpPort: 587 });
 
-  const [statusFilter, setStatusFilter] = useUrlString<'all' | 'running' | 'suspended'>('status', 'all');
+  const [statusFilter, setStatusFilter] = useUrlString<'all' | 'running' | 'suspended' | 'high-risk'>('status', 'all');
   const [searchQuery, setSearchQuery] = useUrlString<string>('search', '');
   const [currentPage, setCurrentPage] = useUrlNumber('page', 1);
   const ITEMS_PER_PAGE = 10;
@@ -51,6 +53,7 @@ export default function AdminEmailSmtpPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load Email & SMTP monitor');
       setServices(data.services || []);
+      setRecentIssueLogs(data.recentIssueLogs || []);
       setStats(data.stats || {});
       setCapacity(data.capacity || null);
       setEndpointInfo({
@@ -116,6 +119,7 @@ export default function AdminEmailSmtpPage() {
     return services.filter((svc) => {
       if (statusFilter === 'running' && svc.status !== 'RUNNING') return false;
       if (statusFilter === 'suspended' && svc.status !== 'SUSPENDED') return false;
+      if (statusFilter === 'high-risk' && svc.telemetry24h?.abuseRisk !== 'HIGH' && svc.telemetry24h?.abuseRisk !== 'MEDIUM') return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchName = svc.name?.toLowerCase().includes(q);
@@ -239,6 +243,7 @@ export default function AdminEmailSmtpPage() {
             { id: 'all', label: 'All Services', count: services.length },
             { id: 'running', label: 'Running', count: stats.runningCount ?? 0 },
             { id: 'suspended', label: 'Suspended', count: stats.suspendedCount ?? 0 },
+            { id: 'high-risk', label: 'Abuse Risk', count: stats.highRiskCount ?? 0 },
           ].map((t) => (
             <button
               key={t.id}
@@ -311,6 +316,7 @@ export default function AdminEmailSmtpPage() {
                     <th className="py-3.5 px-4 font-bold">Service &amp; Plan</th>
                     <th className="py-3.5 px-4 font-bold">Customer</th>
                     <th className="py-3.5 px-4 font-bold">Usage</th>
+                    <th className="py-3.5 px-4 font-bold">24h Abuse Monitor</th>
                     <th className="py-3.5 px-4 font-bold">Billing</th>
                     <th className="py-3.5 px-4 font-bold">Status</th>
                     <th className="py-3.5 px-4 font-bold text-right">Actions</th>
@@ -346,6 +352,34 @@ export default function AdminEmailSmtpPage() {
                           <div className={cn('text-[11px] mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                             {svc.domains?.length || 0} Custom Dom • {Number(svc.dailySendLimit || 0).toLocaleString()}/d
                           </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {(() => {
+                            const t = svc.telemetry24h || { delivered: 0, bounced: 0, deferred: 0, bounceRate: 0, abuseRisk: 'LOW' };
+                            const riskCls =
+                              t.abuseRisk === 'HIGH'
+                                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                                : t.abuseRisk === 'MEDIUM'
+                                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                                : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                            return (
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-bold border', riskCls)}>
+                                    {t.abuseRisk} RISK
+                                  </span>
+                                  {t.bounced > 0 && (
+                                    <span className="text-[11px] font-mono text-rose-400 font-semibold">
+                                      {t.bounceRate}% bounce
+                                    </span>
+                                  )}
+                                </div>
+                                <div className={cn('text-[11px] font-mono', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                                  {t.delivered} sent • {t.bounced} bounce • {t.deferred} defer
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="py-3.5 px-4 font-mono">
                           <div className="font-bold text-cyan-400">{formatRupiah(svc.hourlyRate)}/hr</div>
@@ -477,6 +511,92 @@ export default function AdminEmailSmtpPage() {
         )}
       </div>
 
+      {/* 24h Outbound Abuse & Bounce Log Monitor */}
+      <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm')}>
+        <div className={cn('px-5 py-4 border-b flex items-center justify-between gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold">24h Abuse &amp; Bounce Telemetry</h2>
+              <p className={cn('text-[11px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                Monitor recent SMTP bounces, spam rejections, and transient deferrals across all customers ({stats.totalDelivered24h ?? 0} sent • {stats.totalBounced24h ?? 0} bounced • {stats.totalDeferred24h ?? 0} deferred in 24h).
+              </p>
+            </div>
+          </div>
+        </div>
+        {recentIssueLogs.length === 0 ? (
+          <div className="p-8 text-center text-xs text-zinc-500">
+            No bounces or SMTP rejections recorded in the last 24 hours.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className={cn('border-b text-[11px] uppercase tracking-wider', isDark ? 'border-white/[0.08] bg-white/[0.02] text-zinc-400' : 'border-slate-200 bg-slate-50 text-slate-500')}>
+                  <th className="py-3 px-4 font-bold">Time</th>
+                  <th className="py-3 px-4 font-bold">Service</th>
+                  <th className="py-3 px-4 font-bold">Type</th>
+                  <th className="py-3 px-4 font-bold">Sender → Recipient</th>
+                  <th className="py-3 px-4 font-bold">SMTP Response</th>
+                  <th className="py-3 px-4 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className={cn('divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+                {recentIssueLogs.map((log: any) => {
+                  const svc = services.find((s) => s.id === log.serviceId);
+                  const isSvcSuspended = svc?.status === 'SUSPENDED';
+                  return (
+                    <tr key={log.id} className={cn(isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/80')}>
+                      <td className="py-2.5 px-4 font-mono text-[11px] text-zinc-400 whitespace-nowrap">
+                        {new Date(log.eventTime).toLocaleTimeString()}
+                      </td>
+                      <td className="py-2.5 px-4 font-semibold whitespace-nowrap">
+                        {log.service?.name || `#${log.serviceId}`}
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'px-2 py-0.5 rounded-full text-[10px] font-bold border',
+                            log.type === 'BOUNCE'
+                              ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                              : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                          )}
+                        >
+                          {log.type} {log.code ? `(${log.code})` : ''}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-[11px]">
+                        <div className="truncate max-w-[220px]">{log.sender}</div>
+                        <div className="text-zinc-400 truncate max-w-[220px]">→ {log.recipient}</div>
+                      </td>
+                      <td className="py-2.5 px-4 text-[11px] text-zinc-400 max-w-xs truncate" title={log.message || ''}>
+                        {log.message || '—'}
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        {svc && !isSvcSuspended && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSuspendTarget(svc);
+                              setSuspendReason('Suspended due to outbound SMTP abuse / high bounce rate');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 cursor-pointer"
+                          >
+                            <Pause className="w-3 h-3" /> Suspend
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       <ConfirmModal
         isOpen={!!suspendTarget}
         onClose={() => setSuspendTarget(null)}
@@ -485,7 +605,7 @@ export default function AdminEmailSmtpPage() {
         description={
           suspendTarget?.status === 'SUSPENDED'
             ? 'This will reactivate mailboxes, re-enable SMTP authentication and outbound relaying for this customer.'
-            : 'This will disable all customer mailboxes and outbound SMTP relaying, start the 3-day grace period, and notify the customer.'
+            : 'This will immediately disable all customer mailboxes and outbound SMTP relaying without deleting any data.'
         }
         confirmText={
           actingId === suspendTarget?.id

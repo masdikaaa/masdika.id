@@ -9,7 +9,9 @@ export async function GET() {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   try {
-    const [cfg, capacity, services] = await Promise.all([
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const [cfg, capacity, services, logStats, recentIssueLogs] = await Promise.all([
       getSmtpRuntimeConfig(),
       getEmailClusterCapacity().catch(() => null),
       prisma.emailService.findMany({
@@ -21,23 +23,79 @@ export async function GET() {
         },
         orderBy: { createdAt: 'desc' },
       }),
+      prisma.emailDeliveryLog.groupBy({
+        by: ['serviceId', 'type'],
+        where: { eventTime: { gte: since24h } },
+        _count: { _all: true },
+      }),
+      prisma.emailDeliveryLog.findMany({
+        where: {
+          eventTime: { gte: since24h },
+          type: { in: ['BOUNCE', 'TRANSIENTFAILURE'] },
+        },
+        orderBy: { eventTime: 'desc' },
+        take: 25,
+        include: {
+          service: { select: { id: true, name: true, status: true } },
+        },
+      }),
     ]);
 
-    const enriched = services.map((svc) => ({
-      ...svc,
-      user: {
-        id: svc.user.id,
-        name: decryptDeterministic(svc.user.name) || 'Customer',
-        email: decryptDeterministic(svc.user.email) || '',
-        balance: svc.user.balance,
-      },
-    }));
+    const statsByService = new Map<number, { delivered: number; bounced: number; deferred: number }>();
+    for (const row of logStats) {
+      const cur = statsByService.get(row.serviceId) || { delivered: 0, bounced: 0, deferred: 0 };
+      if (row.type === 'DELIVERY' || row.type === 'RECEPTION') {
+        cur.delivered += row._count._all;
+      } else if (row.type === 'BOUNCE') {
+        cur.bounced += row._count._all;
+      } else if (row.type === 'TRANSIENTFAILURE') {
+        cur.deferred += row._count._all;
+      }
+      statsByService.set(row.serviceId, cur);
+    }
+
+    const enriched = services.map((svc) => {
+      const s = statsByService.get(svc.id) || { delivered: 0, bounced: 0, deferred: 0 };
+      const totalAttempts = s.delivered + s.bounced;
+      const bounceRate24h = totalAttempts > 0 ? Math.round((s.bounced / totalAttempts) * 1000) / 10 : 0;
+      const dailyLimit = Math.max(1, Number(svc.dailySendLimit) || 300);
+      const usagePct = Math.round((s.delivered / dailyLimit) * 100);
+      const abuseRisk: 'HIGH' | 'MEDIUM' | 'LOW' =
+        (s.bounced >= 5 && bounceRate24h >= 15) || usagePct >= 90
+          ? 'HIGH'
+          : (s.bounced >= 2 && bounceRate24h >= 5) || usagePct >= 70 || s.deferred >= 10
+          ? 'MEDIUM'
+          : 'LOW';
+
+      return {
+        ...svc,
+        user: {
+          id: svc.user.id,
+          name: decryptDeterministic(svc.user.name) || 'Customer',
+          email: decryptDeterministic(svc.user.email) || '',
+          balance: svc.user.balance,
+        },
+        telemetry24h: {
+          delivered: s.delivered,
+          bounced: s.bounced,
+          deferred: s.deferred,
+          bounceRate: bounceRate24h,
+          usagePct,
+          abuseRisk,
+        },
+      };
+    });
 
     const totalMailboxes = enriched.reduce((acc, s) => acc + s.mailboxes.length, 0);
     const totalDomains = enriched.reduce((acc, s) => acc + s.domains.length, 0);
     const totalHourlyRevenue = enriched
       .filter((s) => s.status === 'RUNNING')
       .reduce((acc, s) => acc + s.hourlyRate, 0);
+
+    const totalDelivered24h = enriched.reduce((acc, s) => acc + s.telemetry24h.delivered, 0);
+    const totalBounced24h = enriched.reduce((acc, s) => acc + s.telemetry24h.bounced, 0);
+    const totalDeferred24h = enriched.reduce((acc, s) => acc + s.telemetry24h.deferred, 0);
+    const highRiskCount = enriched.filter((s) => s.telemetry24h.abuseRisk === 'HIGH').length;
 
     return NextResponse.json({
       success: true,
@@ -52,8 +110,13 @@ export async function GET() {
         totalMailboxes,
         totalDomains,
         totalHourlyRevenue,
+        totalDelivered24h,
+        totalBounced24h,
+        totalDeferred24h,
+        highRiskCount,
       },
       services: enriched,
+      recentIssueLogs,
     });
   } catch (error: any) {
     console.error('Admin Email & SMTP monitor error:', error);

@@ -13,6 +13,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { parseUserAgent } from '@/lib/device';
 import { notifyUserPresencePing } from '@/lib/presence-emitter';
 import {
+  ensurePasskeyTable,
   getWebAuthnRpConfig,
   signWebAuthnChallenge,
   verifyWebAuthnChallenge,
@@ -21,6 +22,7 @@ import {
 const AUTH_COOKIE_NAME = 'masdika_webauthn_auth';
 
 export async function POST(req: NextRequest) {
+  await ensurePasskeyTable();
   const ip = getClientIp(req);
 
   if (!(await checkRateLimit('PASSKEY_LOGIN', ip, 20, 900))) {

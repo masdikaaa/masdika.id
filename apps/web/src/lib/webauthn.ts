@@ -1,7 +1,40 @@
+import { prisma } from './prisma';
 import { signDomainToken, verifyDomainToken } from './session';
 
 const CHALLENGE_DOMAIN = 'webauthn-challenge';
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+let passkeyTableEnsured = false;
+
+export async function ensurePasskeyTable(): Promise<void> {
+  if (passkeyTableEnsured) return;
+  try {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "Passkey" (
+        "id" TEXT NOT NULL,
+        "userId" INTEGER NOT NULL,
+        "credentialId" TEXT NOT NULL,
+        "publicKey" TEXT NOT NULL,
+        "counter" INTEGER NOT NULL DEFAULT 0,
+        "deviceName" TEXT NOT NULL DEFAULT 'Biometric Device',
+        "transports" TEXT[] DEFAULT ARRAY[]::TEXT[],
+        "lastUsedAt" TIMESTAMP(3),
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "Passkey_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "Passkey_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+      );
+    `);
+    await prisma.$executeRawUnsafe(
+      `CREATE UNIQUE INDEX IF NOT EXISTS "Passkey_credentialId_key" ON "Passkey"("credentialId");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "Passkey_userId_idx" ON "Passkey"("userId");`
+    );
+    passkeyTableEnsured = true;
+  } catch (err) {
+    console.warn('[WebAuthn] ensurePasskeyTable warning:', err);
+  }
+}
 
 export function getWebAuthnRpConfig(req: Request): {
   rpID: string;

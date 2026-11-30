@@ -375,27 +375,10 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
           data: {
             status: suspend ? 'SUSPENDED' : 'RUNNING',
             suspendReason: suspendReasonValue,
-            terminationDate: gracePeriodDeadline,
+            // Manual admin suspend (e.g. abuse) must NOT set a 3-day auto-termination deadline
+            terminationDate: null,
           },
         });
-
-        if (mailSvc.user) {
-          if (suspend) {
-            sendAppSuspendedGracePeriodEmail({
-              email: mailSvc.user.email,
-              userName: mailSvc.user.name || 'Customer',
-              appName: mailSvc.name,
-              appType: `Email & SMTP Relay (${mailSvc.planName})`,
-              terminationDate: gracePeriodDeadline!,
-              hourlyRate: mailSvc.hourlyRate,
-              reason: suspendReasonValue || 'Administrative suspension',
-            }).catch(console.error);
-            sendAdminServiceSuspendedEmail(mailSvc.user.name || 'Customer', mailSvc.user.email, mailSvc.name, 'Email & SMTP Relay').catch(console.error);
-          } else {
-            sendReactivatedEmail(mailSvc.user.email, mailSvc.user.name || 'Customer', mailSvc.planName, mailSvc.name).catch(console.error);
-            sendAdminServiceReactivatedEmail(mailSvc.user.name || 'Customer', mailSvc.user.email, mailSvc.name, 'Email & SMTP Relay').catch(console.error);
-          }
-        }
         break;
       }
 
