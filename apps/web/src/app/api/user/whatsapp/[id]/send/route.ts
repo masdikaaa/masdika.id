@@ -9,6 +9,7 @@ import {
   sendWaBulkOnNode,
   sendWaMessageOnNode,
 } from '@/lib/wa-gateway';
+import { readWhatsAppBannerFromRustFS } from '@/lib/rustfs';
 
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -107,8 +108,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       })
     : String(body.message || body.text || '');
 
-  const mediaUrlOrData = body.mediaBase64 || body.mediaUrl || (isOtpMode ? service.defaultBannerUrl : undefined);
-  const isDataUri = typeof mediaUrlOrData === 'string' && mediaUrlOrData.startsWith('data:');
+  const useBanner = body.useDefaultBanner !== false && body.useBanner !== false;
+  let mediaOrBanner = body.mediaBase64 || body.mediaUrl || (isOtpMode && useBanner ? service.defaultBannerUrl : undefined);
+  if (typeof mediaOrBanner === 'string' && mediaOrBanner.startsWith('rustfs://')) {
+    const file = await readWhatsAppBannerFromRustFS(mediaOrBanner.replace(/^rustfs:\/\//, ''));
+    mediaOrBanner = file ? `data:${file.contentType};base64,${file.buffer.toString('base64')}` : undefined;
+  }
+  const isDataUri = typeof mediaOrBanner === 'string' && mediaOrBanner.startsWith('data:');
 
   try {
     const res = await sendWaMessageOnNode(sess.sessionKey, {
@@ -116,9 +122,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       text: finalText,
       caption: finalText,
       ...(isDataUri
-        ? { mediaBase64: mediaUrlOrData }
-        : mediaUrlOrData
-          ? { mediaUrl: mediaUrlOrData }
+        ? { mediaBase64: mediaOrBanner }
+        : mediaOrBanner
+          ? { mediaUrl: mediaOrBanner }
           : {}),
       mimeType: body.mimeType ? String(body.mimeType) : undefined,
       filename: body.filename ? String(body.filename) : undefined,
@@ -133,7 +139,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         sessionId: sess.id,
         userId: user.id,
         recipient: to,
-        messageType: isOtpMode ? 'OTP' : body.location ? 'LOCATION' : body.contact ? 'CONTACT' : mediaUrlOrData ? 'IMAGE' : 'TEXT',
+        messageType: isOtpMode ? 'OTP' : body.location ? 'LOCATION' : body.contact ? 'CONTACT' : mediaOrBanner ? 'IMAGE' : 'TEXT',
         status: 'SENT',
         messageId: res.data?.messageId || null,
         preview: finalText.slice(0, 300),

@@ -164,6 +164,7 @@ export default function SettingsPage() {
     rustfs_bucket: "masdika-cdn",
     rustfs_media_bucket: "masdika-media",
     rustfs_ticket_bucket: "masdika-ticket",
+    rustfs_whatsapp_bucket: "masdika-whatsapp",
     rustfs_enabled: false,
 
     customer_rustfs_enabled: false,
@@ -293,6 +294,7 @@ export default function SettingsPage() {
             rustfs_bucket: data.settings?.rustfs_cdn_bucket || data.settings?.rustfs_bucket || "masdika-cdn",
             rustfs_media_bucket: data.settings?.rustfs_media_bucket || "masdika-media",
             rustfs_ticket_bucket: data.settings?.rustfs_ticket_bucket || "masdika-ticket",
+            rustfs_whatsapp_bucket: data.settings?.rustfs_whatsapp_bucket || "masdika-whatsapp",
             rustfs_enabled: data.settings?.rustfs_enabled !== undefined ? (data.settings.rustfs_enabled === "true" || data.settings.rustfs_enabled === true) : false,
 
             customer_rustfs_enabled: data.settings?.customer_rustfs_enabled !== undefined ? (data.settings.customer_rustfs_enabled === "true" || data.settings.customer_rustfs_enabled === true) : false,
@@ -1917,6 +1919,19 @@ export default function SettingsPage() {
                           className={inputClass}
                         />
                         <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>Dedicated bucket for support ticket attachments (auto-created if not exists)</p>
+                      </div>
+
+                      <div className="space-y-2 md:col-span-2">
+                        <label className={labelClass}>WhatsApp OTP Banners Bucket *</label>
+                        <input
+                          type="text"
+                          name="rustfs_whatsapp_bucket"
+                          value={formData.rustfs_whatsapp_bucket}
+                          onChange={handleChange}
+                          placeholder="masdika-whatsapp"
+                          className={inputClass}
+                        />
+                        <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>Dedicated bucket for customer WhatsApp OTP banner images (auto-created if not exists)</p>
                       </div>
 
                       <div className="space-y-2">

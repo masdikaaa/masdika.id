@@ -46,6 +46,7 @@ export async function GET() {
     settingsObj['rustfs_bucket'] = settingsObj['rustfs_bucket'] || process.env.RUSTFS_BUCKET || 'masdika-cdn';
     settingsObj['rustfs_media_bucket'] = settingsObj['rustfs_media_bucket'] || process.env.RUSTFS_MEDIA_BUCKET || 'masdika-media';
     settingsObj['rustfs_ticket_bucket'] = settingsObj['rustfs_ticket_bucket'] || process.env.RUSTFS_TICKET_BUCKET || 'masdika-ticket';
+    settingsObj['rustfs_whatsapp_bucket'] = settingsObj['rustfs_whatsapp_bucket'] || process.env.RUSTFS_WHATSAPP_BUCKET || 'masdika-whatsapp';
     settingsObj['rustfs_enabled'] = settingsObj['rustfs_enabled'] ?? (process.env.RUSTFS_ENABLED ?? 'false');
 
     // Customer RustFS (File CDN & Object Storage) Settings
@@ -154,7 +155,7 @@ export async function PUT(req: Request) {
 
   try {
     const body = await req.json();
-    const { name, email, bio, twoFactorEnabled, disable2FACode, profileImage, cv_url, setup2FA, verify2FA, social_facebook, social_twitter, social_linkedin, social_instagram, social_github, contact_email, contact_location, contact_phone, hero_title, hero_description, hero_typing_text, meta_description, meta_description_blog, meta_description_portfolio, meta_description_services, meta_description_opportunities, meta_description_resume, meta_description_contact, meta_description_community, meta_description_events, meta_description_vacancies, maintenance_mode, maintenance_message, vps_enabled, app_platform_enabled, cdn_enabled, promo_banner_image, promo_banner_url, promo_banner_active, tax_rate, rustfs_endpoint, rustfs_access_key, rustfs_secret_key, rustfs_bucket, rustfs_media_bucket, rustfs_ticket_bucket, rustfs_enabled, managed_db_auth_mode, managed_db_api_server, managed_db_kubeconfig, managed_db_service_token, managed_db_skip_tls, managed_db_ca_cert, managed_db_public_domain, managed_db_public_ip, managed_db_pma_url, managed_db_pgadmin_url, managed_db_mongo_url, managed_app_auth_mode, managed_app_api_server, managed_app_kubeconfig, managed_app_service_token, managed_app_skip_tls, managed_app_ca_cert, managed_app_public_domain, managed_app_public_ip } = body;
+    const { name, email, bio, twoFactorEnabled, disable2FACode, profileImage, cv_url, setup2FA, verify2FA, social_facebook, social_twitter, social_linkedin, social_instagram, social_github, contact_email, contact_location, contact_phone, hero_title, hero_description, hero_typing_text, meta_description, meta_description_blog, meta_description_portfolio, meta_description_services, meta_description_opportunities, meta_description_resume, meta_description_contact, meta_description_community, meta_description_events, meta_description_vacancies, maintenance_mode, maintenance_message, vps_enabled, app_platform_enabled, cdn_enabled, promo_banner_image, promo_banner_url, promo_banner_active, tax_rate, rustfs_endpoint, rustfs_access_key, rustfs_secret_key, rustfs_bucket, rustfs_media_bucket, rustfs_ticket_bucket, rustfs_whatsapp_bucket, rustfs_enabled, managed_db_auth_mode, managed_db_api_server, managed_db_kubeconfig, managed_db_service_token, managed_db_skip_tls, managed_db_ca_cert, managed_db_public_domain, managed_db_public_ip, managed_db_pma_url, managed_db_pgadmin_url, managed_db_mongo_url, managed_app_auth_mode, managed_app_api_server, managed_app_kubeconfig, managed_app_service_token, managed_app_skip_tls, managed_app_ca_cert, managed_app_public_domain, managed_app_public_ip } = body;
 
     if (tax_rate !== undefined) {
       const parsedTax = Number(tax_rate);
@@ -233,6 +234,7 @@ export async function PUT(req: Request) {
     if (rustfs_bucket !== undefined) settingsToUpdate.push({ key: 'rustfs_bucket', value: String(rustfs_bucket) });
     if (rustfs_media_bucket !== undefined) settingsToUpdate.push({ key: 'rustfs_media_bucket', value: String(rustfs_media_bucket) });
     if (rustfs_ticket_bucket !== undefined) settingsToUpdate.push({ key: 'rustfs_ticket_bucket', value: String(rustfs_ticket_bucket) });
+    if (rustfs_whatsapp_bucket !== undefined) settingsToUpdate.push({ key: 'rustfs_whatsapp_bucket', value: String(rustfs_whatsapp_bucket) });
     if (rustfs_enabled !== undefined) settingsToUpdate.push({ key: 'rustfs_enabled', value: String(rustfs_enabled) });
 
     // Customer RustFS (File CDN & Object Storage) Settings

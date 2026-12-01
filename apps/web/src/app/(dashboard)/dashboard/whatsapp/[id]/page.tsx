@@ -109,6 +109,7 @@ export default function WhatsAppDetailPage() {
   // OTP & Banner Studio
   const [brandName, setBrandName] = useState("Masdika Cloud");
   const [bannerUrl, setBannerUrl] = useState("");
+  const [useBannerImage, setUseBannerImage] = useState(true);
   const [footerText, setFooterText] = useState("Jangan bagikan kode ini kepada siapapun termasuk pihak Masdika.id.");
   const [copyLabel, setCopyLabel] = useState("Salin OTP");
   const [aspectPreset, setAspectPreset] = useState<AspectPreset>("16:9");
@@ -169,6 +170,7 @@ export default function WhatsAppDetailPage() {
       if (!silent) {
         setBrandName(svc.defaultBrandName || "Masdika Cloud");
         setBannerUrl(svc.defaultBannerUrl || "");
+        setUseBannerImage(Boolean(svc.defaultBannerUrl));
         setFooterText(svc.defaultFooterText || "Jangan bagikan kode ini kepada siapapun.");
         setCopyLabel(svc.defaultCopyLabel || "Salin OTP");
       }
@@ -291,7 +293,8 @@ export default function WhatsAppDetailPage() {
     try {
       const dataUrl = await resizeImageFileToDataUrl(file, aspectPreset);
       setBannerUrl(dataUrl);
-      toast.success(`Banner resized (${aspectPreset}) & loaded!`);
+      setUseBannerImage(true);
+      toast.success(`Banner resized (${aspectPreset}) & ready! Click Save Defaults to store in RustFS.`);
     } catch (err: any) {
       toast.error(err?.message || "Failed to process image");
     }
@@ -306,7 +309,7 @@ export default function WhatsAppDetailPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           defaultBrandName: brandName,
-          defaultBannerUrl: bannerUrl,
+          defaultBannerUrl: useBannerImage ? bannerUrl : "",
           defaultFooterText: footerText,
           defaultCopyLabel: copyLabel,
         }),
@@ -314,7 +317,12 @@ export default function WhatsAppDetailPage() {
       const json = await res.json();
       if (!res.ok) return toast.error(json.error || "Failed to save OTP defaults");
       setService((prev: any) => ({ ...prev, ...json.service }));
-      toast.success("OTP Studio defaults saved!");
+      setBannerUrl(json.service?.defaultBannerUrl || "");
+      toast.success(
+        useBannerImage && json.service?.defaultBannerUrl
+          ? "OTP Studio defaults & banner saved to RustFS!"
+          : "OTP Studio defaults saved (Text-Only mode)!"
+      );
     } finally {
       setSavingStudio(false);
     }
@@ -335,8 +343,9 @@ export default function WhatsAppDetailPage() {
           otpCode: testOtpCode.trim() || undefined,
           brandName,
           footerText,
-          mediaBase64: bannerUrl.startsWith("data:") ? bannerUrl : undefined,
-          mediaUrl: !bannerUrl.startsWith("data:") && bannerUrl ? bannerUrl : undefined,
+          useDefaultBanner: useBannerImage,
+          mediaBase64: useBannerImage && bannerUrl.startsWith("data:") ? bannerUrl : undefined,
+          mediaUrl: useBannerImage && !bannerUrl.startsWith("data:") && !bannerUrl.startsWith("rustfs://") && bannerUrl ? bannerUrl : undefined,
         }),
       });
       const json = await res.json();
@@ -843,52 +852,81 @@ resp, _ := http.DefaultClient.Do(req)`,
                 </button>
               </div>
 
-              {/* Standard Size Presets */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase text-zinc-400">Image Aspect Preset</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { id: "16:9", label: "16:9 Banner (960x540)" },
-                    { id: "4:3", label: "4:3 Card (960x720)" },
-                    { id: "1:1", label: "1:1 Square (720x720)" },
-                    { id: "original", label: "Original Size" },
-                  ].map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setAspectPreset(p.id as AspectPreset)}
-                      className={cn(
-                        "px-2.5 py-2 rounded-xl text-[11px] font-bold border cursor-pointer transition-colors",
-                        aspectPreset === p.id
-                          ? "bg-cyan-500/15 border-cyan-400 text-cyan-400"
-                          : isDark
-                            ? "border-white/[0.08] text-zinc-400 hover:text-white"
-                            : "border-slate-200 text-slate-600"
-                      )}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
+              {/* Optional Banner Toggle */}
+              <div className={cn("p-3 rounded-xl border flex items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <div>
+                  <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    Include Banner Image (Optional)
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Stored securely in RustFS (masdika-whatsapp). Disable for clean text-only OTP.
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setUseBannerImage((v) => !v)}
+                  className={cn(
+                    "w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0",
+                    useBannerImage ? "bg-emerald-500" : "bg-zinc-700"
+                  )}
+                >
+                  <div className={cn("w-5 h-5 rounded-full bg-white transition-transform", useBannerImage ? "translate-x-5" : "translate-x-0")} />
+                </button>
               </div>
 
-              {/* Upload / URL */}
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer inline-flex items-center gap-1.5">
-                  <ImagePlus className="w-3.5 h-3.5" />
-                  <span>Upload Banner Image</span>
-                  <input type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
-                </label>
-                {bannerUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setBannerUrl("")}
-                    className="px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/25 text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                  >
-                    Remove Image
-                  </button>
-                )}
-              </div>
+              {useBannerImage && (
+                <>
+                  {/* Standard Size Presets */}
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase text-zinc-400">Image Aspect Preset</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { id: "16:9", label: "16:9 Banner (960x540)" },
+                        { id: "4:3", label: "4:3 Card (960x720)" },
+                        { id: "1:1", label: "1:1 Square (720x720)" },
+                        { id: "original", label: "Original Size" },
+                      ].map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setAspectPreset(p.id as AspectPreset)}
+                          className={cn(
+                            "px-2.5 py-2 rounded-xl text-[11px] font-bold border cursor-pointer transition-colors",
+                            aspectPreset === p.id
+                              ? "bg-cyan-500/15 border-cyan-400 text-cyan-400"
+                              : isDark
+                                ? "border-white/[0.08] text-zinc-400 hover:text-white"
+                                : "border-slate-200 text-slate-600"
+                          )}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Upload / Remove */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer inline-flex items-center gap-1.5">
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>Upload Banner (JPEG/PNG/WebP)</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBannerUpload} className="hidden" />
+                    </label>
+                    {bannerUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBannerUrl("");
+                          setUseBannerImage(false);
+                        }}
+                        className="px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/25 text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        Remove Image
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
@@ -991,12 +1029,22 @@ resp, _ := http.DefaultClient.Do(req)`,
 
               <div className="rounded-2xl bg-[#0b141a] p-4 border border-white/10">
                 <div className="max-w-[310px] rounded-xl bg-[#202c33] text-[#e9edef] overflow-hidden shadow-lg">
-                  {bannerUrl ? (
-                    <img src={bannerUrl} alt="OTP Banner" className="w-full max-h-48 object-cover" />
-                  ) : (
-                    <div className="h-28 bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 flex items-center justify-center text-xs text-zinc-400 border-b border-white/10">
-                      Optional Banner Image ({aspectPreset})
-                    </div>
+                  {useBannerImage && (
+                    bannerUrl ? (
+                      <img
+                        src={
+                          bannerUrl.startsWith("rustfs://")
+                            ? `/api/user/whatsapp/${id}/banner?v=${encodeURIComponent(bannerUrl)}`
+                            : bannerUrl
+                        }
+                        alt="OTP Banner"
+                        className="w-full max-h-48 object-cover"
+                      />
+                    ) : (
+                      <div className="h-28 bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 flex items-center justify-center text-xs text-zinc-400 border-b border-white/10">
+                        Upload Banner ({aspectPreset})
+                      </div>
+                    )
                   )}
                   <div className="p-3 space-y-2 text-[13px] leading-relaxed">
                     <div>

@@ -225,7 +225,7 @@ export function validateS3BucketName(name: string): { valid: boolean; normalized
   if (normalized.includes('--') || /^\d+\.\d+\.\d+\.\d+$/.test(normalized)) {
     return { valid: false, error: 'Invalid S3 bucket name format.' };
   }
-  const reservedPrefixes = ['masdika-media', 'masdika-ticket', 'masdika-database'];
+  const reservedPrefixes = ['masdika-media', 'masdika-ticket', 'masdika-whatsapp', 'masdika-database'];
   if (reservedPrefixes.includes(normalized)) {
     return { valid: false, error: 'This bucket name is reserved by system.' };
   }

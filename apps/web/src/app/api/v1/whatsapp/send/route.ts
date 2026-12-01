@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { authenticateWaApiKey, waApiError } from "@/lib/whatsapp-api";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { buildBrandedOtpText, sendWaMessageOnNode } from "@/lib/wa-gateway";
+import { readWhatsAppBannerFromRustFS } from "@/lib/rustfs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -66,10 +67,14 @@ export async function POST(req: NextRequest) {
     return waApiError("Provide 'otpCode', 'message', 'mediaUrl', 'location', or 'contact'.", 400);
   }
 
-  const mediaOrBanner =
+  let mediaOrBanner =
     body.mediaBase64 ||
     body.mediaUrl ||
     (isOtpMode && body.useDefaultBanner !== false ? sess.service.defaultBannerUrl : undefined);
+  if (typeof mediaOrBanner === "string" && mediaOrBanner.startsWith("rustfs://")) {
+    const file = await readWhatsAppBannerFromRustFS(mediaOrBanner.replace(/^rustfs:\/\//, ""));
+    mediaOrBanner = file ? `data:${file.contentType};base64,${file.buffer.toString("base64")}` : undefined;
+  }
   const isDataUri = typeof mediaOrBanner === "string" && mediaOrBanner.startsWith("data:");
 
   try {

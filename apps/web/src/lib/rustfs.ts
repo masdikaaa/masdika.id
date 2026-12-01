@@ -21,6 +21,7 @@ export interface RustFSConfig {
   cdnBucket: string;
   mediaBucket: string;
   ticketBucket: string;
+  whatsappBucket: string;
   databaseBucket: string;
   bucket: string;
   enabled: boolean;
@@ -88,6 +89,7 @@ export async function getRustFSConfig(): Promise<RustFSConfig> {
             'rustfs_cdn_bucket',
             'rustfs_media_bucket',
             'rustfs_ticket_bucket',
+            'rustfs_whatsapp_bucket',
             'rustfs_database_bucket',
             'rustfs_enabled'
           ]
@@ -106,6 +108,7 @@ export async function getRustFSConfig(): Promise<RustFSConfig> {
     const cdnBucket = (settingsMap['rustfs_cdn_bucket'] || process.env.RUSTFS_CDN_BUCKET || (settingsMap['rustfs_bucket'] === 'masdika-cdn' ? 'masdika-cdn' : '') || 'masdika-cdn').trim();
     const mediaBucket = (settingsMap['rustfs_media_bucket'] || process.env.RUSTFS_MEDIA_BUCKET || 'masdika-media').trim();
     const ticketBucket = (settingsMap['rustfs_ticket_bucket'] || process.env.RUSTFS_TICKET_BUCKET || 'masdika-ticket').trim();
+    const whatsappBucket = (settingsMap['rustfs_whatsapp_bucket'] || process.env.RUSTFS_WHATSAPP_BUCKET || 'masdika-whatsapp').trim();
     const databaseBucket = (settingsMap['rustfs_database_bucket'] || process.env.RUSTFS_DATABASE_BUCKET || 'masdika-database').trim();
     const enabledRaw = settingsMap['rustfs_enabled'] ?? process.env.RUSTFS_ENABLED ?? 'false';
     const isConfigValid = Boolean(endpoint && accessKey && secretKey);
@@ -118,6 +121,7 @@ export async function getRustFSConfig(): Promise<RustFSConfig> {
       cdnBucket,
       mediaBucket,
       ticketBucket,
+      whatsappBucket,
       databaseBucket,
       bucket: cdnBucket,
       enabled
@@ -132,6 +136,7 @@ export async function getRustFSConfig(): Promise<RustFSConfig> {
     const cdnBucket = (process.env.RUSTFS_CDN_BUCKET || process.env.RUSTFS_BUCKET || 'masdika-cdn').trim();
     const mediaBucket = (process.env.RUSTFS_MEDIA_BUCKET || 'masdika-media').trim();
     const ticketBucket = (process.env.RUSTFS_TICKET_BUCKET || 'masdika-ticket').trim();
+    const whatsappBucket = (process.env.RUSTFS_WHATSAPP_BUCKET || 'masdika-whatsapp').trim();
     const databaseBucket = (process.env.RUSTFS_DATABASE_BUCKET || 'masdika-database').trim();
     const enabledRaw = process.env.RUSTFS_ENABLED ?? 'false';
     const isConfigValid = Boolean(endpoint && accessKey && secretKey);
@@ -144,6 +149,7 @@ export async function getRustFSConfig(): Promise<RustFSConfig> {
       cdnBucket,
       mediaBucket,
       ticketBucket,
+      whatsappBucket,
       databaseBucket,
       bucket: cdnBucket,
       enabled
@@ -182,6 +188,110 @@ export async function getRustFSTicketClient(): Promise<{ client: S3Client; bucke
     bucket: config.ticketBucket || 'masdika-ticket',
     enabled: config.enabled,
   };
+}
+
+export async function getRustFSWhatsAppClient(): Promise<{ client: S3Client; bucket: string; enabled: boolean }> {
+  const config = await getRustFSConfig();
+  return {
+    client: getOrCreateS3Client(config),
+    bucket: config.whatsappBucket || 'masdika-whatsapp',
+    enabled: config.enabled,
+  };
+}
+
+export function detectSafeRasterImageType(buf: Buffer): { mime: string; ext: 'jpg' | 'png' | 'webp' } | null {
+  if (!buf || buf.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+}
+
+export async function uploadWhatsAppBannerToRustFS(params: {
+  serviceId: number;
+  buffer: Buffer;
+  contentType?: string;
+}): Promise<string> {
+  const detected = detectSafeRasterImageType(params.buffer);
+  if (!detected) {
+    throw new Error('Invalid image file. Only verified JPEG, PNG, and WebP images are allowed.');
+  }
+  const { client, bucket, enabled } = await getRustFSWhatsAppClient();
+  if (!enabled) {
+    throw new Error('RustFS Internal Storage is not enabled in Admin Settings.');
+  }
+  await ensureBucketExists(client, bucket);
+  const objectKey = `wa-banners/svc-${params.serviceId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${detected.ext}`;
+  await client.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: objectKey,
+      Body: params.buffer,
+      ContentType: detected.mime,
+    })
+  );
+  return objectKey;
+}
+
+export async function readWhatsAppBannerFromRustFS(
+  objectKey: string
+): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const { client, bucket, enabled } = await getRustFSWhatsAppClient();
+  if (!enabled || !objectKey) return null;
+  try {
+    const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: objectKey }));
+    if (!res.Body) return null;
+    const chunks: Buffer[] = [];
+    for await (const chunk of res.Body as Readable) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return {
+      buffer: Buffer.concat(chunks),
+      contentType: res.ContentType || 'image/jpeg',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteWhatsAppBannerFromRustFS(objectKey?: string | null): Promise<void> {
+  if (!objectKey) return;
+  const cleanKey = objectKey.replace(/^rustfs:\/\//, '');
+  if (!cleanKey || cleanKey.startsWith('http://') || cleanKey.startsWith('https://') || cleanKey.startsWith('data:')) {
+    return;
+  }
+  try {
+    const { client, bucket, enabled } = await getRustFSWhatsAppClient();
+    if (!enabled) return;
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: cleanKey }));
+  } catch {}
 }
 
 /**
@@ -310,6 +420,7 @@ export async function testRustFSConnection(customConfig?: Partial<RustFSConfig>)
     await ensureBucketExists(client, config.cdnBucket || config.bucket || 'masdika-cdn');
     await ensureBucketExists(client, config.mediaBucket || 'masdika-media');
     await ensureBucketExists(client, config.ticketBucket || 'masdika-ticket');
+    await ensureBucketExists(client, config.whatsappBucket || 'masdika-whatsapp');
 
     // Test a tiny ping upload & delete
     const testKey = `.masdika-ping-${Date.now()}.txt`;

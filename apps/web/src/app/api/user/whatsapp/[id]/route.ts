@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { deleteWaSessionOnNode, getWaSessionStatusOnNode } from '@/lib/wa-gateway';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
+import { deleteWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from '@/lib/rustfs';
 
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -99,15 +100,34 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   if (body.defaultBannerUrl !== undefined) {
     const raw = String(body.defaultBannerUrl || '').trim();
     if (!raw) {
+      await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl);
       defaultBannerUrl = null;
+    } else if (raw.startsWith('rustfs://')) {
+      defaultBannerUrl = raw;
     } else if (raw.startsWith('data:image/')) {
-      if (raw.length > 2 * 1024 * 1024) {
+      const match = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) {
+        return NextResponse.json({ error: 'Invalid base64 image format.' }, { status: 400 });
+      }
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length > 2 * 1024 * 1024) {
         return NextResponse.json({ error: 'Banner image exceeds 2 MB limit.' }, { status: 400 });
       }
-      defaultBannerUrl = raw;
+      const objectKey = await uploadWhatsAppBannerToRustFS({
+        serviceId: service.id,
+        buffer,
+        contentType: match[1],
+      });
+      if (service.defaultBannerUrl && service.defaultBannerUrl !== `rustfs://${objectKey}`) {
+        await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl);
+      }
+      defaultBannerUrl = `rustfs://${objectKey}`;
     } else {
       try {
         await validateClusterOrStorageEndpoint(raw, 'Banner URL');
+        if (service.defaultBannerUrl?.startsWith('rustfs://')) {
+          await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl);
+        }
         defaultBannerUrl = raw;
       } catch (e: any) {
         return NextResponse.json({ error: e?.message || 'Invalid banner URL' }, { status: 400 });
@@ -155,6 +175,7 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: s
   for (const sess of service.sessions) {
     await deleteWaSessionOnNode(sess.sessionKey).catch(() => {});
   }
+  await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl).catch(() => {});
 
   await prisma.$transaction([
     prisma.whatsAppSession.deleteMany({ where: { serviceId: service.id } }),
