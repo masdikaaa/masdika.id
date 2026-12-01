@@ -85,7 +85,11 @@ export function SmtpGuideTab({
   const [revealedKeyIds, setRevealedKeyIds] = useState<Record<number, boolean>>({});
   const [newKeyName, setNewKeyName] = useState("");
 
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.masdika.id";
+  const baseUrl =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+      ? window.location.origin
+      : "https://www.masdika.id";
 
   const fetchEmailKeys = async () => {
     setLoadingKeys(true);

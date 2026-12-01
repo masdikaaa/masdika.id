@@ -213,7 +213,12 @@ export default function EmailApiDocsPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setBaseUrl(window.location.origin);
+      const host = window.location.hostname;
+      if (host === "localhost" || host === "127.0.0.1") {
+        setBaseUrl(window.location.origin);
+      } else {
+        setBaseUrl("https://www.masdika.id");
+      }
     }
   }, []);
 

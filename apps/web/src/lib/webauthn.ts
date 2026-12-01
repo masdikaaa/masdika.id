@@ -48,7 +48,9 @@ export function getWebAuthnRpConfig(req: Request): {
   if (hostHeader) {
     const hostname = hostHeader.split(':')[0].toLowerCase();
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-    const proto = forwardedProto || (isLocal ? 'http' : 'https');
+    // Behind Cloudflare Tunnel / reverse proxies x-forwarded-proto may arrive as 'http',
+    // but WebAuthn on non-localhost production domains always runs over HTTPS.
+    const proto = isLocal ? (forwardedProto || 'http') : 'https';
     return {
       rpID: hostname,
       rpName: 'Masdika Cloud',
