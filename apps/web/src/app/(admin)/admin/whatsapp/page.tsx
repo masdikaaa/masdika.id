@@ -137,19 +137,19 @@ export default function AdminWhatsAppOtpPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className={cn('text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5', isDark ? 'text-white' : 'text-slate-900')}>
-              <Smartphone className="w-6 h-6 text-cyan-400" />
+            <h1 className={cn('text-xl sm:text-2xl font-bold tracking-tight', isDark ? 'text-white' : 'text-slate-900')}>
               WhatsApp OTP Gateway Monitor
             </h1>
             <span
               className={cn(
-                'px-2.5 py-0.5 rounded-full text-[11px] font-bold border',
+                'px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5',
                 gatewayReady
                   ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25'
                   : 'bg-rose-500/10 text-rose-400 border-rose-500/25'
               )}
             >
-              {gatewayReady ? 'Cluster Online' : 'Not Configured'}
+              <Smartphone className="w-3 h-3" />
+              <span>{gatewayReady ? 'Cluster Online' : 'Not Configured'}</span>
             </span>
           </div>
           <p className={cn('text-xs sm:text-sm mt-1', isDark ? 'text-zinc-400' : 'text-slate-600')}>

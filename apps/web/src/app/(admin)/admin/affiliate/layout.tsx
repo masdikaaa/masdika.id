@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Affiliate System Management',
+  title: 'Affiliate System | Admin Panel',
   description: 'Manage affiliate commission withdrawal requests from users.',
 };
 

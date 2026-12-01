@@ -1589,6 +1589,17 @@ resp, _ := http.DefaultClient.Do(req)`,
                       >
                         {copiedId === `grp-${g.id}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
+                      <button
+                        type="button"
+                        title="Remove from list"
+                        onClick={() => {
+                          const next = groups.filter((item) => item.id !== g.id);
+                          setGroups(next.length > 0 ? next : null);
+                        }}
+                        className="p-1 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 ))}
