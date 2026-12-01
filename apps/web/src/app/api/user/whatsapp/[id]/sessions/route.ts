@@ -63,14 +63,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({ success: true });
   }
 
-  // Create new device session
-  if (service.sessions.length >= service.maxDevices) {
-    return NextResponse.json(
-      { error: `Device limit reached (${service.maxDevices} devices for ${service.planName}).` },
-      { status: 403 }
-    );
-  }
-
+  // Create new device session atomically with advisory lock to prevent maxDevices race-condition bypass
   const label = String(body?.label || `Device ${service.sessions.length + 1}`)
     .trim()
     .slice(0, 60);
@@ -78,16 +71,34 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const sessionKey = `wa_${service.id}_${crypto.randomBytes(6).toString('hex')}`;
   const webhookSecret = crypto.randomBytes(16).toString('hex');
 
-  const dbSession = await prisma.whatsAppSession.create({
-    data: {
-      serviceId: service.id,
-      userId: user.id,
-      sessionKey,
-      label,
-      status: 'QR_PENDING',
-      webhookSecret,
-    },
-  });
+  let dbSession;
+  try {
+    dbSession = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${service.id + 7700000})`;
+      const currentCount = await tx.whatsAppSession.count({ where: { serviceId: service.id } });
+      if (currentCount >= service.maxDevices) {
+        throw new Error('DEVICE_LIMIT_REACHED');
+      }
+      return tx.whatsAppSession.create({
+        data: {
+          serviceId: service.id,
+          userId: user.id,
+          sessionKey,
+          label,
+          status: 'QR_PENDING',
+          webhookSecret,
+        },
+      });
+    });
+  } catch (txErr: any) {
+    if (txErr?.message === 'DEVICE_LIMIT_REACHED') {
+      return NextResponse.json(
+        { error: `Device limit reached (${service.maxDevices} devices for ${service.planName}).` },
+        { status: 403 }
+      );
+    }
+    throw txErr;
+  }
 
   try {
     const nodeRes = await connectWaSessionOnNode(sessionKey, {
