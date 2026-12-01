@@ -745,26 +745,26 @@ export default function SettingsPage() {
       </motion.div>
 
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row gap-5 md:gap-6 items-stretch md:items-start w-full max-w-full min-w-0">
-        {/* Navigation Sidebar (Sticky on mobile & desktop) */}
-        <div className="w-full max-w-full md:w-60 shrink-0 sticky top-0 md:top-6 md:self-start lg:sticky lg:top-6 lg:self-start z-20 min-w-0 py-2 -my-2 md:py-0 md:my-0 bg-[#f8fafb]/90 dark:bg-[#000000]/90 md:bg-transparent md:dark:bg-transparent backdrop-blur-md md:backdrop-blur-none transition-all">
-          <div className={cn("w-full max-w-full rounded-2xl p-1.5 sm:p-2 grid grid-cols-3 md:flex md:flex-col gap-1.5 border min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        {/* Navigation Sidebar (Sticky on desktop only, normal flow on mobile to prevent overlap) */}
+        <div className="w-full max-w-full md:w-60 shrink-0 md:sticky md:top-6 md:self-start z-20 min-w-0">
+          <div className={cn("w-full max-w-full rounded-2xl p-1.5 sm:p-2 grid grid-cols-3 md:flex md:flex-col gap-1 sm:gap-1.5 border min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as 'profile' | 'security' | 'ssh-keys')}
-                  className={`relative flex items-center justify-center md:justify-start gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl transition-all text-left shrink-0 w-full min-w-0 border cursor-pointer ${
+                  className={`relative flex items-center justify-center md:justify-start gap-1.5 sm:gap-3 px-2 py-2 sm:px-4 sm:py-3 rounded-xl transition-all text-left shrink-0 w-full min-w-0 border cursor-pointer ${
                     isActive
-                      ? (isDark ? 'bg-[#09090b] text-white border-white/[0.12]' : 'bg-slate-100 text-slate-900 border-slate-200/90')
+                      ? (isDark ? 'bg-[#111115] text-white border-white/[0.12]' : 'bg-slate-100 text-slate-900 border-slate-200/90')
                       : (isDark ? 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50')
                   }`}
                 >
-                  <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 border ${isActive ? (isDark ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400' : 'bg-white border-slate-200/90 text-cyan-700') : (isDark ? 'bg-white/[0.03] border-white/[0.08] text-zinc-400' : 'bg-slate-50/80 border-slate-200/90 text-slate-500')}`}>
-                    <tab.icon className="w-4 h-4" />
+                  <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 border ${isActive ? (isDark ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400' : 'bg-white border-slate-200/90 text-cyan-700') : (isDark ? 'bg-white/[0.03] border-white/[0.08] text-zinc-400' : 'bg-slate-50/80 border-slate-200/90 text-slate-500')}`}>
+                    <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className={`text-xs sm:text-sm font-bold leading-none ${isActive ? (isDark ? 'text-white' : 'text-slate-900') : (isDark ? 'text-zinc-300' : 'text-slate-600')}`}>{tab.label}</div>
+                    <div className={`text-[11px] sm:text-sm font-bold leading-none whitespace-nowrap truncate ${isActive ? (isDark ? 'text-white' : 'text-slate-900') : (isDark ? 'text-zinc-300' : 'text-slate-600')}`}>{tab.label}</div>
                     <div className={cn("hidden md:block text-[10px] mt-1.5 truncate", isDark ? "text-zinc-400" : "text-slate-400")}>{tab.desc}</div>
                   </div>
                 </button>
