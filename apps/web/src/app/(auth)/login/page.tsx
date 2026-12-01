@@ -174,7 +174,7 @@ export default function LoginPage() {
   return (
     <div
       className={cn(
-        "min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-10 relative overflow-x-hidden font-sans selection:bg-cyan-500/30",
+        "min-h-screen w-full flex items-center justify-center p-3 sm:p-6 lg:p-10 relative overflow-x-hidden font-sans selection:bg-cyan-500/30",
         isDark ? "text-white" : "text-slate-900"
       )}
     >
@@ -199,7 +199,7 @@ export default function LoginPage() {
         )}
       >
         {/* LEFT COLUMN: Form */}
-        <div className="lg:col-span-6 w-full min-w-0 max-w-full p-6 pt-8 sm:p-12 lg:p-12 xl:p-14 flex flex-col justify-between relative z-10 overflow-hidden">
+        <div className="lg:col-span-6 w-full min-w-0 max-w-full p-5 pt-7 sm:p-12 lg:p-12 xl:p-14 flex flex-col justify-between relative z-10">
           <div className="w-full min-w-0">
             {/* Top Brand Header & Theme Toggle */}
             <div className="flex items-center justify-between mb-6 sm:mb-8 pt-1">
@@ -418,14 +418,14 @@ export default function LoginPage() {
 
               {/* Turnstile */}
               {!show2FA && (
-                <div className="pt-1 w-full max-w-full min-w-0 overflow-hidden [&>div]:!w-full [&>div]:!max-w-full [&_iframe]:!w-full [&_iframe]:!max-w-full">
+                <div className="pt-1 w-full flex justify-center [&>div]:w-full">
                   {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
                     <Turnstile
                       siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
                       onSuccess={(token) => setTurnstileToken(token)}
                       options={{ theme: isDark ? "dark" : "light", size: "flexible" }}
-                      className="w-full max-w-full"
-                      style={{ width: "100%", maxWidth: "100%" }}
+                      className="w-full"
+                      style={{ width: "100%" }}
                     />
                   )}
                 </div>
