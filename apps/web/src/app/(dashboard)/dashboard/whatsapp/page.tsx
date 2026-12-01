@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { formatRupiah } from "@/lib/billing";
+import { formatWaPlanName } from "@/lib/wa-plans";
 
 export default function WhatsAppListPage() {
   const { theme } = useTheme();
@@ -208,7 +209,7 @@ export default function WhatsAppListPage() {
                       </div>
                       <div className="min-w-0">
                         <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/25 mb-1">
-                          {svc.planName}
+                          {formatWaPlanName(svc.planName)}
                         </span>
                         <h3 className={cn("text-base font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
                           {svc.name}

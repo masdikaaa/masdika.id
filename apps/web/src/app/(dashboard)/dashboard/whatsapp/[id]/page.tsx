@@ -43,7 +43,7 @@ import { Select } from "@/components/ui/Select";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { Pagination } from "@/components/ui/Pagination";
 import { formatRupiah } from "@/lib/billing";
-import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
+import { WA_GATEWAY_PLANS, formatWaPlanName } from "@/lib/wa-plans";
 import { toast } from "sonner";
 
 type TabKey = "devices" | "studio" | "api" | "tools" | "logs";
@@ -720,7 +720,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 </span>
               </div>
               <p className={cn("text-xs font-mono truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-                {service.planName} • {connectedSessions.length}/{service.maxDevices} Devices Online •{" "}
+                {formatWaPlanName(service.planName)} • {connectedSessions.length}/{service.maxDevices} Devices Online •{" "}
                 {(service.dailyUsedToday ?? 0).toLocaleString("id-ID")}/{service.dailySendLimit.toLocaleString("id-ID")} msgs today{" "}
                 ({Math.max(0, service.dailySendLimit - (service.dailyUsedToday ?? 0)).toLocaleString("id-ID")} left) •{" "}
                 {service.billingMode === "MONTHLY"
@@ -1831,7 +1831,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 {/* Price Adjustment Summary */}
                 <div className={cn("p-4 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                   <div className="flex justify-between">
-                    <span className="text-zinc-400">Current Tier ({service.planName}):</span>
+                    <span className="text-zinc-400">Current Tier ({formatWaPlanName(service.planName)}):</span>
                     <span className={cn("font-mono font-bold", isDark ? "text-zinc-200" : "text-slate-700")}>
                       {formatRupiah(currentMonthly)}/month
                     </span>

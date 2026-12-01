@@ -119,6 +119,10 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
 ];
 
+export function formatWaPlanName(name?: string | null): string {
+  return String(name || 'WA Nano').replace(/\s+\d+K$/i, '').trim();
+}
+
 export function getWaPlanByIdOrName(input?: string | null): WaGatewayPlan {
   const key = (input || '').trim().toLowerCase();
   return (

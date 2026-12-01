@@ -6,6 +6,7 @@ import { useUrlNumber, useUrlString } from '@/lib/useUrlTab';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
+import { formatWaPlanName } from '@/lib/wa-plans';
 import { toast } from 'sonner';
 import {
   Activity,
@@ -331,7 +332,7 @@ export default function AdminWhatsAppOtpPage() {
                     <div className="min-w-0">
                       <div className={cn('font-bold text-sm truncate', isDark ? 'text-white' : 'text-slate-900')}>{svc.name}</div>
                       <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
-                        {svc.planName} • {formatRupiah(svc.hourlyRate)}/hr
+                        {formatWaPlanName(svc.planName)} • {formatRupiah(svc.hourlyRate)}/hr
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -454,7 +455,7 @@ export default function AdminWhatsAppOtpPage() {
                       <td className="px-4 py-3.5">
                         <div className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>{svc.name}</div>
                         <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
-                          {svc.planName} • {formatRupiah(svc.hourlyRate)}/hr
+                          {formatWaPlanName(svc.planName)} • {formatRupiah(svc.hourlyRate)}/hr
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
