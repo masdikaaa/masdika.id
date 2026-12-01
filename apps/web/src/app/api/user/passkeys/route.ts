@@ -82,8 +82,7 @@ export async function POST(req: NextRequest) {
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
         userVerification: 'required',
-        residentKey: 'required',
-        requireResidentKey: true,
+        residentKey: 'preferred',
       },
     });
 
