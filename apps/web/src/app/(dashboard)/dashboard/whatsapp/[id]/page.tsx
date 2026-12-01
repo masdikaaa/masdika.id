@@ -273,7 +273,7 @@ export default function WhatsAppDetailPage() {
         toast.error(json.error || "Failed to add device");
         return;
       }
-      toast.success(targetPhone ? "8-digit Pairing Code generated!" : "QR Code session started — scan with WhatsApp!");
+      toast.success(targetPhone ? "8-digit Pairing Code generated!" : "QR Code session started. Scan with WhatsApp!");
       setNewLabel("");
       setPairingPhone("");
       await loadService(true);
@@ -1292,9 +1292,19 @@ resp, _ := http.DefaultClient.Do(req)`,
             </div>
           </div>
 
-          {/* macOS Terminal Code Snippets */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#0d1117] overflow-hidden shadow-lg">
-            <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+          {/* macOS Terminal Code Snippets (adaptive Light/Dark matching AI Gateway Playground) */}
+          <div
+            className={cn(
+              "rounded-2xl border overflow-hidden shadow-2xs",
+              isDark ? "border-zinc-800 bg-[#0d1117]" : "border-slate-200 bg-white"
+            )}
+          >
+            <div
+              className={cn(
+                "px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3",
+                isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50"
+              )}
+            >
               <div className="flex items-center gap-3 overflow-x-auto">
                 <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
@@ -1311,7 +1321,9 @@ resp, _ := http.DefaultClient.Do(req)`,
                         "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors",
                         snippetLang === l
                           ? "bg-cyan-400 text-slate-950"
-                          : "text-zinc-400 hover:text-white"
+                          : isDark
+                            ? "text-zinc-400 hover:text-white"
+                            : "text-slate-600 hover:text-slate-900"
                       )}
                     >
                       {l}
@@ -1322,13 +1334,22 @@ resp, _ := http.DefaultClient.Do(req)`,
               <button
                 type="button"
                 onClick={() => copyText(snippets[snippetLang], `snip-${snippetLang}`, "Snippet copied")}
-                className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className={cn(
+                  "text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0",
+                  isDark ? "text-cyan-400" : "text-cyan-600"
+                )}
               >
                 {copiedId === `snip-${snippetLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copy Code</span>
               </button>
             </div>
-            <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+            <pre
+              className="p-4 text-xs font-mono overflow-x-auto leading-relaxed"
+              style={{
+                backgroundColor: isDark ? "#0d1117" : "#ffffff",
+                color: isDark ? "#e6edf3" : "#0f172a",
+              }}
+            >
               <code>{snippets[snippetLang]}</code>
             </pre>
           </div>

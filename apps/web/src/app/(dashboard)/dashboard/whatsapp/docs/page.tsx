@@ -127,8 +127,18 @@ export default function WhatsAppApiDocsPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-800 bg-[#0d1117] overflow-hidden shadow-lg">
-          <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={cn(
+            "rounded-2xl border overflow-hidden shadow-2xs",
+            isDark ? "border-zinc-800 bg-[#0d1117]" : "border-slate-200 bg-white"
+          )}
+        >
+          <div
+            className={cn(
+              "px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3",
+              isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50"
+            )}
+          >
             <div className="flex items-center gap-3 overflow-x-auto">
               <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
@@ -143,7 +153,11 @@ export default function WhatsAppApiDocsPage() {
                     onClick={() => setSdkLang(l)}
                     className={cn(
                       "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors",
-                      sdkLang === l ? "bg-cyan-400 text-slate-950" : "text-zinc-400 hover:text-white"
+                      sdkLang === l
+                        ? "bg-cyan-400 text-slate-950"
+                        : isDark
+                          ? "text-zinc-400 hover:text-white"
+                          : "text-slate-600 hover:text-slate-900"
                     )}
                   >
                     {l}
@@ -234,13 +248,22 @@ resp, _ := http.DefaultClient.Do(req)`,
                 };
                 copyCode(snippets[sdkLang], `sdk-${sdkLang}`);
               }}
-              className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+              className={cn(
+                "text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0",
+                isDark ? "text-cyan-400" : "text-cyan-600"
+              )}
             >
               {copiedId === `sdk-${sdkLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>Copy Code</span>
             </button>
           </div>
-          <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+          <pre
+            className="p-4 text-xs font-mono overflow-x-auto leading-relaxed"
+            style={{
+              backgroundColor: isDark ? "#0d1117" : "#ffffff",
+              color: isDark ? "#e6edf3" : "#0f172a",
+            }}
+          >
             <code>
               {sdkLang === "laravel"
                 ? `use Illuminate\\Support\\Facades\\Http;
@@ -352,14 +375,20 @@ resp, _ := http.DefaultClient.Do(req)`}
               <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.title}</h3>
               <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>{ep.desc}</p>
             </div>
-            <div className="rounded-xl border border-zinc-800 bg-[#0d1117] overflow-hidden">
-              <div className="px-3.5 py-2 border-b border-white/[0.08] bg-[#161b22] flex items-center gap-1.5" aria-hidden="true">
+            <div className={cn("rounded-xl border overflow-hidden", isDark ? "border-zinc-800 bg-[#0d1117]" : "border-slate-200 bg-white")}>
+              <div className={cn("px-3.5 py-2 border-b flex items-center gap-1.5", isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50")} aria-hidden="true">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-                <span className="ml-2 text-[10px] font-mono text-zinc-400">bash — cURL</span>
+                <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>bash — cURL</span>
               </div>
-              <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+              <pre
+                className="p-4 text-xs font-mono overflow-x-auto leading-relaxed"
+                style={{
+                  backgroundColor: isDark ? "#0d1117" : "#ffffff",
+                  color: isDark ? "#e6edf3" : "#0f172a",
+                }}
+              >
                 <code>{ep.example}</code>
               </pre>
             </div>
@@ -377,14 +406,20 @@ resp, _ := http.DefaultClient.Do(req)`}
           <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
             Only needed if your app wants real-time callbacks (<code>message.received</code>, <code>message.ack</code>, <code>session.connected</code>, <code>session.disconnected</code>). Leave Webhook URL blank if you only send OTPs. Each event includes an <code>X-Masdika-Signature</code> HMAC-SHA256 header:
           </p>
-          <div className="rounded-xl border border-zinc-800 bg-[#0d1117] overflow-hidden">
-            <div className="px-3.5 py-2 border-b border-white/[0.08] bg-[#161b22] flex items-center gap-1.5" aria-hidden="true">
+          <div className={cn("rounded-xl border overflow-hidden", isDark ? "border-zinc-800 bg-[#0d1117]" : "border-slate-200 bg-white")}>
+            <div className={cn("px-3.5 py-2 border-b flex items-center gap-1.5", isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50")} aria-hidden="true">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-              <span className="ml-2 text-[10px] font-mono text-zinc-400">Laravel — WebhookController.php</span>
+              <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>Laravel — WebhookController.php</span>
             </div>
-            <pre className="p-3.5 text-[11px] font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+            <pre
+              className="p-3.5 text-[11px] font-mono overflow-x-auto leading-relaxed"
+              style={{
+                backgroundColor: isDark ? "#0d1117" : "#ffffff",
+                color: isDark ? "#e6edf3" : "#0f172a",
+              }}
+            >
               <code>{`$expected = hash_hmac('sha256', $request->getContent(), config('services.masdika_wa.webhook_secret'));
 abort_unless(hash_equals($expected, (string) $request->header('X-Masdika-Signature')), 401);`}</code>
             </pre>
