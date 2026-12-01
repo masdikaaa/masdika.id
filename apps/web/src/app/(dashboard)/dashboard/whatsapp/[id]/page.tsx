@@ -767,13 +767,13 @@ resp, _ := http.DefaultClient.Do(req)`,
                   Choose whether to scan a QR Code or link via an 8-digit Pairing Code.
                 </p>
               </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className={cn("inline-flex rounded-xl p-1 border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+                <div className={cn("grid grid-cols-2 sm:inline-flex rounded-xl p-1 border w-full sm:w-auto", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
                   <button
                     type="button"
                     onClick={() => setConnectMode("qr")}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5",
+                      "px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5",
                       connectMode === "qr"
                         ? "bg-cyan-400 text-slate-950"
                         : isDark
@@ -781,14 +781,14 @@ resp, _ := http.DefaultClient.Do(req)`,
                           : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <QrCode className="w-3.5 h-3.5" />
+                    <QrCode className="w-3.5 h-3.5 shrink-0" />
                     <span>QR Code</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setConnectMode("pairing")}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5",
+                      "px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5",
                       connectMode === "pairing"
                         ? "bg-cyan-400 text-slate-950"
                         : isDark
@@ -796,11 +796,11 @@ resp, _ := http.DefaultClient.Do(req)`,
                           : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>8-Digit Pairing Code</span>
+                    <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">8-Digit Pairing</span>
                   </button>
                 </div>
-                <span className="text-[11px] font-mono text-cyan-400 font-bold">
+                <span className="text-[11px] font-mono text-cyan-400 font-bold sm:shrink-0">
                   {service.sessions?.length || 0} / {service.maxDevices} Slots Used
                 </span>
               </div>
