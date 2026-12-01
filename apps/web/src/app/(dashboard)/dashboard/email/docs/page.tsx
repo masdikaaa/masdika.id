@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  Bot,
   Check,
   ChevronLeft,
   Copy,
+  Globe,
   Inbox,
   KeyRound,
   Layers,
@@ -19,12 +21,12 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 
 type Lang = "curl" | "node" | "python";
-type Category = "ALL" | "SERVICES" | "SEND" | "MAILBOXES" | "LOGS";
+type Category = "ALL" | "SERVICES" | "SEND" | "MESSAGES" | "DOMAINS" | "MAILBOXES" | "LOGS";
 
 interface EndpointSpec {
   id: string;
   category: Exclude<Category, "ALL">;
-  method: "GET" | "POST" | "PUT" | "DELETE";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
   title: string;
   description: string;
@@ -98,6 +100,111 @@ const ENDPOINTS: EndpointSpec[] = [
     },
   },
   {
+    id: "list-email-messages",
+    category: "MESSAGES",
+    method: "GET",
+    path: "/api/v1/email/12/messages?mailboxId=5&folder=INBOX",
+    title: "List Folders & Messages (INBOX / Sent / Drafts / Junk / Trash)",
+    description:
+      "Lists IMAP folders with unread counts and messages in any folder (INBOX, Sent, Drafts, Junk, Trash). Add &uid=42 to read full message body/HTML, or &q=keyword to search.",
+    responseStatus: "200 OK",
+    response: {
+      success: true,
+      folder: "INBOX",
+      folders: [
+        { path: "INBOX", unseen: 1, messages: 7 },
+        { path: "Sent", unseen: 0, messages: 12 },
+        { path: "Drafts", unseen: 0, messages: 2 },
+        { path: "Junk", unseen: 0, messages: 3 },
+        { path: "Trash", unseen: 0, messages: 0 },
+      ],
+      messages: [
+        { uid: 42, subject: "Welcome", fromAddress: "user@example.com", seen: false, flagged: false },
+      ],
+    },
+  },
+  {
+    id: "manage-email-messages",
+    category: "MESSAGES",
+    method: "POST",
+    path: "/api/v1/email/12/messages",
+    title: "Message Actions & Save Draft (Move / Junk / Trash / Star / Draft)",
+    description:
+      "Performs IMAP actions: saveDraft (saves to Drafts), move (e.g. destination: 'Junk', 'Trash', 'INBOX' with auto spam/ham learning), delete, markRead, markUnread, star, or unstar.",
+    body: {
+      mailboxId: 5,
+      action: "move",
+      folder: "INBOX",
+      uids: [42],
+      destination: "Junk",
+    },
+    responseStatus: "200 OK",
+    response: { success: true },
+  },
+  {
+    id: "save-email-draft",
+    category: "MESSAGES",
+    method: "POST",
+    path: "/api/v1/email/12/messages",
+    title: "Save Email Draft",
+    description: "Appends a draft email directly into the mailbox's IMAP Drafts folder.",
+    body: {
+      mailboxId: 5,
+      action: "saveDraft",
+      to: "client@example.com",
+      subject: "Draft Proposal",
+      text: "Hi, here is the draft...",
+    },
+    responseStatus: "200 OK",
+    response: { success: true, message: "Draft saved to Drafts folder." },
+  },
+  {
+    id: "list-email-domains",
+    category: "DOMAINS",
+    method: "GET",
+    path: "/api/v1/email/12/domains",
+    title: "List Domains & DNS Records",
+    description: "Lists all configured domains and their MX, SPF, DKIM, and DMARC records.",
+    responseStatus: "200 OK",
+    response: {
+      success: true,
+      data: [{ id: 1, domain: "masdikacloud.my.id", dkimSelector: "kumo", dnsVerified: true }],
+    },
+  },
+  {
+    id: "add-email-domain",
+    category: "DOMAINS",
+    method: "POST",
+    path: "/api/v1/email/12/domains",
+    title: "Add Custom Domain",
+    description: "Adds a custom domain and provisions cryptographic DKIM keys on the mail node.",
+    body: { domain: "mail.yourdomain.com" },
+    responseStatus: "201 Created",
+    response: { success: true, data: { id: 9, domain: "mail.yourdomain.com", dkimSelector: "kumo" } },
+  },
+  {
+    id: "patch-email-domain",
+    category: "DOMAINS",
+    method: "PATCH",
+    path: "/api/v1/email/12/domains",
+    title: "Verify DNS / Rotate DKIM / Update DMARC Policy",
+    description:
+      "Supports action: 'verify-dns', 'rotate-dkim' (optional selector), or 'update-dmarc' (policy: 'none' | 'quarantine' | 'reject', rua, adkim, aspf, pct).",
+    body: { domainId: 9, action: "rotate-dkim", selector: "kumo2026" },
+    responseStatus: "200 OK",
+    response: { success: true, message: "DKIM selector rotated to 'kumo2026'." },
+  },
+  {
+    id: "delete-email-domain",
+    category: "DOMAINS",
+    method: "DELETE",
+    path: "/api/v1/email/12/domains?domainId=9",
+    title: "Delete Custom Domain",
+    description: "Deletes a custom domain and its DKIM keys from the mail node.",
+    responseStatus: "200 OK",
+    response: { success: true, message: "Domain 'mail.yourdomain.com' deleted." },
+  },
+  {
     id: "list-email-mailboxes",
     category: "MAILBOXES",
     method: "GET",
@@ -146,6 +253,42 @@ const ENDPOINTS: EndpointSpec[] = [
     },
   },
   {
+    id: "update-mailbox-password",
+    category: "MAILBOXES",
+    method: "PATCH",
+    path: "/api/v1/email/12/mailboxes",
+    title: "Change Mailbox Password",
+    description: "Updates a mailbox password on both KumoMTA/Dovecot and the database.",
+    body: { mailboxId: 5, password: "NewStrongPassword123!" },
+    responseStatus: "200 OK",
+    response: { success: true, message: "Password for noreply@masdikacloud.my.id updated." },
+  },
+  {
+    id: "delete-mailbox",
+    category: "MAILBOXES",
+    method: "DELETE",
+    path: "/api/v1/email/12/mailboxes?mailboxId=6",
+    title: "Delete Mailbox",
+    description: "Permanently deletes a mailbox and its stored messages from the mail node.",
+    responseStatus: "200 OK",
+    response: { success: true, message: "Mailbox 'support@masdikacloud.my.id' deleted." },
+  },
+  {
+    id: "autoresponder-config",
+    category: "MAILBOXES",
+    method: "PUT",
+    path: "/api/v1/email/12/mailboxes/5/autoresponder",
+    title: "Configure Auto-Reply / Out-of-Office",
+    description: "Enables, updates, or disables automatic Out-of-Office replies for a mailbox (also supports GET).",
+    body: {
+      enabled: true,
+      subject: "Out of Office",
+      body: "Thank you for your email. We will reply within 24 hours.",
+    },
+    responseStatus: "200 OK",
+    response: { success: true, autoresponder: { enabled: true, subject: "Out of Office" } },
+  },
+  {
     id: "email-delivery-logs",
     category: "LOGS",
     method: "GET",
@@ -175,7 +318,9 @@ const CATEGORIES: { key: Category; label: string; icon: any }[] = [
   { key: "ALL", label: "All Endpoints", icon: Layers },
   { key: "SERVICES", label: "Services", icon: Mail },
   { key: "SEND", label: "Send Email", icon: Send },
-  { key: "MAILBOXES", label: "Mailboxes", icon: Inbox },
+  { key: "MESSAGES", label: "Folders & Messages", icon: Inbox },
+  { key: "DOMAINS", label: "Domains & DKIM", icon: Globe },
+  { key: "MAILBOXES", label: "Mailboxes & Auto-reply", icon: Bot },
   { key: "LOGS", label: "Delivery Logs", icon: Activity },
 ];
 

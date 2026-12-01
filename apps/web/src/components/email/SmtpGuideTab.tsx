@@ -1191,12 +1191,14 @@ curl_close($ch);`,
                 </pre>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                 {[
                   { method: "GET", path: "/api/v1/email", desc: "List services, domains & mailboxes" },
                   { method: "POST", path: "/api/v1/email/send", desc: "Send transactional email (max 25 MB)" },
-                  { method: "POST", path: "/api/v1/email/{id}/mailboxes", desc: "Create mailbox (auto-quota)" },
-                  { method: "GET", path: "/api/v1/email/{id}/logs", desc: "Fetch delivery & bounce logs" },
+                  { method: "GET/POST", path: "/api/v1/email/{id}/messages", desc: "INBOX, Sent, Drafts, Junk, Trash & Move/Star" },
+                  { method: "CRUD/PATCH", path: "/api/v1/email/{id}/domains", desc: "Custom domains, Verify DNS, Rotate DKIM & DMARC" },
+                  { method: "CRUD/PUT", path: "/api/v1/email/{id}/mailboxes", desc: "Mailboxes, Password & Auto-reply config" },
+                  { method: "GET", path: "/api/v1/email/{id}/logs", desc: "Fetch delivery, bounce & deferral logs" },
                 ].map((ep) => (
                   <div
                     key={ep.path}

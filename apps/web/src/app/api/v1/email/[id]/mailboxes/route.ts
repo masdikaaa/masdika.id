@@ -186,3 +186,69 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return emailApiError(err?.message || "Failed to create mailbox", err?.status || 500);
   }
 }
+
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const auth = await authenticateEmailApiKey(req, { name: "EMAIL_API_MAILBOX_PATCH", max: 30, windowSec: 60 });
+  if (auth.error) return auth.error;
+  const user = auth.user!;
+
+  const { id } = await props.params;
+  const serviceId = parseEmailServiceId(id);
+  if (!serviceId) return emailApiError("Invalid email service ID", 400);
+
+  const body = await req.json().catch(() => null);
+  const mailboxId = Number(body?.mailboxId);
+  const newPassword = typeof body?.password === "string" ? body.password : "";
+
+  if (!Number.isFinite(mailboxId)) return emailApiError("Valid mailboxId is required.", 400);
+  if (newPassword.length < 8 || newPassword.length > 128) {
+    return emailApiError("Password must be 8-128 characters.", 400);
+  }
+
+  const mb = await prisma.emailMailbox.findFirst({
+    where: { id: mailboxId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
+  });
+  if (!mb) return emailApiError("Mailbox not found", 404);
+  if (mb.service.status !== "RUNNING") {
+    return emailApiError("Service must be RUNNING to change mailbox password", 403);
+  }
+
+  try {
+    await provisionMailboxOnNode({ email: mb.email, password: newPassword, quotaMb: mb.quotaMb });
+    await prisma.emailMailbox.update({
+      where: { id: mb.id },
+      data: { passwordEnc: encryptDeterministic(newPassword) },
+    });
+    return NextResponse.json({ success: true, message: `Password for ${mb.email} updated.` });
+  } catch (err: any) {
+    return emailApiError(err?.message || "Failed to update mailbox password", 500);
+  }
+}
+
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const auth = await authenticateEmailApiKey(req, { name: "EMAIL_API_MAILBOX_DEL", max: 30, windowSec: 60 });
+  if (auth.error) return auth.error;
+  const user = auth.user!;
+
+  const { id } = await props.params;
+  const serviceId = parseEmailServiceId(id);
+  const body = await req.json().catch(() => null);
+  const mailboxId = Number(req.nextUrl.searchParams.get("mailboxId") ?? body?.mailboxId);
+  if (!serviceId || !Number.isFinite(mailboxId)) {
+    return emailApiError("Valid service ID and mailboxId are required", 400);
+  }
+
+  const mb = await prisma.emailMailbox.findFirst({
+    where: { id: mailboxId, serviceId, userId: user.id },
+    include: { service: { select: { status: true } } },
+  });
+  if (!mb) return emailApiError("Mailbox not found", 404);
+  if (mb.service.status !== "RUNNING") {
+    return emailApiError(`Email service is ${mb.service.status}. Must be RUNNING.`, 403);
+  }
+
+  await deleteMailboxOnNode(mb.email).catch(() => {});
+  await prisma.emailMailbox.delete({ where: { id: mb.id } });
+  return NextResponse.json({ success: true, message: `Mailbox '${mb.email}' deleted.` });
+}
