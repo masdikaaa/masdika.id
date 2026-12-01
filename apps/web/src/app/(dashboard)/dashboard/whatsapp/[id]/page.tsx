@@ -228,12 +228,12 @@ export default function WhatsAppDetailPage() {
     if (tab === "logs") loadLogs();
   }, [tab, loadApiKeys, loadLogs]);
 
-  // Auto-poll QR_PENDING sessions every 1.5s
+  // Auto-poll QR_PENDING sessions every 800ms for near-instant QR/Pairing & Connected updates
   useEffect(() => {
     if (!service?.sessions?.some((s: any) => s.status === "QR_PENDING")) return;
     const timer = setInterval(() => {
       loadService(true);
-    }, 1500);
+    }, 800);
     return () => clearInterval(timer);
   }, [service, loadService]);
 
@@ -280,6 +280,7 @@ export default function WhatsAppDetailPage() {
       setNewLabel("");
       setPairingPhone("");
       await loadService(true);
+      setTimeout(() => loadService(true), 400);
     } finally {
       setAddingDevice(false);
     }
