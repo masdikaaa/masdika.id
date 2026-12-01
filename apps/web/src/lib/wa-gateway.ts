@@ -328,7 +328,7 @@ export function buildBrandedOtpText(params: {
       .replace(/\{otp\}/gi, params.otpCode)
       .replace(/\{brand\}/gi, brand);
   }
-  return `Kode verifikasi (OTP) Anda adalah:\n*${params.otpCode}*\n\n${footer}\n\n— *${brand}*`;
+  return `Kode verifikasi (OTP) Anda adalah:\n*${params.otpCode}*\n\n${footer}\n\n*${brand}*`;
 }
 
 export function getWaWibStartOfDay(now = new Date()): Date {

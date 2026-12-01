@@ -1173,7 +1173,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                     </div>
                     <p className="text-xs" style={{ color: "#d1d7db" }}>{footerText}</p>
                     <div className="flex items-end justify-between text-[11px] pt-1">
-                      <span className="font-bold" style={{ color: "#e9edef" }}>— {brandName || "Masdika Cloud"}</span>
+                      <span className="font-bold" style={{ color: "#e9edef" }}>{brandName || "Masdika Cloud"}</span>
                       <span className="text-[10px]" style={{ color: "#8696a0" }}>14.59</span>
                     </div>
                   </div>
