@@ -127,6 +127,10 @@ export default function WhatsAppDetailPage() {
   const [copyLabel, setCopyLabel] = useState("Salin OTP");
   const [aspectPreset, setAspectPreset] = useState<AspectPreset>("16:9");
   const [savingStudio, setSavingStudio] = useState(false);
+  const [pendingBannerUpload, setPendingBannerUpload] = useState<{ dataUrl: string; filename: string } | null>(null);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [showRemoveBannerModal, setShowRemoveBannerModal] = useState(false);
+  const [removingBanner, setRemovingBanner] = useState(false);
 
   // Dummy Test OTP
   const [testSessionId, setTestSessionId] = useState<number | "">("");
@@ -319,13 +323,63 @@ export default function WhatsAppDetailPage() {
     if (!file) return;
     try {
       const dataUrl = await resizeImageFileToDataUrl(file, aspectPreset);
-      setBannerUrl(dataUrl);
-      setUseBannerImage(true);
-      toast.success(`Banner resized (${aspectPreset}) & ready! Click Save Defaults to store in RustFS.`);
+      setPendingBannerUpload({ dataUrl, filename: file.name });
     } catch (err: any) {
       toast.error(err?.message || "Failed to process image");
     }
     e.target.value = "";
+  };
+
+  const confirmBannerUpload = async () => {
+    if (!pendingBannerUpload || uploadingBanner) return;
+    setUploadingBanner(true);
+    try {
+      const res = await fetch(`/api/user/whatsapp/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          defaultBrandName: brandName,
+          defaultBannerUrl: pendingBannerUpload.dataUrl,
+          defaultFooterText: footerText,
+          defaultCopyLabel: copyLabel,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to upload banner");
+      setService((prev: any) => ({ ...prev, ...json.service }));
+      setBannerUrl(json.service?.defaultBannerUrl || pendingBannerUpload.dataUrl);
+      setUseBannerImage(true);
+      setPendingBannerUpload(null);
+      toast.success("Banner compressed to WebP & saved to RustFS!");
+    } finally {
+      setUploadingBanner(false);
+    }
+  };
+
+  const confirmRemoveBanner = async () => {
+    if (removingBanner) return;
+    setRemovingBanner(true);
+    try {
+      const res = await fetch(`/api/user/whatsapp/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          defaultBrandName: brandName,
+          defaultBannerUrl: "",
+          defaultFooterText: footerText,
+          defaultCopyLabel: copyLabel,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to remove banner");
+      setService((prev: any) => ({ ...prev, ...json.service }));
+      setBannerUrl("");
+      setUseBannerImage(false);
+      setShowRemoveBannerModal(false);
+      toast.success("Banner image removed (Text-Only OTP mode).");
+    } finally {
+      setRemovingBanner(false);
+    }
   };
 
   const handleSaveStudio = async () => {
@@ -1065,10 +1119,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                     {bannerUrl && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setBannerUrl("");
-                          setUseBannerImage(false);
-                        }}
+                        onClick={() => setShowRemoveBannerModal(true)}
                         className="px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/25 text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                       >
                         Remove Image
@@ -1588,6 +1639,34 @@ resp, _ := http.DefaultClient.Do(req)`,
       )}
 
       {/* Modals */}
+      <ConfirmModal
+        isOpen={Boolean(pendingBannerUpload)}
+        onClose={() => !uploadingBanner && setPendingBannerUpload(null)}
+        onConfirm={confirmBannerUpload}
+        title="Upload OTP Banner Image?"
+        description={`Image "${pendingBannerUpload?.filename || ""}" has been compressed to WebP (${aspectPreset}). Confirm to save it securely to RustFS (masdika-whatsapp).`}
+        confirmText={uploadingBanner ? "Uploading..." : "Upload & Save Banner"}
+        cancelText="Cancel"
+        variant="success"
+        isLoading={uploadingBanner}
+      >
+        {pendingBannerUpload?.dataUrl && (
+          <div className={cn("mt-3 rounded-xl border overflow-hidden", isDark ? "bg-[#0a0a0c] border-white/10" : "bg-slate-50 border-slate-200")}>
+            <img src={pendingBannerUpload.dataUrl} alt="Banner Preview" className="w-full max-h-44 object-contain" />
+          </div>
+        )}
+      </ConfirmModal>
+      <ConfirmModal
+        isOpen={showRemoveBannerModal}
+        onClose={() => !removingBanner && setShowRemoveBannerModal(false)}
+        onConfirm={confirmRemoveBanner}
+        title="Remove OTP Banner Image?"
+        description="This will remove the banner image from your OTP template and switch to clean text-only OTPs."
+        confirmText={removingBanner ? "Removing..." : "Remove Image"}
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={removingBanner}
+      />
       <ConfirmModal
         isOpen={Boolean(deleteSessionTarget)}
         onClose={() => !deletingSession && setDeleteSessionTarget(null)}
