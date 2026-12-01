@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, Rocket, ShieldCheck, Smartphone, Terminal } from "lucide-react";
+import { ChevronLeft, Loader2, MapPin, Rocket, ShieldCheck, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
@@ -72,55 +72,49 @@ export default function NewWhatsAppGatewayPage() {
 
   return (
     <div className="space-y-6 w-full pb-12">
-      <div className="space-y-1">
-        <Link
-          href="/dashboard/whatsapp"
-          className={cn(
-            "inline-flex items-center gap-1.5 text-xs font-bold hover:underline",
-            isDark ? "text-zinc-400 hover:text-cyan-400" : "text-slate-500 hover:text-cyan-700"
-          )}
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to WhatsApp OTP
-        </Link>
-        <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5", isDark ? "text-white" : "text-slate-900")}>
-          <img src="/images/apps/whatsapp.svg" alt="WhatsApp" className="w-6 h-6 shrink-0" />
-          Deploy WhatsApp OTP Gateway
-        </h1>
-        <p className={cn("text-xs sm:text-sm", isDark ? "text-zinc-400" : "text-slate-600")}>
-          Select a plan starting from Rp 5.000/month. Instant activation on our Go whatsmeow multi-session cluster.
-        </p>
+      {/* Top Bar matching Email & SMTP Relay / Deploy Managed Application */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-2">
+          <Link
+            href="/dashboard/whatsapp"
+            className={cn(
+              "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+              isDark
+                ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+                : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
+            )}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Back to WhatsApp OTP
+          </Link>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className={cn("text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+              Deploy WhatsApp OTP Gateway
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+              Multi-Session whatsmeow
+            </span>
+          </div>
+          <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+            Select a plan starting from Rp 5.000/month. Instant activation on our Go whatsmeow multi-session cluster.
+          </p>
+        </div>
+
+        <div className={cn("px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-2 self-start", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-300" : "bg-white border-slate-200 text-slate-700")}>
+          <span className={cn("w-2 h-2 rounded-full", gatewayReady ? "bg-cyan-400 animate-pulse" : "bg-rose-400")} />
+          <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+          <span>Region: <strong className={isDark ? "text-white" : "text-slate-900"}>Sidoarjo (ID-SDA)</strong></span>
+        </div>
       </div>
 
       <form onSubmit={handleOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Managed App-Style Configuration */}
+        {/* Left: Plan List + Configuration matching Email & SMTP Relay */}
         <div className="lg:col-span-8 space-y-6">
-          {/* 1. Instance Name */}
-          <div className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-            <div className="flex items-center justify-between">
-              <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                1. Gateway Instance Name
-              </h2>
-              <span className="text-[11px] font-mono text-zinc-500">Multi-Session Cluster</span>
-            </div>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Store OTP Sender or Auth Production"
-              className={cn(
-                "w-full rounded-xl px-4 py-2.5 text-sm border focus:outline-none focus:border-cyan-400",
-                isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
-              )}
-            />
-          </div>
-
-          {/* 2. Choose Plan (Managed App Vertical Radio Row Style) */}
+          {/* 1. Select Gateway Plan */}
           <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                2. Choose Plan
+                1. Select Gateway Plan
               </h2>
               <div className={cn("inline-flex rounded-xl p-1 border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
                 {(["PAYG", "MONTHLY"] as const).map((m) => (
@@ -218,6 +212,32 @@ export default function NewWhatsAppGatewayPage() {
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* 2. Configuration (matching Email & SMTP Relay) */}
+          <div className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+              2. Configuration
+            </h2>
+            <div className="space-y-1.5">
+              <label className={cn("text-xs font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>
+                Gateway Instance Name <span className="text-cyan-400">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Store OTP Sender or Production Auth WA"
+                className={cn(
+                  "w-full rounded-xl px-4 py-2.5 text-sm border focus:outline-none focus:border-cyan-400",
+                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                )}
+              />
+              <p className="text-[11px] text-zinc-500">
+                Used to identify this WhatsApp OTP Gateway instance in your dashboard and invoices.
+              </p>
             </div>
           </div>
         </div>

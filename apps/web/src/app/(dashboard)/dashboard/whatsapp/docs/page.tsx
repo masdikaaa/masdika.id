@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Check, Code2, Copy, KeyRound, ShieldCheck, Smartphone, Webhook } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, Code2, Copy, KeyRound, ShieldCheck, Smartphone, Webhook } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
@@ -62,11 +62,13 @@ export default function WhatsAppApiDocsPage() {
         <Link
           href="/dashboard/whatsapp"
           className={cn(
-            "inline-flex items-center gap-1.5 text-xs font-bold hover:underline",
-            isDark ? "text-zinc-400 hover:text-cyan-400" : "text-slate-500 hover:text-cyan-700"
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+            isDark
+              ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+              : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
           )}
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
           Back to WhatsApp OTP
         </Link>
         <div className="flex flex-wrap items-center gap-3">
