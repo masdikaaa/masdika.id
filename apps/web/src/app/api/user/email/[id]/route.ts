@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode, getMailboxUsageFromNode, getSmtpRuntimeConfig } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, deleteMailDomainOnNode, getMailboxUsageFromNode, getSmtpRuntimeConfig, provisionMailboxOnNode } from '@/lib/kumo-mail';
+import { OFFICIAL_EMAIL_SERVICE_PLANS } from '@/lib/email-service-plans';
+import { decryptDeterministic } from '@/lib/encryption';
 import { attachSharedDomainToService, ensureSharedDefaultMailDomain } from '@/lib/email-shared-domain';
 import { settleServicePaygInvoices } from '@/lib/payg-invoice';
 
@@ -43,6 +45,35 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
 
   if (!service) {
     return NextResponse.json({ error: 'Email service not found' }, { status: 404 });
+  }
+
+  // Auto-heal single-mailbox services that were created under the old planStorageMb/maxMailboxes split (e.g. 166 MB on 500 MB plan)
+  if (service.status === 'RUNNING' && service.mailboxes.length === 1) {
+    const onlyMb = service.mailboxes[0];
+    const officialPlan = OFFICIAL_EMAIL_SERVICE_PLANS.find(
+      (p) => p.name.toLowerCase() === service.planName.toLowerCase()
+    );
+    const planStorageMb = officialPlan?.limits?.storageMb || Math.round(service.storageGb * 1024);
+    const legacySplitMb = Math.max(50, Math.floor(planStorageMb / Math.max(1, service.maxMailboxes)));
+    if (onlyMb.quotaMb === legacySplitMb && onlyMb.quotaMb < planStorageMb) {
+      try {
+        const mbFull = await prisma.emailMailbox.findUnique({
+          where: { id: onlyMb.id },
+          select: { passwordEnc: true },
+        });
+        if (mbFull) {
+          const password = decryptDeterministic(mbFull.passwordEnc) || mbFull.passwordEnc;
+          await provisionMailboxOnNode({ email: onlyMb.email, password, quotaMb: planStorageMb });
+          await prisma.emailMailbox.update({
+            where: { id: onlyMb.id },
+            data: { quotaMb: planStorageMb },
+          });
+          onlyMb.quotaMb = planStorageMb;
+        }
+      } catch (healErr) {
+        console.warn('[EmailService] Auto-heal mailbox quota failed:', healErr);
+      }
+    }
   }
 
   const sharedDomain = await ensureSharedDefaultMailDomain(service.id, user.id).catch(() => null);
