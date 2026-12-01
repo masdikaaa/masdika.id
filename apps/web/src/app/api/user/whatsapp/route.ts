@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { assertSufficientCommitmentBalance } from '@/lib/billing-commitment';
+import { assertSufficientCommitmentBalance, getUserServicesCommitment } from '@/lib/billing-commitment';
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
@@ -12,7 +12,7 @@ export async function GET() {
   if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   const user = authResult.user!;
 
-  const [services, cfg] = await Promise.all([
+  const [services, cfg, dbUser, commitment] = await Promise.all([
     prisma.whatsAppService.findMany({
       where: { userId: user.id, status: { not: 'TERMINATED' } },
       include: {
@@ -25,11 +25,21 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     }),
     getWaGatewayRuntimeConfig(),
+    prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
+    getUserServicesCommitment(user.id),
   ]);
+
+  let nodeHost = '192.168.79.23:30880';
+  try {
+    if (cfg.apiUrl) nodeHost = new URL(cfg.apiUrl).host;
+  } catch {}
 
   return NextResponse.json({
     success: true,
     gatewayReady: cfg.configured,
+    nodeHost,
+    balance: dbUser?.balance || 0,
+    activeCommitment: commitment.totalMonthly || 0,
     plans: WA_GATEWAY_PLANS,
     services,
   });

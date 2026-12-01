@@ -29,14 +29,17 @@ import {
   Sparkles,
   Terminal,
   Trash2,
+  TrendingUp,
   Users,
   Webhook,
+  X,
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { formatRupiah } from "@/lib/billing";
+import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
 import { toast } from "sonner";
 
 type TabKey = "devices" | "studio" | "api" | "tools" | "logs";
@@ -100,6 +103,9 @@ export default function WhatsAppDetailPage() {
   const [service, setService] = useState<any>(null);
   const [showTerminateModal, setShowTerminateModal] = useState(false);
   const [terminating, setTerminating] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [selectedUpgradePlanId, setSelectedUpgradePlanId] = useState("");
+  const [upgradingPlan, setUpgradingPlan] = useState(false);
 
   // Devices & Pairing
   const [newLabel, setNewLabel] = useState("");
@@ -467,6 +473,25 @@ export default function WhatsAppDetailPage() {
     }
   };
 
+  const handleUpgradePlan = async () => {
+    if (!selectedUpgradePlanId) return;
+    setUpgradingPlan(true);
+    try {
+      const res = await fetch(`/api/user/whatsapp/${id}/upgrade`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: selectedUpgradePlanId }),
+      });
+      const json = await res.json();
+      if (!res.ok) return toast.error(json.error || "Failed to upgrade plan");
+      toast.success(json.message || "Plan upgraded with zero data loss!");
+      setShowUpgradeModal(false);
+      await loadService(true);
+    } finally {
+      setUpgradingPlan(false);
+    }
+  };
+
   const activeApiKey = apiKeys[0]?.key || "masdika_your_whatsapp_api_key";
 
   const snippets = useMemo(
@@ -608,6 +633,18 @@ resp, _ := http.DefaultClient.Do(req)`,
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const nextHigher = WA_GATEWAY_PLANS.find((p) => p.monthlyPrice > (service.monthlyPrice || 0));
+                setSelectedUpgradePlanId(nextHigher?.id || WA_GATEWAY_PLANS[WA_GATEWAY_PLANS.length - 1].id);
+                setShowUpgradeModal(true);
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>Upgrade Plan</span>
+            </button>
             <Link
               href="/dashboard/whatsapp/docs"
               className={cn(
@@ -1438,6 +1475,103 @@ resp, _ := http.DefaultClient.Do(req)`,
         variant="danger"
         isLoading={terminating}
       />
+
+      {/* Zero-Data-Loss Upgrade Plan Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className={cn("w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
+            <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    Upgrade Plan — {service.name}
+                  </h3>
+                  <p className="text-[11px] text-zinc-400">
+                    Zero downtime &amp; zero data loss. Connected WhatsApp sessions &amp; RustFS banners stay intact.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowUpgradeModal(false)}
+                className="p-1.5 rounded-lg border border-white/10 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-2.5 overflow-y-auto flex-1">
+              {WA_GATEWAY_PLANS.map((plan) => {
+                const isCurrent = plan.name.toLowerCase() === String(service.planName || "").toLowerCase();
+                const tooFewDevices = plan.maxDevices < (service.sessions?.length || 0);
+                const selected = plan.id === selectedUpgradePlanId;
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    disabled={isCurrent || tooFewDevices}
+                    onClick={() => setSelectedUpgradePlanId(plan.id)}
+                    className={cn(
+                      "w-full p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
+                      selected && !isCurrent
+                        ? "bg-cyan-500/10 border-cyan-400"
+                        : isDark
+                          ? "bg-[#0a0a0c] border-white/[0.08] hover:border-white/20"
+                          : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={cn("text-xs sm:text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                          {plan.name}
+                        </span>
+                        {isCurrent && (
+                          <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                            Current Plan
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
+                        {plan.maxDevices} Devices • {plan.dailySendLimit.toLocaleString("id-ID")} msgs/day
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-xs sm:text-sm font-black font-mono text-cyan-400">
+                        {formatRupiah(plan.monthlyPrice)}/mo
+                      </div>
+                      <div className="text-[10px] font-mono text-zinc-500">
+                        ~{formatRupiah(plan.hourlyRate)}/hr PAYG
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={cn("px-5 py-3.5 border-t flex items-center justify-end gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <button
+                type="button"
+                onClick={() => setShowUpgradeModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-300 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={upgradingPlan || !selectedUpgradePlanId}
+                onClick={handleUpgradePlan}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                {upgradingPlan ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <TrendingUp className="w-3.5 h-3.5" />}
+                <span>{upgradingPlan ? "Upgrading..." : "Confirm Upgrade"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
