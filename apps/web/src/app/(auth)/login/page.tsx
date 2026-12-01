@@ -418,14 +418,14 @@ export default function LoginPage() {
 
               {/* Turnstile */}
               {!show2FA && (
-                <div className="pt-1 w-full min-w-0 flex justify-center px-px">
+                <div className="pt-1 w-full max-w-full min-w-0 overflow-hidden [&>div]:!w-full [&>div]:!max-w-full [&_iframe]:!w-full [&_iframe]:!max-w-full">
                   {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
                     <Turnstile
                       siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
                       onSuccess={(token) => setTurnstileToken(token)}
                       options={{ theme: isDark ? "dark" : "light", size: "flexible" }}
-                      className="w-full"
-                      style={{ width: "100%" }}
+                      className="w-full max-w-full"
+                      style={{ width: "100%", maxWidth: "100%" }}
                     />
                   )}
                 </div>
