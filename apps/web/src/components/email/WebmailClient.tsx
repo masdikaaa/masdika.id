@@ -26,6 +26,7 @@ import {
   Reply,
   ReplyAll,
   RotateCcw,
+  Save,
   Search,
   Send,
   Settings2,
@@ -161,6 +162,11 @@ export function WebmailClient({
   const [composeInReplyTo, setComposeInReplyTo] = useState<string | undefined>(undefined);
   const [attachments, setAttachments] = useState<Array<{ filename: string; contentType: string; contentBase64: string; size: number }>>([]);
   const [sending, setSending] = useState(false);
+  const [composeDraftUid, setComposeDraftUid] = useState<number | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSavedLabel, setDraftSavedLabel] = useState<string | null>(null);
+  const composeInitialHtmlRef = useRef<string>("");
+  const lastSavedDraftSnapshotRef = useRef<string>("");
 
   const quillModules = useMemo(
     () => ({
@@ -420,6 +426,9 @@ export function WebmailClient({
         setActiveMessage(json.message);
         setViewMode(json.message.html ? "html" : "text");
         setMessages((prev) => prev.map((m) => (m.uid === uid ? { ...m, seen: true } : m)));
+        if (folder.toLowerCase().includes("draft")) {
+          openComposer("draft", json.message);
+        }
       }
     } finally {
       setLoadingMsg(false);
@@ -454,46 +463,74 @@ export function WebmailClient({
     }
   };
 
-  const openComposer = (mode: "new" | "reply" | "replyAll" | "forward") => {
+  const openComposer = (mode: "new" | "reply" | "replyAll" | "forward" | "draft", draftMsg?: any) => {
     setComposeEditorMode("visual");
     setAttachments([]);
-    if (mode === "new") {
-      setComposeTo("");
-      setComposeCc("");
-      setComposeBcc("");
-      setShowCcBcc(false);
-      setComposeSubject("");
+    setDraftSavedLabel(null);
+    let nextTo = "";
+    let nextCc = "";
+    let nextBcc = "";
+    let nextSubject = "";
+    let nextHtml = "";
+    let nextDraftUid: number | null = null;
+    let nextShowCcBcc = false;
+
+    if (mode === "draft" && draftMsg) {
+      nextTo = draftMsg.to || "";
+      nextCc = draftMsg.cc || "";
+      nextBcc = draftMsg.bcc || "";
+      nextShowCcBcc = Boolean(nextCc || nextBcc);
+      nextSubject = draftMsg.subject === "(No Subject)" ? "" : draftMsg.subject || "";
+      nextHtml = draftMsg.html || (draftMsg.text ? `<p>${String(draftMsg.text).replace(/\n/g, "<br/>")}</p>` : "");
+      nextDraftUid = draftMsg.uid || null;
+      if (/<!doctype|<html\b|<table\b|<style\b/i.test(nextHtml)) {
+        setComposeEditorMode("preview");
+      }
+      setComposeInReplyTo(undefined);
+    } else if (mode === "new") {
       const sigHtml = identity.signature
         ? `<br/><br/><div style="font-family:sans-serif;font-size:12px;color:#64748b;border-top:1px solid #cbd5e1;padding-top:8px;">${identity.signature.replace(/\n/g, "<br/>")}</div>`
         : "";
-      setComposeHtml(sigHtml);
+      nextHtml = sigHtml;
       setComposeInReplyTo(undefined);
     } else if (activeMessage) {
       const origBody = activeMessage.html || `<pre>${activeMessage.text || ""}</pre>`;
       const quoteHeader = `<br/><br/><blockquote style="border-left:2px solid #22d3ee;padding-left:12px;color:#64748b;">On ${activeMessage.date ? new Date(activeMessage.date).toLocaleString() : ""}, ${activeMessage.from} wrote:<br/>${origBody}</blockquote>`;
       if (mode === "reply") {
-        setComposeTo(activeMessage.fromAddress || activeMessage.from || "");
-        setComposeCc("");
-        setShowCcBcc(false);
-        setComposeSubject(activeMessage.subject?.startsWith("Re:") ? activeMessage.subject : `Re: ${activeMessage.subject}`);
-        setComposeHtml(quoteHeader);
+        nextTo = activeMessage.fromAddress || activeMessage.from || "";
+        nextSubject = activeMessage.subject?.startsWith("Re:") ? activeMessage.subject : `Re: ${activeMessage.subject}`;
+        nextHtml = quoteHeader;
         setComposeInReplyTo(activeMessage.messageId || undefined);
       } else if (mode === "replyAll") {
-        setComposeTo(activeMessage.fromAddress || activeMessage.from || "");
-        setComposeCc(activeMessage.cc || "");
-        setShowCcBcc(Boolean(activeMessage.cc));
-        setComposeSubject(activeMessage.subject?.startsWith("Re:") ? activeMessage.subject : `Re: ${activeMessage.subject}`);
-        setComposeHtml(quoteHeader);
+        nextTo = activeMessage.fromAddress || activeMessage.from || "";
+        nextCc = activeMessage.cc || "";
+        nextShowCcBcc = Boolean(activeMessage.cc);
+        nextSubject = activeMessage.subject?.startsWith("Re:") ? activeMessage.subject : `Re: ${activeMessage.subject}`;
+        nextHtml = quoteHeader;
         setComposeInReplyTo(activeMessage.messageId || undefined);
       } else if (mode === "forward") {
-        setComposeTo("");
-        setComposeCc("");
-        setShowCcBcc(false);
-        setComposeSubject(activeMessage.subject?.startsWith("Fwd:") ? activeMessage.subject : `Fwd: ${activeMessage.subject}`);
-        setComposeHtml(`<br/><br/>---------- Forwarded message ---------<br/>From: ${activeMessage.from}<br/>Subject: ${activeMessage.subject}<br/><br/>${origBody}`);
+        nextSubject = activeMessage.subject?.startsWith("Fwd:") ? activeMessage.subject : `Fwd: ${activeMessage.subject}`;
+        nextHtml = `<br/><br/>---------- Forwarded message ---------<br/>From: ${activeMessage.from}<br/>Subject: ${activeMessage.subject}<br/><br/>${origBody}`;
         setComposeInReplyTo(undefined);
       }
     }
+
+    setComposeDraftUid(nextDraftUid);
+    setComposeTo(nextTo);
+    setComposeCc(nextCc);
+    setComposeBcc(nextBcc);
+    setShowCcBcc(nextShowCcBcc);
+    setComposeSubject(nextSubject);
+    setComposeHtml(nextHtml);
+    composeInitialHtmlRef.current = nextHtml;
+    lastSavedDraftSnapshotRef.current = JSON.stringify({
+      to: nextTo,
+      cc: nextCc,
+      bcc: nextBcc,
+      subject: nextSubject,
+      html: nextHtml,
+      attCount: 0,
+    });
     setShowCompose(true);
   };
 
@@ -536,6 +573,187 @@ export function WebmailClient({
     e.target.value = "";
   };
 
+  const getComposeSnapshot = useCallback(
+    () =>
+      JSON.stringify({
+        to: composeTo,
+        cc: composeCc,
+        bcc: composeBcc,
+        subject: composeSubject,
+        html: composeHtml,
+        attCount: attachments.length,
+      }),
+    [composeTo, composeCc, composeBcc, composeSubject, composeHtml, attachments.length]
+  );
+
+  const hasComposeContent = useCallback(() => {
+    const plainBody = composeHtml
+      .replace(/<p><br\s*\/?><\/p>/gi, "")
+      .replace(/<br\s*\/?>/gi, "")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    const bodyChanged = composeHtml !== composeInitialHtmlRef.current && plainBody.length > 0;
+    return Boolean(
+      composeTo.trim() ||
+        composeCc.trim() ||
+        composeBcc.trim() ||
+        composeSubject.trim() ||
+        attachments.length > 0 ||
+        bodyChanged
+    );
+  }, [composeTo, composeCc, composeBcc, composeSubject, composeHtml, attachments.length]);
+
+  const saveDraft = useCallback(
+    async ({ silent = false, closeAfter = false }: { silent?: boolean; closeAfter?: boolean } = {}) => {
+      if (!selectedMailboxId || savingDraft || sending) {
+        if (closeAfter) {
+          setShowCompose(false);
+          setShowToSuggestions(false);
+        }
+        return;
+      }
+      if (!hasComposeContent()) {
+        if (!silent) toast.info("Write a recipient, subject, or message first to save a draft.");
+        if (closeAfter) {
+          setShowCompose(false);
+          setShowToSuggestions(false);
+        }
+        return;
+      }
+
+      const snapshot = getComposeSnapshot();
+      if (snapshot === lastSavedDraftSnapshotRef.current) {
+        if (!silent) toast.success("Draft already saved");
+        if (closeAfter) {
+          setShowCompose(false);
+          setShowToSuggestions(false);
+        }
+        return;
+      }
+
+      setSavingDraft(true);
+      setDraftSavedLabel("Saving draft...");
+      try {
+        const res = await fetch(`/api/user/email/${serviceId}/webmail`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "saveDraft",
+            mailboxId: Number(selectedMailboxId),
+            draftUid: composeDraftUid || undefined,
+            fromName: identity.displayName.trim() || undefined,
+            replyTo: identity.replyTo.trim() || undefined,
+            to: composeTo,
+            cc: composeCc,
+            bcc: composeBcc,
+            subject: composeSubject,
+            html: composeHtml,
+            inReplyTo: composeInReplyTo,
+            attachments: attachments.map(({ filename, contentType, contentBase64 }) => ({
+              filename,
+              contentType,
+              contentBase64,
+            })),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setDraftSavedLabel("Draft save failed");
+          if (!silent) toast.error(json.error || "Failed to save draft");
+          return;
+        }
+        if (json.draftUid) setComposeDraftUid(Number(json.draftUid));
+        lastSavedDraftSnapshotRef.current = snapshot;
+        setDraftSavedLabel("Draft saved");
+        if (!silent) {
+          toast.success("Saved to Drafts");
+        } else if (closeAfter) {
+          toast.success("Saved to Drafts");
+        }
+        if (folder.toLowerCase().includes("draft")) {
+          loadFolder(folder);
+        }
+        if (closeAfter) {
+          setShowCompose(false);
+          setShowToSuggestions(false);
+        }
+      } catch {
+        setDraftSavedLabel("Draft save failed");
+        if (!silent) toast.error("Failed to save draft");
+      } finally {
+        setSavingDraft(false);
+      }
+    },
+    [
+      selectedMailboxId,
+      savingDraft,
+      sending,
+      hasComposeContent,
+      getComposeSnapshot,
+      serviceId,
+      composeDraftUid,
+      identity.displayName,
+      identity.replyTo,
+      composeTo,
+      composeCc,
+      composeBcc,
+      composeSubject,
+      composeHtml,
+      composeInReplyTo,
+      attachments,
+      folder,
+    ]
+  );
+
+  const handleCloseCompose = () => {
+    const snapshot = getComposeSnapshot();
+    if (hasComposeContent() && snapshot !== lastSavedDraftSnapshotRef.current) {
+      saveDraft({ silent: true, closeAfter: true });
+      return;
+    }
+    setShowCompose(false);
+    setShowToSuggestions(false);
+  };
+
+  const handleDiscardDraft = async () => {
+    if (composeDraftUid && selectedMailboxId) {
+      await fetch(`/api/user/email/${serviceId}/webmail`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "delete",
+          mailboxId: Number(selectedMailboxId),
+          folder: "Drafts",
+          uids: [composeDraftUid],
+        }),
+      }).catch(() => {});
+      if (folder.toLowerCase().includes("draft")) {
+        loadFolder(folder);
+      }
+      if (activeMessage?.uid === composeDraftUid) {
+        setActiveMessage(null);
+      }
+      toast.info("Draft discarded");
+    }
+    setComposeDraftUid(null);
+    setDraftSavedLabel(null);
+    setShowCompose(false);
+    setShowToSuggestions(false);
+  };
+
+  useEffect(() => {
+    if (!showCompose || sending || savingDraft || !selectedMailboxId) return;
+    if (!hasComposeContent()) return;
+    const snapshot = getComposeSnapshot();
+    if (snapshot === lastSavedDraftSnapshotRef.current) return;
+
+    const timer = setTimeout(() => {
+      saveDraft({ silent: true });
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [showCompose, sending, savingDraft, selectedMailboxId, hasComposeContent, getComposeSnapshot, saveDraft]);
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMailboxId || !composeTo.trim()) return;
@@ -547,6 +765,7 @@ export function WebmailClient({
         body: JSON.stringify({
           action: "send",
           mailboxId: Number(selectedMailboxId),
+          draftUid: composeDraftUid || undefined,
           fromName: identity.displayName.trim() || undefined,
           organization: identity.organization.trim() || undefined,
           replyTo: identity.replyTo.trim() || undefined,
@@ -569,8 +788,10 @@ export function WebmailClient({
       saveRecentRecipient(composeTo);
       if (composeCc) saveRecentRecipient(composeCc);
       if (composeBcc) saveRecentRecipient(composeBcc);
+      setComposeDraftUid(null);
+      setDraftSavedLabel(null);
       setShowCompose(false);
-      if (folder === "Sent") loadFolder("Sent");
+      if (folder === "Sent" || folder.toLowerCase().includes("draft")) loadFolder(folder);
     } finally {
       setSending(false);
     }
@@ -1181,6 +1402,17 @@ export function WebmailClient({
                     <h3 className={cn("text-base font-bold leading-snug break-words", isDark ? "text-white" : "text-slate-900")}>{activeMessage.subject}</h3>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    {folder.toLowerCase().includes("draft") && (
+                      <button
+                        type="button"
+                        title="Edit & Resume Draft"
+                        onClick={() => openComposer("draft", activeMessage)}
+                        className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-500/30 cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold mr-1"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Edit Draft</span>
+                      </button>
+                    )}
                     <button type="button" title="Reply" onClick={() => openComposer("reply")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Reply className="w-4 h-4" /></button>
                     <button type="button" title="Reply All" onClick={() => openComposer("replyAll")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><ReplyAll className="w-4 h-4" /></button>
                     <button type="button" title="Forward" onClick={() => openComposer("forward")} className="p-2 rounded-lg hover:bg-cyan-500/15 text-cyan-400 cursor-pointer"><Forward className="w-4 h-4" /></button>
@@ -1310,7 +1542,25 @@ export function WebmailClient({
                   <Send className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className={cn("text-sm font-bold leading-tight", isDark ? "text-white" : "text-slate-900")}>New Message</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className={cn("text-sm font-bold leading-tight", isDark ? "text-white" : "text-slate-900")}>
+                      {composeDraftUid ? "Edit Draft" : "New Message"}
+                    </h3>
+                    {draftSavedLabel && (
+                      <span
+                        className={cn(
+                          "px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap",
+                          draftSavedLabel.includes("failed")
+                            ? "bg-rose-500/10 text-rose-400 border-rose-500/25"
+                            : isDark
+                              ? "bg-white/[0.04] text-zinc-400 border-white/[0.08]"
+                              : "bg-slate-100 text-slate-500 border-slate-200"
+                        )}
+                      >
+                        {draftSavedLabel}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-300" : "text-slate-700")}>
                       From: {identity.displayName ? `"${identity.displayName}" <${currentMailbox?.email || ""}>` : currentMailbox?.email || "-"}
@@ -1329,11 +1579,9 @@ export function WebmailClient({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setShowCompose(false);
-                  setShowToSuggestions(false);
-                }}
+                onClick={handleCloseCompose}
                 aria-label="Close compose modal"
+                title="Close (auto-saves draft if edited)"
                 className={cn(
                   "p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0",
                   isDark ? "border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.06]" : "border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
@@ -1615,27 +1863,60 @@ export function WebmailClient({
             </div>
 
             {/* Footer */}
-            <div className={cn("px-5 py-3.5 border-t flex items-center justify-end gap-2.5", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50/90 border-slate-200")}>
+            <div className={cn("px-4 sm:px-5 py-3 border-t flex flex-wrap items-center justify-between gap-2.5", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50/90 border-slate-200")}>
               <button
                 type="button"
-                onClick={() => setShowCompose(false)}
+                onClick={handleDiscardDraft}
+                disabled={sending || savingDraft}
+                title="Discard draft"
                 className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
+                  "px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap",
                   isDark
-                    ? "border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.05]"
-                    : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white"
+                    ? "border-rose-500/20 text-rose-400 hover:bg-rose-500/10"
+                    : "border-rose-200 text-rose-600 hover:bg-rose-50"
                 )}
               >
-                Cancel
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Discard</span>
               </button>
-              <button
-                type="submit"
-                disabled={sending}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
-              >
-                <Send className="w-3.5 h-3.5" />
-                {sending ? "Sending..." : "Send Email"}
-              </button>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={handleCloseCompose}
+                  disabled={sending || savingDraft}
+                  className={cn(
+                    "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap",
+                    isDark
+                      ? "border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.05]"
+                      : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white"
+                  )}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveDraft({ silent: false })}
+                  disabled={sending || savingDraft}
+                  className={cn(
+                    "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap",
+                    isDark
+                      ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20"
+                      : "border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100"
+                  )}
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingDraft ? "Saving..." : "Save Draft"}</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="px-4 sm:px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{sending ? "Sending..." : "Send Email"}</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>
