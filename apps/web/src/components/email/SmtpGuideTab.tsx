@@ -340,45 +340,145 @@ func main() {
         </div>
       </div>
 
-      {/* Guide Navigation Bar */}
-      <div className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5">
-        <div
-          className={cn(
-            "inline-flex items-center gap-1.5 p-1 rounded-xl border min-w-max",
-            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-          )}
-        >
-          {[
-            { id: "snippets", label: "SMTP Snippets", icon: Terminal },
-            { id: "rest_api", label: "REST API & Keys", icon: Code2 },
-            { id: "dns_auth", label: "DNS & Security (DKIM / DMARC)", icon: Globe },
-            { id: "features", label: "All Platform Features", icon: Sparkles },
-            { id: "deliverability", label: "Deliverability & 10/10 Score", icon: ShieldCheck },
-            { id: "clients", label: "Email Clients (Outlook / Mail)", icon: Smartphone },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = section === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSection(tab.id as GuideSection)}
+      {/* 2-Column Documentation Hub (No cramped nested horizontal tabs) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Navigation Sidebar (Desktop) / Clean Grid Selector (Mobile/Tablet) */}
+        <aside className="lg:col-span-3 space-y-3 lg:sticky lg:top-4">
+          {/* Mobile & Tablet Grid Selector */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 lg:hidden">
+            {[
+              { id: "snippets", label: "SMTP Snippets", icon: Terminal },
+              { id: "rest_api", label: "REST API & Keys", icon: Code2 },
+              { id: "clients", label: "Email Clients", icon: Smartphone },
+              { id: "dns_auth", label: "DNS & Security", icon: Globe },
+              { id: "deliverability", label: "10/10 Score", icon: ShieldCheck },
+              { id: "features", label: "All Features", icon: Sparkles },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = section === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSection(tab.id as GuideSection)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer text-left",
+                    active
+                      ? "bg-cyan-400 text-slate-950 border-cyan-400 shadow-sm"
+                      : isDark
+                      ? "bg-[#09090b] border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]"
+                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                  )}
+                >
+                  <Icon className={cn("w-3.5 h-3.5 shrink-0", active ? "text-slate-950" : "text-cyan-400")} />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop Categorized Sidebar */}
+          <div
+            className={cn(
+              "hidden lg:block p-3 rounded-2xl border space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
+            )}
+          >
+            {[
+              {
+                group: "Integration",
+                items: [
+                  { id: "snippets", label: "SMTP Snippets", desc: "Laravel, Node, Python, Go", icon: Terminal },
+                  { id: "rest_api", label: "REST API & Keys", desc: "API keys & HTTPS send", icon: Code2 },
+                  { id: "clients", label: "Email Clients", desc: "Outlook, Mail, Thunderbird", icon: Smartphone },
+                ],
+              },
+              {
+                group: "DNS & Deliverability",
+                items: [
+                  { id: "dns_auth", label: "DNS & Security", desc: "MX, SPF, DKIM, DMARC", icon: Globe },
+                  { id: "deliverability", label: "10/10 Score Guide", desc: "Inbox placement tips", icon: ShieldCheck },
+                  { id: "features", label: "Platform Features", desc: "Included capabilities", icon: Sparkles },
+                ],
+              },
+            ].map((grp) => (
+              <div key={grp.group} className="space-y-1.5">
+                <div className={cn("px-2.5 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>
+                  {grp.group}
+                </div>
+                <div className="space-y-1">
+                  {grp.items.map((tab) => {
+                    const Icon = tab.icon;
+                    const active = section === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setSection(tab.id as GuideSection)}
+                        className={cn(
+                          "w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer",
+                          active
+                            ? isDark
+                              ? "bg-cyan-500/12 border-cyan-500/35 text-white"
+                              : "bg-cyan-50 border-cyan-300 text-slate-900"
+                            : isDark
+                            ? "border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+                            : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        )}
+                      >
+                        <Icon className={cn("w-4 h-4 shrink-0 mt-0.5", active ? "text-cyan-400" : isDark ? "text-zinc-500" : "text-slate-400")} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold leading-tight truncate">{tab.label}</div>
+                          <div className={cn("text-[10px] mt-0.5 truncate", active ? (isDark ? "text-cyan-300/80" : "text-cyan-700") : "text-zinc-500")}>
+                            {tab.desc}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            <div className={cn("pt-3 border-t", isDark ? "border-white/[0.06]" : "border-slate-200")}>
+              <Link
+                href="/dashboard/email/docs"
                 className={cn(
-                  "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
-                  active
-                    ? "bg-cyan-400 text-slate-950 shadow-sm"
-                    : isDark
-                    ? "text-zinc-400 hover:text-white hover:bg-white/5"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                  "w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors",
+                  isDark
+                    ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400 hover:bg-cyan-500/20"
+                    : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
                 )}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+                <span className="flex items-center gap-2 truncate">
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Full API Reference</span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Mobile Quick Link to Full API Reference */}
+          <Link
+            href="/dashboard/email/docs"
+            className={cn(
+              "lg:hidden w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-colors",
+              isDark
+                ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400 hover:bg-cyan-500/20"
+                : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Open Full REST API Documentation (15 Endpoints)</span>
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          </Link>
+        </aside>
+
+        {/* Right Documentation Content Area */}
+        <div className="lg:col-span-9 min-w-0 space-y-4">
 
       {/* SECTION 1: CODE INTEGRATION SNIPPETS */}
       {section === "snippets" && (
@@ -1231,6 +1331,8 @@ curl_close($ch);`,
           </div>
         );
       })()}
+        </div>
+      </div>
     </div>
   );
 }
