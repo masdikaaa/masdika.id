@@ -66,7 +66,7 @@ export default function NewWhatsAppGatewayPage() {
             Back to WhatsApp OTP
           </Link>
           <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5", isDark ? "text-white" : "text-slate-900")}>
-            <Smartphone className="w-6 h-6 text-emerald-400" />
+            <Smartphone className="w-6 h-6 text-cyan-400" />
             Deploy WhatsApp OTP Gateway
           </h1>
           <p className={cn("text-xs sm:text-sm", isDark ? "text-zinc-400" : "text-slate-600")}>
@@ -152,7 +152,7 @@ export default function NewWhatsAppGatewayPage() {
                         <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
                           {plan.name}
                         </h3>
-                        <span className={cn("text-sm font-black font-mono", selected ? "text-cyan-400" : isDark ? "text-emerald-400" : "text-emerald-600")}>
+                        <span className={cn("text-sm font-black font-mono", selected ? "text-cyan-400" : isDark ? "text-cyan-400" : "text-cyan-600")}>
                           {billingMode === "PAYG"
                             ? `${formatRupiah(plan.hourlyRate)}/hr`
                             : `${formatRupiah(plan.monthlyPrice)}/mo`}
@@ -164,7 +164,7 @@ export default function NewWhatsAppGatewayPage() {
                     <ul className="space-y-1.5 pt-2 border-t border-white/[0.06]">
                       {plan.features.map((f) => (
                         <li key={f} className={cn("text-xs flex items-start gap-2", isDark ? "text-zinc-300" : "text-slate-700")}>
-                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
                           <span>{f}</span>
                         </li>
                       ))}
@@ -217,7 +217,7 @@ export default function NewWhatsAppGatewayPage() {
             </button>
 
             <div className={cn("p-3 rounded-xl border text-[11px] flex items-start gap-2", isDark ? "bg-white/[0.02] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
               <span>Instant activation. Connect your own WhatsApp number via QR or 8-digit Pairing Code right after deployment.</span>
             </div>
           </div>

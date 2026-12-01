@@ -47,7 +47,7 @@ export default function WhatsAppListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -104,7 +104,7 @@ export default function WhatsAppListPage() {
             isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
           )}
         >
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
             <Smartphone className="w-7 h-7" />
           </div>
           <div className="max-w-lg mx-auto space-y-1.5">
@@ -144,7 +144,7 @@ export default function WhatsAppListPage() {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
                         <Smartphone className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
@@ -161,7 +161,7 @@ export default function WhatsAppListPage() {
                         "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border shrink-0",
                         isSuspended
                           ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                          : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                          : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
                       )}
                     >
                       {svc.status}
@@ -185,7 +185,7 @@ export default function WhatsAppListPage() {
                 </div>
 
                 <div className={cn("pt-3 border-t flex items-center justify-between text-xs", isDark ? "border-white/[0.06]" : "border-slate-200")}>
-                  <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-cyan-400 font-semibold">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     whatsmeow Ready
                   </span>

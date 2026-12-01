@@ -92,7 +92,7 @@ const SIDEBAR_LINKS = [
   { name: "Managed Apps", href: "/dashboard/apps", icon: Boxes, color: "text-cyan-400", group: "Platform (PaaS)", badge: "New" },
   { name: "Managed Database", href: "/dashboard/database", icon: Database, color: "text-cyan-400", group: "Platform (PaaS)" },
   { name: "Email & SMTP", href: "/dashboard/email", icon: Mail, color: "text-cyan-400", group: "Platform (PaaS)", badge: "New" },
-  { name: "WhatsApp OTP", href: "/dashboard/whatsapp", icon: Smartphone, color: "text-emerald-400", group: "Platform (PaaS)", badge: "New" },
+  { name: "WhatsApp OTP", href: "/dashboard/whatsapp", icon: Smartphone, color: "text-cyan-400", group: "Platform (PaaS)", badge: "New" },
 
   { name: "Object Storage", href: "/dashboard/object-storage", icon: HardDrive, color: "text-cyan-400", group: "Storage & CDN (IaaS)", badge: "New" },
   { name: "File CDN", href: "/dashboard/cdn", icon: UploadCloud, color: "text-cyan-400", group: "Storage & CDN (IaaS)" },

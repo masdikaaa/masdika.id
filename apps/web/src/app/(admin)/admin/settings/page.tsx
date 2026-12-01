@@ -3,7 +3,7 @@ import { useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from "react";
-import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe, Mail } from "lucide-react";
+import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe, Mail, Smartphone } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,7 +20,7 @@ export default function SettingsPage() {
   const isDark = theme === "dark";
   const inputClass = isDark ? inputClassDark : inputClassLight;
   const labelClass = isDark ? labelClassDark : labelClassLight;
-  const [activeTab, setActiveTab] = useUrlTab<'profile' | 'contact' | 'website' | 'seo' | 'security' | 'services' | 'storage' | 'customer-storage' | 'database' | 'apps' | 'cloud-apps' | 'powerdns' | 'smtp'>('profile', { allowed: ['profile', 'contact', 'website', 'seo', 'security', 'services', 'storage', 'customer-storage', 'database', 'apps', 'cloud-apps', 'powerdns', 'smtp'] as const });
+  const [activeTab, setActiveTab] = useUrlTab<'profile' | 'contact' | 'website' | 'seo' | 'security' | 'services' | 'storage' | 'customer-storage' | 'database' | 'apps' | 'cloud-apps' | 'powerdns' | 'smtp' | 'whatsapp'>('profile', { allowed: ['profile', 'contact', 'website', 'seo', 'security', 'services', 'storage', 'customer-storage', 'database', 'apps', 'cloud-apps', 'powerdns', 'smtp', 'whatsapp'] as const });
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User, desc: 'Manage personal info' },
@@ -36,6 +36,7 @@ export default function SettingsPage() {
     { id: 'cloud-apps', label: 'Cloud Apps (Kubernetes)', icon: Boxes, desc: 'Kubernetes Cluster & Let\'s Encrypt SSL for Cloud Apps' },
     { id: 'powerdns', label: 'PowerDNS (DNS)', icon: Globe, desc: 'Authoritative DNS & Public Resolver' },
     { id: 'smtp', label: 'SMTP / KumoMTA', icon: Mail, desc: 'Email Relay, Dovecot IMAP & Webmail' },
+    { id: 'whatsapp', label: 'WhatsApp OTP', icon: Smartphone, desc: 'Go whatsmeow Multi-Session Gateway' },
   ];
 
   const [profilePreview, setProfilePreview] = useState<string | null>(null);
@@ -3366,20 +3367,31 @@ export default function SettingsPage() {
                     </button>
                   </div>
                 </motion.div>
+              </motion.div>
+            )}
 
-                {/* WhatsApp OTP Gateway (whatsmeow) Card */}
+            {/* WhatsApp OTP Gateway (whatsmeow) Tab */}
+            {activeTab === 'whatsapp' && (
+              <motion.div
+                key="whatsapp"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-6"
+              >
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   className={cn(
-                    "p-6 md:p-8 rounded-2xl border backdrop-blur-xl space-y-6 mt-6 relative overflow-hidden",
+                    "p-6 md:p-8 rounded-2xl border backdrop-blur-xl space-y-6 relative overflow-hidden",
                     isDark ? "bg-[#09090b]/90 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
                   )}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5 border-inherit">
                     <div className="space-y-1">
                       <h3 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                        <Server className="w-4 h-4 text-emerald-400" />
+                        <Smartphone className="w-4 h-4 text-cyan-400" />
                         WhatsApp OTP Gateway (whatsmeow)
                       </h3>
                       <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -3393,8 +3405,8 @@ export default function SettingsPage() {
                       className={cn(
                         "px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-2 shrink-0",
                         isDark
-                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
-                          : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                          ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20"
+                          : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
                       )}
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", testingWaGateway && "animate-spin")} />

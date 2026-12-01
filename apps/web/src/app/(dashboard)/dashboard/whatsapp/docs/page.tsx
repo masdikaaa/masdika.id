@@ -71,10 +71,10 @@ export default function WhatsAppApiDocsPage() {
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5", isDark ? "text-white" : "text-slate-900")}>
-            <BookOpen className="w-6 h-6 text-emerald-400" />
+            <BookOpen className="w-6 h-6 text-cyan-400" />
             WhatsApp OTP &amp; Gateway API Documentation
           </h1>
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
             v1 • Go whatsmeow Engine
           </span>
         </div>
@@ -156,7 +156,7 @@ export default function WhatsAppApiDocsPage() {
         </div>
         <div className={cn("p-5 rounded-2xl border space-y-2", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200")}>
           <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-cyan-400" />
             Anti-Ban &amp; Deliverability Best Practices
           </h3>
           <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
