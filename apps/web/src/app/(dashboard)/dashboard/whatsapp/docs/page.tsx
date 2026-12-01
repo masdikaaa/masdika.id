@@ -77,7 +77,7 @@ export default function WhatsAppApiDocsPage() {
             WhatsApp OTP &amp; Gateway API Documentation
           </h1>
           <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-            v1 • Go whatsmeow Engine
+            v1 • Masdika OTP Engine
           </span>
         </div>
         <p className={cn("text-xs sm:text-sm max-w-3xl", isDark ? "text-zinc-400" : "text-slate-600")}>

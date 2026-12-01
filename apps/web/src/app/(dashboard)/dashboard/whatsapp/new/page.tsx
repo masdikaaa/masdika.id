@@ -92,11 +92,11 @@ export default function NewWhatsAppGatewayPage() {
               Deploy WhatsApp OTP Gateway
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              Multi-Session whatsmeow
+              Multi-Session Gateway
             </span>
           </div>
           <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Select a plan starting from Rp 5.000/month. Instant activation on our Go whatsmeow multi-session cluster.
+            Select a plan starting from Rp 5.000/month. Instant activation on our high-availability multi-session cluster.
           </p>
         </div>
 
@@ -163,7 +163,7 @@ export default function NewWhatsAppGatewayPage() {
                           isDark ? "bg-white/[0.04] border-white/[0.08]" : "bg-white border-slate-200"
                         )}
                       >
-                        <img src="/images/apps/whatsapp.svg" alt="WhatsApp" className="w-5 h-5" />
+                        <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -253,7 +253,7 @@ export default function NewWhatsAppGatewayPage() {
               <div>
                 <div className="text-[10px] font-bold uppercase text-zinc-500">SERVICE TYPE</div>
                 <div className="flex items-center gap-2 mt-1 font-bold text-sm">
-                  <img src="/images/apps/whatsapp.svg" alt="WhatsApp" className="w-4 h-4 shrink-0" />
+                  <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-4 h-4 shrink-0" />
                   <span className={isDark ? "text-white" : "text-slate-900"}>WhatsApp OTP Gateway</span>
                 </div>
               </div>

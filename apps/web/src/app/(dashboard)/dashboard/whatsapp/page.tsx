@@ -58,8 +58,8 @@ export default function WhatsAppListPage() {
               WhatsApp OTP Gateway
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 inline-flex items-center gap-1.5">
-              <img src="/images/apps/whatsapp.svg" alt="WhatsApp" className="w-3.5 h-3.5" />
-              Multi-Session whatsmeow
+              <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-3.5 h-3.5" />
+              Multi-Session Gateway
             </span>
           </div>
           <p className={cn("text-xs sm:text-sm mt-1", isDark ? "text-zinc-400" : "text-slate-600")}>
@@ -119,8 +119,8 @@ export default function WhatsAppListPage() {
             icon: Activity,
           },
           {
-            label: "ENGINE & REGION",
-            value: "whatsmeow",
+            label: "REGION & CLUSTER",
+            value: "Sidoarjo",
             sub: "ID-SDA",
             icon: Server,
           },
@@ -204,7 +204,7 @@ export default function WhatsAppListPage() {
                           isDark ? "bg-white/[0.04] border-white/[0.08]" : "bg-slate-50 border-slate-200"
                         )}
                       >
-                        <img src="/images/apps/whatsapp.svg" alt="WhatsApp" className="w-6 h-6" />
+                        <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-6 h-6" />
                       </div>
                       <div className="min-w-0">
                         <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/25 mb-1">
@@ -228,7 +228,7 @@ export default function WhatsAppListPage() {
                   </div>
 
                   <div className={cn("px-3 py-2 rounded-xl border text-xs font-mono flex items-center justify-between gap-2", isDark ? "bg-[#0a0a0c] border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
-                    <span className="truncate">whatsmeow • {svc.defaultBrandName || "Masdika Cloud"}</span>
+                    <span className="truncate">OTP Gateway • {svc.defaultBrandName || "Masdika Cloud"}</span>
                     <span className="text-[10px] text-cyan-400 shrink-0">{connectedCount} online</span>
                   </div>
 
