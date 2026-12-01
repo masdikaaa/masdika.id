@@ -672,7 +672,7 @@ resp, _ := http.DefaultClient.Do(req)`,
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -680,7 +680,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 setSelectedUpgradePlanId(nextHigher?.id || WA_GATEWAY_PLANS[WA_GATEWAY_PLANS.length - 1].id);
                 setShowUpgradeModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+              className="col-span-2 sm:col-span-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm"
             >
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Upgrade Plan</span>
@@ -688,7 +688,7 @@ resp, _ := http.DefaultClient.Do(req)`,
             <Link
               href="/dashboard/whatsapp/docs"
               className={cn(
-                "px-3.5 py-2 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5",
+                "px-3.5 py-2 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1.5",
                 isDark ? "border-white/10 bg-white/[0.04] text-cyan-400 hover:bg-white/[0.08]" : "border-slate-200 bg-slate-50 text-cyan-700 hover:bg-slate-100"
               )}
             >
@@ -698,7 +698,7 @@ resp, _ := http.DefaultClient.Do(req)`,
             <button
               type="button"
               onClick={() => setShowTerminateModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-500/25 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-500/25 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Terminate</span>
@@ -717,8 +717,8 @@ resp, _ := http.DefaultClient.Do(req)`,
       </div>
 
       {/* Navigation Tabs */}
-      <div className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className={cn("inline-flex items-center gap-1.5 p-1 rounded-xl border min-w-max", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      <div className="w-full">
+        <div className={cn("grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1 rounded-xl border w-full sm:w-auto", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
           {[
             { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
             { id: "studio", label: "OTP & Banner Studio (Test Dummy)", icon: Sparkles },
@@ -964,7 +964,7 @@ resp, _ := http.DefaultClient.Do(req)`,
           <div className="lg:col-span-7 space-y-5">
             {/* Banner & Template Customization */}
             <div className={cn("p-5 rounded-2xl border space-y-5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                     Branded OTP Card &amp; Banner Image
@@ -977,7 +977,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   type="button"
                   onClick={handleSaveStudio}
                   disabled={savingStudio}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shrink-0"
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shrink-0"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{savingStudio ? "Saving..." : "Save Defaults"}</span>
@@ -1382,7 +1382,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               <button
                 type="submit"
                 disabled={savingWebhook || !selectedToolSessionId}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
               >
                 {savingWebhook ? "Saving..." : "Save Webhook Settings"}
               </button>
@@ -1402,12 +1402,12 @@ resp, _ := http.DefaultClient.Do(req)`,
               placeholder="Enter phone numbers separated by newline or comma (e.g. 08123456789, 62857...)"
               className={cn("w-full rounded-xl px-3.5 py-2 text-xs font-mono border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleCheckNumbers}
                 disabled={checkingNumbers || connectedSessions.length === 0}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
               >
                 {checkingNumbers ? "Checking..." : "Check WA Numbers"}
               </button>
