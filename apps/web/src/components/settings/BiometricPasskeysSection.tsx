@@ -210,7 +210,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
                 Biometric Login ({capability.shortLabel})
               </h3>
               {biometricSupported === true && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">
                   <CheckCircle2 className="w-3 h-3" /> Device Supported
                 </span>
               )}
@@ -286,18 +286,18 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
             <div
               key={pk.id}
               className={cn(
-                'flex items-center justify-between gap-3 p-3.5 rounded-xl border',
+                'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border',
                 isDark ? 'bg-[#09090b] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200'
               )}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
                   <Smartphone className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className={cn('text-xs font-bold truncate flex items-center gap-1.5', isDark ? 'text-white' : 'text-slate-900')}>
-                    {pk.deviceName}
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span className="truncate">{pk.deviceName}</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   </div>
                   <div className="text-[11px] text-zinc-400 mt-0.5">
                     Added {new Date(pk.createdAt).toLocaleDateString()}
@@ -309,7 +309,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
                 type="button"
                 onClick={() => setDeleteTarget(pk)}
                 className={cn(
-                  'h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer shrink-0',
+                  'h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer shrink-0 w-full sm:w-auto',
                   isDark
                     ? 'border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'
                     : 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100'
