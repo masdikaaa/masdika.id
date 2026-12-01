@@ -25,6 +25,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Shuffle,
   Smartphone,
   Sparkles,
   Terminal,
@@ -38,6 +39,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Select } from "@/components/ui/Select";
+import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { formatRupiah } from "@/lib/billing";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
 import { toast } from "sonner";
@@ -108,6 +111,7 @@ export default function WhatsAppDetailPage() {
   const [upgradingPlan, setUpgradingPlan] = useState(false);
 
   // Devices & Pairing
+  const [connectMode, setConnectMode] = useState<"qr" | "pairing">("qr");
   const [newLabel, setNewLabel] = useState("");
   const [pairingPhone, setPairingPhone] = useState("");
   const [addingDevice, setAddingDevice] = useState(false);
@@ -219,12 +223,12 @@ export default function WhatsAppDetailPage() {
     if (tab === "logs") loadLogs();
   }, [tab, loadApiKeys, loadLogs]);
 
-  // Auto-poll QR_PENDING sessions every 3s
+  // Auto-poll QR_PENDING sessions every 1.5s
   useEffect(() => {
     if (!service?.sessions?.some((s: any) => s.status === "QR_PENDING")) return;
     const timer = setInterval(() => {
       loadService(true);
-    }, 3000);
+    }, 1500);
     return () => clearInterval(timer);
   }, [service, loadService]);
 
@@ -247,14 +251,19 @@ export default function WhatsAppDetailPage() {
 
   const handleAddDevice = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (connectMode === "pairing" && !pairingPhone.trim()) {
+      toast.error("Please enter your WhatsApp phone number (e.g. 62812...).");
+      return;
+    }
     setAddingDevice(true);
     try {
+      const targetPhone = connectMode === "pairing" ? pairingPhone.trim() : undefined;
       const res = await fetch(`/api/user/whatsapp/${id}/sessions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           label: newLabel.trim() || undefined,
-          pairingPhone: pairingPhone.trim() || undefined,
+          pairingPhone: targetPhone,
         }),
       });
       const json = await res.json();
@@ -262,7 +271,7 @@ export default function WhatsAppDetailPage() {
         toast.error(json.error || "Failed to add device");
         return;
       }
-      toast.success(pairingPhone.trim() ? "8-digit Pairing Code generated!" : "QR Code generated — scan with WhatsApp!");
+      toast.success(targetPhone ? "8-digit Pairing Code generated!" : "QR Code session started — scan with WhatsApp!");
       setNewLabel("");
       setPairingPhone("");
       await loadService(true);
@@ -720,21 +729,55 @@ resp, _ := http.DefaultClient.Do(req)`,
             onSubmit={handleAddDevice}
             className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  Connect WhatsApp Device (QR Code or 8-Digit Pairing Code)
+                  Connect WhatsApp Device
                 </h2>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Leave Phone blank to generate a QR Code, or enter your WhatsApp number to pair with an 8-digit code.
+                  Choose whether to scan a QR Code or link via an 8-digit Pairing Code.
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-cyan-400 font-bold">
-                {service.sessions?.length || 0} / {service.maxDevices} Slots Used
-              </span>
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className={cn("inline-flex rounded-xl p-1 border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+                  <button
+                    type="button"
+                    onClick={() => setConnectMode("qr")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5",
+                      connectMode === "qr"
+                        ? "bg-cyan-400 text-slate-950"
+                        : isDark
+                          ? "text-zinc-400 hover:text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>QR Code</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConnectMode("pairing")}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5",
+                      connectMode === "pairing"
+                        ? "bg-cyan-400 text-slate-950"
+                        : isDark
+                          ? "text-zinc-400 hover:text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>8-Digit Pairing Code</span>
+                  </button>
+                </div>
+                <span className="text-[11px] font-mono text-cyan-400 font-bold">
+                  {service.sessions?.length || 0} / {service.maxDevices} Slots Used
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className={cn("grid grid-cols-1 gap-3", connectMode === "pairing" ? "md:grid-cols-3" : "md:grid-cols-2")}>
               <input
                 type="text"
                 value={newLabel}
@@ -745,23 +788,38 @@ resp, _ := http.DefaultClient.Do(req)`,
                   isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
                 )}
               />
-              <input
-                type="text"
-                value={pairingPhone}
-                onChange={(e) => setPairingPhone(e.target.value)}
-                placeholder="Optional phone for 8-digit code (e.g. 62812...)"
-                className={cn(
-                  "rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400",
-                  isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
-                )}
-              />
+              {connectMode === "pairing" && (
+                <input
+                  type="text"
+                  required
+                  value={pairingPhone}
+                  onChange={(e) => setPairingPhone(e.target.value)}
+                  placeholder="WhatsApp number (e.g. 628123456789)"
+                  className={cn(
+                    "rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
+                />
+              )}
               <button
                 type="submit"
                 disabled={addingDevice || (service.sessions?.length || 0) >= service.maxDevices}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
-                {addingDevice ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                <span>{addingDevice ? "Connecting..." : pairingPhone.trim() ? "Get Pairing Code" : "Generate QR & Connect"}</span>
+                {addingDevice ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : connectMode === "pairing" ? (
+                  <KeyRound className="w-4 h-4" />
+                ) : (
+                  <QrCode className="w-4 h-4" />
+                )}
+                <span>
+                  {addingDevice
+                    ? "Connecting..."
+                    : connectMode === "pairing"
+                      ? "Get Pairing Code"
+                      : "Generate QR & Connect"}
+                </span>
               </button>
             </div>
           </form>
@@ -836,7 +894,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   </div>
 
                   {/* QR or Pairing Code Display */}
-                  {sess.status === "QR_PENDING" && (sess.qrDataUrl || sess.pairingCode) && (
+                  {sess.status === "QR_PENDING" && (
                     <div className={cn("p-4 rounded-xl border flex flex-col items-center justify-center gap-3", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                       {sess.pairingCode ? (
                         <div className="text-center space-y-1.5">
@@ -855,7 +913,12 @@ resp, _ := http.DefaultClient.Do(req)`,
                             Scan with WhatsApp → Linked Devices → Link a Device (auto-refreshes)
                           </p>
                         </>
-                      ) : null}
+                      ) : (
+                        <div className="py-4 flex flex-col items-center gap-2 text-xs text-zinc-400">
+                          <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
+                          <span>Generating QR / Pairing Code...</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -871,7 +934,7 @@ resp, _ := http.DefaultClient.Do(req)`,
           {/* Left: Customization & Dummy Sender */}
           <div className="lg:col-span-7 space-y-5">
             {/* Banner & Template Customization */}
-            <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-5 rounded-2xl border space-y-5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -917,8 +980,8 @@ resp, _ := http.DefaultClient.Do(req)`,
               {useBannerImage && (
                 <>
                   {/* Standard Size Presets */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase text-zinc-400">Image Aspect Preset</label>
+                  <div className="space-y-2.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Image Aspect Preset</label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {[
                         { id: "16:9", label: "16:9 Banner (960x540)" },
@@ -946,7 +1009,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   </div>
 
                   {/* Upload / Remove */}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <label className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer inline-flex items-center gap-1.5">
                       <ImagePlus className="w-3.5 h-3.5" />
                       <span>Upload Banner (JPEG/PNG/WebP)</span>
@@ -968,32 +1031,32 @@ resp, _ := http.DefaultClient.Do(req)`,
                 </>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-zinc-400">Brand / Domain Name</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold text-zinc-400">Brand / Domain Name</label>
                   <input
                     type="text"
                     value={brandName}
                     onChange={(e) => setBrandName(e.target.value)}
-                    className={cn("w-full rounded-xl px-3.5 py-2 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-zinc-400">Action Button Label</label>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold text-zinc-400">Action Button Label</label>
                   <input
                     type="text"
                     value={copyLabel}
                     onChange={(e) => setCopyLabel(e.target.value)}
-                    className={cn("w-full rounded-xl px-3.5 py-2 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="text-[11px] font-bold text-zinc-400">Warning / Footer Text</label>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-zinc-400">Warning / Footer Text</label>
                   <textarea
                     rows={2}
                     value={footerText}
                     onChange={(e) => setFooterText(e.target.value)}
-                    className={cn("w-full rounded-xl px-3.5 py-2 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
               </div>
@@ -1011,17 +1074,15 @@ resp, _ := http.DefaultClient.Do(req)`,
                 </h2>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select
-                  value={testSessionId}
-                  onChange={(e) => setTestSessionId(Number(e.target.value))}
-                  className={cn("rounded-xl px-3 py-2.5 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-                >
-                  {(service.sessions || []).map((s: any) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label} ({s.status})
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={testSessionId || ""}
+                  onChange={(val) => setTestSessionId(Number(val))}
+                  placeholder="Select WhatsApp device..."
+                  options={(service.sessions || []).map((s: any) => ({
+                    value: s.id,
+                    label: `${s.label} (${s.status})`,
+                  }))}
+                />
                 <input
                   type="text"
                   required
@@ -1041,10 +1102,13 @@ resp, _ := http.DefaultClient.Do(req)`,
                   <button
                     type="button"
                     onClick={() => setTestOtpCode(String(Math.floor(100000 + Math.random() * 900000)))}
-                    className="px-2.5 rounded-xl border border-white/10 text-xs font-bold text-cyan-400 hover:bg-white/5 cursor-pointer shrink-0"
+                    className={cn(
+                      "px-3 rounded-xl border text-cyan-400 cursor-pointer shrink-0 inline-flex items-center justify-center transition-colors",
+                      isDark ? "border-white/10 hover:bg-white/5" : "border-slate-200 hover:bg-slate-100"
+                    )}
                     title="Random 6-digit OTP"
                   >
-                    🎲
+                    <Shuffle className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -1257,17 +1321,15 @@ resp, _ := http.DefaultClient.Do(req)`,
               <Webhook className="w-4 h-4 text-cyan-400" />
               Webhook &amp; Anti-Ban Presence
             </h2>
-            <select
-              value={selectedToolSessionId}
-              onChange={(e) => setSelectedToolSessionId(Number(e.target.value))}
-              className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-            >
-              {(service.sessions || []).map((s: any) => (
-                <option key={s.id} value={s.id}>
-                  {s.label} ({s.phone || s.status})
-                </option>
-              ))}
-            </select>
+            <Select
+              value={selectedToolSessionId || ""}
+              onChange={(val) => setSelectedToolSessionId(Number(val))}
+              placeholder="Select WhatsApp device..."
+              options={(service.sessions || []).map((s: any) => ({
+                value: s.id,
+                label: `${s.label} (${s.phone || s.status})`,
+              }))}
+            />
             <input
               type="url"
               value={webhookUrl}
@@ -1282,15 +1344,11 @@ resp, _ := http.DefaultClient.Do(req)`,
               placeholder="HMAC Signing Secret (X-Masdika-Signature)"
               className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs font-mono border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
-              <input
-                type="checkbox"
-                checked={simulateTyping}
-                onChange={(e) => setSimulateTyping(e.target.checked)}
-                className="rounded"
-              />
-              <span>Simulate &quot;typing...&quot; presence before sending (Anti-Ban)</span>
-            </label>
+            <AdminCheckbox
+              checked={simulateTyping}
+              onChange={setSimulateTyping}
+              label={<span className="text-xs">Simulate &quot;typing...&quot; presence before sending (Anti-Ban)</span>}
+            />
             <button
               type="submit"
               disabled={savingWebhook || !selectedToolSessionId}
