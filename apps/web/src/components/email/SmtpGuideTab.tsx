@@ -1151,7 +1151,7 @@ curl_close($ch);`,
                   <div className="flex items-center gap-1.5 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
-                        { id: "curl", label: "cURL (macOS)" },
+                        { id: "curl", label: "cURL" },
                         { id: "nodejs", label: "Node.js" },
                         { id: "python", label: "Python" },
                         { id: "php", label: "PHP" },

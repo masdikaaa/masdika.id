@@ -360,7 +360,7 @@ export default function EmailApiDocsPage() {
                   <div className="flex items-center gap-1.5 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
-                        { id: "curl", label: "cURL (macOS)" },
+                        { id: "curl", label: "cURL" },
                         { id: "node", label: "Node.js" },
                         { id: "python", label: "Python" },
                       ] as const
@@ -370,7 +370,7 @@ export default function EmailApiDocsPage() {
                         type="button"
                         onClick={() => setLang(l.id)}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer",
+                          "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap",
                           lang === l.id
                             ? "bg-cyan-400 text-slate-950"
                             : isDark
