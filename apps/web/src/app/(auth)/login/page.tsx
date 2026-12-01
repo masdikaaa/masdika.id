@@ -479,19 +479,19 @@ export default function LoginPage() {
                       disabled={biometricLoading || loading}
                       onClick={handleBiometricLogin}
                       className={cn(
-                        "w-full flex items-center justify-center gap-3 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
+                        "w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
                         isDark
                           ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300"
                           : "border-cyan-200 bg-cyan-50/70 hover:bg-cyan-100 text-cyan-800 shadow-sm"
                       )}
                     >
                       {biometricCap.preferFaceIcon ? (
-                        <ScanFace className="w-5 h-5 text-cyan-400" />
+                        <ScanFace className="w-5 h-5 text-cyan-500 shrink-0" />
                       ) : (
-                        <Fingerprint className="w-5 h-5 text-cyan-400" />
+                        <Fingerprint className="w-5 h-5 text-cyan-500 shrink-0" />
                       )}
-                      <span className="text-sm font-bold">
-                        {biometricLoading ? "Verifying Biometrics..." : `Sign in with ${biometricCap.label}`}
+                      <span className="text-sm font-bold whitespace-nowrap truncate">
+                        {biometricLoading ? "Verifying Biometrics..." : `Sign in with ${biometricCap.shortLabel}`}
                       </span>
                     </button>
                   )}

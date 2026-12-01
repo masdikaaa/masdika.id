@@ -26,16 +26,23 @@ interface PasskeyItem {
 
 export function detectBiometricCapabilityLabel(): {
   label: string;
+  shortLabel: string;
   defaultDeviceName: string;
   preferFaceIcon: boolean;
 } {
   if (typeof navigator === 'undefined') {
-    return { label: 'Face ID / Biometric Login', defaultDeviceName: 'Biometric Device', preferFaceIcon: true };
+    return {
+      label: 'Face ID / Biometric Login',
+      shortLabel: 'Biometrics',
+      defaultDeviceName: 'Biometric Device',
+      preferFaceIcon: true,
+    };
   }
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/i.test(ua)) {
     return {
       label: 'Face ID / Touch ID',
+      shortLabel: 'Face ID / Touch ID',
       defaultDeviceName: /iPad/i.test(ua) ? 'iPad (Face ID / Touch ID)' : 'iPhone (Face ID / Touch ID)',
       preferFaceIcon: true,
     };
@@ -43,6 +50,7 @@ export function detectBiometricCapabilityLabel(): {
   if (/Android/i.test(ua)) {
     return {
       label: 'Fingerprint / Face Unlock',
+      shortLabel: 'Biometrics',
       defaultDeviceName: 'Android Biometric',
       preferFaceIcon: false,
     };
@@ -50,6 +58,7 @@ export function detectBiometricCapabilityLabel(): {
   if (/Macintosh|Mac OS X/i.test(ua)) {
     return {
       label: 'Touch ID / Passkey',
+      shortLabel: 'Touch ID',
       defaultDeviceName: 'Mac (Touch ID)',
       preferFaceIcon: false,
     };
@@ -57,12 +66,14 @@ export function detectBiometricCapabilityLabel(): {
   if (/Windows/i.test(ua)) {
     return {
       label: 'Windows Hello (Face / Fingerprint)',
+      shortLabel: 'Windows Hello',
       defaultDeviceName: 'Windows Hello PC',
       preferFaceIcon: true,
     };
   }
   return {
     label: 'Biometric / Passkey',
+    shortLabel: 'Biometrics',
     defaultDeviceName: 'Biometric Device',
     preferFaceIcon: true,
   };
@@ -190,7 +201,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
-                Biometric Login ({capability.label})
+                Biometric Login ({capability.shortLabel})
               </h3>
               {biometricSupported === true && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
@@ -213,7 +224,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
       {biometricSupported && (
         <div
           className={cn(
-            'p-4 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3',
+            'p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full min-w-0',
             isDark ? 'bg-[#111115] border-white/[0.06]' : 'bg-slate-50 border-slate-200/80'
           )}
         >
@@ -224,7 +235,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
             placeholder="Device label (e.g. iPhone 15 Face ID)"
             maxLength={80}
             className={cn(
-              'flex-1 h-10 rounded-xl px-3.5 text-xs border focus:outline-none focus:border-cyan-500',
+              'w-full sm:flex-1 min-w-0 h-10 min-h-[40px] rounded-xl px-3.5 text-xs border focus:outline-none focus:border-cyan-500 box-border',
               isDark
                 ? 'bg-[#09090b] border-white/[0.08] text-white placeholder:text-zinc-500'
                 : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400'
@@ -234,14 +245,14 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
             type="button"
             disabled={registering}
             onClick={handleRegisterPasskey}
-            className="h-10 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 shadow-sm"
+            className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 shadow-sm"
           >
             {registering ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
             ) : (
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
             )}
-            {registering ? 'Verifying Biometrics...' : `Enable ${capability.label}`}
+            <span>{registering ? 'Verifying Biometrics...' : `Enable ${capability.shortLabel}`}</span>
           </button>
         </div>
       )}

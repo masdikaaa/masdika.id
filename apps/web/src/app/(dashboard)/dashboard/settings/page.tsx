@@ -786,7 +786,7 @@ export default function SettingsPage() {
                 className="space-y-6 w-full max-w-full min-w-0"
               >
                 {/* Profile Picture Card */}
-                <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
                     <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <Camera className="w-5 h-5" />
@@ -849,7 +849,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Personal Info Card */}
-                <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
                     <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <User className="w-5 h-5" />
@@ -895,7 +895,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Billing Info Card */}
-                <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
                     <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <Building2 className="w-5 h-5" />
@@ -1000,7 +1000,7 @@ export default function SettingsPage() {
                 <BiometricPasskeysSection isDark={isDark} />
 
                 {/* Change Password Card */}
-                <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
                     <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
@@ -1084,7 +1084,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* 2FA Card */}
-                <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   {/* Header */}
                   <div className={cn("flex flex-col sm:flex-row sm:items-start sm:items-center justify-between gap-3 sm:gap-4 mb-5 relative z-10 pb-4 border-b transition-colors w-full min-w-0", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
                     <div className="flex items-center gap-3.5 min-w-0 flex-1 w-full">
@@ -1258,7 +1258,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Security & Login History Card */}
-                <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 relative z-10 w-full min-w-0">
                     <div className="flex items-center gap-3.5 min-w-0 flex-1 w-full">
                       <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
