@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   Bot,
@@ -349,6 +349,7 @@ function buildSnippet(lang: Lang, baseUrl: string, ep: EndpointSpec): string {
 }
 
 export default function EmailApiDocsPage() {
+  const router = useRouter();
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [baseUrl, setBaseUrl] = useState("https://www.masdika.id");
@@ -382,8 +383,15 @@ export default function EmailApiDocsPage() {
   return (
     <div className="space-y-6 pb-12">
       <div className="space-y-2">
-        <Link
-          href="/dashboard/email"
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined" && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/dashboard/email");
+            }
+          }}
           className={cn(
             "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
             isDark
@@ -393,7 +401,7 @@ export default function EmailApiDocsPage() {
         >
           <ChevronLeft className="w-4 h-4" />
           Back to Email &amp; SMTP
-        </Link>
+        </button>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <h1 className={cn("text-xl sm:text-2xl font-extrabold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
