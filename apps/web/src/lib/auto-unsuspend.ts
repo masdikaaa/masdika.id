@@ -708,6 +708,91 @@ export async function attemptAutoUnsuspendEmailService(serviceId: number) {
   }
 }
 
+export async function attemptAutoUnsuspendWhatsAppService(serviceId: number) {
+  try {
+    const waSvc = await prisma.whatsAppService.findUnique({
+      where: { id: serviceId },
+      include: { user: true },
+    });
+    if (!waSvc || !waSvc.user) return { success: false, message: 'WhatsApp service not found' };
+    if (waSvc.status !== 'SUSPENDED') return { success: false, message: 'WhatsApp service is not suspended' };
+
+    if (!isBillingSuspension(waSvc.suspendReason)) {
+      return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
+    }
+
+    const cost = waSvc.hourlyRate > 0 ? waSvc.hourlyRate : 1;
+    if (waSvc.user.balance < cost) {
+      return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const lockSvc = await tx.whatsAppService.updateMany({
+        where: { id: waSvc.id, status: 'SUSPENDED' },
+        data: {
+          status: 'RUNNING',
+          suspendReason: null,
+          terminationDate: null,
+          accumulatedCost: { increment: cost },
+          lastBilledAt: new Date(),
+        },
+      });
+      if (lockSvc.count === 0) throw new Error('ALREADY_UNSUSPENDED');
+
+      const updateResult = await tx.user.updateMany({
+        where: { id: waSvc.userId, balance: { gte: cost } },
+        data: { balance: { decrement: cost } },
+      });
+      if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+      const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
+      await upsertPaygRunningInvoice(tx, {
+        userId: waSvc.userId,
+        serviceIdField: 'whatsappServiceId',
+        serviceId: waSvc.id,
+        type: 'WHATSAPP_OTP',
+        amountToAdd: cost,
+        serviceName: waSvc.name,
+        fallbackAmount: (waSvc.accumulatedCost || 0) + cost,
+        extraDetails: {
+          planName: waSvc.planName,
+          maxDevices: waSvc.maxDevices,
+          dailySendLimit: waSvc.dailySendLimit,
+          billingMode: waSvc.billingMode,
+        },
+      });
+    });
+
+    try {
+      const sessions = await prisma.whatsAppSession.findMany({
+        where: { serviceId: waSvc.id },
+        select: { id: true, sessionKey: true },
+      });
+      const { resumeWaSessionOnNode } = await import('@/lib/wa-gateway');
+      for (const sess of sessions) {
+        await resumeWaSessionOnNode(sess.sessionKey).catch(() => {});
+      }
+      await prisma.whatsAppSession.updateMany({
+        where: { serviceId: waSvc.id, status: 'PAUSED' },
+        data: { status: 'CONNECTED' },
+      });
+    } catch (startErr) {
+      console.error(`[Auto-Unsuspend] Failed to resume WA sessions for WhatsAppService ${waSvc.id}:`, startErr);
+    }
+
+    const email = decryptDeterministic(waSvc.user.email) || waSvc.user.email;
+    const name = decryptDeterministic(waSvc.user.name) || waSvc.user.name;
+    if (email) {
+      sendReactivatedEmail(email, name, waSvc.name, 'WhatsApp OTP Gateway').catch(console.error);
+      sendAdminServiceReactivatedEmail(name, email, waSvc.name, 'WhatsApp OTP Gateway').catch(console.error);
+    }
+
+    return { success: true, unsuspended: true };
+  } catch (err: any) {
+    return { success: false, message: err.message };
+  }
+}
+
 /**
  * Attempts to unsuspend an App Platform service if user has sufficient balance.
  */
@@ -875,6 +960,16 @@ export async function attemptAutoUnsuspendAllForUser(userId: number) {
     for (const mailSvc of suspendedEmails) {
       await attemptAutoUnsuspendEmailService(mailSvc.id);
     }
+
+    const suspendedWa = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: { userId, status: 'SUSPENDED' },
+          select: { id: true },
+        })
+      : [];
+    for (const waSvc of suspendedWa) {
+      await attemptAutoUnsuspendWhatsAppService(waSvc.id);
+    }
   } catch (err) {
     console.error(`[Auto-Unsuspend] Failed to auto-unsuspend all for user ${userId}:`, err);
     errors.push(err);
@@ -970,6 +1065,16 @@ export async function attemptAutoUnsuspendAll() {
     });
     for (const mailSvc of suspendedEmails) {
       await attemptAutoUnsuspendEmailService(mailSvc.id);
+    }
+
+    const suspendedWa = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: { status: 'SUSPENDED' },
+          select: { id: true },
+        })
+      : [];
+    for (const waSvc of suspendedWa) {
+      await attemptAutoUnsuspendWhatsAppService(waSvc.id);
     }
   } catch (err) {
     console.error('[Auto-Unsuspend] Global auto-unsuspend batch failed:', err);

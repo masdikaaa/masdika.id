@@ -1,0 +1,166 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth-middleware';
+import { assertSufficientCommitmentBalance } from '@/lib/billing-commitment';
+import { createServiceOrderInvoice } from '@/lib/payg-invoice';
+import { decryptDeterministic } from '@/lib/encryption';
+import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
+import { WA_GATEWAY_PLANS, getWaGatewayRuntimeConfig, getWaPlanByIdOrName } from '@/lib/wa-gateway';
+
+export async function GET() {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  const user = authResult.user!;
+
+  const [services, cfg] = await Promise.all([
+    prisma.whatsAppService.findMany({
+      where: { userId: user.id, status: { not: 'TERMINATED' } },
+      include: {
+        _count: { select: { sessions: true } },
+        sessions: {
+          select: { id: true, label: true, phone: true, status: true },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+    getWaGatewayRuntimeConfig(),
+  ]);
+
+  return NextResponse.json({
+    success: true,
+    gatewayReady: cfg.configured,
+    plans: WA_GATEWAY_PLANS,
+    services,
+  });
+}
+
+export async function POST(req: NextRequest) {
+  const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+  if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+  const user = authResult.user!;
+
+  try {
+    const cfg = await getWaGatewayRuntimeConfig();
+    if (!cfg.configured) {
+      return NextResponse.json(
+        { error: 'WhatsApp OTP Gateway is currently disabled or not configured by administrator.' },
+        { status: 503 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    const cleanName = String(body.name || '')
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .slice(0, 60);
+    if (!cleanName || cleanName.length < 2) {
+      return NextResponse.json({ error: 'Service name must be at least 2 characters.' }, { status: 400 });
+    }
+
+    const plan = getWaPlanByIdOrName(body.planId || body.planName);
+    const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const monthlyPrice = plan.monthlyPrice;
+    const hourlyRate = plan.hourlyRate;
+    const upfrontCost = billingMode === 'MONTHLY' ? monthlyPrice : hourlyRate;
+    const terminationDate =
+      billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+
+    const created = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+
+      const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+      await assertSufficientCommitmentBalance({
+        userId: user.id,
+        userBalance: dbUserBal?.balance || 0,
+        newServiceMonthly: monthlyPrice,
+        serviceName: `WhatsApp OTP Gateway (${plan.name})`,
+        tx,
+      });
+
+      const dec = await tx.user.updateMany({
+        where: { id: user.id, balance: { gte: upfrontCost } },
+        data: { balance: { decrement: upfrontCost } },
+      });
+      if (dec.count === 0) {
+        throw new Error('INSUFFICIENT_BALANCE');
+      }
+
+      const svc = await tx.whatsAppService.create({
+        data: {
+          userId: user.id,
+          name: cleanName,
+          planName: plan.name,
+          maxDevices: plan.maxDevices,
+          dailySendLimit: plan.dailySendLimit,
+          billingMode,
+          monthlyPrice,
+          hourlyRate,
+          accumulatedCost: billingMode === 'PAYG' ? hourlyRate : 0,
+          lastBilledAt: new Date(),
+          status: 'RUNNING',
+          terminationDate,
+          node: 'whatsmeow-k3s',
+        },
+      });
+
+      await createServiceOrderInvoice(tx, {
+        userId: user.id,
+        serviceIdField: 'whatsappServiceId',
+        serviceId: svc.id,
+        type: 'WHATSAPP_OTP',
+        amount: upfrontCost,
+        billingMode,
+        serviceName: svc.name,
+        extraDetails: {
+          planName: svc.planName,
+          maxDevices: svc.maxDevices,
+          dailySendLimit: svc.dailySendLimit,
+          billingMode,
+        },
+      });
+
+      return svc;
+    });
+
+    try {
+      const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });
+      if (dbUser) {
+        const email = decryptDeterministic(dbUser.email) || dbUser.email;
+        const name = decryptDeterministic(dbUser.name) || dbUser.name || 'Customer';
+        sendCustomerPaymentSuccessEmail({
+          toEmail: email,
+          customerName: name,
+          type: 'SUBSCRIPTION',
+          planName: created.planName,
+          serviceName: `WhatsApp OTP Gateway - ${created.name}`,
+          amount: upfrontCost,
+          invoiceNumber: `WA-${created.id}`,
+          billingMode: created.billingMode,
+        }).catch(console.error);
+        sendAdminNewOrderEmail({
+          customerName: name,
+          customerEmail: email,
+          type: 'SUBSCRIPTION',
+          planName: created.planName,
+          serviceName: `WhatsApp OTP Gateway - ${created.name}`,
+          amount: upfrontCost,
+          paymentMethod: 'Account Balance',
+          invoiceNumber: `WA-${created.id}`,
+        }).catch(console.error);
+      }
+    } catch {}
+
+    return NextResponse.json({ success: true, data: created }, { status: 201 });
+  } catch (err: any) {
+    if (err?.message === 'INSUFFICIENT_BALANCE' || err?.status === 402) {
+      return NextResponse.json({ error: err?.message || 'Insufficient balance for this order.' }, { status: 402 });
+    }
+    console.error('POST /api/user/whatsapp error:', err);
+    return NextResponse.json({ error: err?.message || 'Failed to provision WhatsApp OTP Gateway' }, { status: 500 });
+  }
+}

@@ -1285,6 +1285,145 @@ export async function GET(req: Request) {
     }
 
     // ----------------------------------------------------
+    // 9. WHATSAPP OTP GATEWAY SERVICES (PAYG)
+    // ----------------------------------------------------
+    const activeWaServices = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: {
+            status: { in: ['RUNNING', 'STOPPED'] },
+            billingMode: 'PAYG',
+            hourlyRate: { gt: 0 },
+          },
+          include: { user: true },
+        })
+      : [];
+
+    for (const waSvc of activeWaServices) {
+      const costThisHour = waSvc.hourlyRate;
+      try {
+        await prisma.$transaction(async (tx) => {
+          const updateResult = await tx.user.updateMany({
+            where: { id: waSvc.userId, balance: { gte: costThisHour } },
+            data: { balance: { decrement: costThisHour } },
+          });
+          if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+          await tx.whatsAppService.update({
+            where: { id: waSvc.id },
+            data: {
+              accumulatedCost: { increment: costThisHour },
+              lastBilledAt: now,
+            },
+          });
+
+          const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
+          await upsertPaygRunningInvoice(tx, {
+            userId: waSvc.userId,
+            serviceIdField: 'whatsappServiceId',
+            serviceId: waSvc.id,
+            type: 'WHATSAPP_OTP',
+            amountToAdd: costThisHour,
+            serviceName: waSvc.name,
+            fallbackAmount: (waSvc.accumulatedCost || 0) + costThisHour,
+            extraDetails: {
+              planName: waSvc.planName,
+              maxDevices: waSvc.maxDevices,
+              dailySendLimit: waSvc.dailySendLimit,
+              billingMode: waSvc.billingMode,
+            },
+          });
+        });
+      } catch (e: any) {
+        if (e.message === 'INSUFFICIENT_BALANCE') {
+          const defaultTermination = new Date(now);
+          defaultTermination.setDate(defaultTermination.getDate() + 3);
+
+          await prisma.whatsAppService.update({
+            where: { id: waSvc.id },
+            data: {
+              status: 'SUSPENDED',
+              suspendReason: 'Insufficient balance for Pay as You Go hourly WhatsApp OTP billing.',
+              terminationDate: defaultTermination,
+            },
+          });
+
+          try {
+            const sessions = await prisma.whatsAppSession.findMany({
+              where: { serviceId: waSvc.id },
+              select: { id: true, sessionKey: true },
+            });
+            const { pauseWaSessionOnNode } = await import('@/lib/wa-gateway');
+            for (const sess of sessions) {
+              await pauseWaSessionOnNode(sess.sessionKey).catch(() => {});
+            }
+            await prisma.whatsAppSession.updateMany({
+              where: { serviceId: waSvc.id },
+              data: { status: 'PAUSED' },
+            });
+          } catch (stopErr) {
+            console.error(`Failed to pause WA sessions for WhatsAppService ${waSvc.id}:`, stopErr);
+          }
+
+          try {
+            const { sendAdminServiceSuspendedEmail } = await import('@/lib/email');
+            const email = decryptDeterministic(waSvc.user.email) || waSvc.user.email;
+            const name = decryptDeterministic(waSvc.user.name) || waSvc.user.name;
+            await sendPaygSuspendedEmail(email, name, `${waSvc.name} (${waSvc.planName})`, 'Insufficient balance for hourly billing');
+            await sendAdminServiceSuspendedEmail(name, email, waSvc.name, 'WhatsApp OTP Gateway').catch((err) => console.error(err));
+          } catch (waEmailErr) {
+            console.error(`Failed to send WA service suspension email ${waSvc.id}:`, waEmailErr);
+          }
+        }
+      }
+    }
+
+    const expiredWaServices = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: {
+            status: 'SUSPENDED',
+            terminationDate: { lte: now },
+          },
+          include: { user: true },
+        })
+      : [];
+
+    for (const expWa of expiredWaServices) {
+      try {
+        const sessions = await prisma.whatsAppSession.findMany({
+          where: { serviceId: expWa.id },
+          select: { sessionKey: true },
+        });
+        const { deleteWaSessionOnNode } = await import('@/lib/wa-gateway');
+        for (const sess of sessions) {
+          await deleteWaSessionOnNode(sess.sessionKey).catch(() => {});
+        }
+        await prisma.whatsAppSession.deleteMany({ where: { serviceId: expWa.id } });
+        await prisma.whatsAppService.update({
+          where: { id: expWa.id },
+          data: { status: 'TERMINATED' },
+        });
+        await settleServicePaygInvoices(prisma, {
+          userId: expWa.userId,
+          serviceIdField: 'whatsappServiceId',
+          serviceId: expWa.id,
+          serviceName: expWa.name,
+          type: 'WHATSAPP_OTP',
+        });
+
+        try {
+          const { sendTerminationEmail } = await import('@/lib/email');
+          const email = decryptDeterministic(expWa.user.email) || expWa.user.email;
+          const name = decryptDeterministic(expWa.user.name) || expWa.user.name;
+          await sendTerminationEmail(email, name, expWa.planName, expWa.name);
+        } catch (waTermEmailErr) {
+          console.error('Failed to send WA service termination email:', waTermEmailErr);
+        }
+      } catch (termErr) {
+        console.error(`Failed to terminate expired WA service ${expWa.id}:`, termErr);
+      }
+    }
+
+    // ----------------------------------------------------
     // LOW BALANCE NOTIFICATIONS (ALL PAYG SERVICES)
     // Checks all active services (VPS, IPs, Subscriptions)
     // and sends warning email to customers with remaining runtime <= 24 hours.

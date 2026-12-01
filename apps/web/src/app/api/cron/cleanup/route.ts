@@ -234,6 +234,17 @@ export async function GET(req: Request) {
       console.error('Failed to prune expired EmailDeliveryLog entries:', logPruneErr);
     }
 
+    // --- 30-Day WhatsApp Delivery Log Retention ---
+    let deletedWaLogsCount = 0;
+    try {
+      const prunedWa = await prisma.whatsAppDeliveryLog.deleteMany({
+        where: { eventTime: { lt: thirtyDaysAgo } },
+      });
+      deletedWaLogsCount = prunedWa.count;
+    } catch (waPruneErr) {
+      console.error('Failed to prune expired WhatsAppDeliveryLog entries:', waPruneErr);
+    }
+
     return NextResponse.json({
       success: true,
       deletedMediaCount: deletedCount,
@@ -241,6 +252,7 @@ export async function GET(req: Request) {
       deletedCfDomains,
       deletedCfTunnels,
       deletedEmailLogsCount,
+      deletedWaLogsCount,
     });
   } catch (error: any) {
     console.error('Cron cleanup error:', error);

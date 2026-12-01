@@ -107,6 +107,18 @@ export async function GET(req: NextRequest) {
       }
     });
 
+    const activeWaServices = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: {
+            status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
+            hourlyRate: { gt: 0 }
+          },
+          include: {
+            user: { select: { id: true, name: true, email: true, image: true, balance: true } }
+          }
+        })
+      : [];
+
     // 3. Group by customer
     const customersMap = new Map<number, any>();
 
@@ -244,6 +256,21 @@ export async function GET(req: NextRequest) {
         accumulatedCost: mailSvc.accumulatedCost || 0,
         status: mailSvc.status,
         createdAt: mailSvc.createdAt
+      });
+    }
+
+    for (const waSvc of activeWaServices) {
+      addServiceToCustomer(waSvc.user.id, waSvc.user, {
+        id: `whatsapp-${waSvc.id}`,
+        type: 'WhatsApp OTP Gateway',
+        name: `${waSvc.name} (${waSvc.planName})`,
+        ipAddress: `${waSvc.maxDevices} Devices`,
+        publicIp: null,
+        hourlyRate: waSvc.status === 'SUSPENDED' ? 0 : waSvc.hourlyRate,
+        fullHourlyRate: waSvc.hourlyRate,
+        accumulatedCost: waSvc.accumulatedCost || 0,
+        status: waSvc.status,
+        createdAt: waSvc.createdAt
       });
     }
 

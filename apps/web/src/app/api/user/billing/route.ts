@@ -76,6 +76,13 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
+    const whatsappServices = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: { userId, status: { not: "TERMINATED" } },
+          orderBy: { createdAt: "desc" },
+        })
+      : [];
+
     const commitment = await getUserServicesCommitment(userId);
 
     const user = await prisma.user.findUnique({
@@ -94,6 +101,7 @@ export async function GET(req: NextRequest) {
         appPlatformServices,
         objectStorageServices,
         emailServices,
+        whatsappServices,
         commitment,
         activeMonthlyCommitment: commitment.totalMonthly,
         reservedIps,

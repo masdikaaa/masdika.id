@@ -107,6 +107,11 @@ export default function SettingsPage() {
   const [smtpTestResult, setSmtpTestResult] = useState<{ success: boolean; message: string; latencyMs?: number } | null>(null);
   const [showSmtpApiKey, setShowSmtpApiKey] = useState(false);
 
+  // WhatsApp OTP Gateway (whatsmeow) State
+  const [testingWaGateway, setTestingWaGateway] = useState(false);
+  const [waGatewayTestResult, setWaGatewayTestResult] = useState<{ success: boolean; message: string; latencyMs?: number } | null>(null);
+  const [showWaGatewaySecret, setShowWaGatewaySecret] = useState(false);
+
 
 
   const [formData, setFormData] = useState({
@@ -223,6 +228,10 @@ export default function SettingsPage() {
     imap_port: "993",
     smtp_public_ip: "103.247.10.61",
     smtp_max_pool_gb: "500",
+    // WhatsApp OTP Gateway (whatsmeow)
+    wa_gateway_enabled: true,
+    wa_gateway_url: "http://192.168.79.23:30880",
+    wa_gateway_secret: "",
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -345,6 +354,9 @@ export default function SettingsPage() {
             imap_port: data.settings?.imap_port || "993",
             smtp_public_ip: data.settings?.smtp_public_ip || "103.247.10.61",
             smtp_max_pool_gb: data.settings?.smtp_max_pool_gb || "500",
+            wa_gateway_enabled: data.settings?.wa_gateway_enabled !== "false",
+            wa_gateway_url: data.settings?.wa_gateway_url || "http://192.168.79.23:30880",
+            wa_gateway_secret: data.settings?.wa_gateway_secret || "",
           });
           if (data.settings?.profileImage) {
             setProfilePreview(data.settings?.profileImage);
@@ -582,6 +594,35 @@ export default function SettingsPage() {
       setPowerDnsTestResult({ success: false, message: e?.message || "Connection failed" });
     } finally {
       setTestingPowerDns(false);
+    }
+  };
+
+  const handleTestWaGateway = async () => {
+    setTestingWaGateway(true);
+    setWaGatewayTestResult(null);
+    const toastId = toast.loading("Connecting to WhatsApp Gateway (whatsmeow)...");
+    try {
+      const res = await fetch('/api/admin/whatsapp/test-connection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apiUrl: formData.wa_gateway_url,
+          apiSecret: formData.wa_gateway_secret,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message, { id: toastId });
+        setWaGatewayTestResult({ success: true, message: data.message, latencyMs: data.latencyMs });
+      } else {
+        toast.error(data.error || "Connection failed", { id: toastId });
+        setWaGatewayTestResult({ success: false, message: data.error || "Failed to connect to WA Gateway" });
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Connection failed", { id: toastId });
+      setWaGatewayTestResult({ success: false, message: e?.message || "Connection failed" });
+    } finally {
+      setTestingWaGateway(false);
     }
   };
 
@@ -3307,6 +3348,130 @@ export default function SettingsPage() {
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save SMTP Settings"}</span>
+                    </button>
+                  </div>
+                </motion.div>
+
+                {/* WhatsApp OTP Gateway (whatsmeow) Card */}
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn(
+                    "p-6 md:p-8 rounded-2xl border backdrop-blur-xl space-y-6 mt-6 relative overflow-hidden",
+                    isDark ? "bg-[#09090b]/90 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+                  )}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5 border-inherit">
+                    <div className="space-y-1">
+                      <h3 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                        <Server className="w-4 h-4 text-emerald-400" />
+                        WhatsApp OTP Gateway (whatsmeow)
+                      </h3>
+                      <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        Configure the Go whatsmeow multi-session cluster endpoint. Swap server IP/URL anytime without redeploying.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleTestWaGateway}
+                      disabled={testingWaGateway}
+                      className={cn(
+                        "px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-2 shrink-0",
+                        isDark
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      )}
+                    >
+                      <RefreshCw className={cn("w-3.5 h-3.5", testingWaGateway && "animate-spin")} />
+                      <span>{testingWaGateway ? "Testing..." : "Test WA Gateway"}</span>
+                    </button>
+                  </div>
+
+                  {waGatewayTestResult && (
+                    <div
+                      className={cn(
+                        "p-3.5 rounded-xl border text-xs flex items-start gap-2.5",
+                        waGatewayTestResult.success
+                          ? isDark
+                            ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                            : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                          : isDark
+                          ? "bg-rose-500/10 border-rose-500/25 text-rose-300"
+                          : "bg-rose-50 border-rose-200 text-rose-800"
+                      )}
+                    >
+                      {waGatewayTestResult.success ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      )}
+                      <div className="flex items-center justify-between w-full">
+                        <p className="font-semibold">{waGatewayTestResult.message}</p>
+                        {waGatewayTestResult.latencyMs !== undefined && (
+                          <span className="font-mono text-[11px] opacity-80">{waGatewayTestResult.latencyMs}ms</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-5 relative z-20">
+                    <AdminCheckbox
+                      checked={formData.wa_gateway_enabled}
+                      onChange={(checked) => setFormData(prev => ({ ...prev, wa_gateway_enabled: checked }))}
+                      label="Enable WhatsApp OTP Gateway Service for Customers"
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2 md:col-span-2">
+                        <label className={labelClass}>WA Gateway API URL *</label>
+                        <input
+                          type="text"
+                          name="wa_gateway_url"
+                          value={formData.wa_gateway_url}
+                          onChange={handleChange}
+                          placeholder="e.g. http://192.168.79.23:30880"
+                          className={inputClass}
+                        />
+                        <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                          Base HTTP URL to your Go whatsmeow multi-session k3s NodePort or internal cluster service.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 md:col-span-2">
+                        <label className={labelClass}>WA Gateway Internal Secret *</label>
+                        <div className="relative">
+                          <input
+                            type={showWaGatewaySecret ? "text" : "password"}
+                            name="wa_gateway_secret"
+                            value={formData.wa_gateway_secret}
+                            onChange={handleChange}
+                            placeholder={formData.wa_gateway_secret === "••••••••" ? "•••••••• (Configured and encrypted)" : "Enter X-Internal-Secret"}
+                            className={cn(inputClass, "pr-10 font-mono")}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowWaGatewaySecret(!showWaGatewaySecret)}
+                            className={cn("absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg", isDark ? "text-zinc-400 hover:text-white" : "text-slate-400 hover:text-slate-700")}
+                          >
+                            {showWaGatewaySecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                        <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                          Encrypted at rest in PostgreSQL using AES-256. Matches WA_GATEWAY_SECRET on your k3s node.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={cn("pt-6 border-t flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{saving ? "Saving Changes..." : "Save WA Gateway Settings"}</span>
                     </button>
                   </div>
                 </motion.div>

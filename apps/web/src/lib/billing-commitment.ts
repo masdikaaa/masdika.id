@@ -34,7 +34,7 @@ export async function getUserServicesCommitment(
   userId: number,
   tx: any = prisma
 ): Promise<UserServicesCommitment> {
-  const [activeVps, activeDb, activeApps, activeSubs, activeIps, activeObj, activeAppPlatforms, activeEmails] = await Promise.all([
+  const [activeVps, activeDb, activeApps, activeSubs, activeIps, activeObj, activeAppPlatforms, activeEmails, activeWa] = await Promise.all([
     tx.vpsService.findMany({
       where: {
         userId,
@@ -95,6 +95,15 @@ export async function getUserServicesCommitment(
       },
       select: { monthlyPrice: true, hourlyRate: true, billingMode: true },
     }),
+    tx.whatsAppService?.findMany
+      ? tx.whatsAppService.findMany({
+          where: {
+            userId,
+            status: { notIn: ["TERMINATED"] },
+          },
+          select: { monthlyPrice: true, hourlyRate: true, billingMode: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const vpsMonthly = activeVps.reduce(
@@ -137,8 +146,13 @@ export async function getUserServicesCommitment(
     return sum + (cost || 0);
   }, 0);
 
-  const totalMonthly = vpsMonthly + dbMonthly + appMonthly + subMonthly + reservedIpMonthly + objectStorageMonthly + appPlatformMonthly + emailMonthly;
-  const totalActiveCount = activeVps.length + activeDb.length + activeApps.length + activeSubs.length + activeIps.length + activeObj.length + activeAppPlatforms.length + activeEmails.length;
+  const waMonthly = activeWa.reduce((sum: number, w: any) => {
+    const cost = w.monthlyPrice || Math.round((w.hourlyRate || 0) * 730);
+    return sum + (cost || 0);
+  }, 0);
+
+  const totalMonthly = vpsMonthly + dbMonthly + appMonthly + subMonthly + reservedIpMonthly + objectStorageMonthly + appPlatformMonthly + emailMonthly + waMonthly;
+  const totalActiveCount = activeVps.length + activeDb.length + activeApps.length + activeSubs.length + activeIps.length + activeObj.length + activeAppPlatforms.length + activeEmails.length + activeWa.length;
 
   return {
     vpsMonthly,

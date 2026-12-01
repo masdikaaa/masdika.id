@@ -689,6 +689,39 @@ export default function ClientProfile({ userId }: { userId: string }) {
       createdAt: mailSvc.createdAt,
       rawData: mailSvc
     })) || []),
+    ...(user.whatsappServices?.map((waSvc: any) => ({
+      id: waSvc.id,
+      category: 'WhatsApp OTP Gateway',
+      type: 'whatsapp',
+      name: waSvc.name || `WhatsApp OTP #${waSvc.id}`,
+      detail: (
+        <div className="flex flex-col gap-0.5 mt-0.5">
+          <div className="text-sm font-medium truncate">
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-800")}>
+                  {waSvc.billingMode === 'PAYG' ? 'Pay As You Go' : 'Monthly'}
+                </span>
+              </div>
+              <span className={cn(isDark ? "text-zinc-300" : "text-slate-600")}>
+                Expires: {waSvc.terminationDate ? new Date(waSvc.terminationDate).toLocaleDateString() : 'N/A'}
+              </span>
+              <span className={cn("text-[11px] font-normal font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Registration Date: {waSvc.createdAt ? new Date(waSvc.createdAt).toLocaleDateString() : 'N/A'}
+              </span>
+            </div>
+          </div>
+          <div className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+            {waSvc.planName} • {waSvc.maxDevices} Devices • {waSvc.dailySendLimit}/day • Rp {waSvc.hourlyRate?.toLocaleString('id-ID')}/hr
+          </div>
+        </div>
+      ),
+      status: waSvc.status,
+      suspendReason: waSvc.suspendReason,
+      icon: <Terminal className={cn("w-4 h-4", isDark ? "text-emerald-400" : "text-emerald-700")} />,
+      createdAt: waSvc.createdAt,
+      rawData: waSvc
+    })) || []),
 
   ] : [];
 

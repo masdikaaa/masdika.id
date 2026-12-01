@@ -11,6 +11,7 @@ import { invalidateCustomerRustFSCache } from '@/lib/customer-rustfs';
 import { invalidateK8sClusterConfigCache, validateSafeKubeConfig } from '@/lib/k8s-database';
 import { invalidatePublicSettingsCache } from '@/lib/settings';
 import { invalidatePowerDnsCache } from '@/lib/powerdns';
+import { invalidateWaGatewayCache } from '@/lib/wa-gateway';
 import { invalidateSmtpConfigCache } from '@/lib/kumo-mail';
 import { SERVICE_SETTING_KEYS } from '@/lib/service-availability';
 import { revalidatePath } from 'next/cache';
@@ -123,6 +124,12 @@ export async function GET() {
     settingsObj['imap_port'] = settingsObj['imap_port'] || process.env.KUMO_IMAP_PORT || '993';
     settingsObj['smtp_public_ip'] = settingsObj['smtp_public_ip'] || process.env.KUMO_PUBLIC_IP || '103.247.10.61';
     settingsObj['smtp_max_pool_gb'] = settingsObj['smtp_max_pool_gb'] || '500';
+
+    // WhatsApp OTP Gateway (whatsmeow) Settings
+    const hasWaGatewaySecret = Boolean(settingsObj['wa_gateway_secret'] || process.env.WA_GATEWAY_SECRET);
+    settingsObj['wa_gateway_enabled'] = settingsObj['wa_gateway_enabled'] ?? (process.env.WA_GATEWAY_ENABLED ?? 'true');
+    settingsObj['wa_gateway_url'] = settingsObj['wa_gateway_url'] || process.env.WA_GATEWAY_URL || 'http://192.168.79.23:30880';
+    settingsObj['wa_gateway_secret'] = hasWaGatewaySecret ? MASKED_SECRET : '';
 
     return NextResponse.json({
       user: {
@@ -361,6 +368,19 @@ export async function PUT(req: Request) {
     if (smtp_public_ip !== undefined) settingsToUpdate.push({ key: 'smtp_public_ip', value: String(smtp_public_ip).trim() });
     if (smtp_max_pool_gb !== undefined) settingsToUpdate.push({ key: 'smtp_max_pool_gb', value: String(Math.max(10, Number(smtp_max_pool_gb) || 500)) });
 
+    // WhatsApp OTP Gateway (whatsmeow) Settings
+    const {
+      wa_gateway_enabled,
+      wa_gateway_url,
+      wa_gateway_secret,
+    } = body;
+
+    if (wa_gateway_enabled !== undefined) settingsToUpdate.push({ key: 'wa_gateway_enabled', value: String(wa_gateway_enabled) });
+    if (wa_gateway_url !== undefined) settingsToUpdate.push({ key: 'wa_gateway_url', value: String(wa_gateway_url).trim().replace(/\/+$/, '') });
+    if (wa_gateway_secret !== undefined && wa_gateway_secret !== MASKED_SECRET && String(wa_gateway_secret).trim() !== '') {
+      settingsToUpdate.push({ key: 'wa_gateway_secret', value: encryptDeterministic(String(wa_gateway_secret).trim()) });
+    }
+
     // SSRF & Kubeconfig exec-plugin pre-flight validation before persisting settings
     try {
       const endpointChecks: Array<[unknown, string]> = [
@@ -371,6 +391,7 @@ export async function PUT(req: Request) {
         [app_platform_api_server, 'Cloud Apps API Server'],
         [powerdns_api_url, 'PowerDNS API URL'],
         [smtp_api_url, 'KumoMTA Control API URL'],
+        [wa_gateway_url, 'WhatsApp Gateway URL'],
       ];
       for (const [val, label] of endpointChecks) {
         if (val !== undefined && String(val).trim() !== '') {
@@ -403,6 +424,7 @@ export async function PUT(req: Request) {
     invalidateK8sClusterConfigCache();
     await invalidatePublicSettingsCache();
     invalidatePowerDnsCache();
+    invalidateWaGatewayCache();
     invalidateSmtpConfigCache();
     try {
       revalidatePath('/', 'layout');

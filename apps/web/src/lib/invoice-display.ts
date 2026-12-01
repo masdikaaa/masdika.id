@@ -10,6 +10,7 @@ export type InvoiceDisplayCategory =
   | 'MANAGED_DATABASE'
   | 'APP_PLATFORM'
   | 'EMAIL_SMTP'
+  | 'WHATSAPP_OTP'
   | 'SUBSCRIPTION'
   | 'OTHER';
 
@@ -44,6 +45,7 @@ function formatServiceDisplayName(serviceCode?: string | null): string {
   if (s === 'CDN' || s === 'FILE_CDN') return 'File CDN';
   if (s === 'OBJECT_STORAGE' || s === 'S3') return 'Object Storage';
   if (s === 'EMAIL_SMTP' || s === 'SMTP' || s === 'EMAIL') return 'Email & SMTP Relay';
+  if (s === 'WHATSAPP_OTP' || s === 'WHATSAPP') return 'WhatsApp OTP Gateway';
   if (s === 'MANAGED_APP' || s === 'APPS') return 'Managed App';
   if (s === 'APP_PLATFORM') return 'App Platform';
   if (s === 'MANAGED_DATABASE' || s === 'DATABASE') return 'Managed Database';
@@ -274,6 +276,29 @@ export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
       title: `Email & SMTP Relay${pkgText ? ` • ${pkgText}` : ''}`,
       subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
       description: `Managed SMTP Relay & Webmail service${planLabel ? ` (${planLabel})` : ''}${instanceName ? ` for "${instanceName}"` : ''}.`,
+      billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
+      specs,
+      parsedDetails: details,
+    };
+  }
+
+  if (type === 'WHATSAPP_OTP') {
+    const planLabel = details?.planName || '';
+    const instanceName = details?.name || '';
+    const maxDevices = details?.maxDevices;
+    const dailySendLimit = details?.dailySendLimit;
+    const pkgText = [planLabel, instanceName ? `(${instanceName})` : ''].filter(Boolean).join(' ');
+
+    const specs: InvoiceSpecBadge[] = [];
+    if (planLabel) specs.push({ kind: 'plan', label: planLabel });
+    if (maxDevices) specs.push({ kind: 'ip', label: `${maxDevices} Devices` });
+    if (dailySendLimit) specs.push({ kind: 'cpu', label: `${dailySendLimit}/day` });
+
+    return {
+      category: 'WHATSAPP_OTP',
+      title: `WhatsApp OTP Gateway${pkgText ? ` • ${pkgText}` : ''}`,
+      subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
+      description: `Multi-session WhatsApp OTP & Notification Gateway${planLabel ? ` (${planLabel})` : ''}${instanceName ? ` for "${instanceName}"` : ''}.`,
       billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
       specs,
       parsedDetails: details,

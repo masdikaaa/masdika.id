@@ -48,6 +48,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
         appPlatformServices: true,
         objectStorageServices: true,
         emailServices: true,
+        whatsappServices: true,
       }
     });
 
@@ -201,6 +202,17 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
       }
     } catch (e: any) {
       console.warn('Admin User Deletion: Failed to cleanup Mail resources:', e?.message);
+    }
+
+    // 5c. Cleanup WhatsApp OTP Gateway sessions on whatsmeow node
+    try {
+      const waSessions = await prisma.whatsAppSession.findMany({ where: { userId: user.id }, select: { sessionKey: true } });
+      if (waSessions.length > 0) {
+        const { deleteWaSessionOnNode } = await import('@/lib/wa-gateway');
+        for (const s of waSessions) await deleteWaSessionOnNode(s.sessionKey).catch(() => {});
+      }
+    } catch (e: any) {
+      console.warn('Admin User Deletion: Failed to cleanup WA sessions:', e?.message);
     }
 
     // 6. Find all SecureMedia files for this user and delete physically

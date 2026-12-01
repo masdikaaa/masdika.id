@@ -77,6 +77,9 @@ model User {
   aiUsageLogs           AiUsageLog[]
   dnsZones              DnsZone[]
   emailServices         EmailService[]
+  whatsappServices      WhatsAppService[]
+  whatsappSessions      WhatsAppSession[]
+  whatsappDeliveryLogs  WhatsAppDeliveryLog[]
   emailDomains          EmailDomain[]
   emailMailboxes        EmailMailbox[]
   emailDeliveryLogs     EmailDeliveryLog[]
@@ -1699,6 +1702,96 @@ model EmailDeliveryLog {
   @@index([recipient])
   @@index([eventTime])
   @@index([createdAt])
+}
+
+model WhatsAppService {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  name            String
+
+  // Plan & Quotas
+  planName        String
+  maxDevices      Int       @default(1)
+  dailySendLimit  Int       @default(300)
+
+  // Billing Fields (AGENTS.md Standard)
+  billingMode     String    @default("PAYG") // "PAYG" | "MONTHLY"
+  monthlyPrice    Int       @default(5000)
+  hourlyRate      Int       @default(7)
+  accumulatedCost Int       @default(0)
+  lastBilledAt    DateTime?
+
+  // Lifecycle Management
+  status          String    @default("RUNNING") // "PROVISIONING", "RUNNING", "SUSPENDED", "TERMINATED"
+  suspendReason   String?
+  terminationDate DateTime?
+
+  // Branded OTP Studio Defaults
+  defaultBrandName    String?   @default("Masdika Cloud")
+  defaultBannerUrl    String?   @db.Text
+  defaultFooterText   String?   @default("Kode verifikasi bersifat rahasia. Jangan bagikan kepada siapapun.")
+  defaultCopyLabel    String?   @default("Salin OTP")
+
+  // Physical / Infrastructure Reference
+  node            String?   @default("whatsmeow-k3s")
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions        WhatsAppSession[]
+  deliveryLogs    WhatsAppDeliveryLog[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model WhatsAppSession {
+  id             Int             @id @default(autoincrement())
+  serviceId      Int
+  userId         Int
+  sessionKey     String          @unique
+  label          String
+  phone          String?
+  pushName       String?
+  status         String          @default("DISCONNECTED") // "CONNECTED", "QR_PENDING", "DISCONNECTED", "LOGGED_OUT", "PAUSED"
+  webhookUrl     String?
+  webhookSecret  String?
+  simulateTyping Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  service        WhatsAppService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveryLogs   WhatsAppDeliveryLog[]
+
+  @@index([serviceId])
+  @@index([userId])
+  @@index([status])
+}
+
+model WhatsAppDeliveryLog {
+  id          Int              @id @default(autoincrement())
+  serviceId   Int
+  sessionId   Int?
+  userId      Int
+  recipient   String
+  messageType String           @default("OTP") // "OTP", "TEXT", "IMAGE", "DOCUMENT", "LOCATION", "CONTACT", "BULK"
+  status      String           @default("SENT") // "QUEUED", "SENT", "FAILED"
+  messageId   String?
+  preview     String?          @db.Text
+  error       String?          @db.Text
+  eventTime   DateTime         @default(now())
+  createdAt   DateTime         @default(now())
+
+  service     WhatsAppService  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  session     WhatsAppSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([eventTime])
 }
 
 

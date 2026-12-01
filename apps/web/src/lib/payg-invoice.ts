@@ -11,14 +11,16 @@ export type PaygServiceInvoiceType =
   | 'MANAGED_DATABASE'
   | 'OBJECT_STORAGE'
   | 'APP_PLATFORM'
-  | 'EMAIL_SMTP';
+  | 'EMAIL_SMTP'
+  | 'WHATSAPP_OTP';
 
 export type ServiceIdField =
   | 'appServiceId'
   | 'databaseServiceId'
   | 'objectStorageServiceId'
   | 'appPlatformServiceId'
-  | 'emailServiceId';
+  | 'emailServiceId'
+  | 'whatsappServiceId';
 
 function normalizeInvoiceNumberToPayg(invoiceNumber: string): string {
   if (invoiceNumber.startsWith('INV-S3-')) {
@@ -296,7 +298,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
 
   const activeStatuses = ['PROVISIONING', 'RUNNING', 'STOPPED', 'SUSPENDED', 'ACTIVE'];
 
-  const [apps, dbs, s3s, appPlatforms, emailServices, reservedIps, vpsServices, subscriptions, existingInvoices] = await Promise.all([
+  const [apps, dbs, s3s, appPlatforms, emailServices, whatsappServices, reservedIps, vpsServices, subscriptions, existingInvoices] = await Promise.all([
     prisma.appService.findMany({
       where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
     }),
@@ -311,6 +313,11 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     }),
     prisma.emailService?.findMany
       ? prisma.emailService.findMany({
+          where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
+        })
+      : Promise.resolve([]),
+    prisma.whatsAppService?.findMany
+      ? prisma.whatsAppService.findMany({
           where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
         })
       : Promise.resolve([]),
@@ -461,6 +468,23 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     });
   }
 
+  for (const waSvc of whatsappServices) {
+    await reconcileItem({
+      serviceIdField: 'whatsappServiceId',
+      serviceId: waSvc.id,
+      type: 'WHATSAPP_OTP',
+      serviceName: waSvc.name,
+      accumulatedCost: waSvc.accumulatedCost || 0,
+      paidAt: waSvc.lastBilledAt || waSvc.createdAt,
+      extraDetails: {
+        planName: waSvc.planName,
+        maxDevices: waSvc.maxDevices,
+        dailySendLimit: waSvc.dailySendLimit,
+        billingMode: waSvc.billingMode,
+      },
+    });
+  }
+
   for (const db of dbs) {
     await reconcileItem({
       serviceIdField: 'databaseServiceId',
@@ -533,6 +557,23 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
         maxDomains: mailSvc.maxDomains,
         maxMailboxes: mailSvc.maxMailboxes,
         billingMode: mailSvc.billingMode,
+      },
+    });
+  }
+
+  for (const waSvc of whatsappServices) {
+    await reconcileItem({
+      serviceIdField: 'whatsappServiceId',
+      serviceId: waSvc.id,
+      type: 'WHATSAPP_OTP',
+      serviceName: waSvc.name,
+      accumulatedCost: waSvc.accumulatedCost || 0,
+      paidAt: waSvc.lastBilledAt || waSvc.createdAt,
+      extraDetails: {
+        planName: waSvc.planName,
+        maxDevices: waSvc.maxDevices,
+        dailySendLimit: waSvc.dailySendLimit,
+        billingMode: waSvc.billingMode,
       },
     });
   }
@@ -646,6 +687,10 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     } else if (inv.type === 'EMAIL_SMTP') {
       isStillActive = emailServices.some((m: { id: number; name: string }) =>
         matchesServiceInvoice(inv, 'emailServiceId', m.id, m.name)
+      );
+    } else if (inv.type === 'WHATSAPP_OTP') {
+      isStillActive = whatsappServices.some((w: { id: number; name: string }) =>
+        matchesServiceInvoice(inv, 'whatsappServiceId', w.id, w.name)
       );
     } else if (inv.type === 'IP_RESERVATION') {
       try {

@@ -66,7 +66,8 @@ export async function POST(req: NextRequest) {
       normalizedService !== "AI" &&
       normalizedService !== "ALL" &&
       normalizedService !== "MCP" &&
-      normalizedService !== "EMAIL"
+      normalizedService !== "EMAIL" &&
+      normalizedService !== "WHATSAPP"
     ) {
       return NextResponse.json({ error: "Unsupported API key service type" }, { status: 400 });
     }
@@ -77,6 +78,8 @@ export async function POST(req: NextRequest) {
       ? "Masdika MCP Key"
       : normalizedService === "EMAIL"
       ? "Email & SMTP API Key"
+      : normalizedService === "WHATSAPP"
+      ? "WhatsApp OTP API Key"
       : normalizedService === "AI"
       ? "AI Management Key"
       : normalizedService === "ALL"
@@ -124,6 +127,27 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      if (normalizedService === "WHATSAPP") {
+        const waCount = await tx.whatsAppService.count({
+          where: {
+            userId: user.id,
+            status: { not: "TERMINATED" },
+          },
+        });
+        if (waCount === 0) {
+          throw new Error("NO_WHATSAPP_ORDERED");
+        }
+        const existingWaKeyCount = await tx.apiKey.count({
+          where: {
+            userId: user.id,
+            service: "WHATSAPP",
+          },
+        });
+        if (existingWaKeyCount >= 1) {
+          throw new Error("WHATSAPP_KEY_LIMIT_REACHED");
+        }
+      }
+
       if (normalizedService === "MCP") {
         const mcpCount = await tx.apiKey.count({
           where: {
@@ -163,6 +187,16 @@ export async function POST(req: NextRequest) {
     if (error?.message === "NO_EMAIL_ORDERED") {
       return NextResponse.json({
         error: "You must order at least one Email & SMTP Relay service before generating an Email API key."
+      }, { status: 403 });
+    }
+    if (error?.message === "WHATSAPP_KEY_LIMIT_REACHED") {
+      return NextResponse.json({
+        error: "Only 1 active WhatsApp OTP API key is allowed per account. Please revoke your existing key to generate a new one."
+      }, { status: 400 });
+    }
+    if (error?.message === "NO_WHATSAPP_ORDERED") {
+      return NextResponse.json({
+        error: "You must order at least one WhatsApp OTP Gateway service before generating a WhatsApp API key."
       }, { status: 403 });
     }
     if (error?.message === "NO_VPS_ORDERED") {

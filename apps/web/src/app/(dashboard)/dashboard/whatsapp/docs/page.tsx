@@ -1,0 +1,169 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowLeft, BookOpen, Check, Code2, Copy, KeyRound, ShieldCheck, Smartphone, Webhook } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { useTheme } from "@/components/ThemeProvider";
+import { toast } from "sonner";
+
+export default function WhatsAppApiDocsPage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const baseUrl =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+      ? window.location.origin
+      : "https://www.masdika.id";
+
+  const copyCode = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    toast.success("Copied to clipboard");
+    setTimeout(() => setCopiedId((p) => (p === id ? null : p)), 2000);
+  };
+
+  const endpoints = [
+    {
+      method: "GET",
+      path: "/api/v1/whatsapp",
+      title: "List WhatsApp Gateways & Devices",
+      desc: "Returns all active WhatsApp OTP Gateway services and connected device sessions under your account.",
+      example: `curl -X GET "${baseUrl}/api/v1/whatsapp" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY"`,
+    },
+    {
+      method: "POST",
+      path: "/api/v1/whatsapp/send",
+      title: "Send Branded OTP (With Optional Banner Image)",
+      desc: "Automatically formats your OTP code with your configured Brand Name, Footer Warning, and Default Banner Image from OTP Studio.",
+      example: `curl -X POST "${baseUrl}/api/v1/whatsapp/send" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "to": "081234567890",\n    "otpCode": "552194",\n    "brandName": "Masdika.id",\n    "useDefaultBanner": true\n  }'`,
+    },
+    {
+      method: "POST",
+      path: "/api/v1/whatsapp/send",
+      title: "Send Custom Text, Image, PDF Document, Location, or Contact",
+      desc: "Send plain text notifications, media URLs/Base64, GPS location pins, or vCard contacts using the same endpoint.",
+      example: `curl -X POST "${baseUrl}/api/v1/whatsapp/send" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "to": "6281234567890",\n    "message": "Invoice #INV-1024 telah lunas!",\n    "mediaUrl": "https://example.com/invoice.pdf",\n    "filename": "invoice-1024.pdf",\n    "simulateTyping": true\n  }'`,
+    },
+    {
+      method: "POST",
+      path: "/api/v1/whatsapp/check-number",
+      title: "Verify WhatsApp Registration (Single or Batch)",
+      desc: "Check whether up to 100 phone numbers are active on WhatsApp before sending messages to reduce bounce/spam risk.",
+      example: `curl -X POST "${baseUrl}/api/v1/whatsapp/check-number" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "phones": ["081234567890", "6285700001111"]\n  }'`,
+    },
+  ];
+
+  return (
+    <div className="space-y-6 w-full pb-14">
+      <div className="space-y-2">
+        <Link
+          href="/dashboard/whatsapp"
+          className={cn(
+            "inline-flex items-center gap-1.5 text-xs font-bold hover:underline",
+            isDark ? "text-zinc-400 hover:text-cyan-400" : "text-slate-500 hover:text-cyan-700"
+          )}
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to WhatsApp OTP
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5", isDark ? "text-white" : "text-slate-900")}>
+            <BookOpen className="w-6 h-6 text-emerald-400" />
+            WhatsApp OTP &amp; Gateway API Documentation
+          </h1>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            v1 • Go whatsmeow Engine
+          </span>
+        </div>
+        <p className={cn("text-xs sm:text-sm max-w-3xl", isDark ? "text-zinc-400" : "text-slate-600")}>
+          Complete REST API &amp; usage guide for sending OTP codes, branded banner cards, media, and verifying WhatsApp numbers.
+        </p>
+      </div>
+
+      {/* Quick Start Steps */}
+      <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+        <h2 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+          <KeyRound className="w-4 h-4 text-cyan-400" />
+          Quick Start Guide (3 Steps)
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          {[
+            {
+              step: "1. Pair Your Number",
+              body: "Open Devices & Pairing in your WhatsApp Gateway service, then scan the QR Code or enter your phone number for an 8-digit Pairing Code.",
+            },
+            {
+              step: "2. Customize & Test Dummy OTP",
+              body: "Open OTP & Banner Studio to upload a banner image (16:9 / 4:3 / 1:1), set your Brand Name, and test sending a dummy OTP straight to your phone.",
+            },
+            {
+              step: "3. Integrate REST API",
+              body: "Generate a WHATSAPP API Key in REST API & Keys, then pass Authorization: Bearer <API_KEY> to POST /api/v1/whatsapp/send.",
+            },
+          ].map((item) => (
+            <div key={item.step} className={cn("p-4 rounded-xl border space-y-1.5", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+              <div className="font-bold text-cyan-400">{item.step}</div>
+              <p className={cn("leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Endpoints */}
+      <div className="space-y-4">
+        {endpoints.map((ep, idx) => (
+          <div key={idx} className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  {ep.method}
+                </span>
+                <code className={cn("text-xs sm:text-sm font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.path}</code>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyCode(ep.example, `ep-${idx}`)}
+                className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                {copiedId === `ep-${idx}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>Copy cURL</span>
+              </button>
+            </div>
+            <div>
+              <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.title}</h3>
+              <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>{ep.desc}</p>
+            </div>
+            <pre className="p-4 rounded-xl bg-[#0b0d12] border border-white/[0.08] text-xs font-mono text-zinc-100 overflow-x-auto leading-relaxed">
+              <code>{ep.example}</code>
+            </pre>
+          </div>
+        ))}
+      </div>
+
+      {/* Webhook & Anti-Ban Notes */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={cn("p-5 rounded-2xl border space-y-2", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+            <Webhook className="w-4 h-4 text-cyan-400" />
+            Webhook HMAC-SHA256 Verification
+          </h3>
+          <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+            Every webhook event (<code>message.received</code>, <code>message.ack</code>, <code>session.connected</code>, <code>session.disconnected</code>) includes an <code>X-Masdika-Signature</code> header computed with HMAC-SHA256 of the raw JSON body using your session Webhook Secret.
+          </p>
+        </div>
+        <div className={cn("p-5 rounded-2xl border space-y-2", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            Anti-Ban &amp; Deliverability Best Practices
+          </h3>
+          <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+            Our Go engine enforces per-session queue pacing with random jitter and typing simulation. For best account longevity, pair aged/warmed-up WhatsApp numbers and avoid blasting unsolicited messages to unverified contacts.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

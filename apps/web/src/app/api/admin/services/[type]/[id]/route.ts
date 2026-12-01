@@ -62,6 +62,15 @@ async function settleAdminTerminatedInvoice(type: string, id: number, record: an
         type: 'EMAIL_SMTP',
       });
       break;
+    case 'whatsapp':
+      await settleServicePaygInvoices(prisma, {
+        userId,
+        serviceIdField: 'whatsappServiceId',
+        serviceId: id,
+        serviceName: record?.name,
+        type: 'WHATSAPP_OTP',
+      });
+      break;
   }
 }
 
@@ -194,6 +203,18 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
             console.warn(`[Mail-Cleanup] Failed to delete email service ${id} resources:`, err);
           }
           result = await prisma.emailService.delete({ where: { id } });
+          break;
+        }
+        case 'whatsapp': {
+          try {
+            const sessions = await prisma.whatsAppSession.findMany({ where: { serviceId: id }, select: { sessionKey: true } });
+            const { deleteWaSessionOnNode } = await import('@/lib/wa-gateway');
+            for (const s of sessions) await deleteWaSessionOnNode(s.sessionKey).catch(() => {});
+            await prisma.whatsAppSession.deleteMany({ where: { serviceId: id } });
+          } catch (err) {
+            console.warn(`[WA-Cleanup] Failed to delete WhatsApp service ${id} resources:`, err);
+          }
+          result = await prisma.whatsAppService.delete({ where: { id } });
           break;
         }
         case 'kubernetes': 
@@ -422,6 +443,35 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
             mailSoft.user.name || 'Customer',
             mailSoft.planName,
             mailSoft.name
+          ).catch(console.error);
+        }
+        break;
+      }
+      case 'whatsapp': {
+        const waSoft = await prisma.whatsAppService.findUnique({
+          where: { id },
+          include: { user: true },
+        });
+        if (waSoft) {
+          try {
+            const sessions = await prisma.whatsAppSession.findMany({ where: { serviceId: id }, select: { sessionKey: true } });
+            const { deleteWaSessionOnNode } = await import('@/lib/wa-gateway');
+            for (const s of sessions) await deleteWaSessionOnNode(s.sessionKey).catch(() => {});
+            await prisma.whatsAppSession.deleteMany({ where: { serviceId: id } });
+          } catch (err) {
+            console.warn(`[WA-Cleanup] Failed to terminate WhatsApp service ${id} resources:`, err);
+          }
+        }
+        result = await prisma.whatsAppService.update({
+          where: { id },
+          data: { status: statusValue, terminationDate: new Date() },
+        });
+        if (waSoft?.user) {
+          sendTerminationEmail(
+            waSoft.user.email,
+            waSoft.user.name || 'Customer',
+            waSoft.planName,
+            waSoft.name
           ).catch(console.error);
         }
         break;

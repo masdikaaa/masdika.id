@@ -382,6 +382,58 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
         break;
       }
 
+      case 'whatsapp': {
+        const waSvc = await prisma.whatsAppService.findUnique({
+          where: { id },
+          include: { user: true },
+        });
+        if (!waSvc) return NextResponse.json({ error: 'WhatsApp service not found' }, { status: 404 });
+
+        try {
+          const sessions = await prisma.whatsAppSession.findMany({
+            where: { serviceId: waSvc.id },
+            select: { sessionKey: true },
+          });
+          const { pauseWaSessionOnNode, resumeWaSessionOnNode } = await import('@/lib/wa-gateway');
+          for (const sess of sessions) {
+            if (suspend) {
+              await pauseWaSessionOnNode(sess.sessionKey).catch(() => {});
+            } else {
+              await resumeWaSessionOnNode(sess.sessionKey).catch(() => {});
+            }
+          }
+          await prisma.whatsAppSession.updateMany({
+            where: { serviceId: waSvc.id },
+            data: { status: suspend ? 'PAUSED' : 'CONNECTED' },
+          });
+        } catch (err) {
+          console.error(`Failed to update WA sessions for WhatsAppService ${waSvc.id}:`, err);
+        }
+
+        result = await prisma.whatsAppService.update({
+          where: { id },
+          data: {
+            status: suspend ? 'SUSPENDED' : 'RUNNING',
+            suspendReason: suspendReasonValue,
+            terminationDate: null,
+          },
+        });
+
+        if (waSvc.user) {
+          const email = waSvc.user.email;
+          const name = waSvc.user.name || 'Customer';
+          if (suspend) {
+            const { sendPaygSuspendedEmail } = await import('@/lib/email');
+            sendPaygSuspendedEmail(email, name, `${waSvc.name} (${waSvc.planName})`, suspendReasonValue || 'Suspended by Administrator').catch(console.error);
+            sendAdminServiceSuspendedEmail(name, email, waSvc.name, 'WhatsApp OTP Gateway').catch(console.error);
+          } else {
+            sendReactivatedEmail(email, name, waSvc.name, 'WhatsApp OTP Gateway').catch(console.error);
+            sendAdminServiceReactivatedEmail(name, email, waSvc.name, 'WhatsApp OTP Gateway').catch(console.error);
+          }
+        }
+        break;
+      }
+
       case 'kubernetes': {
         const cluster = await prisma.kubernetesCluster.findUnique({
           where: { id },

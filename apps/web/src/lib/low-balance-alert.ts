@@ -135,6 +135,20 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
       },
     });
 
+    // Category I: WhatsApp OTP Gateway Services
+    const activeWaServices = prisma.whatsAppService?.findMany
+      ? await prisma.whatsAppService.findMany({
+          where: {
+            status: { in: ["RUNNING", "STOPPED"] },
+            hourlyRate: { gt: 0 },
+            user: { isSuspended: false },
+          },
+          include: {
+            user: { select: { id: true, name: true, email: true, balance: true } },
+          },
+        })
+      : [];
+
     // 3. Pricing lookup for effective rates (e.g. stopped VPS storage rate)
     const pricingItems = await prisma.vpsPricing.findMany();
     const pricing: Record<string, number> = {};
@@ -258,6 +272,16 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
         type: "Email & SMTP Relay",
         hourlyRate: mailSvc.hourlyRate,
         ipAddress: mailSvc.planName,
+        publicIp: null,
+      });
+    }
+
+    for (const waSvc of activeWaServices) {
+      addService(waSvc.user, {
+        name: `${waSvc.name} (${waSvc.planName})`,
+        type: "WhatsApp OTP Gateway",
+        hourlyRate: waSvc.hourlyRate,
+        ipAddress: `${waSvc.maxDevices} Devices`,
         publicIp: null,
       });
     }
