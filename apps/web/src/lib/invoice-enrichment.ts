@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { parseInvoiceDetails } from '@/lib/invoice-display';
 
 /**
- * Enriches invoices that reference Managed App, Managed Database, or Object Storage
+ * Enriches invoices that reference Managed App, Managed Database, Object Storage, or WhatsApp OTP
  * via JSON `details` so legacy and new invoices always display full plan & spec info.
  */
 export async function enrichInvoicesWithServiceDetails<T extends { type?: string | null; details?: string | null; invoiceNumber?: string | null }>(
@@ -13,6 +13,7 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
   const appIds = new Set<number>();
   const dbIds = new Set<number>();
   const s3Ids = new Set<number>();
+  const waIds = new Set<number>();
 
   const parsedMap = new Map<number, Record<string, any>>();
 
@@ -21,19 +22,20 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
     if (!d) return;
     parsedMap.set(idx, d);
 
-    const hasSpecs = Boolean(d.planName && (d.storageGb || d.cpuShares || d.memoryMb));
+    const hasSpecs = Boolean(d.planName && (d.storageGb || d.cpuShares || d.memoryMb || d.maxSessions));
     if (hasSpecs) return;
 
     if (typeof d.appServiceId === 'number') appIds.add(d.appServiceId);
     if (typeof d.databaseServiceId === 'number') dbIds.add(d.databaseServiceId);
     if (typeof d.objectStorageServiceId === 'number') s3Ids.add(d.objectStorageServiceId);
+    if (typeof d.whatsappServiceId === 'number') waIds.add(d.whatsappServiceId);
   });
 
-  if (appIds.size === 0 && dbIds.size === 0 && s3Ids.size === 0) {
+  if (appIds.size === 0 && dbIds.size === 0 && s3Ids.size === 0 && waIds.size === 0) {
     return invoices;
   }
 
-  const [apps, dbs, s3s] = await Promise.all([
+  const [apps, dbs, s3s, was] = await Promise.all([
     appIds.size > 0
       ? prisma.appService.findMany({
           where: { id: { in: Array.from(appIds) } },
@@ -52,11 +54,18 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
           select: { id: true, name: true, planName: true, storageGb: true, billingMode: true },
         })
       : Promise.resolve([]),
+    waIds.size > 0
+      ? prisma.whatsAppService.findMany({
+          where: { id: { in: Array.from(waIds) } },
+          select: { id: true, name: true, planName: true, maxSessions: true, billingMode: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const appById = new Map(apps.map((a) => [a.id, a]));
   const dbById = new Map(dbs.map((d) => [d.id, d]));
   const s3ById = new Map(s3s.map((s) => [s.id, s]));
+  const waById = new Map(was.map((w) => [w.id, w]));
 
   return invoices.map((inv, idx) => {
     const d = parsedMap.get(idx);
@@ -97,6 +106,15 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
         planName: d.planName || s3.planName,
         storageGb: d.storageGb ?? s3.storageGb,
         billingMode: d.billingMode || s3.billingMode,
+      };
+    } else if (typeof d.whatsappServiceId === 'number' && waById.has(d.whatsappServiceId)) {
+      const wa = waById.get(d.whatsappServiceId)!;
+      enriched = {
+        ...d,
+        name: d.name || wa.name,
+        planName: d.planName || wa.planName,
+        maxSessions: d.maxSessions ?? wa.maxSessions,
+        billingMode: d.billingMode || wa.billingMode,
       };
     }
 

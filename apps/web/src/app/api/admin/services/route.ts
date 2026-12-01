@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
       app: prisma.appService,
       'app-platform': prisma.appPlatformService,
       'object-storage': prisma.objectStorageService,
+      whatsapp: prisma.whatsAppService,
     };
     const model = modelMap[String(type)];
     if (!model) {
