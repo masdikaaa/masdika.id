@@ -354,32 +354,32 @@ resp, _ := http.DefaultClient.Do(req)`}
       <div className="space-y-4">
         {endpoints.map((ep, idx) => (
           <div key={idx} className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-                  {ep.method}
-                </span>
-                <code className={cn("text-xs sm:text-sm font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.path}</code>
-              </div>
-              <button
-                type="button"
-                onClick={() => copyCode(ep.example, `ep-${idx}`)}
-                className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                {copiedId === `ep-${idx}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>Copy cURL</span>
-              </button>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                {ep.method}
+              </span>
+              <code className={cn("text-xs sm:text-sm font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.path}</code>
             </div>
             <div>
               <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.title}</h3>
               <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>{ep.desc}</p>
             </div>
             <div className={cn("rounded-xl border overflow-hidden", isDark ? "border-zinc-800 bg-[#0d1117]" : "border-slate-200 bg-white")}>
-              <div className={cn("px-3.5 py-2 border-b flex items-center gap-1.5", isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50")} aria-hidden="true">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-                <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>bash — cURL</span>
+              <div className={cn("px-3.5 py-2 border-b flex items-center justify-between gap-2", isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50")}>
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
+                  <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>bash — cURL</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyCode(ep.example, `ep-${idx}`)}
+                  className={cn("text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0", isDark ? "text-cyan-400" : "text-cyan-600")}
+                >
+                  {copiedId === `ep-${idx}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copy Code</span>
+                </button>
               </div>
               <pre
                 className="p-4 text-xs font-mono overflow-x-auto leading-relaxed"
@@ -406,11 +406,26 @@ resp, _ := http.DefaultClient.Do(req)`}
             Only needed if your app wants real-time callbacks (<code>message.received</code>, <code>message.ack</code>, <code>session.connected</code>, <code>session.disconnected</code>). Leave Webhook URL blank if you only send OTPs. Each event includes an <code>X-Masdika-Signature</code> HMAC-SHA256 header:
           </p>
           <div className={cn("rounded-xl border overflow-hidden", isDark ? "border-zinc-800 bg-[#0d1117]" : "border-slate-200 bg-white")}>
-            <div className={cn("px-3.5 py-2 border-b flex items-center gap-1.5", isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50")} aria-hidden="true">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-              <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>Laravel — WebhookController.php</span>
+            <div className={cn("px-3.5 py-2 border-b flex items-center justify-between gap-2", isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50")}>
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
+                <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>Laravel — WebhookController.php</span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  copyCode(
+                    `$expected = hash_hmac('sha256', $request->getContent(), config('services.masdika_wa.webhook_secret'));\nabort_unless(hash_equals($expected, (string) $request->header('X-Masdika-Signature')), 401);`,
+                    'webhook-hmac'
+                  )
+                }
+                className={cn("text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0", isDark ? "text-cyan-400" : "text-cyan-600")}
+              >
+                {copiedId === 'webhook-hmac' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>Copy Code</span>
+              </button>
             </div>
             <pre
               className="p-3.5 text-[11px] font-mono overflow-x-auto leading-relaxed"

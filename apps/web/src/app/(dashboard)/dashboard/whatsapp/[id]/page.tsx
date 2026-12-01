@@ -1505,32 +1505,88 @@ resp, _ := http.DefaultClient.Do(req)`,
                 type="button"
                 onClick={handleFetchGroups}
                 disabled={loadingGroups || connectedSessions.length === 0}
-                className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-cyan-400 hover:bg-white/5 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                className={cn(
+                  "w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold border text-cyan-400 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5",
+                  isDark ? "border-white/10 hover:bg-white/5" : "border-slate-200 hover:bg-slate-50 text-cyan-700"
+                )}
               >
                 <Users className="w-3.5 h-3.5" />
                 <span>{loadingGroups ? "Loading..." : "List Joined Groups"}</span>
               </button>
+              {(checkPhonesInput.trim() || checkResults || groups) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCheckPhonesInput("");
+                    setCheckResults(null);
+                    setGroups(null);
+                  }}
+                  className={cn(
+                    "w-full sm:w-auto px-3.5 py-2.5 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center justify-center gap-1.5",
+                    isDark ? "border-rose-500/25 text-rose-400 hover:bg-rose-500/10" : "border-rose-200 text-rose-600 hover:bg-rose-50"
+                  )}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear</span>
+                </button>
+              )}
             </div>
 
             {checkResults && (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+              <div className="space-y-1.5 max-h-48 overflow-y-auto text-xs">
                 {checkResults.map((r, i) => (
-                  <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-                    <span className="font-mono">{r.query}</span>
-                    <span className={r.registered ? "text-cyan-400 font-bold" : "text-rose-400 font-bold"}>
-                      {r.registered ? "REGISTERED" : "NOT ON WA"}
-                    </span>
+                  <div
+                    key={i}
+                    className={cn(
+                      "flex items-center justify-between gap-2 p-2.5 rounded-xl border",
+                      isDark ? "bg-white/[0.03] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                    )}
+                  >
+                    <span className="font-mono truncate">{r.query}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={r.registered ? "text-cyan-400 font-bold" : "text-rose-400 font-bold"}>
+                        {r.registered ? "REGISTERED" : "NOT ON WA"}
+                      </span>
+                      <button
+                        type="button"
+                        title="Remove from list"
+                        onClick={() => {
+                          const next = checkResults.filter((_, idx) => idx !== i);
+                          setCheckResults(next.length > 0 ? next : null);
+                          setCheckPhonesInput(next.map((item) => item.query).join(", "));
+                        }}
+                        className="p-1 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
 
             {groups && (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+              <div className="space-y-1.5 max-h-48 overflow-y-auto text-xs">
                 {groups.map((g) => (
-                  <div key={g.id} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                  <div
+                    key={g.id}
+                    className={cn(
+                      "flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2.5 rounded-xl border",
+                      isDark ? "bg-white/[0.03] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                    )}
+                  >
                     <span className="font-semibold truncate">{g.name}</span>
-                    <span className="font-mono text-[10px] text-zinc-400">{g.id}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-[10px] text-zinc-400 truncate max-w-[180px]">{g.id}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyText(g.id, `grp-${g.id}`, "Group JID copied")}
+                        className="p-1 rounded-lg text-cyan-400 hover:bg-cyan-500/10 cursor-pointer"
+                        title="Copy Group JID"
+                      >
+                        {copiedId === `grp-${g.id}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
