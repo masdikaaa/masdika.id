@@ -350,7 +350,7 @@ export default function WhatsAppDetailPage() {
       setBannerUrl(json.service?.defaultBannerUrl || pendingBannerUpload.dataUrl);
       setUseBannerImage(true);
       setPendingBannerUpload(null);
-      toast.success("Banner compressed to WebP & saved to RustFS!");
+      toast.success("Banner uploaded & saved!");
     } finally {
       setUploadingBanner(false);
     }
@@ -401,7 +401,7 @@ export default function WhatsAppDetailPage() {
       setBannerUrl(json.service?.defaultBannerUrl || "");
       toast.success(
         useBannerImage && json.service?.defaultBannerUrl
-          ? "OTP Studio defaults & banner saved to RustFS!"
+          ? "OTP Studio defaults & banner saved!"
           : "OTP Studio defaults saved (Text-Only mode)!"
       );
     } finally {
@@ -1063,7 +1063,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                     Include Banner Image (Optional)
                   </div>
                   <div className="text-[11px] text-zinc-400">
-                    Stored securely in RustFS (masdika-whatsapp). Disable for clean text-only OTP.
+                    Include your custom banner image in OTP messages. Disable for clean text-only OTP.
                   </div>
                 </div>
                 <button
@@ -1714,8 +1714,8 @@ resp, _ := http.DefaultClient.Do(req)`,
         onClose={() => !uploadingBanner && setPendingBannerUpload(null)}
         onConfirm={confirmBannerUpload}
         title="Upload OTP Banner Image?"
-        description={`Image "${pendingBannerUpload?.filename || ""}" has been compressed to WebP (${aspectPreset}). Confirm to save it securely to RustFS (masdika-whatsapp).`}
-        confirmText={uploadingBanner ? "Uploading..." : "Upload & Save Banner"}
+        description={`Image "${pendingBannerUpload?.filename || ""}" is ready (${aspectPreset}). Confirm to save it as your OTP banner.`}
+        confirmText={uploadingBanner ? "Uploading..." : "Upload"}
         cancelText="Cancel"
         variant="success"
         isLoading={uploadingBanner}
@@ -1814,7 +1814,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   <div className="text-xs space-y-0.5">
                     <div className="font-bold text-cyan-400">Zero-Data-Loss Rolling Upgrade</div>
                     <p className={cn("leading-relaxed", isDark ? "text-cyan-200/80" : "text-cyan-800")}>
-                      Your paired WhatsApp devices, delivery logs, API keys, and RustFS banners are 100% preserved. Device slots and daily limits are updated dynamically.
+                      Your paired WhatsApp devices, delivery logs, API keys, and custom banners are 100% preserved. Device slots and daily limits are updated dynamically.
                     </p>
                   </div>
                 </div>
