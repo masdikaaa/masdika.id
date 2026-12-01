@@ -183,7 +183,9 @@ export default function NewWhatsAppGatewayPage() {
                         className={cn(
                           "px-2.5 py-1 rounded-full text-[10px] font-bold border",
                           gatewayReady
-                            ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400"
+                            ? isDark
+                              ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                              : "bg-emerald-50 border-emerald-200 text-emerald-700"
                             : "bg-rose-500/10 border-rose-500/25 text-rose-400"
                         )}
                       >
