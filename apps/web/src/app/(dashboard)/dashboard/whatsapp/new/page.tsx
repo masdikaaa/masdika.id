@@ -16,7 +16,7 @@ export default function NewWhatsAppGatewayPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [selectedPlanId, setSelectedPlanId] = useState(WA_GATEWAY_PLANS[0].id);
-  const [billingMode, setBillingMode] = useState<"PAYG" | "MONTHLY">("PAYG");
+  const billingMode = "PAYG" as const;
   const [submitting, setSubmitting] = useState(false);
 
   const [accountBalance, setAccountBalance] = useState<number>(0);
@@ -111,30 +111,14 @@ export default function NewWhatsAppGatewayPage() {
         {/* Left: Plan List + Configuration matching Email & SMTP Relay */}
         <div className="lg:col-span-8 space-y-6">
           {/* 1. Select Gateway Plan */}
-          <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
               <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                 1. Select Gateway Plan
               </h2>
-              <div className={cn("inline-flex rounded-xl p-1 border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
-                {(["PAYG", "MONTHLY"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setBillingMode(m)}
-                    className={cn(
-                      "px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors",
-                      billingMode === m
-                        ? "bg-cyan-400 text-slate-950"
-                        : isDark
-                          ? "text-zinc-400 hover:text-white"
-                          : "text-slate-600 hover:text-slate-900"
-                    )}
-                  >
-                    {m === "PAYG" ? "Pay-As-You-Go (Hourly)" : "Monthly Cycle"}
-                  </button>
-                ))}
-              </div>
+              <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+                {WA_GATEWAY_PLANS.length} Official Tiers (1 - 20 Devices)
+              </span>
             </div>
 
             <div className="space-y-2.5">
@@ -152,15 +136,15 @@ export default function NewWhatsAppGatewayPage() {
                           ? "bg-cyan-500/10 border-cyan-400 shadow-sm shadow-cyan-500/10"
                           : "bg-cyan-50 border-cyan-500"
                         : isDark
-                        ? "bg-[#0a0a0c] border-white/[0.08] hover:border-white/20"
-                        : "bg-slate-50/60 border-slate-200 hover:border-slate-300"
+                        ? "bg-[#09090b] border-white/[0.08] hover:border-white/20"
+                        : "bg-white border-slate-200 hover:border-slate-300 shadow-2xs"
                     )}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div
                         className={cn(
                           "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
-                          isDark ? "bg-white/[0.04] border-white/[0.08]" : "bg-white border-slate-200"
+                          isDark ? "bg-white/[0.04] border-white/[0.08]" : "bg-slate-50 border-slate-200"
                         )}
                       >
                         <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-5 h-5" />
@@ -170,20 +154,23 @@ export default function NewWhatsAppGatewayPage() {
                           <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                             {plan.name}
                           </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                            {plan.maxDevices} {plan.maxDevices === 1 ? "Device" : "Devices"}
+                          </span>
                           {plan.popular && (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-cyan-400 text-slate-950">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                               Popular
                             </span>
                           )}
                         </div>
                         <p className="text-xs text-zinc-400 truncate mt-0.5">{plan.tagline}</p>
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-zinc-400 mt-1">
-                          <span className="text-cyan-400 font-bold">{plan.maxDevices} Devices</span>
+                        <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono text-zinc-400 mt-1">
+                          <span>{plan.maxDevices} {plan.maxDevices === 1 ? "Device" : "Devices"}</span>
                           <span>•</span>
-                          <span className="text-cyan-400 font-bold">{plan.dailySendLimit.toLocaleString("id-ID")} msgs/day</span>
+                          <span>{plan.dailySendLimit.toLocaleString("id-ID")}/day</span>
                           <span>•</span>
                           <span className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>
-                            {formatRupiah(plan.monthlyPrice)}/month ({formatRupiah(plan.hourlyRate)}/hr)
+                            {formatRupiah(plan.monthlyPrice)}/month
                           </span>
                         </div>
                       </div>
@@ -222,7 +209,7 @@ export default function NewWhatsAppGatewayPage() {
             </h2>
             <div className="space-y-1.5">
               <label className={cn("text-xs font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>
-                Gateway Instance Name <span className="text-cyan-400">*</span>
+                Gateway Instance Name *
               </label>
               <input
                 type="text"
@@ -251,22 +238,22 @@ export default function NewWhatsAppGatewayPage() {
 
             <div className="space-y-3 text-xs">
               <div>
-                <div className="text-[10px] font-bold uppercase text-zinc-500">SERVICE TYPE</div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">WA PLAN</div>
                 <div className="flex items-center gap-2 mt-1 font-bold text-sm">
                   <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-4 h-4 shrink-0" />
-                  <span className={isDark ? "text-white" : "text-slate-900"}>WhatsApp OTP Gateway</span>
+                  <span className={isDark ? "text-white" : "text-slate-900"}>{activePlan.name}</span>
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-bold uppercase text-zinc-500">SELECTED PLAN</div>
+                <div className="text-[10px] font-bold uppercase text-zinc-500">GATEWAY NAME</div>
                 <div className={cn("font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
-                  {activePlan.name} ({activePlan.maxDevices} Devices • {activePlan.dailySendLimit.toLocaleString("id-ID")}/day)
+                  {name.trim() || "-"}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-bold uppercase text-zinc-500">BILLING MODE</div>
-                <div className="font-bold text-cyan-400 mt-0.5">
-                  {billingMode === "PAYG" ? "Pay-As-You-Go (Hourly Metered)" : "Monthly Subscription"}
+                <div className="text-[10px] font-bold uppercase text-zinc-500">QUOTAS &amp; ACCESS</div>
+                <div className={cn("font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                  {activePlan.maxDevices} {activePlan.maxDevices === 1 ? "Device" : "Devices"} • {activePlan.dailySendLimit.toLocaleString("id-ID")}/day
                 </div>
               </div>
             </div>
@@ -279,9 +266,7 @@ export default function NewWhatsAppGatewayPage() {
                 </span>
               </div>
               <div className="text-[11px] font-mono text-zinc-500">
-                {billingMode === "PAYG"
-                  ? `Billed hourly ~${formatRupiah(activePlan.hourlyRate)}/hr (PAYG)`
-                  : `Billed upfront ${formatRupiah(activePlan.monthlyPrice)} for 30 days`}
+                Billed hourly ~{formatRupiah(activePlan.hourlyRate)}/hr (PAYG)
               </div>
             </div>
 
