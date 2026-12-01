@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
 import { parseUserAgent } from '@/lib/device';
+import { checkRateLimit } from '@/lib/rate-limit';
 import {
   ensurePasskeyTable,
   getWebAuthnRpConfig,
@@ -124,6 +125,14 @@ export async function PUT(req: NextRequest) {
     if (!challengeData || challengeData.userId !== user.id) {
       return NextResponse.json(
         { error: 'Biometric registration session expired. Please try again.' },
+        { status: 400 }
+      );
+    }
+
+    const isFreshChallenge = await checkRateLimit('WEBAUTHN_REG_ONCE', challengeData.challenge, 1, 310);
+    if (!isFreshChallenge) {
+      return NextResponse.json(
+        { error: 'Biometric registration challenge already used. Please try again.' },
         { status: 400 }
       );
     }

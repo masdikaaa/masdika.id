@@ -104,6 +104,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Enforce single-use challenge to prevent replay attacks even when counter is 0
+    const isFreshChallenge = await checkRateLimit('WEBAUTHN_AUTH_ONCE', challengeData.challenge, 1, 310);
+    if (!isFreshChallenge) {
+      return NextResponse.json(
+        { error: 'Biometric challenge already used. Please try again.' },
+        { status: 400 }
+      );
+    }
+
     const assertion = body?.response;
     if (!assertion?.id) {
       return NextResponse.json({ error: 'Invalid biometric credential payload' }, { status: 400 });
