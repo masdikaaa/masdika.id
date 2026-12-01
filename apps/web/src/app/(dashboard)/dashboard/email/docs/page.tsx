@@ -240,13 +240,13 @@ export default function EmailApiDocsPage() {
         <Link
           href="/dashboard/email"
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors",
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
             isDark
-              ? "bg-[#09090b] border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/20"
-              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+              : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
           )}
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
           Back to Email &amp; SMTP
         </Link>
 
