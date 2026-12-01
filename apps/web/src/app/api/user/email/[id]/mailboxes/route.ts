@@ -42,8 +42,6 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const domainId = Number(body?.domainId);
   const localPart = typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
   const password = typeof body?.password === 'string' ? body.password : '';
-  const hasExplicitQuota = body?.quotaMb !== undefined && body?.quotaMb !== null && body?.quotaMb !== '';
-  const requestedQuotaMb = hasExplicitQuota ? Number(body?.quotaMb) : null;
 
   if (!Number.isFinite(domainId)) {
     return NextResponse.json({ error: 'Valid domainId is required.' }, { status: 400 });
@@ -53,9 +51,6 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
   if (password.length < 8 || password.length > 128) {
     return NextResponse.json({ error: 'Password must be 8-128 characters.' }, { status: 400 });
-  }
-  if (hasExplicitQuota && (!Number.isFinite(requestedQuotaMb) || (requestedQuotaMb as number) < 50)) {
-    return NextResponse.json({ error: 'Mailbox quota must be at least 50 MB.' }, { status: 400 });
   }
 
   let createdEmail: string | null = null;
@@ -94,15 +89,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       let remainingQuotaMb = Math.max(0, planStorageMb - usedQuotaMb);
 
       let quotaMb: number;
-      if (requestedQuotaMb !== null) {
-        quotaMb = Math.floor(requestedQuotaMb);
-        if (remainingQuotaMb < 50 || quotaMb > remainingQuotaMb) {
-          throw Object.assign(
-            new Error(`Requested quota (${quotaMb} MB) exceeds remaining plan storage (${remainingQuotaMb} MB). Edit existing mailbox quotas first to free up space.`),
-            { status: 400 }
-          );
-        }
-      } else if (remainingQuotaMb >= 50 && service.mailboxes.length === 0) {
+      if (remainingQuotaMb >= 50 && service.mailboxes.length === 0) {
         // First mailbox gets the full plan storage by default (e.g., 500 MB on a 500 MB plan)
         quotaMb = planStorageMb;
       } else if (remainingQuotaMb >= Math.max(50, Math.floor(planStorageMb / Math.max(1, service.maxMailboxes)))) {
