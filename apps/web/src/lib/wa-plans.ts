@@ -88,6 +88,21 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     ],
   },
   {
+    id: 'wa-scale',
+    name: 'WA Scale',
+    tagline: 'Balanced high-throughput pool for multi-tenant SaaS & e-commerce',
+    monthlyPrice: 60000,
+    hourlyRate: 83,
+    maxDevices: 8,
+    dailySendLimit: 9000,
+    features: [
+      '8 Active WhatsApp Devices',
+      '9,000 Messages / Day',
+      'Branded OTP Studio + RustFS Banner',
+      'Real-Time HMAC Webhooks + Group API',
+    ],
+  },
+  {
     id: 'wa-business',
     name: 'WA Business',
     tagline: 'High-concurrency multi-device pool for teams & resellers',

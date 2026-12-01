@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCachedData } from '@/lib/cache';
 
 const VALID_KEYS = ['events', 'vacancies', 'community', 'blog', 'series'];
-const DEV_VALID_KEYS = ['ai-gateway', 'object-storage', 'upload', 'vps', 'app-catalog', 'managed-db', 'app-platform', 'managed-apps', 'email'];
+const DEV_VALID_KEYS = ['ai-gateway', 'object-storage', 'upload', 'vps', 'app-catalog', 'managed-db', 'app-platform', 'managed-apps', 'email', 'whatsapp-otp'];
 const COMPANY_VALID_KEYS = ['about', 'services', 'portfolio', 'skills'];
 
 function parseJson(val: string | null, fallback: any) {

@@ -7,6 +7,7 @@ import { ensureAppPlatformPlansExist } from "@/lib/app-platform-plans-server";
 import { ensureObjectStoragePlansExist } from "@/lib/object-storage-plans-server";
 import { ensureEmailServicePlansExist } from "@/lib/email-service-plans-server";
 import { ensureCdnPlansExist } from "@/lib/cdn-plans-server";
+import { ensureWhatsAppPlansExist } from "@/lib/wa-plans-server";
 
 export const VALID_SERVICES = [
   'DATABASE',
@@ -14,6 +15,7 @@ export const VALID_SERVICES = [
   'APP_PLATFORM',
   'OBJECT_STORAGE',
   'EMAIL_SMTP',
+  'WHATSAPP_OTP',
   'CDN',
 ] as const;
 
@@ -22,13 +24,14 @@ export async function GET(req: NextRequest) {
     const auth = await requireAuth({ allowedRoles: ['ADMIN'] });
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-    // Ensure all managed database, managed app, app platform, object storage & email/SMTP plans exist
+    // Ensure all managed database, managed app, app platform, object storage, email/SMTP, WhatsApp OTP & CDN plans exist
     await Promise.all([
       ensureDatabasePlansExist(),
       ensureAppPlansExist(),
       ensureAppPlatformPlansExist(),
       ensureObjectStoragePlansExist(),
       ensureEmailServicePlansExist(),
+      ensureWhatsAppPlansExist(),
       ensureCdnPlansExist(),
     ]);
 

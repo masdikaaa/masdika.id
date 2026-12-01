@@ -8,7 +8,7 @@ import {
   Plus, Edit2, Trash2, Server, Zap, Database, Boxes, Check, X, ShieldAlert,
   CheckCircle, FileText, FileVideo, Music, PlaySquare, Cloud, Activity,
   UploadCloud, RefreshCw, LayoutDashboard, Search, LayoutGrid, Table as TableIcon,
-  HardDrive, Cpu, Layers, Sparkles, SlidersHorizontal, ArrowUpDown, MapPin, Globe, Mail, AppWindow
+  HardDrive, Cpu, Layers, Sparkles, SlidersHorizontal, ArrowUpDown, MapPin, Globe, Mail, AppWindow, Smartphone
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { formatRupiah } from "@/lib/billing";
@@ -35,6 +35,7 @@ const VALID_SERVICES = [
   "APP_PLATFORM",
   "OBJECT_STORAGE",
   "EMAIL_SMTP",
+  "WHATSAPP_OTP",
   "CDN",
 ] as const;
 
@@ -45,6 +46,7 @@ const SERVICE_LABELS: Record<string, string> = {
   APP_PLATFORM: "App Platform",
   OBJECT_STORAGE: "Object Storage (S3)",
   EMAIL_SMTP: "Email & SMTP Relay",
+  WHATSAPP_OTP: "WhatsApp OTP",
   CDN: "File CDN",
 };
 
@@ -83,6 +85,11 @@ interface EmailSmtpLimitsState {
   storageMb: string;
   maxDomains: string;
   maxMailboxes: string;
+  dailySendLimit: string;
+}
+
+interface WhatsAppLimitsState {
+  maxDevices: string;
   dailySendLimit: string;
 }
 
@@ -161,6 +168,10 @@ export default function AdminPlansPage() {
     maxDomains: "1",
     maxMailboxes: "5",
     dailySendLimit: "500"
+  });
+  const [whatsappLimits, setWhatsappLimits] = useState<WhatsAppLimitsState>({
+    maxDevices: "1",
+    dailySendLimit: "300",
   });
 
   const [apiLimits, setApiLimits] = useState<ApiLimitsState>({
@@ -298,6 +309,11 @@ export default function AdminPlansPage() {
           maxMailboxes: String(parsed.maxMailboxes ?? 5),
           dailySendLimit: String(parsed.dailySendLimit ?? 500)
         });
+      } else if (plan.service === "WHATSAPP_OTP") {
+        setWhatsappLimits({
+          maxDevices: String(parsed.maxDevices ?? 1),
+          dailySendLimit: String(parsed.dailySendLimit ?? 300),
+        });
       } else {
         setApiLimits({
           requests: String(parsed.requests || "10000"),
@@ -379,6 +395,11 @@ export default function AdminPlansPage() {
         maxDomains: Math.max(1, Number(emailSmtpLimits.maxDomains) || 1),
         maxMailboxes: Math.max(1, Number(emailSmtpLimits.maxMailboxes) || 5),
         dailySendLimit: Math.max(50, Number(emailSmtpLimits.dailySendLimit) || 500),
+      });
+    } else if (formData.service === "WHATSAPP_OTP") {
+      limitsJsonString = JSON.stringify({
+        maxDevices: Math.max(1, Number(whatsappLimits.maxDevices) || 1),
+        dailySendLimit: Math.max(50, Number(whatsappLimits.dailySendLimit) || 300),
       });
     } else {
       limitsJsonString = JSON.stringify({
@@ -495,6 +516,7 @@ export default function AdminPlansPage() {
       case "APP_PLATFORM": return <AppWindow className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "OBJECT_STORAGE": return <HardDrive className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "EMAIL_SMTP": return <Mail className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
+      case "WHATSAPP_OTP": return <Smartphone className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "CDN": return <UploadCloud className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "TIKTOK": return <FileVideo className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "SPOTIFY": return <Music className={cn("w-4 h-4", isDark ? "text-emerald-400" : "text-emerald-600")} />;
@@ -525,6 +547,22 @@ export default function AdminPlansPage() {
             {parsed.maxMailboxes !== undefined && (
               <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-semibold border", isDark ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
                 {parsed.maxMailboxes} Mailboxes
+              </span>
+            )}
+          </div>
+        );
+      }
+      if (plan.service === "WHATSAPP_OTP") {
+        return (
+          <div className="flex flex-wrap items-center gap-1.5 max-w-[340px]">
+            {parsed.maxDevices !== undefined && (
+              <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-semibold border flex items-center gap-1", isDark ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+                <Smartphone className="w-3 h-3" /> {parsed.maxDevices} Devices
+              </span>
+            )}
+            {parsed.dailySendLimit !== undefined && (
+              <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-semibold border", isDark ? "bg-white/[0.04] text-zinc-300 border-white/[0.08]" : "bg-slate-100 text-slate-700 border-slate-200")}>
+                {Number(parsed.dailySendLimit).toLocaleString("id-ID")} / day
               </span>
             )}
           </div>
@@ -1221,6 +1259,7 @@ export default function AdminPlansPage() {
                       { value: "APP_PLATFORM", label: "App Platform (Git PaaS)" },
                       { value: "OBJECT_STORAGE", label: "Object Storage (S3)" },
                       { value: "EMAIL_SMTP", label: "Email & SMTP Relay (KumoMTA)" },
+                      { value: "WHATSAPP_OTP", label: "WhatsApp OTP Gateway" },
                       { value: "CDN", label: "File CDN" },
                     ]}
                     placeholder="Select Service..."
@@ -1589,6 +1628,33 @@ export default function AdminPlansPage() {
                         min={50}
                         value={emailSmtpLimits.dailySendLimit}
                         onChange={(e) => setEmailSmtpLimits({ ...emailSmtpLimits, dailySendLimit: e.target.value })}
+                        className={cn("w-full border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-500", isDark ? "bg-white/[0.03] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
+                      />
+                    </div>
+                  </div>
+                ) : formData.service === "WHATSAPP_OTP" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={cn("text-[11px] font-bold block mb-1", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Max Paired Devices
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={whatsappLimits.maxDevices}
+                        onChange={(e) => setWhatsappLimits({ ...whatsappLimits, maxDevices: e.target.value })}
+                        className={cn("w-full border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-500", isDark ? "bg-white/[0.03] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
+                      />
+                    </div>
+                    <div>
+                      <label className={cn("text-[11px] font-bold block mb-1", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Daily Send Limit
+                      </label>
+                      <input
+                        type="number"
+                        min={50}
+                        value={whatsappLimits.dailySendLimit}
+                        onChange={(e) => setWhatsappLimits({ ...whatsappLimits, dailySendLimit: e.target.value })}
                         className={cn("w-full border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-500", isDark ? "bg-white/[0.03] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
                       />
                     </div>

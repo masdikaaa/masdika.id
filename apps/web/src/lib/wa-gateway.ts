@@ -16,7 +16,7 @@ export interface WaGatewayPlan {
 export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   {
     id: 'wa-nano',
-    name: 'WA Nano 5K',
+    name: 'WA Nano',
     tagline: 'Entry-level OTP & notifications for personal projects & UMKM',
     monthlyPrice: 5000,
     hourlyRate: 7,

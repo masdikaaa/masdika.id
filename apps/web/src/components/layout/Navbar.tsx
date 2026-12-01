@@ -31,6 +31,7 @@ import {
   AppWindow,
   HardDrive,
   Sparkles,
+  Smartphone,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
@@ -177,6 +178,13 @@ const DEV_MENU_ITEMS: MenuItem[] = [
     description: "Enterprise mailboxes, 2048-bit DKIM rotation, DMARC wizard & high deliverability relay.",
     href: "/email",
     icon: Mail,
+    badge: "New",
+  },
+  {
+    title: "WhatsApp OTP",
+    description: "Multi-session WhatsApp OTP gateway with branded cards, anti-ban jitter & REST API.",
+    href: "/whatsapp-otp",
+    icon: Smartphone,
     badge: "New",
   },
 ];
