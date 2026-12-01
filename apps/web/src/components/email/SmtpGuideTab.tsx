@@ -44,6 +44,7 @@ import {
 } from "react-icons/si";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 interface SmtpGuideTabProps {
   smtpHost: string;
@@ -79,6 +80,7 @@ export function SmtpGuideTab({
   const [emailKeys, setEmailKeys] = useState<any[]>([]);
   const [loadingKeys, setLoadingKeys] = useState(false);
   const [generatingKey, setGeneratingKey] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<any | null>(null);
   const [revokingKeyId, setRevokingKeyId] = useState<number | null>(null);
   const [revealedKeyIds, setRevealedKeyIds] = useState<Record<number, boolean>>({});
   const [newKeyName, setNewKeyName] = useState("");
@@ -133,14 +135,21 @@ export function SmtpGuideTab({
     }
   };
 
-  const handleRevokeEmailKey = async (id: number) => {
+  const handleRevokeEmailKey = async () => {
+    if (!revokeTarget) return;
+    const id = revokeTarget.id;
     setRevokingKeyId(id);
     try {
-      const res = await fetch(`/api/user/api-keys/${id}`, { method: "DELETE" });
+      const res = await fetch("/api/user/api-keys", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Failed to revoke key");
       toast.success("API key revoked");
       setEmailKeys((prev) => prev.filter((k) => k.id !== id));
+      setRevokeTarget(null);
     } catch (err: any) {
       toast.error(err?.message || "Failed to revoke key");
     } finally {
@@ -1003,7 +1012,7 @@ curl_close($ch);`,
                   </div>
                 </div>
                 <Link
-                  href="/dashboard/api-vps/docs?category=EMAIL"
+                  href="/dashboard/email/docs"
                   className={cn(
                     "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors shrink-0 self-start sm:self-auto",
                     isDark ? "border-white/10 bg-white/5 text-cyan-400 hover:bg-white/10" : "border-slate-200 bg-slate-50 text-cyan-700 hover:bg-slate-100"
@@ -1094,7 +1103,7 @@ curl_close($ch);`,
                           <button
                             type="button"
                             disabled={revokingKeyId === k.id}
-                            onClick={() => handleRevokeEmailKey(k.id)}
+                            onClick={() => setRevokeTarget(k)}
                             className="h-8 px-2.5 rounded-lg text-xs border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1135,7 +1144,7 @@ curl_close($ch);`,
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
+                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
                         { id: "curl", label: "cURL (macOS)" },
@@ -1198,6 +1207,22 @@ curl_close($ch);`,
                 ))}
               </div>
             </div>
+
+            <ConfirmModal
+              isOpen={Boolean(revokeTarget)}
+              onClose={() => !revokingKeyId && setRevokeTarget(null)}
+              onConfirm={handleRevokeEmailKey}
+              title="Revoke Email & SMTP API Key?"
+              description={
+                revokeTarget
+                  ? `Are you sure you want to revoke "${revokeTarget.name}"? Any applications using this key will immediately lose access to the Email & SMTP REST API.`
+                  : ""
+              }
+              confirmText={revokingKeyId ? "Revoking..." : "Yes, Revoke Key"}
+              cancelText="Cancel"
+              variant="danger"
+              isLoading={Boolean(revokingKeyId)}
+            />
           </div>
         );
       })()}

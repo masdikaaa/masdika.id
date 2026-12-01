@@ -16,7 +16,6 @@ import {
   Network,
   Layers,
   HardDrive,
-  Mail,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -31,8 +30,7 @@ type Category =
   | "SNAPSHOTS"
   | "BACKUPS"
   | "FIREWALL"
-  | "IPS"
-  | "EMAIL";
+  | "IPS";
 
 export interface EndpointSpec {
   id: string;
@@ -458,120 +456,6 @@ const ENDPOINTS: EndpointSpec[] = [
       ],
     },
   },
-  {
-    id: "list-email-services",
-    category: "EMAIL",
-    method: "GET",
-    path: "/api/v1/email",
-    title: "List Email & SMTP Services",
-    description:
-      "Returns all active Email & SMTP Relay services, configured domains, mailboxes, and SMTP/IMAP connection hosts. Requires an EMAIL or ALL API key.",
-    responseStatus: "200 OK",
-    response: {
-      success: true,
-      smtp: { host: "smtp.masdikacloud.my.id", port: 587, imapHost: "smtp.masdikacloud.my.id", imapPort: 993 },
-      data: [
-        {
-          id: 12,
-          name: "MASDIKA",
-          planName: "Mail Nano 500 MB",
-          status: "RUNNING",
-          dailySendLimit: 300,
-          mailboxes: [{ id: 5, email: "noreply@masdikacloud.my.id", quotaMb: 500, isSuspended: false }],
-        },
-      ],
-    },
-  },
-  {
-    id: "send-email",
-    category: "EMAIL",
-    method: "POST",
-    path: "/api/v1/email/send",
-    title: "Send Transactional Email",
-    description:
-      "Sends an email via Masdika Email & SMTP Relay from one of your active mailboxes. Enforces service status, daily send limit, and attachment limits (max 25 MB).",
-    body: {
-      from: "noreply@masdikacloud.my.id",
-      fromName: "Masdika App",
-      to: ["customer@example.com"],
-      subject: "Your Verification Code",
-      html: "<h2>Hello!</h2><p>Your OTP code is <strong>482910</strong>.</p>",
-      text: "Hello! Your OTP code is 482910.",
-    },
-    responseStatus: "200 OK",
-    response: {
-      success: true,
-      data: {
-        serviceId: 12,
-        from: "noreply@masdikacloud.my.id",
-        status: "queued",
-        messageId: "<abc123@masdikacloud.my.id>",
-      },
-    },
-  },
-  {
-    id: "list-email-mailboxes",
-    category: "EMAIL",
-    method: "GET",
-    path: "/api/v1/email/12/mailboxes",
-    title: "List Service Mailboxes",
-    description: "Lists all mailboxes and their allocated storage quota (MB) for an Email & SMTP service.",
-    responseStatus: "200 OK",
-    response: {
-      success: true,
-      data: [
-        { id: 5, domainId: 1, localPart: "noreply", email: "noreply@masdikacloud.my.id", quotaMb: 500, isSuspended: false },
-      ],
-    },
-  },
-  {
-    id: "create-email-mailbox",
-    category: "EMAIL",
-    method: "POST",
-    path: "/api/v1/email/12/mailboxes",
-    title: "Create Mailbox",
-    description:
-      "Provisions a new mailbox on your Email & SMTP service. Storage quota is automatically allocated by the server based on your plan.",
-    body: {
-      domainId: 1,
-      localPart: "support",
-      password: "StrongPassword123!",
-    },
-    responseStatus: "201 Created",
-    response: {
-      success: true,
-      data: {
-        id: 6,
-        domainId: 1,
-        localPart: "support",
-        email: "support@masdikacloud.my.id",
-        quotaMb: 250,
-      },
-    },
-  },
-  {
-    id: "email-delivery-logs",
-    category: "EMAIL",
-    method: "GET",
-    path: "/api/v1/email/12/logs?limit=25",
-    title: "Get Email Delivery Logs",
-    description: "Fetches recent SMTP delivery, bounce, and deferral telemetry logs for an Email & SMTP service.",
-    responseStatus: "200 OK",
-    response: {
-      success: true,
-      data: [
-        {
-          id: 901,
-          type: "DELIVERY",
-          sender: "noreply@masdikacloud.my.id",
-          recipient: "customer@example.com",
-          code: 250,
-          message: "250 2.0.0 OK",
-          eventTime: "2026-12-01T00:15:00.000Z",
-        },
-      ],
-    },
-  },
 ];
 
 const CATEGORIES: { key: Category; label: string; icon: any }[] = [
@@ -583,7 +467,6 @@ const CATEGORIES: { key: Category; label: string; icon: any }[] = [
   { key: "BACKUPS", label: "Backups", icon: HardDrive },
   { key: "FIREWALL", label: "Firewall", icon: Shield },
   { key: "IPS", label: "Elastic IPs", icon: Network },
-  { key: "EMAIL", label: "Email & SMTP", icon: Mail },
 ];
 
 function buildSnippet(lang: Lang, baseUrl: string, ep: EndpointSpec): string {
