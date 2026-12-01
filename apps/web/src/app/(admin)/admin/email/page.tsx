@@ -515,7 +515,7 @@ export default function AdminEmailSmtpPage() {
       <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm')}>
         <div className={cn('px-5 py-4 border-b flex items-center justify-between gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
               <ShieldAlert className="w-4 h-4" />
             </div>
             <div>

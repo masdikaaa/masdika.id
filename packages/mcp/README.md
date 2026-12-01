@@ -195,6 +195,7 @@ You can speak naturally to your AI editor:
 * *"Open inbound TCP port 8080 on VPS 12 in the firewall."*
 * *"Generate an AI Gateway API Key named 'Cursor Key' so I can use DeepSeek and Qwen in my IDE."*
 * *"Upload `assets/logo.png` to Masdika File CDN and replace the image source in my code."*
+* *"List my Email & SMTP services and send a test email from `noreply@masdikacloud.my.id`."*
 
 ---
 
