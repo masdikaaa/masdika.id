@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, Loader2, ShieldCheck, Smartphone, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
-import { WA_GATEWAY_PLANS } from "@/lib/wa-gateway";
+import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
 
