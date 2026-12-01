@@ -32,6 +32,14 @@ import {
 import { JobQueueService } from "@/lib/job-queue";
 import { generateAiGatewayKey } from "@/lib/ai-gateway";
 import { createServiceOrderInvoice } from "@/lib/payg-invoice";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  DEFAULT_SHARED_MAIL_DOMAIN,
+  deleteMailboxOnNode,
+  getSmtpRuntimeConfig,
+  provisionMailboxOnNode,
+  sendMailViaNode,
+} from "@/lib/kumo-mail";
 
 import { McpToolDefinition, MASDIKA_MCP_TOOLS } from "./mcp-schema";
 export type { McpToolDefinition };
@@ -48,11 +56,12 @@ export async function executeMcpTool(
       // 1. BILLING & ACCOUNT
       // ══════════════════════════════════════════════════════
       case "masdika_get_account": {
-        const [vpsCount, dbCount, appCount, cdnCount] = await Promise.all([
+        const [vpsCount, dbCount, appCount, cdnCount, emailCount] = await Promise.all([
           prisma.vpsService.count({ where: { userId: user.id, status: { in: LIVE_VPS_STATUSES } } }),
           prisma.databaseService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } }),
           prisma.appService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } }),
           prisma.secureMedia.count({ where: { userId: user.id } }),
+          prisma.emailService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } }),
         ]);
 
         const rawName = user.name || "";
@@ -71,6 +80,7 @@ export async function executeMcpTool(
             activeDatabases: dbCount,
             activeApps: appCount,
             storedCdnFiles: cdnCount,
+            activeEmailServices: emailCount,
           },
         };
 
@@ -78,7 +88,7 @@ export async function executeMcpTool(
           content: [
             {
               type: "text",
-              text: `### Masdika Cloud Account Profile\n- **Name:** ${summary.name}\n- **Email:** ${summary.email}\n- **Wallet Balance:** ${summary.walletBalance}\n- **AI Gateway Balance:** ${summary.aiBalance}\n- **Active Services:**\n  - Cloud VPS: **${summary.services.activeVps}**\n  - Managed Databases: **${summary.services.activeDatabases}**\n  - Managed Applications: **${summary.services.activeApps}**\n  - CDN Files: **${summary.services.storedCdnFiles}**`,
+              text: `### Masdika Cloud Account Profile\n- **Name:** ${summary.name}\n- **Email:** ${summary.email}\n- **Wallet Balance:** ${summary.walletBalance}\n- **AI Gateway Balance:** ${summary.aiBalance}\n- **Active Services:**\n  - Cloud VPS: **${summary.services.activeVps}**\n  - Managed Databases: **${summary.services.activeDatabases}**\n  - Managed Applications: **${summary.services.activeApps}**\n  - Email & SMTP Relay: **${summary.services.activeEmailServices}**\n  - CDN Files: **${summary.services.storedCdnFiles}**`,
             },
           ],
         };
@@ -1923,6 +1933,253 @@ export async function executeMcpTool(
             },
           ],
         };
+      }
+
+      // ══════════════════════════════════════════════════════
+      // 9. EMAIL & SMTP RELAY
+      // ══════════════════════════════════════════════════════
+      case "masdika_list_email_services": {
+        const [services, cfg] = await Promise.all([
+          prisma.emailService.findMany({
+            where: { userId: user.id, status: { not: "TERMINATED" } },
+            include: {
+              domains: { select: { id: true, domain: true, dnsVerified: true } },
+              mailboxes: { select: { id: true, email: true, quotaMb: true, isSuspended: true } },
+            },
+            orderBy: { createdAt: "desc" },
+          }),
+          getSmtpRuntimeConfig(),
+        ]);
+
+        if (services.length === 0) {
+          return { content: [{ type: "text", text: "You have no active Email & SMTP Relay services." }] };
+        }
+
+        const lines = services.map((s) => {
+          const doms = s.domains.map((d) => `${d.domain} (ID: ${d.id}, DNS: ${d.dnsVerified ? "OK" : "Pending"})`).join(", ") || "None";
+          const mbs = s.mailboxes.map((m) => `${m.email} (ID: ${m.id}, ${m.quotaMb} MB${m.isSuspended ? ", SUSPENDED" : ""})`).join(", ") || "None";
+          return `- **#${s.id} ${s.name}** (${s.planName}) — Status: **${s.status}** • Limit: ${s.dailySendLimit}/day\n  - Domains: ${doms}\n  - Mailboxes: ${mbs}`;
+        });
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `### Email & SMTP Relay Services\n- **SMTP Host:** \`${cfg.smtpHost}:${cfg.smtpPort}\` (STARTTLS)\n- **IMAP Host:** \`${cfg.imapHost}:${cfg.imapPort}\` (SSL/TLS)\n\n${lines.join("\n")}`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_create_email_mailbox": {
+        const serviceId = Number(args.serviceId);
+        const domainId = Number(args.domainId);
+        const localPart = typeof args.localPart === "string" ? args.localPart.trim().toLowerCase() : "";
+        const password = typeof args.password === "string" ? args.password : "";
+
+        if (!Number.isInteger(serviceId) || !Number.isInteger(domainId)) {
+          return { content: [{ type: "text", text: "Valid serviceId and domainId are required." }], isError: true };
+        }
+        if (!/^[a-z0-9._-]{1,64}$/.test(localPart)) {
+          return { content: [{ type: "text", text: "Invalid localPart (a-z, 0-9, dot, hyphen, underscore)." }], isError: true };
+        }
+        if (password.length < 8 || password.length > 128) {
+          return { content: [{ type: "text", text: "Password must be 8-128 characters." }], isError: true };
+        }
+
+        let createdEmail: string | null = null;
+        try {
+          const created = await prisma.$transaction(async (tx) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${serviceId + 2000000})`;
+
+            const service = await tx.emailService.findFirst({
+              where: { id: serviceId, userId: user.id, status: { not: "TERMINATED" } },
+              include: { mailboxes: true },
+            });
+            if (!service) throw new Error("Email service not found");
+            if (service.status !== "RUNNING") throw new Error("Service must be RUNNING to create mailboxes.");
+            if (service.mailboxes.length >= service.maxMailboxes) {
+              throw new Error(`Mailbox limit reached (${service.maxMailboxes} max).`);
+            }
+
+            const plan = await tx.plan.findFirst({
+              where: { name: service.planName, service: "EMAIL_SMTP" },
+              select: { limits: true },
+            });
+            let planStorageMb = service.storageGb * 1024;
+            if (plan?.limits) {
+              try {
+                const parsed = JSON.parse(plan.limits);
+                if (Number(parsed.storageMb) > 0) planStorageMb = Number(parsed.storageMb);
+              } catch {}
+            }
+
+            const usedQuotaMb = service.mailboxes.reduce((sum, m) => sum + (m.quotaMb || 0), 0);
+            let remainingQuotaMb = Math.max(0, planStorageMb - usedQuotaMb);
+
+            let quotaMb: number;
+            if (remainingQuotaMb >= 50 && service.mailboxes.length === 0) {
+              quotaMb = planStorageMb;
+            } else if (remainingQuotaMb >= Math.max(50, Math.floor(planStorageMb / Math.max(1, service.maxMailboxes)))) {
+              quotaMb = remainingQuotaMb;
+            } else {
+              const newTotalCount = service.mailboxes.length + 1;
+              const equalShareMb = Math.floor(planStorageMb / newTotalCount);
+              if (equalShareMb < 50) throw new Error("Insufficient plan storage to split across mailboxes.");
+              for (const existingMb of service.mailboxes) {
+                if ((existingMb.quotaMb || 0) > equalShareMb) {
+                  const existingPass = decryptDeterministic(existingMb.passwordEnc) || existingMb.passwordEnc;
+                  await provisionMailboxOnNode({ email: existingMb.email, password: existingPass, quotaMb: equalShareMb });
+                  await tx.emailMailbox.update({ where: { id: existingMb.id }, data: { quotaMb: equalShareMb } });
+                }
+              }
+              const newUsed = service.mailboxes.reduce((sum, m) => sum + Math.min(m.quotaMb || 0, equalShareMb), 0);
+              remainingQuotaMb = Math.max(0, planStorageMb - newUsed);
+              quotaMb = Math.min(equalShareMb, remainingQuotaMb);
+              if (quotaMb < 50) throw new Error("Total storage quota is fully allocated.");
+            }
+
+            const dom = await tx.emailDomain.findFirst({
+              where: { id: domainId, OR: [{ serviceId, userId: user.id }, { domain: DEFAULT_SHARED_MAIL_DOMAIN }] },
+            });
+            if (!dom) throw new Error("Domain not found");
+
+            const email = `${localPart}@${dom.domain}`;
+            const exists = await tx.emailMailbox.findUnique({ where: { email } });
+            if (exists) throw new Error("Mailbox address already exists.");
+
+            await provisionMailboxOnNode({ email, password, quotaMb });
+            createdEmail = email;
+
+            return tx.emailMailbox.create({
+              data: {
+                serviceId,
+                domainId: dom.id,
+                userId: user.id,
+                localPart,
+                email,
+                passwordEnc: encryptDeterministic(password),
+                quotaMb,
+                isActive: true,
+                isSuspended: false,
+              },
+            });
+          });
+
+          return {
+            content: [
+              {
+                type: "text",
+                text: `Mailbox **${created.email}** (ID: ${created.id}) created with **${created.quotaMb} MB** quota.`,
+              },
+            ],
+          };
+        } catch (err: any) {
+          if (createdEmail) await deleteMailboxOnNode(createdEmail).catch(() => {});
+          return { content: [{ type: "text", text: `Error: ${err?.message || "Failed to create mailbox"}` }], isError: true };
+        }
+      }
+
+      case "masdika_delete_email_mailbox": {
+        const serviceId = Number(args.serviceId);
+        const mailboxId = Number(args.mailboxId);
+        const mb = await prisma.emailMailbox.findFirst({
+          where: { id: mailboxId, serviceId, userId: user.id },
+          include: { service: { select: { status: true } } },
+        });
+        if (!mb) return { content: [{ type: "text", text: "Mailbox not found." }], isError: true };
+        if (mb.service.status !== "RUNNING") {
+          return { content: [{ type: "text", text: `Service is ${mb.service.status}. Must be RUNNING.` }], isError: true };
+        }
+        await deleteMailboxOnNode(mb.email).catch(() => {});
+        await prisma.emailMailbox.delete({ where: { id: mb.id } });
+        return { content: [{ type: "text", text: `Mailbox **${mb.email}** deleted.` }] };
+      }
+
+      case "masdika_send_email": {
+        const fromEmail = typeof args.from === "string" ? args.from.trim().toLowerCase() : "";
+        const mb = await prisma.emailMailbox.findFirst({
+          where: { email: fromEmail, userId: user.id },
+          include: { service: true },
+        });
+        if (!mb) return { content: [{ type: "text", text: `Mailbox '${fromEmail}' not found.` }], isError: true };
+        if (mb.isSuspended || mb.service.status !== "RUNNING") {
+          return { content: [{ type: "text", text: `Service '${mb.service.name}' is ${mb.service.status}. Sending disabled.` }], isError: true };
+        }
+
+        const cleanHdr = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
+        const parseList = (v: unknown) =>
+          String(v || "")
+            .split(",")
+            .map((x) => cleanHdr(x))
+            .filter(Boolean);
+
+        const to = parseList(args.to);
+        const cc = parseList(args.cc);
+        const bcc = parseList(args.bcc);
+        if (to.length + cc.length + bcc.length === 0) {
+          return { content: [{ type: "text", text: "At least one recipient ('to') is required." }], isError: true };
+        }
+        if (to.length + cc.length + bcc.length > 50) {
+          return { content: [{ type: "text", text: "Maximum 50 recipients per email." }], isError: true };
+        }
+
+        const dailyLimit = Math.max(1, Number(mb.service.dailySendLimit) || 300);
+        const ok = await checkRateLimit("EMAIL_DAILY_SEND", `svc:${mb.serviceId}`, dailyLimit, 86400);
+        if (!ok) {
+          return { content: [{ type: "text", text: `Daily send limit (${dailyLimit}/day) reached.` }], isError: true };
+        }
+
+        const subject = cleanHdr(String(args.subject || "(No Subject)"));
+        const text = args.text ? String(args.text) : undefined;
+        const html = args.html ? String(args.html) : undefined;
+        if (!text && !html) {
+          return { content: [{ type: "text", text: "Provide 'text' or 'html' body." }], isError: true };
+        }
+
+        const res = await sendMailViaNode({
+          from: mb.email,
+          fromName: args.fromName ? cleanHdr(String(args.fromName)).slice(0, 100) : undefined,
+          to,
+          cc,
+          bcc,
+          subject,
+          text,
+          html,
+          authUser: mb.email,
+        });
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Email sent from **${mb.email}** to ${to.join(", ")}.\n- **Status:** ${res.status}\n- **Message-ID:** ${res.messageId || "N/A"}`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_get_email_delivery_logs": {
+        const serviceId = Number(args.serviceId);
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        const svc = await prisma.emailService.findFirst({
+          where: { id: serviceId, userId: user.id, status: { not: "TERMINATED" } },
+          select: { id: true, name: true },
+        });
+        if (!svc) return { content: [{ type: "text", text: "Email service not found." }], isError: true };
+
+        const logs = await prisma.emailDeliveryLog.findMany({
+          where: { serviceId: svc.id, userId: user.id },
+          orderBy: { eventTime: "desc" },
+          take: limit,
+        });
+        if (logs.length === 0) {
+          return { content: [{ type: "text", text: `No delivery logs found for ${svc.name}.` }] };
+        }
+        const formatted = logs
+          .map((l) => `- [${new Date(l.eventTime).toISOString()}] **${l.type}** ${l.sender} → ${l.recipient} (${l.code || "OK"}: ${l.message || "Delivered"})`)
+          .join("\n");
+        return { content: [{ type: "text", text: `### Delivery Logs (${svc.name})\n${formatted}` }] };
       }
 
       default:

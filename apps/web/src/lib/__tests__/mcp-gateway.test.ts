@@ -32,6 +32,11 @@ vi.mock("@/lib/prisma", () => ({
       create: vi.fn(),
       findMany: vi.fn(),
     },
+    emailService: {
+      count: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+    },
     paymentMethod: {
       findFirst: vi.fn(),
     },
@@ -231,7 +236,14 @@ describe("Masdika Model Context Protocol (MCP) Gateway", () => {
     expect(toolNames).toContain("masdika_create_ticket");
     expect(toolNames).toContain("masdika_reply_ticket");
 
-    expect(MASDIKA_MCP_TOOLS.length).toBe(45);
+    // Email & SMTP Relay
+    expect(toolNames).toContain("masdika_list_email_services");
+    expect(toolNames).toContain("masdika_create_email_mailbox");
+    expect(toolNames).toContain("masdika_delete_email_mailbox");
+    expect(toolNames).toContain("masdika_send_email");
+    expect(toolNames).toContain("masdika_get_email_delivery_logs");
+
+    expect(MASDIKA_MCP_TOOLS.length).toBe(50);
   });
 
   it("2. masdika_get_account correctly formats wallet balance and counts", async () => {
@@ -239,6 +251,7 @@ describe("Masdika Model Context Protocol (MCP) Gateway", () => {
     vi.mocked(prisma.databaseService.count).mockResolvedValueOnce(3);
     vi.mocked(prisma.appService.count).mockResolvedValueOnce(1);
     vi.mocked(prisma.secureMedia.count).mockResolvedValueOnce(5);
+    vi.mocked(prisma.emailService.count).mockResolvedValueOnce(1);
 
     const result = await executeMcpTool("masdika_get_account", {}, mockUser);
     expect(result.isError).toBeFalsy();

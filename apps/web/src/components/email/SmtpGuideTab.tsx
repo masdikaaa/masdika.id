@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   AlertCircle,
@@ -11,12 +12,16 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Filter,
   Globe,
   Inbox,
   KeyRound,
+  Loader2,
   Lock,
   Mail,
+  Plus,
   RefreshCw,
   Send,
   Server,
@@ -26,6 +31,7 @@ import {
   Smartphone,
   Sparkles,
   Terminal,
+  Trash2,
   Users,
   Zap,
 } from "lucide-react";
@@ -51,8 +57,9 @@ interface SmtpGuideTabProps {
   onGoMailboxes: () => void;
 }
 
-type GuideSection = "snippets" | "dns_auth" | "features" | "deliverability" | "clients";
+type GuideSection = "snippets" | "rest_api" | "dns_auth" | "features" | "deliverability" | "clients";
 type LangTab = "env" | "nodejs" | "python" | "php" | "go" | "curl";
+type RestLangTab = "curl" | "nodejs" | "python" | "php";
 
 export function SmtpGuideTab({
   smtpHost,
@@ -67,7 +74,79 @@ export function SmtpGuideTab({
 }: SmtpGuideTabProps) {
   const [section, setSection] = useState<GuideSection>("snippets");
   const [lang, setLang] = useState<LangTab>("env");
+  const [restLang, setRestLang] = useState<RestLangTab>("curl");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [emailKeys, setEmailKeys] = useState<any[]>([]);
+  const [loadingKeys, setLoadingKeys] = useState(false);
+  const [generatingKey, setGeneratingKey] = useState(false);
+  const [revokingKeyId, setRevokingKeyId] = useState<number | null>(null);
+  const [revealedKeyIds, setRevealedKeyIds] = useState<Record<number, boolean>>({});
+  const [newKeyName, setNewKeyName] = useState("");
+
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.masdika.id";
+
+  const fetchEmailKeys = async () => {
+    setLoadingKeys(true);
+    try {
+      const res = await fetch("/api/user/api-keys");
+      const json = await res.json();
+      if (res.ok && Array.isArray(json.apiKeys)) {
+        setEmailKeys(json.apiKeys.filter((k: any) => k.service === "EMAIL" || k.service === "ALL"));
+      }
+    } catch {
+    } finally {
+      setLoadingKeys(false);
+    }
+  };
+
+  useEffect(() => {
+    if (section === "rest_api") {
+      fetchEmailKeys();
+    }
+  }, [section]);
+
+  const handleGenerateEmailKey = async () => {
+    setGeneratingKey(true);
+    try {
+      const res = await fetch("/api/user/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newKeyName.trim() || "Email & SMTP API Key",
+          service: "EMAIL",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to generate API key");
+      toast.success("Email & SMTP API Key generated!");
+      setNewKeyName("");
+      if (json.apiKey) {
+        setEmailKeys((prev) => [json.apiKey, ...prev]);
+        setRevealedKeyIds((prev) => ({ ...prev, [json.apiKey.id]: true }));
+      } else {
+        fetchEmailKeys();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to generate API key");
+    } finally {
+      setGeneratingKey(false);
+    }
+  };
+
+  const handleRevokeEmailKey = async (id: number) => {
+    setRevokingKeyId(id);
+    try {
+      const res = await fetch(`/api/user/api-keys/${id}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to revoke key");
+      toast.success("API key revoked");
+      setEmailKeys((prev) => prev.filter((k) => k.id !== id));
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to revoke key");
+    } finally {
+      setRevokingKeyId(null);
+    }
+  };
 
   const userExample = sampleEmail || "noreply@masdikacloud.my.id";
 
@@ -257,7 +336,8 @@ func main() {
           )}
         >
           {[
-            { id: "snippets", label: "Integration Snippets", icon: Terminal },
+            { id: "snippets", label: "SMTP Snippets", icon: Terminal },
+            { id: "rest_api", label: "REST API & Keys", icon: Code2 },
             { id: "dns_auth", label: "DNS & Security (DKIM / DMARC)", icon: Globe },
             { id: "features", label: "All Platform Features", icon: Sparkles },
             { id: "deliverability", label: "Deliverability & 10/10 Score", icon: ShieldCheck },
@@ -818,6 +898,303 @@ func main() {
           </div>
         </div>
       )}
+
+      {/* SECTION: REST API & API KEYS */}
+      {section === "rest_api" && (() => {
+        const activeApiKey = emailKeys.find((k) => k.status === "ACTIVE")?.key || "masdika_your_api_key_here";
+        const restSnippets: Record<RestLangTab, { filename: string; code: string }> = {
+          curl: {
+            filename: "send-email.sh (macOS / Linux)",
+            code: `curl -X POST "${baseUrl}/api/v1/email/send" \\
+  -H "Authorization: Bearer ${activeApiKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "from": "${userExample}",
+    "fromName": "Masdika Notification",
+    "to": ["recipient@example.com"],
+    "subject": "Welcome to Masdika Cloud",
+    "html": "<h2>Hello!</h2><p>Sent via Masdika Email REST API.</p>",
+    "text": "Hello! Sent via Masdika Email REST API."
+  }'`,
+          },
+          nodejs: {
+            filename: "send-email.ts (Node.js / Next.js)",
+            code: `const res = await fetch("${baseUrl}/api/v1/email/send", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer ${activeApiKey}",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    from: "${userExample}",
+    fromName: "Masdika Notification",
+    to: ["recipient@example.com"],
+    subject: "Welcome to Masdika Cloud",
+    html: "<h2>Hello!</h2><p>Sent via Masdika Email REST API.</p>",
+    text: "Hello! Sent via Masdika Email REST API.",
+  }),
+});
+
+const data = await res.json();
+console.log(data);`,
+          },
+          python: {
+            filename: "send_email.py (Python)",
+            code: `import requests
+
+res = requests.post(
+    "${baseUrl}/api/v1/email/send",
+    headers={
+        "Authorization": "Bearer ${activeApiKey}",
+        "Content-Type": "application/json",
+    },
+    json={
+        "from": "${userExample}",
+        "fromName": "Masdika Notification",
+        "to": ["recipient@example.com"],
+        "subject": "Welcome to Masdika Cloud",
+        "html": "<h2>Hello!</h2><p>Sent via Masdika Email REST API.</p>",
+        "text": "Hello! Sent via Masdika Email REST API.",
+    },
+    timeout=30,
+)
+print(res.json())`,
+          },
+          php: {
+            filename: "send-email.php (PHP / Laravel)",
+            code: `$ch = curl_init("${baseUrl}/api/v1/email/send");
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => [
+        "Authorization: Bearer ${activeApiKey}",
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS => json_encode([
+        "from" => "${userExample}",
+        "fromName" => "Masdika Notification",
+        "to" => ["recipient@example.com"],
+        "subject" => "Welcome to Masdika Cloud",
+        "html" => "<h2>Hello!</h2><p>Sent via Masdika Email REST API.</p>",
+    ]),
+]);
+$response = curl_exec($ch);
+curl_close($ch);`,
+          },
+        };
+        const activeRestSnippet = restSnippets[restLang];
+
+        return (
+          <div className="space-y-4">
+            {/* API Key Generator Card */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
+                    <KeyRound className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      Email &amp; SMTP REST API Keys
+                    </h3>
+                    <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      Generate a scoped API key to send transactional emails via HTTPS REST API without SMTP credentials.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard/api-vps/docs?category=EMAIL"
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors shrink-0 self-start sm:self-auto",
+                    isDark ? "border-white/10 bg-white/5 text-cyan-400 hover:bg-white/10" : "border-slate-200 bg-slate-50 text-cyan-700 hover:bg-slate-100"
+                  )}
+                >
+                  <BookOpen className="w-3.5 h-3.5" /> Full API Reference
+                </Link>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <input
+                  type="text"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  placeholder="Key label (e.g. Production Backend)"
+                  maxLength={64}
+                  className={cn(
+                    "w-full sm:flex-1 min-w-0 h-10 min-h-[40px] rounded-xl px-3.5 text-xs border focus:outline-none focus:border-cyan-400",
+                    isDark ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
+                />
+                <button
+                  type="button"
+                  disabled={generatingKey}
+                  onClick={handleGenerateEmailKey}
+                  className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  {generatingKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                  {generatingKey ? "Generating..." : "Generate Email API Key"}
+                </button>
+              </div>
+
+              {loadingKeys ? (
+                <div className="flex items-center gap-2 text-xs text-zinc-400 py-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-cyan-400" /> Loading API keys...
+                </div>
+              ) : emailKeys.length === 0 ? (
+                <div className={cn("p-3.5 rounded-xl border border-dashed text-xs text-center", isDark ? "border-white/10 text-zinc-500" : "border-slate-200 text-slate-500")}>
+                  No Email API keys generated yet. Click &ldquo;Generate Email API Key&rdquo; above to start sending via REST API.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {emailKeys.map((k) => {
+                    const isRev = Boolean(revealedKeyIds[k.id]);
+                    const masked = `${String(k.key).slice(0, 14)}••••••••••••••••${String(k.key).slice(-6)}`;
+                    return (
+                      <div
+                        key={k.id}
+                        className={cn(
+                          "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
+                          isDark ? "bg-[#111115] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className={cn("text-xs font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{k.name}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/20">
+                              {k.service}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-400 mt-1 truncate">
+                            {isRev ? k.key : masked}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setRevealedKeyIds((p) => ({ ...p, [k.id]: !p[k.id] }))}
+                            className={cn("h-8 px-2.5 rounded-lg text-xs border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 bg-white text-slate-700")}
+                            title={isRev ? "Hide key" : "Reveal key"}
+                          >
+                            {isRev ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => copyBlock(k.key, `key-${k.id}`, "API Key")}
+                            className={cn("h-8 px-2.5 rounded-lg text-xs border inline-flex items-center gap-1 cursor-pointer", isDark ? "border-white/10 text-cyan-400 hover:bg-white/5" : "border-slate-200 bg-white text-cyan-700")}
+                          >
+                            {copiedId === `key-${k.id}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            Copy
+                          </button>
+                          <button
+                            type="button"
+                            disabled={revokingKeyId === k.id}
+                            onClick={() => handleRevokeEmailKey(k.id)}
+                            className="h-8 px-2.5 rounded-lg text-xs border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Revoke
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* macOS-style REST API Code Snippet Window */}
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-cyan-400" />
+                  <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    Send Email via REST API
+                  </h3>
+                </div>
+                <span className={cn("text-[11px] font-mono", isDark ? "text-zinc-500" : "text-slate-400")}>
+                  POST /api/v1/email/send
+                </span>
+              </div>
+
+              <div className={cn("rounded-2xl border overflow-hidden shadow-xl", isDark ? "border-white/[0.1] bg-[#0b0d12]" : "border-slate-200 bg-white")}>
+                <div className={cn("flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b", isDark ? "bg-[#141720] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+                    </div>
+                    <span className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      {activeRestSnippet.filename}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
+                    {(
+                      [
+                        { id: "curl", label: "cURL (macOS)" },
+                        { id: "nodejs", label: "Node.js" },
+                        { id: "python", label: "Python" },
+                        { id: "php", label: "PHP" },
+                      ] as const
+                    ).map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setRestLang(l.id)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap",
+                          restLang === l.id
+                            ? "bg-cyan-400 text-slate-950"
+                            : isDark
+                            ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                            : "text-slate-600 hover:bg-slate-200"
+                        )}
+                      >
+                        {l.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => copyBlock(activeRestSnippet.code, "rest-snippet", "REST API snippet")}
+                      className={cn(
+                        "ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer whitespace-nowrap",
+                        isDark ? "border-white/10 text-cyan-400 hover:bg-white/5" : "border-slate-300 bg-white text-cyan-700"
+                      )}
+                    >
+                      {copiedId === "rest-snippet" ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <pre className={cn("p-4 text-xs font-mono overflow-x-auto leading-relaxed", isDark ? "text-zinc-200" : "text-slate-800")}>
+                  <code>{activeRestSnippet.code}</code>
+                </pre>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                {[
+                  { method: "GET", path: "/api/v1/email", desc: "List services, domains & mailboxes" },
+                  { method: "POST", path: "/api/v1/email/send", desc: "Send transactional email (max 25 MB)" },
+                  { method: "POST", path: "/api/v1/email/{id}/mailboxes", desc: "Create mailbox (auto-quota)" },
+                  { method: "GET", path: "/api/v1/email/{id}/logs", desc: "Fetch delivery & bounce logs" },
+                ].map((ep) => (
+                  <div
+                    key={ep.path}
+                    className={cn("p-3 rounded-xl border space-y-1", isDark ? "bg-[#111115] border-white/[0.06]" : "bg-slate-50 border-slate-200")}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400">{ep.method}</span>
+                      <span className={cn("font-mono text-[11px] font-semibold truncate", isDark ? "text-white" : "text-slate-900")}>{ep.path}</span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400">{ep.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

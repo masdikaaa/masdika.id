@@ -476,4 +476,67 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
       required: ["ticketId", "message"],
     },
   },
+
+  // ── 9. EMAIL & SMTP RELAY ──
+  {
+    name: "masdika_list_email_services",
+    description: "List all active Email & SMTP Relay services, configured domains, mailboxes, and SMTP/IMAP connection endpoints.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_create_email_mailbox",
+    description: "Create a new mailbox under an Email & SMTP Relay service (quota is automatically allocated from your plan storage).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The Email & SMTP service ID." },
+        domainId: { type: "number", description: "The domain ID (from masdika_list_email_services)." },
+        localPart: { type: "string", description: "Mailbox username before @ (e.g. 'noreply', 'support')." },
+        password: { type: "string", description: "Mailbox password (8-128 characters)." },
+      },
+      required: ["serviceId", "domainId", "localPart", "password"],
+    },
+  },
+  {
+    name: "masdika_delete_email_mailbox",
+    description: "Permanently delete a mailbox from an Email & SMTP Relay service.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The Email & SMTP service ID." },
+        mailboxId: { type: "number", description: "The mailbox ID to delete." },
+      },
+      required: ["serviceId", "mailboxId"],
+    },
+  },
+  {
+    name: "masdika_send_email",
+    description: "Send a transactional email via Masdika Email & SMTP Relay using one of your active mailboxes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        from: { type: "string", description: "Sender mailbox email address owned by your account." },
+        to: { type: "string", description: "Recipient email address(es), comma-separated." },
+        subject: { type: "string", description: "Email subject line." },
+        text: { type: "string", description: "Plain text body (optional if html is provided)." },
+        html: { type: "string", description: "HTML body (optional if text is provided)." },
+        fromName: { type: "string", description: "Optional display name for the sender." },
+        cc: { type: "string", description: "Optional CC recipient(s), comma-separated." },
+        bcc: { type: "string", description: "Optional BCC recipient(s), comma-separated." },
+      },
+      required: ["from", "to", "subject"],
+    },
+  },
+  {
+    name: "masdika_get_email_delivery_logs",
+    description: "Fetch recent SMTP delivery, bounce, and deferral logs for an Email & SMTP Relay service.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The Email & SMTP service ID." },
+        limit: { type: "number", description: "Max log entries to return (1-100, default 25)." },
+      },
+      required: ["serviceId"],
+    },
+  },
 ];

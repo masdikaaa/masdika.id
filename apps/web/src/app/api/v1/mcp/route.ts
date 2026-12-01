@@ -12,8 +12,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     name: "masdika-mcp",
     title: "Masdika Cloud MCP Server",
-    description: "Official Model Context Protocol server for Masdika Cloud infrastructure management (VPS, Databases, Apps, Top-Up, Invoices, File CDN).",
-    version: "1.0.0",
+    description: "Official Model Context Protocol server for Masdika Cloud infrastructure management (VPS, Databases, Apps, Email & SMTP Relay, Top-Up, Invoices, File CDN).",
+    version: "1.1.0",
     protocolVersion: "2024-11-05",
     vendor: "Masdika Cloud (https://www.masdika.id)",
     toolsCount: MASDIKA_MCP_TOOLS.length,

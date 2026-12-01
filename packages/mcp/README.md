@@ -174,6 +174,15 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_create_ticket` | Open a new support ticket with Masdika Cloud technical or billing engineers. |
 | `masdika_reply_ticket` | Send a reply or follow-up message to an open support ticket. |
 
+### 9. Email & SMTP Relay (5)
+| Tool | Description |
+| :--- | :--- |
+| `masdika_list_email_services` | List all active Email & SMTP Relay services, configured domains, mailboxes, and SMTP/IMAP hosts. |
+| `masdika_create_email_mailbox` | Create a new mailbox under an Email & SMTP Relay service (quota auto-allocated from your plan). |
+| `masdika_delete_email_mailbox` | Permanently delete a mailbox from an Email & SMTP Relay service. |
+| `masdika_send_email` | Send a transactional email via Masdika Email & SMTP Relay from one of your active mailboxes. |
+| `masdika_get_email_delivery_logs` | Fetch recent SMTP delivery, bounce, and deferral logs for an Email & SMTP Relay service. |
+
 ---
 
 ## Example AI Prompts

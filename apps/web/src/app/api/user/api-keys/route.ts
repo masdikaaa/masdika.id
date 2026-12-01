@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     }
     const user = auth.user!;
 
-    const [apiKeys, vpsCount] = await Promise.all([
+    const [apiKeys, vpsCount, emailCount] = await Promise.all([
       prisma.apiKey.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: 'desc' }
@@ -23,12 +23,19 @@ export async function GET(req: NextRequest) {
           status: { in: LIVE_VPS_STATUSES },
         },
       }),
+      prisma.emailService.count({
+        where: {
+          userId: user.id,
+          status: { not: 'TERMINATED' },
+        },
+      }),
     ]);
 
     return NextResponse.json({ 
       success: true, 
       apiKeys,
       hasVps: vpsCount > 0,
+      hasEmail: emailCount > 0,
       balance: user.balance,
       isReseller: user.isReseller
     });
@@ -58,7 +65,8 @@ export async function POST(req: NextRequest) {
       normalizedService !== "RESELLER" &&
       normalizedService !== "AI" &&
       normalizedService !== "ALL" &&
-      normalizedService !== "MCP"
+      normalizedService !== "MCP" &&
+      normalizedService !== "EMAIL"
     ) {
       return NextResponse.json({ error: "Unsupported API key service type" }, { status: 400 });
     }
@@ -67,6 +75,8 @@ export async function POST(req: NextRequest) {
       ? name.trim().slice(0, 64)
       : normalizedService === "MCP"
       ? "Masdika MCP Key"
+      : normalizedService === "EMAIL"
+      ? "Email & SMTP API Key"
       : normalizedService === "AI"
       ? "AI Management Key"
       : normalizedService === "ALL"
@@ -85,6 +95,18 @@ export async function POST(req: NextRequest) {
         });
         if (vpsCount === 0) {
           throw new Error("NO_VPS_ORDERED");
+        }
+      }
+
+      if (normalizedService === "EMAIL") {
+        const emailCount = await tx.emailService.count({
+          where: {
+            userId: user.id,
+            status: { not: "TERMINATED" },
+          },
+        });
+        if (emailCount === 0) {
+          throw new Error("NO_EMAIL_ORDERED");
         }
       }
 
@@ -119,6 +141,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, apiKey: newKey });
   } catch (error: any) {
+    if (error?.message === "NO_EMAIL_ORDERED") {
+      return NextResponse.json({
+        error: "You must order at least one Email & SMTP Relay service before generating an Email API key."
+      }, { status: 403 });
+    }
     if (error?.message === "NO_VPS_ORDERED") {
       return NextResponse.json({
         error: "You must order at least one Cloud VPS instance before generating an API key."
