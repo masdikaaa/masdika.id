@@ -144,6 +144,7 @@ export function WebmailClient({
     signature: "",
   });
   const [showIdentityModal, setShowIdentityModal] = useState(false);
+  const [savingIdentity, setSavingIdentity] = useState(false);
   const [showAutoresponderModal, setShowAutoresponderModal] = useState(false);
 
   // Recipient autocomplete state
@@ -237,9 +238,27 @@ export function WebmailClient({
     return mailboxes.find((m) => m.id === selectedMailboxId) || null;
   }, [mailboxes, selectedMailboxId]);
 
-  // Load custom sender identity from localStorage when mailbox changes
+  // Load custom sender identity from DB (currentMailbox) with localStorage fallback
   useEffect(() => {
     if (!currentMailbox?.email) return;
+    const hasDbIdentity =
+      currentMailbox.displayName ||
+      currentMailbox.organization ||
+      currentMailbox.replyTo ||
+      currentMailbox.signature;
+    if (hasDbIdentity) {
+      const next = {
+        displayName: currentMailbox.displayName || currentMailbox.localPart || "",
+        organization: currentMailbox.organization || "",
+        replyTo: currentMailbox.replyTo || "",
+        signature: currentMailbox.signature || "",
+      };
+      setIdentity(next);
+      try {
+        localStorage.setItem(`masdika_identity_${currentMailbox.email}`, JSON.stringify(next));
+      } catch {}
+      return;
+    }
     try {
       const saved = localStorage.getItem(`masdika_identity_${currentMailbox.email}`);
       if (saved) {
@@ -1527,7 +1546,7 @@ export function WebmailClient({
 
       {/* Rich HTML Compose Modal */}
       {showCompose && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
           <form
             onSubmit={handleSend}
             className={cn(
@@ -1712,13 +1731,13 @@ export function WebmailClient({
                 )}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
                 <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
                   Message Body
                 </span>
                 <div
                   className={cn(
-                    "inline-flex items-center rounded-lg p-0.5 border",
+                    "grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center rounded-lg p-0.5 border",
                     isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-100 border-slate-200"
                   )}
                 >
@@ -1736,7 +1755,7 @@ export function WebmailClient({
                       setComposeEditorMode("visual");
                     }}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer",
+                      "px-2 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
                       composeEditorMode === "visual"
                         ? "bg-cyan-500 text-slate-950 shadow-xs"
                         : isDark
@@ -1744,14 +1763,14 @@ export function WebmailClient({
                           : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <Edit3 className="w-3 h-3" />
-                    Visual Editor
+                    <Edit3 className="w-3 h-3 shrink-0" />
+                    <span>Visual<span className="hidden sm:inline"> Editor</span></span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setComposeEditorMode("raw")}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer",
+                      "px-2 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
                       composeEditorMode === "raw"
                         ? "bg-cyan-500 text-slate-950 shadow-xs"
                         : isDark
@@ -1759,14 +1778,14 @@ export function WebmailClient({
                           : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <Code2 className="w-3 h-3" />
-                    Raw HTML
+                    <Code2 className="w-3 h-3 shrink-0" />
+                    <span>Raw HTML</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setComposeEditorMode("preview")}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer",
+                      "px-2 py-1.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
                       composeEditorMode === "preview"
                         ? "bg-cyan-500 text-slate-950 shadow-xs"
                         : isDark
@@ -1774,8 +1793,8 @@ export function WebmailClient({
                           : "text-slate-600 hover:text-slate-900"
                     )}
                   >
-                    <Eye className="w-3 h-3" />
-                    HTML Preview
+                    <Eye className="w-3 h-3 shrink-0" />
+                    <span><span className="hidden sm:inline">HTML </span>Preview</span>
                   </button>
                 </div>
               </div>
@@ -1863,14 +1882,14 @@ export function WebmailClient({
             </div>
 
             {/* Footer */}
-            <div className={cn("px-4 sm:px-5 py-3 border-t flex flex-wrap items-center justify-between gap-2.5", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50/90 border-slate-200")}>
+            <div className={cn("px-3 sm:px-5 py-3 border-t flex items-center justify-between gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50/90 border-slate-200")}>
               <button
                 type="button"
                 onClick={handleDiscardDraft}
                 disabled={sending || savingDraft}
                 title="Discard draft"
                 className={cn(
-                  "px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap",
+                  "px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0",
                   isDark
                     ? "border-rose-500/20 text-rose-400 hover:bg-rose-500/10"
                     : "border-rose-200 text-rose-600 hover:bg-rose-50"
@@ -1880,13 +1899,13 @@ export function WebmailClient({
                 <span className="hidden sm:inline">Discard</span>
               </button>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+              <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={handleCloseCompose}
                   disabled={sending || savingDraft}
                   className={cn(
-                    "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap",
+                    "px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap",
                     isDark
                       ? "border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.05]"
                       : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -1899,22 +1918,22 @@ export function WebmailClient({
                   onClick={() => saveDraft({ silent: false })}
                   disabled={sending || savingDraft}
                   className={cn(
-                    "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap",
+                    "px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap",
                     isDark
                       ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20"
                       : "border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100"
                   )}
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-3.5 h-3.5 shrink-0" />
                   <span>{savingDraft ? "Saving..." : "Save Draft"}</span>
                 </button>
                 <button
                   type="submit"
                   disabled={sending}
-                  className="px-4 sm:px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+                  className="px-3 sm:px-5 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{sending ? "Sending..." : "Send Email"}</span>
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  <span>{sending ? "Sending..." : "Send"}<span className="hidden sm:inline">{sending ? "" : " Email"}</span></span>
                 </button>
               </div>
             </div>
@@ -1924,7 +1943,7 @@ export function WebmailClient({
 
       {/* Roundcube-Style Sender Identity Settings Modal */}
       {showIdentityModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
             <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">
@@ -2003,16 +2022,46 @@ export function WebmailClient({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (currentMailbox?.email) {
-                    localStorage.setItem(`masdika_identity_${currentMailbox.email}`, JSON.stringify(identity));
+                disabled={savingIdentity}
+                onClick={async () => {
+                  if (!currentMailbox?.email || !selectedMailboxId) return;
+                  setSavingIdentity(true);
+                  try {
+                    const res = await fetch(`/api/user/email/${serviceId}/webmail`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        action: "saveIdentity",
+                        mailboxId: Number(selectedMailboxId),
+                        displayName: identity.displayName,
+                        organization: identity.organization,
+                        replyTo: identity.replyTo,
+                        signature: identity.signature,
+                      }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok) {
+                      toast.error(json.error || "Failed to save identity");
+                      return;
+                    }
+                    const savedIdentity = json.identity || identity;
+                    setIdentity(savedIdentity);
+                    currentMailbox.displayName = savedIdentity.displayName;
+                    currentMailbox.organization = savedIdentity.organization;
+                    currentMailbox.replyTo = savedIdentity.replyTo;
+                    currentMailbox.signature = savedIdentity.signature;
+                    localStorage.setItem(`masdika_identity_${currentMailbox.email}`, JSON.stringify(savedIdentity));
                     toast.success("Identity & signature saved!");
+                    setShowIdentityModal(false);
+                  } catch {
+                    toast.error("Failed to save identity");
+                  } finally {
+                    setSavingIdentity(false);
                   }
-                  setShowIdentityModal(false);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer shadow-sm"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer shadow-sm disabled:opacity-50"
               >
-                Save Identity
+                {savingIdentity ? "Saving..." : "Save Identity"}
               </button>
             </div>
           </div>
@@ -2021,7 +2070,7 @@ export function WebmailClient({
 
       {/* Address Book / Past Contacts Picker Modal (Roundcube Style) */}
       {showContactPicker && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className={cn("w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
             <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">

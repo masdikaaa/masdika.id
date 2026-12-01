@@ -1650,6 +1650,12 @@ model EmailMailbox {
   isSuspended Boolean      @default(false)
   lastLoginAt DateTime?
 
+  // Sender Identity & Signature (Webmail)
+  displayName  String?
+  organization String?
+  replyTo      String?
+  signature    String?   @db.Text
+
   // Autoresponder / Out of Office
   autoresponderEnabled   Boolean   @default(false)
   autoresponderSubject   String?

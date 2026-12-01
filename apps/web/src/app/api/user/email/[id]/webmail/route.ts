@@ -219,6 +219,12 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
         unseen: (status && typeof status === 'object' ? status.unseen : 0) || 0,
         total,
         messages,
+        identity: {
+          displayName: mb.displayName ?? null,
+          organization: mb.organization ?? null,
+          replyTo: mb.replyTo ?? null,
+          signature: mb.signature ?? null,
+        },
         usage: {
           usedBytes,
           quotaBytes,
@@ -265,6 +271,33 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
 
   const password = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
+
+  if (action === 'saveIdentity') {
+    const cleanField = (v: any, max = 120) =>
+      String(v ?? '')
+        .replace(/[\r\n]+/g, ' ')
+        .trim()
+        .slice(0, max);
+    const displayName = cleanField(body?.displayName, 100) || null;
+    const organization = cleanField(body?.organization, 120) || null;
+    const replyTo = cleanField(body?.replyTo, 160) || null;
+    const signature = typeof body?.signature === 'string' ? body.signature.trim().slice(0, 5000) || null : null;
+
+    await prisma.emailMailbox.update({
+      where: { id: mb.id },
+      data: { displayName, organization, replyTo, signature },
+    });
+
+    return NextResponse.json({
+      success: true,
+      identity: {
+        displayName: displayName || '',
+        organization: organization || '',
+        replyTo: replyTo || '',
+        signature: signature || '',
+      },
+    });
+  }
 
   if (action === 'send') {
     const clientIp = getClientIp(req);
