@@ -256,7 +256,10 @@ export function EmailMonitoringChart({ logs, dailySendLimit, planName }: EmailMo
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip
+                  cursor={{ stroke: isDark ? "rgba(34, 211, 238, 0.25)" : "rgba(15, 23, 42, 0.15)", strokeWidth: 1 }}
+                  content={<CustomTooltip />}
+                />
                 <Area type="monotone" dataKey="delivered" name="Delivered" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#emailDeliveredGrad)" />
                 <Area type="monotone" dataKey="queued" name="Queued" stroke="#22d3ee" strokeWidth={2} fillOpacity={1} fill="url(#emailQueuedGrad)" />
                 <Area type="monotone" dataKey="issues" name="Bounce / Defer" stroke="#f43f5e" strokeWidth={2} fillOpacity={1} fill="url(#emailIssueGrad)" />
@@ -276,7 +279,10 @@ export function EmailMonitoringChart({ logs, dailySendLimit, planName }: EmailMo
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip
+                  cursor={{ fill: isDark ? "rgba(34, 211, 238, 0.07)" : "rgba(15, 23, 42, 0.05)", radius: 6 }}
+                  content={<CustomTooltip />}
+                />
                 <Bar dataKey="delivered" name="Delivered" fill="#10b981" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="queued" name="Queued" fill="#22d3ee" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="issues" name="Bounce / Defer" fill="#f43f5e" radius={[4, 4, 0, 0]} />
