@@ -325,13 +325,13 @@ export default function DashboardOverview() {
               >
                 <Megaphone className="w-3.5 h-3.5" />
               </div>
-              <h3 className={cn("text-sm font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+              <h3 className={cn("text-sm font-bold tracking-tight min-w-0", isDark ? "text-white" : "text-slate-900")}>
                 Announcements & Advisories
               </h3>
               {newsList.length > 0 && (
                 <span
                   className={cn(
-                    "text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border",
+                    "text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md border shrink-0",
                     isDark
                       ? "bg-white/[0.03] border-white/[0.07] text-zinc-400"
                       : "bg-white border-slate-200 text-slate-600"
@@ -344,12 +344,12 @@ export default function DashboardOverview() {
             <Link
               href="/dashboard/berita"
               className={cn(
-                "inline-flex items-center gap-1 text-xs font-semibold transition-colors",
+                "inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0",
                 isDark ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-700 hover:text-cyan-800"
               )}
             >
               View All
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
 
