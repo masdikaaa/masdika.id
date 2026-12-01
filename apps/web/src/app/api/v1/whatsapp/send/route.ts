@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateWaApiKey, waApiError } from "@/lib/whatsapp-api";
-import { checkRateLimit } from "@/lib/rate-limit";
-import { buildBrandedOtpText, sendWaMessageOnNode } from "@/lib/wa-gateway";
+import { buildBrandedOtpText, reserveWaDailyQuota, sendWaMessageOnNode } from "@/lib/wa-gateway";
 import { readWhatsAppBannerFromRustFS } from "@/lib/rustfs";
 
 export const dynamic = "force-dynamic";
@@ -44,13 +43,6 @@ export async function POST(req: NextRequest) {
   }
 
   const dailyLimit = Math.max(1, Number(sess.service.dailySendLimit) || 300);
-  const withinDaily = await checkRateLimit("WA_DAILY_SEND", `svc:${sess.serviceId}`, dailyLimit, 86400);
-  if (!withinDaily) {
-    return waApiError(
-      `Daily send limit (${dailyLimit}/day for ${sess.service.planName}) reached.`,
-      429
-    );
-  }
 
   const otpCode = body.otpCode !== undefined && body.otpCode !== null ? String(body.otpCode).trim() : "";
   const isOtpMode = Boolean(otpCode);
@@ -77,6 +69,30 @@ export async function POST(req: NextRequest) {
   }
   const isDataUri = typeof mediaOrBanner === "string" && mediaOrBanner.startsWith("data:");
 
+  const messageType = isOtpMode ? "OTP" : body.location ? "LOCATION" : body.contact ? "CONTACT" : mediaOrBanner ? "IMAGE" : "TEXT";
+  let reservation;
+  try {
+    reservation = await reserveWaDailyQuota({
+      serviceId: sess.serviceId,
+      sessionId: sess.id,
+      userId: user.id,
+      recipient: to,
+      messageType,
+      preview: finalText,
+      dailyLimit,
+      requestedCount: 1,
+    });
+  } catch (qErr: any) {
+    const msg = String(qErr?.message || "");
+    if (msg.startsWith("WA_DAILY_LIMIT_EXCEEDED:")) {
+      return waApiError(msg.replace("WA_DAILY_LIMIT_EXCEEDED:", ""), 429);
+    }
+    if (msg === "WA_SERVICE_NOT_RUNNING") {
+      return waApiError("WhatsApp service is not running.", 403);
+    }
+    throw qErr;
+  }
+
   try {
     const res = await sendWaMessageOnNode(sess.sessionKey, {
       to,
@@ -90,16 +106,11 @@ export async function POST(req: NextRequest) {
       simulateTyping: body.simulateTyping !== undefined ? Boolean(body.simulateTyping) : sess.simulateTyping,
     });
 
-    await prisma.whatsAppDeliveryLog.create({
+    await prisma.whatsAppDeliveryLog.update({
+      where: { id: reservation.logId },
       data: {
-        serviceId: sess.serviceId,
-        sessionId: sess.id,
-        userId: user.id,
-        recipient: to,
-        messageType: isOtpMode ? "OTP" : body.location ? "LOCATION" : body.contact ? "CONTACT" : mediaOrBanner ? "IMAGE" : "TEXT",
         status: "SENT",
         messageId: res.data?.messageId || null,
-        preview: finalText.slice(0, 300),
       },
     });
 
@@ -115,15 +126,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     await prisma.whatsAppDeliveryLog
-      .create({
+      .update({
+        where: { id: reservation.logId },
         data: {
-          serviceId: sess.serviceId,
-          sessionId: sess.id,
-          userId: user.id,
-          recipient: to,
-          messageType: isOtpMode ? "OTP" : "TEXT",
           status: "FAILED",
-          preview: finalText.slice(0, 300),
           error: err?.message || "Send failed",
         },
       })

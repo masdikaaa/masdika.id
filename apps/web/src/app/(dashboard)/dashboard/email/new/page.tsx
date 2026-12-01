@@ -265,7 +265,7 @@ function NewEmailServiceContent() {
                             {storageLabel}
                           </span>
                           {plan.isPopular && (
-                            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full border", isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-700")}>
+                            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full border", isDark ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
                               Popular
                             </span>
                           )}

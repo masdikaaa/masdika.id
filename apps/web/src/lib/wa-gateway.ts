@@ -330,3 +330,90 @@ export function buildBrandedOtpText(params: {
   }
   return `Kode verifikasi (OTP) Anda adalah:\n*${params.otpCode}*\n\n${footer}`;
 }
+
+export function getWaWibStartOfDay(now = new Date()): Date {
+  const wibOffsetMs = 7 * 60 * 60 * 1000;
+  const wib = new Date(now.getTime() + wibOffsetMs);
+  wib.setUTCHours(0, 0, 0, 0);
+  return new Date(wib.getTime() - wibOffsetMs);
+}
+
+/** Counts messages sent/queued/sending today (WIB) for a service, including bulk batch counts. */
+export async function getWaDailyUsedCount(
+  tx: { whatsAppDeliveryLog: typeof prisma.whatsAppDeliveryLog },
+  serviceId: number
+): Promise<number> {
+  const startOfDay = getWaWibStartOfDay();
+  const logs = await tx.whatsAppDeliveryLog.findMany({
+    where: {
+      serviceId,
+      createdAt: { gte: startOfDay },
+      status: { in: ['SENT', 'QUEUED', 'SENDING'] },
+    },
+    select: { messageType: true, recipient: true },
+  });
+  let total = 0;
+  for (const row of logs) {
+    if (row.messageType === 'BULK') {
+      const m = row.recipient.match(/^(\d+)\s+recipients/i);
+      total += m ? Math.max(1, Number(m[1])) : 1;
+    } else {
+      total += 1;
+    }
+  }
+  return total;
+}
+
+/**
+ * Atomically reserves daily send quota inside PostgreSQL using an advisory lock
+ * so concurrent single/bulk sends cannot exceed the plan's dailySendLimit.
+ */
+export async function reserveWaDailyQuota(params: {
+  serviceId: number;
+  sessionId: number;
+  userId: number;
+  recipient: string;
+  messageType: string;
+  preview: string;
+  dailyLimit: number;
+  requestedCount?: number;
+}): Promise<{ logId: number; usedBefore: number; remainingAfter: number }> {
+  const requestedCount = Math.max(1, Math.floor(params.requestedCount ?? 1));
+  const dailyLimit = Math.max(1, Math.floor(params.dailyLimit));
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${params.serviceId + 7800000})`;
+    const svc = await tx.whatsAppService.findUnique({
+      where: { id: params.serviceId },
+      select: { dailySendLimit: true, status: true, planName: true },
+    });
+    if (!svc || svc.status !== 'RUNNING') {
+      throw new Error('WA_SERVICE_NOT_RUNNING');
+    }
+    const effectiveLimit = Math.max(1, Number(svc.dailySendLimit) || dailyLimit);
+    const usedBefore = await getWaDailyUsedCount(tx, params.serviceId);
+    if (usedBefore + requestedCount > effectiveLimit) {
+      const remaining = Math.max(0, effectiveLimit - usedBefore);
+      throw new Error(
+        `WA_DAILY_LIMIT_EXCEEDED:Daily send limit (${effectiveLimit}/day for ${svc.planName}) reached. Remaining today: ${remaining}.`
+      );
+    }
+    const log = await tx.whatsAppDeliveryLog.create({
+      data: {
+        serviceId: params.serviceId,
+        sessionId: params.sessionId,
+        userId: params.userId,
+        recipient: params.recipient,
+        messageType: params.messageType,
+        status: 'SENDING',
+        preview: params.preview.slice(0, 300),
+      },
+      select: { id: true },
+    });
+    return {
+      logId: log.id,
+      usedBefore,
+      remainingAfter: Math.max(0, effectiveLimit - usedBefore - requestedCount),
+    };
+  });
+}

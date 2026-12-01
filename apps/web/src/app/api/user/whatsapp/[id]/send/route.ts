@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { checkRateLimit } from '@/lib/rate-limit';
 import {
   buildBrandedOtpText,
   checkWaNumberOnNode,
   getWaGroupsOnNode,
+  reserveWaDailyQuota,
   sendWaBulkOnNode,
   sendWaMessageOnNode,
 } from '@/lib/wa-gateway';
@@ -56,39 +56,64 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json(res);
   }
 
-  // Daily send limit check
   const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
-  const withinDaily = await checkRateLimit('WA_DAILY_SEND', `svc:${service.id}`, dailyLimit, 86400);
-  if (!withinDaily) {
-    return NextResponse.json(
-      { error: `Daily send limit (${dailyLimit}/day for ${service.planName}) reached.` },
-      { status: 429 }
-    );
-  }
 
   if (action === 'send-bulk') {
     const recipients = Array.isArray(body.recipients) ? body.recipients.map(String).filter(Boolean) : [];
-    const res = await sendWaBulkOnNode(sess.sessionKey, {
-      recipients,
-      message: body.message ? String(body.message) : undefined,
-      mediaUrl: body.mediaUrl ? String(body.mediaUrl) : undefined,
-      mediaBase64: body.mediaBase64 ? String(body.mediaBase64) : undefined,
-      mimeType: body.mimeType ? String(body.mimeType) : undefined,
-      filename: body.filename ? String(body.filename) : undefined,
-      simulateTyping: body.simulateTyping ?? sess.simulateTyping,
-    });
-    await prisma.whatsAppDeliveryLog.create({
-      data: {
+    if (recipients.length === 0) {
+      return NextResponse.json({ error: 'At least one recipient is required.' }, { status: 400 });
+    }
+    if (recipients.length > 250) {
+      return NextResponse.json({ error: 'Maximum 250 recipients per bulk batch.' }, { status: 400 });
+    }
+
+    let reservation;
+    try {
+      reservation = await reserveWaDailyQuota({
         serviceId: service.id,
         sessionId: sess.id,
         userId: user.id,
-        recipient: `${res.queued} recipients (Bulk)`,
+        recipient: `${recipients.length} recipients (Bulk)`,
         messageType: 'BULK',
-        status: 'QUEUED',
-        preview: String(body.message || '').slice(0, 300),
-      },
-    });
-    return NextResponse.json(res);
+        preview: String(body.message || ''),
+        dailyLimit,
+        requestedCount: recipients.length,
+      });
+    } catch (qErr: any) {
+      const msg = String(qErr?.message || '');
+      if (msg.startsWith('WA_DAILY_LIMIT_EXCEEDED:')) {
+        return NextResponse.json({ error: msg.replace('WA_DAILY_LIMIT_EXCEEDED:', '') }, { status: 429 });
+      }
+      if (msg === 'WA_SERVICE_NOT_RUNNING') {
+        return NextResponse.json({ error: 'Service is not running.' }, { status: 403 });
+      }
+      throw qErr;
+    }
+
+    try {
+      const res = await sendWaBulkOnNode(sess.sessionKey, {
+        recipients,
+        message: body.message ? String(body.message) : undefined,
+        mediaUrl: body.mediaUrl ? String(body.mediaUrl) : undefined,
+        mediaBase64: body.mediaBase64 ? String(body.mediaBase64) : undefined,
+        mimeType: body.mimeType ? String(body.mimeType) : undefined,
+        filename: body.filename ? String(body.filename) : undefined,
+        simulateTyping: body.simulateTyping ?? sess.simulateTyping,
+      });
+      await prisma.whatsAppDeliveryLog.update({
+        where: { id: reservation.logId },
+        data: { status: 'QUEUED', recipient: `${res.queued} recipients (Bulk)` },
+      });
+      return NextResponse.json(res);
+    } catch (err: any) {
+      await prisma.whatsAppDeliveryLog
+        .update({
+          where: { id: reservation.logId },
+          data: { status: 'FAILED', error: err?.message || 'Bulk send failed' },
+        })
+        .catch(() => {});
+      return NextResponse.json({ error: err?.message || 'Failed to queue bulk WhatsApp messages' }, { status: 502 });
+    }
   }
 
   // Single send / OTP Dummy Test
@@ -116,6 +141,30 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
   const isDataUri = typeof mediaOrBanner === 'string' && mediaOrBanner.startsWith('data:');
 
+  const messageType = isOtpMode ? 'OTP' : body.location ? 'LOCATION' : body.contact ? 'CONTACT' : mediaOrBanner ? 'IMAGE' : 'TEXT';
+  let reservation;
+  try {
+    reservation = await reserveWaDailyQuota({
+      serviceId: service.id,
+      sessionId: sess.id,
+      userId: user.id,
+      recipient: to,
+      messageType,
+      preview: finalText,
+      dailyLimit,
+      requestedCount: 1,
+    });
+  } catch (qErr: any) {
+    const msg = String(qErr?.message || '');
+    if (msg.startsWith('WA_DAILY_LIMIT_EXCEEDED:')) {
+      return NextResponse.json({ error: msg.replace('WA_DAILY_LIMIT_EXCEEDED:', '') }, { status: 429 });
+    }
+    if (msg === 'WA_SERVICE_NOT_RUNNING') {
+      return NextResponse.json({ error: 'Service is not running.' }, { status: 403 });
+    }
+    throw qErr;
+  }
+
   try {
     const res = await sendWaMessageOnNode(sess.sessionKey, {
       to,
@@ -133,31 +182,21 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       simulateTyping: body.simulateTyping ?? sess.simulateTyping,
     });
 
-    await prisma.whatsAppDeliveryLog.create({
+    await prisma.whatsAppDeliveryLog.update({
+      where: { id: reservation.logId },
       data: {
-        serviceId: service.id,
-        sessionId: sess.id,
-        userId: user.id,
-        recipient: to,
-        messageType: isOtpMode ? 'OTP' : body.location ? 'LOCATION' : body.contact ? 'CONTACT' : mediaOrBanner ? 'IMAGE' : 'TEXT',
         status: 'SENT',
         messageId: res.data?.messageId || null,
-        preview: finalText.slice(0, 300),
       },
     });
 
     return NextResponse.json({ success: true, data: res.data, otpCode: isOtpMode ? otpCode : undefined });
   } catch (err: any) {
     await prisma.whatsAppDeliveryLog
-      .create({
+      .update({
+        where: { id: reservation.logId },
         data: {
-          serviceId: service.id,
-          sessionId: sess.id,
-          userId: user.id,
-          recipient: to,
-          messageType: isOtpMode ? 'OTP' : 'TEXT',
           status: 'FAILED',
-          preview: finalText.slice(0, 300),
           error: err?.message || 'Send failed',
         },
       })

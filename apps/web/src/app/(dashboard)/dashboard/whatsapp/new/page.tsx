@@ -15,7 +15,9 @@ export default function NewWhatsAppGatewayPage() {
   const isDark = theme === "dark";
   const router = useRouter();
   const [name, setName] = useState("");
-  const [selectedPlanId, setSelectedPlanId] = useState(WA_GATEWAY_PLANS[0].id);
+  const [selectedPlanId, setSelectedPlanId] = useState(
+    () => WA_GATEWAY_PLANS.find((p) => p.popular)?.id || WA_GATEWAY_PLANS[0].id
+  );
   const billingMode = "PAYG" as const;
   const [submitting, setSubmitting] = useState(false);
 
@@ -158,7 +160,7 @@ export default function NewWhatsAppGatewayPage() {
                             {plan.maxDevices} {plan.maxDevices === 1 ? "Device" : "Devices"}
                           </span>
                           {plan.popular && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold border", isDark ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
                               Popular
                             </span>
                           )}

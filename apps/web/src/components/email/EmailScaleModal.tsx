@@ -314,7 +314,7 @@ export function EmailScaleModal({
                           </span>
                         )}
                         {plan.isPopular && !isCurrent && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                             Popular
                           </span>
                         )}
