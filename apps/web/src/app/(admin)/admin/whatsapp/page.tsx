@@ -237,39 +237,64 @@ export default function AdminWhatsAppOtpPage() {
         })}
       </div>
 
-      {/* Filters & Search */}
-      <div className={cn('p-4 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-3', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Filters & Search matching Email & SMTP Monitor */}
+      <div
+        className={cn(
+          'flex flex-col sm:flex-row sm:items-center justify-between gap-3 border p-2.5 sm:p-3 rounded-2xl',
+          isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs'
+        )}
+      >
+        <div
+          className={cn(
+            'inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
+          )}
+        >
           {(
             [
-              { id: 'all', label: 'All Gateways' },
-              { id: 'running', label: 'Running' },
-              { id: 'suspended', label: 'Suspended' },
-              { id: 'high-risk', label: 'High Risk / Abuse' },
+              { id: 'all', label: 'All Services', count: services.length },
+              { id: 'running', label: 'Running', count: services.filter((s) => s.status === 'RUNNING').length },
+              { id: 'suspended', label: 'Suspended', count: services.filter((s) => s.status === 'SUSPENDED').length },
+              { id: 'high-risk', label: 'Abuse Risk', count: services.filter((s) => s.telemetry24h?.abuseRisk === 'HIGH').length },
             ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(f.id);
-                setCurrentPage(1);
-              }}
-              className={cn(
-                'px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer',
-                statusFilter === f.id
-                  ? 'bg-cyan-400 text-slate-950'
-                  : isDark
-                    ? 'bg-white/[0.04] text-zinc-400 hover:text-white'
-                    : 'bg-slate-100 text-slate-600 hover:text-slate-900'
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
+          ).map((f) => {
+            const active = statusFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(f.id);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  'px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0',
+                  active
+                    ? 'bg-cyan-400 text-slate-950 shadow-sm'
+                    : isDark
+                      ? 'text-zinc-400 hover:text-white hover:bg-white/5'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+                )}
+              >
+                <span>{f.label}</span>
+                <span
+                  className={cn(
+                    'px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold',
+                    active
+                      ? 'bg-slate-950/15 text-slate-950'
+                      : isDark
+                        ? 'bg-white/[0.08] text-zinc-300'
+                        : 'bg-slate-200 text-slate-700'
+                  )}
+                >
+                  {f.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -527,26 +552,36 @@ export default function AdminWhatsAppOtpPage() {
             </tbody>
           </table>
         </div>
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-white/[0.06]">
+        <div className={cn('px-4 py-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs', isDark ? 'border-white/[0.06] text-zinc-400' : 'border-slate-200 text-slate-500')}>
+          <span>
+            Showing {filteredServices.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1}-
+            {Math.min(currentPage * ITEMS_PER_PAGE, filteredServices.length)} of {filteredServices.length} services
+          </span>
+          {totalPages > 1 && (
             <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Recent Bulk & Failure Logs (Abuse Watch) */}
-      <div className={cn('p-5 rounded-2xl border space-y-3', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
-        <div className="flex items-center justify-between">
-          <h2 className={cn('text-sm font-bold flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
-            <ShieldAlert className="w-4 h-4 text-cyan-400" />
-            Recent Bulk Batches &amp; Failed Deliveries (24h)
-          </h2>
-          <span className="text-[11px] font-mono text-zinc-400">{recentIssueLogs.length} events</span>
+      {/* 24h Abuse & Delivery Telemetry matching Email & SMTP Monitor */}
+      <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+        <div className={cn('p-5 border-b flex items-center gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
+          <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center shrink-0', isDark ? 'bg-cyan-500/15 border-cyan-500/25 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
+            <ShieldAlert className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+              24h Abuse &amp; Delivery Telemetry
+            </h2>
+            <p className={cn('text-xs mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+              Monitor recent WhatsApp bulk bursts and failed deliveries across all customers ({recentIssueLogs.length} events in 24h).
+            </p>
+          </div>
         </div>
         {recentIssueLogs.length === 0 ? (
-          <p className="text-xs text-zinc-500 py-4 text-center">No bulk bursts or failed deliveries in the last 24 hours.</p>
+          <p className="text-xs text-zinc-500 py-8 text-center">No bulk bursts or failed deliveries recorded in the last 24 hours.</p>
         ) : (
-          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
             {recentIssueLogs.map((log) => (
               <div
                 key={log.id}
@@ -572,58 +607,44 @@ export default function AdminWhatsAppOtpPage() {
         )}
       </div>
 
-      {/* Suspend / Unsuspend Modal */}
-      {suspendTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className={cn('w-full max-w-md rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/10' : 'bg-white border-slate-200')}>
-            <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>
-              {suspendTarget.status === 'SUSPENDED' ? 'Unsuspend WhatsApp Gateway' : 'Suspend WhatsApp Gateway'}
-            </h3>
-            <p className="text-xs text-zinc-400">
-              {suspendTarget.status === 'SUSPENDED'
-                ? `Reactivate "${suspendTarget.name}" so the customer can resume sending OTPs?`
-                : `Suspending "${suspendTarget.name}" immediately blocks all UI & REST API sending and starts the 3-day termination grace period.`}
-            </p>
-            {suspendTarget.status !== 'SUSPENDED' && (
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-zinc-400">Suspend Reason</label>
-                <input
-                  type="text"
-                  value={suspendReason}
-                  onChange={(e) => setSuspendReason(e.target.value)}
-                  className={cn('w-full rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white' : 'bg-slate-50 border-slate-200 text-slate-900')}
-                />
-              </div>
-            )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSuspendTarget(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-300 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={executeSuspend}
-                disabled={actingId === suspendTarget.id}
-                className={cn(
-                  'px-4 py-2 rounded-xl text-xs font-bold cursor-pointer',
-                  suspendTarget.status === 'SUSPENDED'
-                    ? 'bg-cyan-400 text-slate-950'
-                    : 'bg-rose-500 text-white'
-                )}
-              >
-                {actingId === suspendTarget.id
-                  ? 'Processing...'
-                  : suspendTarget.status === 'SUSPENDED'
-                    ? 'Confirm Unsuspend'
-                    : 'Confirm Suspend'}
-              </button>
-            </div>
+      {/* Suspend / Unsuspend Modal matching Email & SMTP Monitor */}
+      <ConfirmModal
+        isOpen={!!suspendTarget}
+        onClose={() => setSuspendTarget(null)}
+        onConfirm={executeSuspend}
+        title={suspendTarget?.status === 'SUSPENDED' ? `Unsuspend "${suspendTarget?.name}"?` : `Suspend "${suspendTarget?.name}"?`}
+        description={
+          suspendTarget?.status === 'SUSPENDED'
+            ? 'This will reactivate this WhatsApp OTP Gateway and allow the customer to resume sending OTPs.'
+            : 'This will immediately block all UI & REST API sending and start the 3-day termination grace period without deleting paired devices.'
+        }
+        confirmText={
+          actingId === suspendTarget?.id
+            ? (suspendTarget?.status === 'SUSPENDED' ? 'Unsuspending...' : 'Suspending...')
+            : (suspendTarget?.status === 'SUSPENDED' ? 'Yes, Unsuspend' : 'Yes, Suspend')
+        }
+        cancelText="Cancel"
+        variant={suspendTarget?.status === 'SUSPENDED' ? 'success' : 'warning'}
+        isLoading={actingId === suspendTarget?.id}
+      >
+        {suspendTarget?.status !== 'SUSPENDED' && (
+          <div className="mt-3 text-left">
+            <label className={cn('block text-xs font-semibold mb-1.5', isDark ? 'text-zinc-300' : 'text-slate-700')}>
+              Suspension Reason
+            </label>
+            <input
+              type="text"
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+              placeholder="e.g. Abuse / Spam detected, overdue payment..."
+              className={cn(
+                'w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:border-cyan-500 transition-colors',
+                isDark ? 'bg-[#0a0a0c] border-white/10 text-white placeholder:text-zinc-600' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400'
+              )}
+            />
           </div>
-        </div>
-      )}
+        )}
+      </ConfirmModal>
 
       {/* Terminate Modal */}
       <ConfirmModal
