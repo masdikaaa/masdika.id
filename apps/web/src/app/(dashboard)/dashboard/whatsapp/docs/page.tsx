@@ -11,6 +11,7 @@ export default function WhatsAppApiDocsPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sdkLang, setSdkLang] = useState<"curl" | "laravel" | "node" | "php" | "python" | "go">("laravel");
 
   const baseUrl =
     typeof window !== "undefined" &&
@@ -114,6 +115,219 @@ export default function WhatsAppApiDocsPage() {
         </div>
       </div>
 
+      {/* Integration Examples (macOS Terminal) */}
+      <div className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+        <div>
+          <h2 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+            <Code2 className="w-4 h-4 text-cyan-400" />
+            OTP Integration Examples (Laravel, cURL, Node.js, PHP, Python, Go)
+          </h2>
+          <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+            Copy-paste into your backend controller or auth service to send OTPs using your WHATSAPP API key.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-800 bg-[#0d1117] overflow-hidden shadow-lg">
+          <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 overflow-x-auto">
+              <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
+              </div>
+              <div className="flex items-center gap-1">
+                {(["laravel", "curl", "node", "php", "python", "go"] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setSdkLang(l)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors",
+                      sdkLang === l ? "bg-cyan-400 text-slate-950" : "text-zinc-400 hover:text-white"
+                    )}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const snippets: Record<typeof sdkLang, string> = {
+                  laravel: `use Illuminate\\Support\\Facades\\Http;
+
+// Example inside AuthController / OtpService.php
+$otp = (string) random_int(100000, 999999);
+
+$response = Http::withToken(config('services.masdika_wa.key'))
+    ->acceptJson()
+    ->timeout(20)
+    ->post('${baseUrl}/api/v1/whatsapp/send', [
+        'to' => $user->phone, // e.g. 081234567890 or 6281234567890
+        'otpCode' => $otp,
+        'brandName' => config('app.name'),
+        'useDefaultBanner' => true,
+    ]);
+
+if ($response->failed()) {
+    throw new \\RuntimeException('Failed to send WhatsApp OTP: ' . $response->body());
+}`,
+                  curl: `curl -X POST "${baseUrl}/api/v1/whatsapp/send" \\
+  -H "Authorization: Bearer masdika_your_whatsapp_api_key" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "to": "081234567890",
+    "otpCode": "5521",
+    "brandName": "Masdika Cloud",
+    "useDefaultBanner": true
+  }'`,
+                  node: `const res = await fetch("${baseUrl}/api/v1/whatsapp/send", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer masdika_your_whatsapp_api_key",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    to: "081234567890",
+    otpCode: "5521",
+    brandName: "Masdika Cloud",
+    useDefaultBanner: true,
+  }),
+});
+const data = await res.json();`,
+                  php: `$ch = curl_init("${baseUrl}/api/v1/whatsapp/send");
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_POST => true,
+  CURLOPT_HTTPHEADER => [
+    "Authorization: Bearer masdika_your_whatsapp_api_key",
+    "Content-Type: application/json",
+  ],
+  CURLOPT_POSTFIELDS => json_encode([
+    "to" => "081234567890",
+    "otpCode" => "5521",
+    "brandName" => "Masdika Cloud",
+    "useDefaultBanner" => true,
+  ]),
+]);
+$response = json_decode(curl_exec($ch), true);`,
+                  python: `import requests
+
+res = requests.post(
+    "${baseUrl}/api/v1/whatsapp/send",
+    headers={"Authorization": "Bearer masdika_your_whatsapp_api_key"},
+    json={
+        "to": "081234567890",
+        "otpCode": "5521",
+        "brandName": "Masdika Cloud",
+        "useDefaultBanner": True,
+    },
+    timeout=20,
+)
+print(res.json())`,
+                  go: `payload := []byte(\`{"to":"081234567890","otpCode":"5521","brandName":"Masdika Cloud","useDefaultBanner":true}\`)
+req, _ := http.NewRequest("POST", "${baseUrl}/api/v1/whatsapp/send", bytes.NewBuffer(payload))
+req.Header.Set("Authorization", "Bearer masdika_your_whatsapp_api_key")
+req.Header.Set("Content-Type", "application/json")
+resp, _ := http.DefaultClient.Do(req)`,
+                };
+                copyCode(snippets[sdkLang], `sdk-${sdkLang}`);
+              }}
+              className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              {copiedId === `sdk-${sdkLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>Copy Code</span>
+            </button>
+          </div>
+          <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+            <code>
+              {sdkLang === "laravel"
+                ? `use Illuminate\\Support\\Facades\\Http;
+
+// Example inside AuthController / OtpService.php
+$otp = (string) random_int(100000, 999999);
+
+$response = Http::withToken(config('services.masdika_wa.key'))
+    ->acceptJson()
+    ->timeout(20)
+    ->post('${baseUrl}/api/v1/whatsapp/send', [
+        'to' => $user->phone, // e.g. 081234567890 or 6281234567890
+        'otpCode' => $otp,
+        'brandName' => config('app.name'),
+        'useDefaultBanner' => true,
+    ]);
+
+if ($response->failed()) {
+    throw new \\RuntimeException('Failed to send WhatsApp OTP: ' . $response->body());
+}`
+                : sdkLang === "curl"
+                  ? `curl -X POST "${baseUrl}/api/v1/whatsapp/send" \\
+  -H "Authorization: Bearer masdika_your_whatsapp_api_key" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "to": "081234567890",
+    "otpCode": "5521",
+    "brandName": "Masdika Cloud",
+    "useDefaultBanner": true
+  }'`
+                  : sdkLang === "node"
+                    ? `const res = await fetch("${baseUrl}/api/v1/whatsapp/send", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer masdika_your_whatsapp_api_key",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    to: "081234567890",
+    otpCode: "5521",
+    brandName: "Masdika Cloud",
+    useDefaultBanner: true,
+  }),
+});
+const data = await res.json();`
+                    : sdkLang === "php"
+                      ? `$ch = curl_init("${baseUrl}/api/v1/whatsapp/send");
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_POST => true,
+  CURLOPT_HTTPHEADER => [
+    "Authorization: Bearer masdika_your_whatsapp_api_key",
+    "Content-Type: application/json",
+  ],
+  CURLOPT_POSTFIELDS => json_encode([
+    "to" => "081234567890",
+    "otpCode" => "5521",
+    "brandName" => "Masdika Cloud",
+    "useDefaultBanner" => true,
+  ]),
+]);
+$response = json_decode(curl_exec($ch), true);`
+                      : sdkLang === "python"
+                        ? `import requests
+
+res = requests.post(
+    "${baseUrl}/api/v1/whatsapp/send",
+    headers={"Authorization": "Bearer masdika_your_whatsapp_api_key"},
+    json={
+        "to": "081234567890",
+        "otpCode": "5521",
+        "brandName": "Masdika Cloud",
+        "useDefaultBanner": True,
+    },
+    timeout=20,
+)
+print(res.json())`
+                        : `payload := []byte(\`{"to":"081234567890","otpCode":"5521","brandName":"Masdika Cloud","useDefaultBanner":true}\`)
+req, _ := http.NewRequest("POST", "${baseUrl}/api/v1/whatsapp/send", bytes.NewBuffer(payload))
+req.Header.Set("Authorization", "Bearer masdika_your_whatsapp_api_key")
+req.Header.Set("Content-Type", "application/json")
+resp, _ := http.DefaultClient.Do(req)`}
+            </code>
+          </pre>
+        </div>
+      </div>
+
       {/* Endpoints */}
       <div className="space-y-4">
         {endpoints.map((ep, idx) => (
@@ -138,9 +352,17 @@ export default function WhatsAppApiDocsPage() {
               <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{ep.title}</h3>
               <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>{ep.desc}</p>
             </div>
-            <pre className="p-4 rounded-xl bg-[#0b0d12] border border-white/[0.08] text-xs font-mono text-zinc-100 overflow-x-auto leading-relaxed">
-              <code>{ep.example}</code>
-            </pre>
+            <div className="rounded-xl border border-zinc-800 bg-[#0d1117] overflow-hidden">
+              <div className="px-3.5 py-2 border-b border-white/[0.08] bg-[#161b22] flex items-center gap-1.5" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
+                <span className="ml-2 text-[10px] font-mono text-zinc-400">bash — cURL</span>
+              </div>
+              <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+                <code>{ep.example}</code>
+              </pre>
+            </div>
           </div>
         ))}
       </div>

@@ -139,7 +139,7 @@ export default function WhatsAppDetailPage() {
   const [generatingKey, setGeneratingKey] = useState(false);
   const [revealedKeyIds, setRevealedKeyIds] = useState<Record<number, boolean>>({});
   const [revokeKeyTarget, setRevokeKeyTarget] = useState<any>(null);
-  const [snippetLang, setSnippetLang] = useState<"curl" | "node" | "php" | "python" | "go">("curl");
+  const [snippetLang, setSnippetLang] = useState<"curl" | "laravel" | "node" | "php" | "python" | "go">("curl");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Webhooks & Tools
@@ -520,6 +520,20 @@ export default function WhatsAppDetailPage() {
     "brandName": "${brandName}",
     "useDefaultBanner": true
   }'`,
+      laravel: `use Illuminate\\Support\\Facades\\Http;
+
+$response = Http::withToken('${activeApiKey}')
+    ->acceptJson()
+    ->post('${baseUrl}/api/v1/whatsapp/send', [
+        'to' => '081234567890',
+        'otpCode' => (string) random_int(100000, 999999),
+        'brandName' => '${brandName}',
+        'useDefaultBanner' => true,
+    ]);
+
+if ($response->successful()) {
+    $data = $response->json('data');
+}`,
       node: `const res = await fetch("${baseUrl}/api/v1/whatsapp/send", {
   method: "POST",
   headers: {
@@ -1132,7 +1146,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               </div>
 
               <div className="rounded-2xl bg-[#0b141a] p-4 border border-white/10">
-                <div className="max-w-[310px] rounded-xl bg-[#202c33] text-[#e9edef] overflow-hidden shadow-lg">
+                <div className="max-w-[310px] rounded-xl bg-[#202c33] overflow-hidden shadow-lg" style={{ color: "#e9edef" }}>
                   {useBannerImage && (
                     bannerUrl ? (
                       <img
@@ -1145,22 +1159,22 @@ resp, _ := http.DefaultClient.Do(req)`,
                         className="w-full max-h-48 object-cover"
                       />
                     ) : (
-                      <div className="h-28 bg-gradient-to-br from-cyan-500/20 to-cyan-500/20 flex items-center justify-center text-xs text-zinc-400 border-b border-white/10">
+                      <div className="h-28 bg-gradient-to-br from-cyan-500/20 to-cyan-500/20 flex items-center justify-center text-xs border-b border-white/10" style={{ color: "#94a3b8" }}>
                         Upload Banner ({aspectPreset})
                       </div>
                     )
                   )}
                   <div className="p-3 space-y-2 text-[13px] leading-relaxed">
                     <div>
-                      <div>Kode verifikasi (OTP) Anda adalah:</div>
-                      <div className="font-bold text-white text-base tracking-wider mt-0.5">
+                      <div style={{ color: "#e9edef" }}>Kode verifikasi (OTP) Anda adalah:</div>
+                      <div className="font-bold text-base tracking-wider mt-0.5" style={{ color: "#ffffff" }}>
                         {testOtpCode || "5521"}
                       </div>
                     </div>
-                    <p className="text-xs text-[#d1d7db]">{footerText}</p>
+                    <p className="text-xs" style={{ color: "#d1d7db" }}>{footerText}</p>
                     <div className="flex items-end justify-between text-[11px] pt-1">
-                      <span className="font-bold text-[#e9edef]">— {brandName || "Masdika Cloud"}</span>
-                      <span className="text-[#8696a0] text-[10px]">14.59</span>
+                      <span className="font-bold" style={{ color: "#e9edef" }}>— {brandName || "Masdika Cloud"}</span>
+                      <span className="text-[10px]" style={{ color: "#8696a0" }}>14.59</span>
                     </div>
                   </div>
                 </div>
@@ -1269,34 +1283,43 @@ resp, _ := http.DefaultClient.Do(req)`,
             </div>
           </div>
 
-          {/* Code Snippets */}
-          <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#0b0d12] border-white/[0.1]" : "bg-white border-slate-200")}>
-            <div className={cn("px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2", isDark ? "bg-[#12151e] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {(["curl", "node", "php", "python", "go"] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setSnippetLang(l)}
-                    className={cn(
-                      "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer",
-                      snippetLang === l ? "bg-cyan-400 text-slate-950" : "text-zinc-400 hover:text-white"
-                    )}
-                  >
-                    {l}
-                  </button>
-                ))}
+          {/* macOS Terminal Code Snippets */}
+          <div className="rounded-2xl border border-zinc-800 bg-[#0d1117] overflow-hidden shadow-lg">
+            <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 overflow-x-auto">
+                <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
+                </div>
+                <div className="flex items-center gap-1">
+                  {(["curl", "laravel", "node", "php", "python", "go"] as const).map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      onClick={() => setSnippetLang(l)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors",
+                        snippetLang === l
+                          ? "bg-cyan-400 text-slate-950"
+                          : "text-zinc-400 hover:text-white"
+                      )}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => copyText(snippets[snippetLang], `snip-${snippetLang}`, "Snippet copied")}
-                className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 {copiedId === `snip-${snippetLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>Copy Code</span>
               </button>
             </div>
-            <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed text-zinc-100">
+            <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
               <code>{snippets[snippetLang]}</code>
             </pre>
           </div>
@@ -1338,18 +1361,22 @@ resp, _ := http.DefaultClient.Do(req)`,
               placeholder="HMAC Signing Secret (X-Masdika-Signature)"
               className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs font-mono border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
-            <AdminCheckbox
-              checked={simulateTyping}
-              onChange={setSimulateTyping}
-              label={<span className="text-xs">Simulate &quot;typing...&quot; presence before sending (Anti-Ban)</span>}
-            />
-            <button
-              type="submit"
-              disabled={savingWebhook || !selectedToolSessionId}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
-            >
-              {savingWebhook ? "Saving..." : "Save Webhook Settings"}
-            </button>
+            <div>
+              <AdminCheckbox
+                checked={simulateTyping}
+                onChange={setSimulateTyping}
+                label={<span className="text-xs">Simulate &quot;typing...&quot; presence before sending (Anti-Ban)</span>}
+              />
+            </div>
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={savingWebhook || !selectedToolSessionId}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+              >
+                {savingWebhook ? "Saving..." : "Save Webhook Settings"}
+              </button>
+            </div>
           </form>
 
           {/* Check Number & Groups */}
