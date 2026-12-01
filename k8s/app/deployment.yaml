@@ -68,7 +68,7 @@ spec:
         - name: dockerhub-secret
       containers:
         - name: app
-          image: andikaferdialvianto/masdika-id:72a23e3f1667bc60a81387a22673fdba93de8089
+          image: andikaferdialvianto/masdika-id:3dbb1e3db894070bf37fb3a3889665f0268dba0f
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -231,7 +231,7 @@ spec:
         - name: dockerhub-secret
       containers:
         - name: worker
-          image: andikaferdialvianto/masdika-id:72a23e3f1667bc60a81387a22673fdba93de8089
+          image: andikaferdialvianto/masdika-id:3dbb1e3db894070bf37fb3a3889665f0268dba0f
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -360,7 +360,7 @@ spec:
         - name: dockerhub-secret
       containers:
         - name: vnc-proxy
-          image: andikaferdialvianto/masdika-id:72a23e3f1667bc60a81387a22673fdba93de8089
+          image: andikaferdialvianto/masdika-id:3dbb1e3db894070bf37fb3a3889665f0268dba0f
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
