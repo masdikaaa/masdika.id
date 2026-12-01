@@ -369,14 +369,26 @@ resp, _ := http.DefaultClient.Do(req)`}
 
       {/* Webhook & Anti-Ban Notes */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className={cn("p-5 rounded-2xl border space-y-2", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200")}>
+        <div className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200")}>
           <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
             <Webhook className="w-4 h-4 text-cyan-400" />
-            Webhook HMAC-SHA256 Verification
+            Webhook HMAC-SHA256 Verification (Optional)
           </h3>
           <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-            Every webhook event (<code>message.received</code>, <code>message.ack</code>, <code>session.connected</code>, <code>session.disconnected</code>) includes an <code>X-Masdika-Signature</code> header computed with HMAC-SHA256 of the raw JSON body using your session Webhook Secret.
+            Only needed if your app wants real-time callbacks (<code>message.received</code>, <code>message.ack</code>, <code>session.connected</code>, <code>session.disconnected</code>). Leave Webhook URL blank if you only send OTPs. Each event includes an <code>X-Masdika-Signature</code> HMAC-SHA256 header:
           </p>
+          <div className="rounded-xl border border-zinc-800 bg-[#0d1117] overflow-hidden">
+            <div className="px-3.5 py-2 border-b border-white/[0.08] bg-[#161b22] flex items-center gap-1.5" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
+              <span className="ml-2 text-[10px] font-mono text-zinc-400">Laravel — WebhookController.php</span>
+            </div>
+            <pre className="p-3.5 text-[11px] font-mono overflow-x-auto leading-relaxed bg-[#0d1117]" style={{ color: "#e6edf3" }}>
+              <code>{`$expected = hash_hmac('sha256', $request->getContent(), config('services.masdika_wa.webhook_secret'));
+abort_unless(hash_equals($expected, (string) $request->header('X-Masdika-Signature')), 401);`}</code>
+            </pre>
+          </div>
         </div>
         <div className={cn("p-5 rounded-2xl border space-y-2", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200")}>
           <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>

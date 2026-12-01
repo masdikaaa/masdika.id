@@ -1361,7 +1361,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               type="url"
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
-              placeholder="https://yourapp.com/webhooks/whatsapp"
+              placeholder="Optional Webhook URL (e.g. https://yourapp.com/api/webhooks/whatsapp)"
               className={cn("w-full h-[42px] rounded-xl px-4 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
             <input
