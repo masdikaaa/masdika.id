@@ -79,6 +79,21 @@ export function detectBiometricCapabilityLabel(): {
   };
 }
 
+export async function checkBiometricSupport(): Promise<boolean> {
+  if (typeof window === 'undefined' || !window.PublicKeyCredential) return false;
+  const isMobileAppleOrAndroid = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+  try {
+    if (typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+      const available = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (available) return true;
+    }
+  } catch {
+    // fallback below
+  }
+  // On iOS Safari / Chrome iOS / Android, PublicKeyCredential supports Passkeys/Face ID even when platform check returns false (e.g., iCloud Keychain prompt)
+  return isMobileAppleOrAndroid && Boolean(window.isSecureContext);
+}
+
 export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +103,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
   const [deleteTarget, setDeleteTarget] = useState<PasskeyItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const capability = detectBiometricCapabilityLabel();
+  const [capability, setCapability] = useState(() => detectBiometricCapabilityLabel());
 
   const fetchPasskeys = async () => {
     try {
@@ -104,20 +119,11 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
   };
 
   useEffect(() => {
+    const cap = detectBiometricCapabilityLabel();
+    setCapability(cap);
+    setDeviceNameInput(cap.defaultDeviceName);
     fetchPasskeys();
-    setDeviceNameInput(capability.defaultDeviceName);
-
-    if (
-      typeof window !== 'undefined' &&
-      window.PublicKeyCredential &&
-      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function'
-    ) {
-      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then((available) => setBiometricSupported(available))
-        .catch(() => setBiometricSupported(false));
-    } else {
-      setBiometricSupported(false);
-    }
+    checkBiometricSupport().then(setBiometricSupported).catch(() => setBiometricSupported(false));
   }, []);
 
   const handleRegisterPasskey = async () => {

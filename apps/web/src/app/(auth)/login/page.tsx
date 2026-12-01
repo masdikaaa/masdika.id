@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, ShieldCheck, Sun, Moon, Zap, Server, ScanFace, Fingerprint } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { startAuthentication } from "@simplewebauthn/browser";
-import { detectBiometricCapabilityLabel } from "@/components/settings/BiometricPasskeysSection";
+import { checkBiometricSupport, detectBiometricCapabilityLabel } from "@/components/settings/BiometricPasskeysSection";
 import { motion } from "framer-motion";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { toast } from "sonner";
@@ -31,20 +31,13 @@ export default function LoginPage() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [biometricSupported, setBiometricSupported] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
+  const [biometricCap, setBiometricCap] = useState(() => detectBiometricCapabilityLabel());
   const formLoadTimeRef = useRef(0);
-  const biometricCap = detectBiometricCapabilityLabel();
 
   useEffect(() => {
     formLoadTimeRef.current = Date.now();
-    if (
-      typeof window !== "undefined" &&
-      window.PublicKeyCredential &&
-      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function"
-    ) {
-      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then((ok) => setBiometricSupported(ok))
-        .catch(() => setBiometricSupported(false));
-    }
+    setBiometricCap(detectBiometricCapabilityLabel());
+    checkBiometricSupport().then(setBiometricSupported).catch(() => setBiometricSupported(false));
   }, []);
 
   useEffect(() => {
