@@ -13,7 +13,7 @@ export interface WaGatewayPlan {
 export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   {
     id: 'wa-nano',
-    name: 'WA Nano 5K',
+    name: 'WA Nano',
     tagline: 'Entry-level OTP & notifications for personal projects & UMKM',
     monthlyPrice: 5000,
     hourlyRate: 7,
@@ -28,7 +28,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
   {
     id: 'wa-micro',
-    name: 'WA Micro 10K',
+    name: 'WA Micro',
     tagline: 'Dual-device redundancy for small stores & login OTPs',
     monthlyPrice: 10000,
     hourlyRate: 14,
@@ -43,7 +43,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
   {
     id: 'wa-starter',
-    name: 'WA Starter 15K',
+    name: 'WA Starter',
     tagline: 'Reliable transactional OTP for growing apps & online stores',
     monthlyPrice: 15000,
     hourlyRate: 21,
@@ -59,7 +59,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
   {
     id: 'wa-growth',
-    name: 'WA Growth 25K',
+    name: 'WA Growth',
     tagline: 'Higher daily throughput for SaaS apps & multi-brand senders',
     monthlyPrice: 25000,
     hourlyRate: 35,
@@ -74,7 +74,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
   {
     id: 'wa-pro',
-    name: 'WA Pro 45K',
+    name: 'WA Pro',
     tagline: 'Multi-session gateway for fintech, marketplaces & high-volume alerts',
     monthlyPrice: 45000,
     hourlyRate: 63,
@@ -89,7 +89,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
   {
     id: 'wa-business',
-    name: 'WA Business 75K',
+    name: 'WA Business',
     tagline: 'High-concurrency multi-device pool for teams & resellers',
     monthlyPrice: 75000,
     hourlyRate: 104,
@@ -104,7 +104,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
   {
     id: 'wa-enterprise',
-    name: 'WA Enterprise 120K',
+    name: 'WA Enterprise',
     tagline: 'Dedicated multi-device cluster quota for agencies & large platforms',
     monthlyPrice: 120000,
     hourlyRate: 167,
@@ -122,8 +122,9 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
 export function getWaPlanByIdOrName(input?: string | null): WaGatewayPlan {
   const key = (input || '').trim().toLowerCase();
   return (
-    WA_GATEWAY_PLANS.find((p) => p.id === key || p.name.toLowerCase() === key) ||
-    WA_GATEWAY_PLANS[0]
+    WA_GATEWAY_PLANS.find(
+      (p) => p.id === key || p.name.toLowerCase() === key || (key && key.startsWith(p.name.toLowerCase()))
+    ) || WA_GATEWAY_PLANS[0]
   );
 }
 
