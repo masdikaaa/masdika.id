@@ -1090,6 +1090,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   value={testSessionId || ""}
                   onChange={(val) => setTestSessionId(Number(val))}
                   placeholder="Select WhatsApp device..."
+                  className="h-[42px]"
                   options={(service.sessions || []).map((s: any) => ({
                     value: s.id,
                     label: `${s.label} (${s.status})`,
@@ -1101,7 +1102,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   value={testPhone}
                   onChange={(e) => setTestPhone(e.target.value)}
                   placeholder="Target WA (e.g. 08123456789)"
-                  className={cn("rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  className={cn("h-[42px] rounded-xl px-4 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
                 />
                 <div className="flex gap-1.5">
                   <input
@@ -1109,7 +1110,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                     value={testOtpCode}
                     onChange={(e) => setTestOtpCode(e.target.value)}
                     placeholder="OTP Code"
-                    className={cn("w-full rounded-xl px-3 py-2.5 text-xs font-mono font-bold border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full h-[42px] rounded-xl px-4 text-sm font-mono font-bold border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                   <button
                     type="button"
@@ -1342,6 +1343,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               value={selectedToolSessionId || ""}
               onChange={(val) => setSelectedToolSessionId(Number(val))}
               placeholder="Select WhatsApp device..."
+              className="h-[42px]"
               options={(service.sessions || []).map((s: any) => ({
                 value: s.id,
                 label: `${s.label} (${s.phone || s.status})`,
@@ -1352,14 +1354,14 @@ resp, _ := http.DefaultClient.Do(req)`,
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://yourapp.com/webhooks/whatsapp"
-              className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn("w-full h-[42px] rounded-xl px-4 text-sm border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
             <input
               type="text"
               value={webhookSecret}
               onChange={(e) => setWebhookSecret(e.target.value)}
               placeholder="HMAC Signing Secret (X-Masdika-Signature)"
-              className={cn("w-full rounded-xl px-3.5 py-2.5 text-xs font-mono border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              className={cn("w-full h-[42px] rounded-xl px-4 text-sm font-mono border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900")}
             />
             <div>
               <AdminCheckbox
