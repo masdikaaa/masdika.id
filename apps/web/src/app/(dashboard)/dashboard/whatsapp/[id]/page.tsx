@@ -80,7 +80,8 @@ function resizeImageFileToDataUrl(file: File, preset: AspectPreset): Promise<str
         const ctx = canvas.getContext("2d");
         if (!ctx) return reject(new Error("Canvas unavailable"));
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
+        const webpUrl = canvas.toDataURL("image/webp", 0.82);
+        resolve(webpUrl.startsWith("data:image/webp") ? webpUrl : canvas.toDataURL("image/jpeg", 0.85));
       };
       img.src = String(reader.result);
     };
