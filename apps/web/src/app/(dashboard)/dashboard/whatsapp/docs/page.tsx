@@ -134,24 +134,24 @@ export default function WhatsAppApiDocsPage() {
         >
           <div
             className={cn(
-              "px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3",
+              "px-3.5 py-2.5 border-b flex items-center justify-between gap-2",
               isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50"
             )}
           >
-            <div className="flex items-center gap-3 overflow-x-auto">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {(["laravel", "curl", "node", "php", "python", "go"] as const).map((l) => (
                   <button
                     key={l}
                     type="button"
                     onClick={() => setSdkLang(l)}
                     className={cn(
-                      "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors",
+                      "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors shrink-0 whitespace-nowrap",
                       sdkLang === l
                         ? "bg-cyan-400 text-slate-950"
                         : isDark
@@ -164,11 +164,13 @@ export default function WhatsAppApiDocsPage() {
                 ))}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const snippets: Record<typeof sdkLang, string> = {
-                  laravel: `use Illuminate\\Support\\Facades\\Http;
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={cn("h-4 w-px shrink-0", isDark ? "bg-white/10" : "bg-slate-200")} aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => {
+                  const snippets: Record<typeof sdkLang, string> = {
+                    laravel: `use Illuminate\\Support\\Facades\\Http;
 
 // Example inside AuthController / OtpService.php
 $otp = (string) random_int(100000, 999999);
@@ -186,7 +188,7 @@ $response = Http::withToken(config('services.masdika_wa.key'))
 if ($response->failed()) {
     throw new \\RuntimeException('Failed to send WhatsApp OTP: ' . $response->body());
 }`,
-                  curl: `curl -X POST "${baseUrl}/api/v1/whatsapp/send" \\
+                    curl: `curl -X POST "${baseUrl}/api/v1/whatsapp/send" \\
   -H "Authorization: Bearer masdika_your_whatsapp_api_key" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -195,7 +197,7 @@ if ($response->failed()) {
     "brandName": "Masdika Cloud",
     "useDefaultBanner": true
   }'`,
-                  node: `const res = await fetch("${baseUrl}/api/v1/whatsapp/send", {
+                    node: `const res = await fetch("${baseUrl}/api/v1/whatsapp/send", {
   method: "POST",
   headers: {
     "Authorization": "Bearer masdika_your_whatsapp_api_key",
@@ -209,7 +211,7 @@ if ($response->failed()) {
   }),
 });
 const data = await res.json();`,
-                  php: `$ch = curl_init("${baseUrl}/api/v1/whatsapp/send");
+                    php: `$ch = curl_init("${baseUrl}/api/v1/whatsapp/send");
 curl_setopt_array($ch, [
   CURLOPT_RETURNTRANSFER => true,
   CURLOPT_POST => true,
@@ -225,7 +227,7 @@ curl_setopt_array($ch, [
   ]),
 ]);
 $response = json_decode(curl_exec($ch), true);`,
-                  python: `import requests
+                    python: `import requests
 
 res = requests.post(
     "${baseUrl}/api/v1/whatsapp/send",
@@ -239,22 +241,23 @@ res = requests.post(
     timeout=20,
 )
 print(res.json())`,
-                  go: `payload := []byte(\`{"to":"081234567890","otpCode":"5521","brandName":"Masdika Cloud","useDefaultBanner":true}\`)
+                    go: `payload := []byte(\`{"to":"081234567890","otpCode":"5521","brandName":"Masdika Cloud","useDefaultBanner":true}\`)
 req, _ := http.NewRequest("POST", "${baseUrl}/api/v1/whatsapp/send", bytes.NewBuffer(payload))
 req.Header.Set("Authorization", "Bearer masdika_your_whatsapp_api_key")
 req.Header.Set("Content-Type", "application/json")
 resp, _ := http.DefaultClient.Do(req)`,
-                };
-                copyCode(snippets[sdkLang], `sdk-${sdkLang}`);
-              }}
-              className={cn(
-                "text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0",
-                isDark ? "text-cyan-400" : "text-cyan-600"
-              )}
-            >
-              {copiedId === `sdk-${sdkLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>Copy Code</span>
-            </button>
+                  };
+                  copyCode(snippets[sdkLang], `sdk-${sdkLang}`);
+                }}
+                className={cn(
+                  "text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap",
+                  isDark ? "text-cyan-400" : "text-cyan-600"
+                )}
+              >
+                {copiedId === `sdk-${sdkLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>Copy Code</span>
+              </button>
+            </div>
           </div>
           <pre
             className="p-4 text-xs font-mono overflow-x-auto leading-relaxed"

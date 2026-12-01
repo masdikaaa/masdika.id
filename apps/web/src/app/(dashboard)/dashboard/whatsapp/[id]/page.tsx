@@ -1370,24 +1370,24 @@ resp, _ := http.DefaultClient.Do(req)`,
           >
             <div
               className={cn(
-                "px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3",
+                "px-3.5 py-2.5 border-b flex items-center justify-between gap-2",
                 isDark ? "border-white/[0.08] bg-[#161b22]" : "border-slate-200 bg-slate-50"
               )}
             >
-              <div className="flex items-center gap-3 overflow-x-auto">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {(["curl", "laravel", "node", "php", "python", "go"] as const).map((l) => (
                     <button
                       key={l}
                       type="button"
                       onClick={() => setSnippetLang(l)}
                       className={cn(
-                        "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors",
+                        "px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors shrink-0 whitespace-nowrap",
                         snippetLang === l
                           ? "bg-cyan-400 text-slate-950"
                           : isDark
@@ -1400,17 +1400,20 @@ resp, _ := http.DefaultClient.Do(req)`,
                   ))}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => copyText(snippets[snippetLang], `snip-${snippetLang}`, "Snippet copied")}
-                className={cn(
-                  "text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0",
-                  isDark ? "text-cyan-400" : "text-cyan-600"
-                )}
-              >
-                {copiedId === `snip-${snippetLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>Copy Code</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className={cn("h-4 w-px shrink-0", isDark ? "bg-white/10" : "bg-slate-200")} aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => copyText(snippets[snippetLang], `snip-${snippetLang}`, "Snippet copied")}
+                  className={cn(
+                    "text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap",
+                    isDark ? "text-cyan-400" : "text-cyan-600"
+                  )}
+                >
+                  {copiedId === `snip-${snippetLang}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copy Code</span>
+                </button>
+              </div>
             </div>
             <pre
               className="p-4 text-xs font-mono overflow-x-auto leading-relaxed"
