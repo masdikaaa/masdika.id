@@ -73,8 +73,7 @@ export default function WhatsAppApiDocsPage() {
           Back to WhatsApp OTP
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5", isDark ? "text-white" : "text-slate-900")}>
-            <BookOpen className="w-6 h-6 text-cyan-400" />
+          <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
             WhatsApp OTP &amp; Gateway API Documentation
           </h1>
           <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
