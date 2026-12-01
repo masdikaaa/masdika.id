@@ -310,14 +310,14 @@ export default function DashboardOverview() {
         >
           <div
             className={cn(
-              "px-3.5 py-2 border-b flex justify-between items-center shrink-0",
+              "px-3.5 py-2 border-b flex justify-between items-center gap-3 shrink-0",
               isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
             )}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className={cn(
-                  "w-7 h-7 rounded-lg flex items-center justify-center border",
+                  "w-7 h-7 rounded-lg flex items-center justify-center border shrink-0",
                   isDark
                     ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
                     : "bg-cyan-50 border-cyan-200 text-cyan-700"
