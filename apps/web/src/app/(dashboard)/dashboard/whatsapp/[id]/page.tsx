@@ -41,6 +41,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Select } from "@/components/ui/Select";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
+import { Pagination } from "@/components/ui/Pagination";
 import { formatRupiah } from "@/lib/billing";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
 import { toast } from "sonner";
@@ -159,6 +160,8 @@ export default function WhatsAppDetailPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [logSearch, setLogSearch] = useState("");
+  const [logsPage, setLogsPage] = useState(1);
+  const LOGS_PER_PAGE = 15;
 
   const baseUrl =
     typeof window !== "undefined" &&
@@ -716,9 +719,19 @@ resp, _ := http.DefaultClient.Do(req)`,
         )}
       </div>
 
-      {/* Navigation Tabs (1-line horizontal scrollable matching Email & SMTP Relay) */}
-      <div className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className={cn("inline-flex items-center gap-1.5 p-1 rounded-xl border min-w-max", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      {/* Navigation Tabs (matching Email & SMTP Relay double-bezel bar) */}
+      <div
+        className={cn(
+          "flex flex-col sm:flex-row sm:items-center justify-between gap-3 border p-2.5 sm:p-3 rounded-2xl transition-colors w-full",
+          isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
+        )}
+      >
+        <div
+          className={cn(
+            "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+        >
           {[
             { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
             { id: "studio", label: "OTP & Banner Studio (Test Dummy)", icon: Sparkles },
@@ -747,6 +760,10 @@ resp, _ := http.DefaultClient.Do(req)`,
               </button>
             );
           })}
+        </div>
+        <div className={cn("hidden lg:flex items-center gap-2 text-[11px] font-mono px-2 shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <span className="w-2 h-2 rounded-full bg-cyan-400" />
+          <span>ID-SDA • {connectedSessions.length}/{service.maxDevices} Online</span>
         </div>
       </div>
 
@@ -1488,7 +1505,10 @@ resp, _ := http.DefaultClient.Do(req)`,
                 <input
                   type="text"
                   value={logSearch}
-                  onChange={(e) => setLogSearch(e.target.value)}
+                  onChange={(e) => {
+                    setLogSearch(e.target.value);
+                    setLogsPage(1);
+                  }}
                   placeholder="Search recipient, status..."
                   className={cn("pl-8 pr-3 py-1.5 rounded-xl text-xs border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                 />
@@ -1522,7 +1542,9 @@ resp, _ := http.DefaultClient.Do(req)`,
                     </td>
                   </tr>
                 ) : (
-                  filteredLogs.map((l) => (
+                  filteredLogs
+                    .slice((logsPage - 1) * LOGS_PER_PAGE, logsPage * LOGS_PER_PAGE)
+                    .map((l) => (
                     <tr key={l.id}>
                       <td className="px-4 py-3">
                         <span
@@ -1552,6 +1574,15 @@ resp, _ := http.DefaultClient.Do(req)`,
               </tbody>
             </table>
           </div>
+          {Math.ceil(filteredLogs.length / LOGS_PER_PAGE) > 1 && (
+            <div className={cn("p-4 border-t", isDark ? "border-white/[0.06]" : "border-slate-200")}>
+              <Pagination
+                currentPage={logsPage}
+                totalPages={Math.ceil(filteredLogs.length / LOGS_PER_PAGE)}
+                onPageChange={setLogsPage}
+              />
+            </div>
+          )}
         </div>
       )}
 

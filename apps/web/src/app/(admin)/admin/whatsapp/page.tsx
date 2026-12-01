@@ -287,9 +287,120 @@ export default function AdminWhatsAppOtpPage() {
         </div>
       </div>
 
-      {/* Services Table */}
+      {/* Services List (Mobile Cards + Desktop Table) */}
       <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
-        <div className="overflow-x-auto">
+        {/* Mobile Responsive Cards */}
+        <div className="lg:hidden divide-y divide-white/[0.06]">
+          {paginatedServices.length === 0 ? (
+            <div className="px-4 py-10 text-center text-xs text-zinc-500">
+              {loading ? 'Loading WhatsApp OTP gateways...' : 'No matching WhatsApp OTP gateways found.'}
+            </div>
+          ) : (
+            paginatedServices.map((svc) => {
+              const risk = svc.telemetry24h?.abuseRisk || 'LOW';
+              const isSuspended = svc.status === 'SUSPENDED';
+              const onlineCount = svc.sessions?.filter((d: any) => d.status === 'CONNECTED').length || 0;
+              return (
+                <div key={svc.id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className={cn('font-bold text-sm truncate', isDark ? 'text-white' : 'text-slate-900')}>{svc.name}</div>
+                      <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
+                        {svc.planName} • {formatRupiah(svc.hourlyRate)}/hr
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className={cn(
+                          'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border',
+                          risk === 'HIGH'
+                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                            : risk === 'MEDIUM'
+                              ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                              : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25'
+                        )}
+                      >
+                        {risk}
+                      </span>
+                      <span
+                        className={cn(
+                          'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border',
+                          isSuspended
+                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                            : 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30'
+                        )}
+                      >
+                        {svc.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={cn('p-2.5 rounded-xl border space-y-1', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50 border-slate-200')}>
+                    <Link
+                      href={`/admin/customers/${svc.user?.id}`}
+                      className="font-semibold text-cyan-400 hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>{svc.user?.name}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                    <div className="text-[11px] text-zinc-400 truncate">{svc.user?.email}</div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 font-mono">
+                    <div className={cn('p-2.5 rounded-xl border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50 border-slate-200')}>
+                      <div className="text-[10px] text-zinc-500 uppercase font-bold">DEVICES</div>
+                      <div className={cn('font-bold mt-0.5', isDark ? 'text-white' : 'text-slate-900')}>
+                        {onlineCount} / {svc.maxDevices} Online
+                      </div>
+                    </div>
+                    <div className={cn('p-2.5 rounded-xl border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50 border-slate-200')}>
+                      <div className="text-[10px] text-zinc-500 uppercase font-bold">TODAY QUOTA</div>
+                      <div className={cn('font-bold mt-0.5', isDark ? 'text-white' : 'text-slate-900')}>
+                        {svc.telemetry24h?.usedToday || 0} / {svc.dailySendLimit}
+                      </div>
+                    </div>
+                  </div>
+
+                  {isSuspended && svc.suspendReason && (
+                    <div className="text-[11px] text-rose-400 truncate">Reason: {svc.suspendReason}</div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={actingId === svc.id}
+                      onClick={() => {
+                        setSuspendReason(isSuspended ? '' : 'Suspended by Administrator (Abuse / Spam)');
+                        setSuspendTarget(svc);
+                      }}
+                      className={cn(
+                        'flex-1 px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer inline-flex items-center justify-center gap-1.5',
+                        isSuspended
+                          ? 'border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10'
+                          : 'border-amber-500/30 text-amber-400 hover:bg-amber-500/10'
+                      )}
+                    >
+                      {isSuspended ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                      <span>{isSuspended ? 'Unsuspend' : 'Suspend'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actingId === svc.id}
+                      onClick={() => setTerminateTarget(svc)}
+                      className="px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/25 text-rose-400 hover:bg-rose-500/10 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Terminate</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className={cn('text-[10px] uppercase font-bold tracking-wider border-b', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-zinc-400' : 'bg-slate-50 border-slate-200 text-slate-500')}>
               <tr>
