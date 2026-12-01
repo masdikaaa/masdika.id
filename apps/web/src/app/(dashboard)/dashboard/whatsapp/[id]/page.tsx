@@ -116,6 +116,7 @@ export default function WhatsAppDetailPage() {
   const [pairingPhone, setPairingPhone] = useState("");
   const [addingDevice, setAddingDevice] = useState(false);
   const [deleteSessionTarget, setDeleteSessionTarget] = useState<any>(null);
+  const [deletingSession, setDeletingSession] = useState(false);
 
   // OTP & Banner Studio
   const [brandName, setBrandName] = useState("Masdika Cloud");
@@ -293,14 +294,19 @@ export default function WhatsAppDetailPage() {
   };
 
   const handleDeleteSession = async () => {
-    if (!deleteSessionTarget) return;
-    const res = await fetch(`/api/user/whatsapp/${id}/sessions?sessionId=${deleteSessionTarget.id}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) return toast.error("Failed to delete device");
-    toast.success("Device removed");
-    setDeleteSessionTarget(null);
-    loadService(true);
+    if (!deleteSessionTarget || deletingSession) return;
+    setDeletingSession(true);
+    try {
+      const res = await fetch(`/api/user/whatsapp/${id}/sessions?sessionId=${deleteSessionTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) return toast.error("Failed to delete device");
+      toast.success("Device removed");
+      setDeleteSessionTarget(null);
+      loadService(true);
+    } finally {
+      setDeletingSession(false);
+    }
   };
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -635,7 +641,8 @@ resp, _ := http.DefaultClient.Do(req)`,
               </div>
               <p className={cn("text-xs font-mono truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
                 {service.planName} • {connectedSessions.length}/{service.maxDevices} Devices Online •{" "}
-                {service.dailySendLimit.toLocaleString("id-ID")} msgs/day •{" "}
+                {(service.dailyUsedToday ?? 0).toLocaleString("id-ID")}/{service.dailySendLimit.toLocaleString("id-ID")} msgs today{" "}
+                ({Math.max(0, service.dailySendLimit - (service.dailyUsedToday ?? 0)).toLocaleString("id-ID")} left) •{" "}
                 {service.billingMode === "MONTHLY"
                   ? `${formatRupiah(service.monthlyPrice)}/mo`
                   : `${formatRupiah(service.hourlyRate)}/hr (PAYG)`}

@@ -58,7 +58,7 @@ export default function WhatsAppListPage() {
               WhatsApp OTP Gateway
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 inline-flex items-center gap-1.5">
-              <img src="/images/apps/whatsapp.svg?v=2" alt="WhatsApp" className="w-3.5 h-3.5" />
+              <Smartphone className="w-3.5 h-3.5" />
               Multi-Session Gateway
             </span>
           </div>
@@ -240,9 +240,9 @@ export default function WhatsAppListPage() {
                       </div>
                     </div>
                     <div className={cn("p-2.5 rounded-xl border", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                      <div className="text-[10px] text-zinc-500 uppercase font-bold">QUOTA &amp; SEND</div>
+                      <div className="text-[10px] text-zinc-500 uppercase font-bold">TODAY&apos;S USAGE</div>
                       <div className={cn("font-mono font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
-                        {svc.dailySendLimit.toLocaleString("id-ID")} / day
+                        {(svc.dailyUsedToday ?? 0).toLocaleString("id-ID")} / {svc.dailySendLimit.toLocaleString("id-ID")}
                       </div>
                     </div>
                   </div>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { deleteWaSessionOnNode, getWaSessionStatusOnNode } from '@/lib/wa-gateway';
+import { deleteWaSessionOnNode, getWaDailyUsedCount, getWaSessionStatusOnNode } from '@/lib/wa-gateway';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 import { deleteWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from '@/lib/rustfs';
 
@@ -68,9 +68,11 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     })
   );
 
+  const dailyUsedToday = await getWaDailyUsedCount(prisma, service.id).catch(() => 0);
+
   return NextResponse.json({
     success: true,
-    service: { ...service, sessions: enrichedSessions },
+    service: { ...service, dailyUsedToday, sessions: enrichedSessions },
   });
 }
 

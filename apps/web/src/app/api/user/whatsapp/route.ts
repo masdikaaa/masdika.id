@@ -5,7 +5,7 @@ import { assertSufficientCommitmentBalance, getUserServicesCommitment } from '@/
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
-import { WA_GATEWAY_PLANS, getWaGatewayRuntimeConfig, getWaPlanByIdOrName } from '@/lib/wa-gateway';
+import { WA_GATEWAY_PLANS, getWaDailyUsedCount, getWaGatewayRuntimeConfig, getWaPlanByIdOrName } from '@/lib/wa-gateway';
 
 export async function GET() {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -29,13 +29,20 @@ export async function GET() {
     getUserServicesCommitment(user.id),
   ]);
 
+  const servicesWithUsage = await Promise.all(
+    services.map(async (s) => ({
+      ...s,
+      dailyUsedToday: await getWaDailyUsedCount(prisma, s.id).catch(() => 0),
+    }))
+  );
+
   return NextResponse.json({
     success: true,
     gatewayReady: cfg.configured,
     balance: dbUser?.balance || 0,
     activeCommitment: commitment.totalMonthly || 0,
     plans: WA_GATEWAY_PLANS,
-    services,
+    services: servicesWithUsage,
   });
 }
 
@@ -128,38 +135,50 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return svc;
+      const latestInvoice = await tx.invoice.findFirst({
+        where: { userId: user.id, type: 'WHATSAPP_OTP' },
+        orderBy: { id: 'desc' },
+        select: { invoiceNumber: true },
+      });
+
+      return { svc, invoiceNumber: latestInvoice?.invoiceNumber || `INV-PAYG-${svc.id}` };
     });
+
+    const createdService = created.svc;
 
     try {
       const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });
       if (dbUser) {
         const email = decryptDeterministic(dbUser.email) || dbUser.email;
         const name = decryptDeterministic(dbUser.name) || dbUser.name || 'Customer';
-        sendCustomerPaymentSuccessEmail({
-          toEmail: email,
-          customerName: name,
-          type: 'SUBSCRIPTION',
-          planName: created.planName,
-          serviceName: `WhatsApp OTP Gateway - ${created.name}`,
-          amount: upfrontCost,
-          invoiceNumber: `WA-${created.id}`,
-          billingMode: created.billingMode,
-        }).catch(console.error);
-        sendAdminNewOrderEmail({
-          customerName: name,
-          customerEmail: email,
-          type: 'SUBSCRIPTION',
-          planName: created.planName,
-          serviceName: `WhatsApp OTP Gateway - ${created.name}`,
-          amount: upfrontCost,
-          paymentMethod: 'Account Balance',
-          invoiceNumber: `WA-${created.id}`,
-        }).catch(console.error);
+        await Promise.allSettled([
+          sendCustomerPaymentSuccessEmail({
+            toEmail: email,
+            customerName: name,
+            type: 'SUBSCRIPTION',
+            planName: createdService.planName,
+            serviceName: `WhatsApp OTP Gateway - ${createdService.name}`,
+            amount: upfrontCost,
+            invoiceNumber: created.invoiceNumber,
+            billingMode: createdService.billingMode,
+          }),
+          sendAdminNewOrderEmail({
+            customerName: name,
+            customerEmail: email,
+            type: 'SUBSCRIPTION',
+            planName: createdService.planName,
+            serviceName: `WhatsApp OTP Gateway - ${createdService.name}`,
+            amount: upfrontCost,
+            paymentMethod: 'Account Balance',
+            invoiceNumber: created.invoiceNumber,
+          }),
+        ]);
       }
-    } catch {}
+    } catch (emailErr) {
+      console.error('WhatsApp order email error:', emailErr);
+    }
 
-    return NextResponse.json({ success: true, data: created }, { status: 201 });
+    return NextResponse.json({ success: true, data: createdService }, { status: 201 });
   } catch (err: any) {
     if (err?.message === 'INSUFFICIENT_BALANCE' || err?.status === 402) {
       return NextResponse.json({ error: err?.message || 'Insufficient balance for this order.' }, { status: 402 });

@@ -185,10 +185,15 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
   const sess = await prisma.whatsAppSession.findFirst({
     where: { id: sessionId, serviceId, userId: user.id },
   });
-  if (!sess) return NextResponse.json({ error: 'Session not found' }, { status: 404 });
+  if (!sess) {
+    // Idempotent: if double-clicked, return success if already deleted
+    return NextResponse.json({ success: true, alreadyDeleted: true });
+  }
 
   await deleteWaSessionOnNode(sess.sessionKey).catch(() => {});
-  await prisma.whatsAppSession.delete({ where: { id: sess.id } });
+  await prisma.whatsAppSession.deleteMany({
+    where: { id: sess.id, serviceId, userId: user.id },
+  });
 
   return NextResponse.json({ success: true });
 }

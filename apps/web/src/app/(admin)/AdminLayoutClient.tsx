@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, FolderGit2, FileText, MessageSquare, Settings, LogOut, Search, Bell, MessageCircle, Briefcase, ShieldBan, ShieldAlert, Heart, Mail, Users, HardDrive, Calendar, BookOpen, LayoutList, Bot, Key, Receipt, CreditCard, Ticket, Network, Terminal, Activity, Gift, Wallet, Sun, Moon, Globe, Star, UploadCloud, Boxes, AppWindow, Send, ChevronDown, Database, Sparkles } from "lucide-react";
+import { LayoutDashboard, FolderGit2, FileText, MessageSquare, Settings, LogOut, Search, Bell, MessageCircle, Briefcase, ShieldBan, ShieldAlert, Heart, Mail, Users, HardDrive, Calendar, BookOpen, LayoutList, Bot, Key, Receipt, CreditCard, Ticket, Network, Terminal, Activity, Gift, Wallet, Sun, Moon, Globe, Star, UploadCloud, Boxes, AppWindow, Send, ChevronDown, Database, Sparkles, Smartphone } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
@@ -43,6 +43,7 @@ const SIDEBAR_LINKS = [
   { name: "Cloudflared Tunnels", href: "/admin/cloudflared", icon: SiCloudflare, color: "text-cyan-400", group: "Cloud Services" },
   { name: "DNS Management", href: "/admin/dns", icon: Globe, color: "text-cyan-400", group: "Cloud Services" },
   { name: "Email & SMTP", href: "/admin/email", icon: Mail, color: "text-cyan-400", group: "Cloud Services" },
+  { name: "WhatsApp OTP", href: "/admin/whatsapp", icon: Smartphone, color: "text-cyan-400", group: "Cloud Services" },
 
   { name: "Customers", href: "/admin/customers", icon: Users, color: "text-cyan-400", group: "Billing & Subscriptions" },
   { name: "Invoices", href: "/admin/invoices", icon: Receipt, color: "text-cyan-400", group: "Billing & Subscriptions" },
