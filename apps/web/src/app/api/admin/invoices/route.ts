@@ -49,7 +49,12 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    const invoices = await enrichInvoicesWithServiceDetails(rawInvoices);
+    let invoices = rawInvoices;
+    try {
+      invoices = await enrichInvoicesWithServiceDetails(rawInvoices);
+    } catch (enrichErr) {
+      console.warn("Invoice enrichment failed, returning raw invoices:", enrichErr);
+    }
 
     const decryptedInvoices = invoices.map(invoice => {
       let email = invoice.user?.email || "";

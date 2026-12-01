@@ -22,7 +22,7 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
     if (!d) return;
     parsedMap.set(idx, d);
 
-    const hasSpecs = Boolean(d.planName && (d.storageGb || d.cpuShares || d.memoryMb || d.maxSessions));
+    const hasSpecs = Boolean(d.planName && (d.storageGb || d.cpuShares || d.memoryMb || d.maxDevices));
     if (hasSpecs) return;
 
     if (typeof d.appServiceId === 'number') appIds.add(d.appServiceId);
@@ -57,7 +57,7 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
     waIds.size > 0
       ? prisma.whatsAppService.findMany({
           where: { id: { in: Array.from(waIds) } },
-          select: { id: true, name: true, planName: true, maxSessions: true, billingMode: true },
+          select: { id: true, name: true, planName: true, maxDevices: true, dailySendLimit: true, billingMode: true },
         })
       : Promise.resolve([]),
   ]);
@@ -113,7 +113,8 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
         ...d,
         name: d.name || wa.name,
         planName: d.planName || wa.planName,
-        maxSessions: d.maxSessions ?? wa.maxSessions,
+        maxDevices: d.maxDevices ?? wa.maxDevices,
+        dailySendLimit: d.dailySendLimit ?? wa.dailySendLimit,
         billingMode: d.billingMode || wa.billingMode,
       };
     }

@@ -41,7 +41,7 @@ export default function AdminWhatsAppOtpPage() {
 
   const [terminateTarget, setTerminateTarget] = useState<any>(null);
   const [suspendTarget, setSuspendTarget] = useState<any>(null);
-  const [suspendReason, setSuspendReason] = useState<string>('Suspended by Administrator (Abuse / Policy)');
+  const [suspendReason, setSuspendReason] = useState<string>('Suspended by Administrator');
   const [actingId, setActingId] = useState<number | null>(null);
 
   const fetchMonitor = async () => {
@@ -617,7 +617,7 @@ export default function AdminWhatsAppOtpPage() {
         description={
           suspendTarget?.status === 'SUSPENDED'
             ? 'This will reactivate this WhatsApp OTP Gateway and allow the customer to resume sending OTPs.'
-            : 'This will immediately block all UI & REST API sending and start the 3-day termination grace period without deleting paired devices.'
+            : 'This will immediately block all UI & REST API sending and pause paired WhatsApp sessions without deleting any data.'
         }
         confirmText={
           actingId === suspendTarget?.id
