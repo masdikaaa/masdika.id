@@ -29,15 +29,9 @@ export async function GET() {
     getUserServicesCommitment(user.id),
   ]);
 
-  let nodeHost = '192.168.79.23:30880';
-  try {
-    if (cfg.apiUrl) nodeHost = new URL(cfg.apiUrl).host;
-  } catch {}
-
   return NextResponse.json({
     success: true,
     gatewayReady: cfg.configured,
-    nodeHost,
     balance: dbUser?.balance || 0,
     activeCommitment: commitment.totalMonthly || 0,
     plans: WA_GATEWAY_PLANS,

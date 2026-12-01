@@ -23,7 +23,6 @@ export default function WhatsAppListPage() {
   const [loading, setLoading] = useState(true);
   const [services, setServices] = useState<any[]>([]);
   const [gatewayReady, setGatewayReady] = useState(true);
-  const [nodeHost, setNodeHost] = useState("192.168.79.23:30880");
 
   const loadServices = async () => {
     setLoading(true);
@@ -33,7 +32,6 @@ export default function WhatsAppListPage() {
       if (res.ok) {
         setServices(json.services || []);
         setGatewayReady(Boolean(json.gatewayReady));
-        if (json.nodeHost) setNodeHost(json.nodeHost);
       }
     } finally {
       setLoading(false);
@@ -106,7 +104,7 @@ export default function WhatsAppListPage() {
       </div>
 
       {/* 4 KPI Cards matching Email & SMTP Relay */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
             label: "WA GATEWAYS",
@@ -121,9 +119,9 @@ export default function WhatsAppListPage() {
             icon: Activity,
           },
           {
-            label: "ENGINE & NODE",
+            label: "ENGINE & REGION",
             value: "whatsmeow",
-            sub: nodeHost,
+            sub: "ID-SDA",
             icon: Server,
           },
           {
@@ -138,23 +136,30 @@ export default function WhatsAppListPage() {
             <div
               key={kpi.label}
               className={cn(
-                "p-5 rounded-2xl border flex items-start justify-between gap-3",
-                isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
+                "rounded-2xl border p-5 transition-all shadow-2xs",
+                isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
               )}
             >
-              <div className="space-y-2 min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              <div className="flex items-center justify-between mb-3">
+                <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
                   {kpi.label}
-                </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className={cn("text-xl font-black tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
-                    {kpi.value}
-                  </span>
-                  <span className="text-xs font-bold text-cyan-400 truncate">{kpi.sub}</span>
+                </span>
+                <div
+                  className={cn(
+                    "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
+                    isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
-                <Icon className="w-4 h-4" />
+              <div className="flex items-baseline gap-2">
+                <span className={cn("text-2xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+                  {kpi.value}
+                </span>
+                <span className={cn("text-xs font-semibold", isDark ? "text-cyan-400" : "text-cyan-600")}>
+                  {kpi.sub}
+                </span>
               </div>
             </div>
           );
