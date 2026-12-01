@@ -508,29 +508,30 @@ function EmailServiceDetailContent() {
 
   return (
     <div className="space-y-6 w-full">
-      {/* Back Button */}
-      <div>
-        <Link
-          href="/dashboard/email"
+      <div className="space-y-4">
+        {/* Back Button */}
+        <div>
+          <Link
+            href="/dashboard/email"
+            className={cn(
+              "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+              isDark
+                ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+                : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
+            )}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Back to Email &amp; SMTP
+          </Link>
+        </div>
+
+        {/* Hero Header Card */}
+        <div
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
-            isDark
-              ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
-              : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
+            "rounded-2xl border p-5 sm:p-6 shadow-2xs transition-colors",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90"
           )}
         >
-          <ChevronLeft className="w-4 h-4" />
-          Back to Email &amp; SMTP
-        </Link>
-      </div>
-
-      {/* Hero Header Card */}
-      <div
-        className={cn(
-          "rounded-2xl border p-5 sm:p-6 shadow-2xs transition-colors",
-          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90"
-        )}
-      >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center shrink-0">
@@ -649,6 +650,7 @@ function EmailServiceDetailContent() {
           </Link>
         </div>
       )}
+      </div>
 
       {/* Segmented Pill Tab Bar matching Masdika Cloud */}
       <div

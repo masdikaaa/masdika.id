@@ -107,7 +107,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
 
   const fetchPasskeys = async () => {
     try {
-      const res = await fetch('/api/user/passkeys');
+      const res = await fetch('/api/user/passkeys', { cache: 'no-store' });
       const json = await res.json();
       if (res.ok && Array.isArray(json.data)) {
         setPasskeys(json.data);

@@ -137,12 +137,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { rpID, origin } = getWebAuthnRpConfig(req);
+    const { allowedRpIDs, allowedOrigins } = getWebAuthnRpConfig(req);
     const verification = await verifyAuthenticationResponse({
       response: assertion,
       expectedChallenge: challengeData.challenge,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
+      expectedOrigin: allowedOrigins,
+      expectedRPID: allowedRpIDs,
       requireUserVerification: true,
       credential: {
         id: passkey.credentialId,

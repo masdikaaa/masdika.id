@@ -18,6 +18,8 @@ import {
 
 const REG_COOKIE_NAME = 'masdika_webauthn_reg';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN', 'SUPER_ADMIN'] });
   if (auth.error) {
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest) {
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
         userVerification: 'required',
-        residentKey: 'preferred',
+        residentKey: 'required',
       },
     });
 
@@ -141,12 +143,12 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Missing WebAuthn credential response' }, { status: 400 });
     }
 
-    const { rpID, origin } = getWebAuthnRpConfig(req);
+    const { allowedRpIDs, allowedOrigins } = getWebAuthnRpConfig(req);
     const verification = await verifyRegistrationResponse({
       response: body.response,
       expectedChallenge: challengeData.challenge,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
+      expectedOrigin: allowedOrigins,
+      expectedRPID: allowedRpIDs,
       requireUserVerification: true,
     });
 

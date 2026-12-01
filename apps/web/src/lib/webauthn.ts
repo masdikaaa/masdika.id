@@ -40,6 +40,8 @@ export function getWebAuthnRpConfig(req: Request): {
   rpID: string;
   rpName: string;
   origin: string;
+  allowedRpIDs: string[];
+  allowedOrigins: string[];
 } {
   const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
   const hostHeader = forwardedHost || req.headers.get('host') || '';
@@ -48,22 +50,32 @@ export function getWebAuthnRpConfig(req: Request): {
   if (hostHeader) {
     const hostname = hostHeader.split(':')[0].toLowerCase();
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-    // Behind Cloudflare Tunnel / reverse proxies x-forwarded-proto may arrive as 'http',
-    // but WebAuthn on non-localhost production domains always runs over HTTPS.
     const proto = isLocal ? (forwardedProto || 'http') : 'https';
+    // Normalize www.masdika.id -> masdika.id so passkeys stay valid across apex & www
+    const rpID = hostname === 'www.masdika.id' ? 'masdika.id' : hostname;
+    const origin = `${proto}://${hostHeader}`;
+    const allowedRpIDs = Array.from(new Set([rpID, hostname]));
+    const allowedOrigins = isLocal
+      ? [origin]
+      : Array.from(new Set([origin, `https://${rpID}`, `https://www.${rpID}`]));
     return {
-      rpID: hostname,
+      rpID,
       rpName: 'Masdika Cloud',
-      origin: `${proto}://${hostHeader}`,
+      origin,
+      allowedRpIDs,
+      allowedOrigins,
     };
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
   const parsed = new URL(appUrl);
+  const rpID = parsed.hostname === 'www.masdika.id' ? 'masdika.id' : parsed.hostname;
   return {
-    rpID: parsed.hostname,
+    rpID,
     rpName: 'Masdika Cloud',
     origin: parsed.origin,
+    allowedRpIDs: Array.from(new Set([rpID, parsed.hostname])),
+    allowedOrigins: [parsed.origin],
   };
 }
 
