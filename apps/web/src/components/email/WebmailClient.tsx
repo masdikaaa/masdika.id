@@ -12,6 +12,7 @@ import {
   Code2,
   Download,
   Edit3,
+  Eye,
   FileText,
   Forward,
   HardDrive,
@@ -156,7 +157,7 @@ export function WebmailClient({
   const [composeBcc, setComposeBcc] = useState("");
   const [composeSubject, setComposeSubject] = useState("");
   const [composeHtml, setComposeHtml] = useState("");
-  const [composeRawHtmlMode, setComposeRawHtmlMode] = useState(false);
+  const [composeEditorMode, setComposeEditorMode] = useState<"visual" | "raw" | "preview">("visual");
   const [composeInReplyTo, setComposeInReplyTo] = useState<string | undefined>(undefined);
   const [attachments, setAttachments] = useState<Array<{ filename: string; contentType: string; contentBase64: string; size: number }>>([]);
   const [sending, setSending] = useState(false);
@@ -454,7 +455,7 @@ export function WebmailClient({
   };
 
   const openComposer = (mode: "new" | "reply" | "replyAll" | "forward") => {
-    setComposeRawHtmlMode(false);
+    setComposeEditorMode("visual");
     setAttachments([]);
     if (mode === "new") {
       setComposeTo("");
@@ -1463,34 +1464,103 @@ export function WebmailClient({
                 )}
               />
 
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
                   Message Body
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setComposeRawHtmlMode(!composeRawHtmlMode)}
+                <div
                   className={cn(
-                    "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer",
-                    isDark ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 hover:bg-white/[0.06]" : "bg-slate-50 border-slate-200 text-cyan-700 hover:bg-slate-100"
+                    "inline-flex items-center rounded-lg p-0.5 border",
+                    isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-100 border-slate-200"
                   )}
                 >
-                  <Code2 className="w-3.5 h-3.5" />
-                  {composeRawHtmlMode ? "Visual Editor" : "Raw HTML"}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        composeEditorMode !== "visual" &&
+                        /<!doctype|<html\b|<table\b|<style\b/i.test(composeHtml)
+                      ) {
+                        toast.warning("Full HTML/table template detected. Use HTML Preview to preserve layout, or clear it first.");
+                        setComposeEditorMode("preview");
+                        return;
+                      }
+                      setComposeEditorMode("visual");
+                    }}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer",
+                      composeEditorMode === "visual"
+                        ? "bg-cyan-500 text-slate-950 shadow-xs"
+                        : isDark
+                          ? "text-zinc-400 hover:text-zinc-200"
+                          : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <Edit3 className="w-3 h-3" />
+                    Visual Editor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setComposeEditorMode("raw")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer",
+                      composeEditorMode === "raw"
+                        ? "bg-cyan-500 text-slate-950 shadow-xs"
+                        : isDark
+                          ? "text-zinc-400 hover:text-zinc-200"
+                          : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <Code2 className="w-3 h-3" />
+                    Raw HTML
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setComposeEditorMode("preview")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer",
+                      composeEditorMode === "preview"
+                        ? "bg-cyan-500 text-slate-950 shadow-xs"
+                        : isDark
+                          ? "text-zinc-400 hover:text-zinc-200"
+                          : "text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <Eye className="w-3 h-3" />
+                    HTML Preview
+                  </button>
+                </div>
               </div>
 
-              {composeRawHtmlMode ? (
+              {composeEditorMode === "raw" ? (
                 <textarea
-                  rows={10}
+                  rows={14}
                   value={composeHtml}
                   onChange={(e) => setComposeHtml(e.target.value)}
-                  placeholder="<h1>Hello</h1><p>Write raw HTML email content...</p>"
+                  placeholder="<!DOCTYPE html><html>...</html> — Paste responsive HTML & inline CSS here..."
                   className={cn(
-                    "w-full rounded-xl px-3.5 py-3 text-xs font-mono border focus:outline-none focus:border-cyan-400",
+                    "w-full rounded-xl px-3.5 py-3 text-xs font-mono border focus:outline-none focus:border-cyan-400 leading-relaxed",
                     isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
                   )}
                 />
+              ) : composeEditorMode === "preview" ? (
+                <div
+                  className={cn(
+                    "rounded-xl overflow-hidden border",
+                    isDark ? "border-white/[0.1] bg-[#030712]" : "border-slate-200 bg-slate-100"
+                  )}
+                >
+                  <iframe
+                    title="Webmail HTML Email Preview"
+                    srcDoc={
+                      composeHtml?.trim()
+                        ? composeHtml
+                        : '<div style="font-family:sans-serif;color:#64748b;padding:32px;text-align:center;">No HTML content yet. Switch to <b>Raw HTML</b> to paste your template.</div>'
+                    }
+                    sandbox="allow-same-origin allow-popups"
+                    className="w-full min-h-[420px] border-none bg-white"
+                  />
+                </div>
               ) : (
                 <div
                   className={cn(
