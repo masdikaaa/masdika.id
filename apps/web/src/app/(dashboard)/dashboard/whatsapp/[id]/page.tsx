@@ -139,6 +139,7 @@ export default function WhatsAppDetailPage() {
   const [generatingKey, setGeneratingKey] = useState(false);
   const [revealedKeyIds, setRevealedKeyIds] = useState<Record<number, boolean>>({});
   const [revokeKeyTarget, setRevokeKeyTarget] = useState<any>(null);
+  const [revokingKey, setRevokingKey] = useState(false);
   const [snippetLang, setSnippetLang] = useState<"curl" | "laravel" | "node" | "php" | "python" | "go">("curl");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -400,12 +401,19 @@ export default function WhatsAppDetailPage() {
   };
 
   const handleRevokeKey = async () => {
-    if (!revokeKeyTarget) return;
-    const res = await fetch(`/api/user/api-keys?id=${revokeKeyTarget.id}`, { method: "DELETE" });
-    if (!res.ok) return toast.error("Failed to revoke key");
-    toast.success("API key revoked");
-    setRevokeKeyTarget(null);
-    loadApiKeys();
+    if (!revokeKeyTarget || revokingKey) return;
+    setRevokingKey(true);
+    try {
+      const targetId = revokeKeyTarget.id;
+      const res = await fetch(`/api/user/api-keys?id=${targetId}`, { method: "DELETE" });
+      if (!res.ok) return toast.error("Failed to revoke key");
+      setApiKeys((prev) => prev.filter((k) => k.id !== targetId));
+      setRevokeKeyTarget(null);
+      toast.success("API key revoked");
+      loadApiKeys();
+    } finally {
+      setRevokingKey(false);
+    }
   };
 
   const handleSaveWebhook = async (e: React.FormEvent) => {
@@ -1529,23 +1537,25 @@ resp, _ := http.DefaultClient.Do(req)`,
       {/* Modals */}
       <ConfirmModal
         isOpen={Boolean(deleteSessionTarget)}
-        onClose={() => setDeleteSessionTarget(null)}
+        onClose={() => !deletingSession && setDeleteSessionTarget(null)}
         onConfirm={handleDeleteSession}
         title="Remove WhatsApp Device?"
         description={`Disconnect and remove "${deleteSessionTarget?.label}"? You will need to scan QR again to reconnect this number.`}
-        confirmText="Remove Device"
+        confirmText={deletingSession ? "Removing..." : "Remove Device"}
         cancelText="Cancel"
         variant="danger"
+        isLoading={deletingSession}
       />
       <ConfirmModal
         isOpen={Boolean(revokeKeyTarget)}
-        onClose={() => setRevokeKeyTarget(null)}
+        onClose={() => !revokingKey && setRevokeKeyTarget(null)}
         onConfirm={handleRevokeKey}
         title="Revoke WhatsApp API Key?"
         description={`Applications using "${revokeKeyTarget?.name}" will immediately lose access.`}
-        confirmText="Revoke Key"
+        confirmText={revokingKey ? "Revoking..." : "Revoke Key"}
         cancelText="Cancel"
         variant="danger"
+        isLoading={revokingKey}
       />
       <ConfirmModal
         isOpen={showTerminateModal}
