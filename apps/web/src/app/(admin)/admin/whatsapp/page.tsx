@@ -123,7 +123,7 @@ export default function AdminWhatsAppOtpPage() {
         s.planName.toLowerCase().includes(q) ||
         s.user?.name?.toLowerCase().includes(q) ||
         s.user?.email?.toLowerCase().includes(q) ||
-        s.sessions?.some((d: any) => (d.phone || '').includes(q) || d.label.toLowerCase().includes(q))
+        s.sessions?.some((d: any) => d.label.toLowerCase().includes(q))
       );
     });
   }, [services, statusFilter, searchQuery]);
@@ -304,7 +304,7 @@ export default function AdminWhatsAppOtpPage() {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Search gateway, customer, phone..."
+            placeholder="Search gateway, customer, device..."
             className={cn(
               'w-full pl-9 pr-3.5 py-2 rounded-xl text-xs border focus:outline-none focus:border-cyan-400',
               isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500' : 'bg-slate-50 border-slate-200 text-slate-900'
@@ -473,7 +473,7 @@ export default function AdminWhatsAppOtpPage() {
                           {svc.sessions?.filter((d: any) => d.status === 'CONNECTED').length || 0} / {svc.maxDevices} Online
                         </div>
                         <div className="text-[10px] text-zinc-400 truncate max-w-[160px]">
-                          {svc.sessions?.map((d: any) => (d.phone ? `+${d.phone}` : d.label)).join(', ') || 'No devices'}
+                          {svc.sessions?.map((d: any) => d.label).join(', ') || 'No devices'}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 font-mono">

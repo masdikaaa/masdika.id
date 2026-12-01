@@ -18,7 +18,7 @@ export async function GET() {
         include: {
           user: { select: { id: true, name: true, email: true, balance: true } },
           sessions: {
-            select: { id: true, label: true, phone: true, status: true, sessionKey: true },
+            select: { id: true, label: true, status: true, sessionKey: true },
             orderBy: { createdAt: 'desc' },
           },
         },
