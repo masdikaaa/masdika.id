@@ -716,9 +716,9 @@ resp, _ := http.DefaultClient.Do(req)`,
         )}
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="w-full">
-        <div className={cn("grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1 rounded-xl border w-full sm:w-auto", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      {/* Navigation Tabs (1-line horizontal scrollable matching Email & SMTP Relay) */}
+      <div className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className={cn("inline-flex items-center gap-1.5 p-1 rounded-xl border min-w-max", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
           {[
             { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
             { id: "studio", label: "OTP & Banner Studio (Test Dummy)", icon: Sparkles },
@@ -734,7 +734,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 type="button"
                 onClick={() => setTab(t.id as TabKey)}
                 className={cn(
-                  "px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap",
+                  "px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0",
                   active
                     ? "bg-cyan-400 text-slate-950 shadow-sm"
                     : isDark
