@@ -1701,102 +1701,180 @@ resp, _ := http.DefaultClient.Do(req)`,
         isLoading={terminating}
       />
 
-      {/* Zero-Data-Loss Upgrade Plan Modal */}
-      {showUpgradeModal && (
-        <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className={cn("w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
-            <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                  <TrendingUp className="w-4 h-4" />
+      {/* Zero-Data-Loss Scale / Upgrade Plan Modal matching EmailScaleModal */}
+      {showUpgradeModal && (() => {
+        const targetPlan = WA_GATEWAY_PLANS.find((p) => p.id === selectedUpgradePlanId) || WA_GATEWAY_PLANS[0];
+        const currentMonthly = service.monthlyPrice || 0;
+        const netDelta = targetPlan.monthlyPrice - currentMonthly;
+        const isTargetCurrent =
+          targetPlan.name.toLowerCase() === String(service.planName || "").toLowerCase() ||
+          String(service.planName || "").toLowerCase().startsWith(targetPlan.name.toLowerCase());
+
+        return (
+          <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+            <div className={cn("w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
+              {/* Header */}
+              <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#0f1015] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      Scale WhatsApp Gateway Resources
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      Seamlessly upgrade device slots and daily OTP limits for <strong className={isDark ? "text-white" : "text-slate-900"}>{service.name}</strong> without data loss.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                    Upgrade Plan — {service.name}
-                  </h3>
-                  <p className="text-[11px] text-zinc-400">
-                    Zero downtime &amp; zero data loss. Connected WhatsApp sessions &amp; RustFS banners stay intact.
-                  </p>
+                <button
+                  type="button"
+                  onClick={() => setShowUpgradeModal(false)}
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+                {/* Zero-Data-Loss Banner */}
+                <div className={cn("p-3.5 rounded-xl border flex items-start gap-3", isDark ? "bg-cyan-500/10 border-cyan-500/25" : "bg-cyan-50 border-cyan-200")}>
+                  <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                  <div className="text-xs space-y-0.5">
+                    <div className="font-bold text-cyan-400">Zero-Data-Loss Rolling Upgrade</div>
+                    <p className={cn("leading-relaxed", isDark ? "text-cyan-200/80" : "text-cyan-800")}>
+                      Your paired WhatsApp devices, delivery logs, API keys, and RustFS banners are 100% preserved. Device slots and daily limits are updated dynamically.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Tier Selection */}
+                <div className="space-y-2.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    SELECT TARGET RESOURCE TIER
+                  </div>
+                  {WA_GATEWAY_PLANS.map((plan) => {
+                    const isCurrent =
+                      plan.name.toLowerCase() === String(service.planName || "").toLowerCase() ||
+                      String(service.planName || "").toLowerCase().startsWith(plan.name.toLowerCase());
+                    const tooFewDevices = plan.maxDevices < (service.sessions?.length || 0);
+                    const selected = plan.id === selectedUpgradePlanId;
+                    return (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        disabled={tooFewDevices}
+                        onClick={() => setSelectedUpgradePlanId(plan.id)}
+                        className={cn(
+                          "w-full p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
+                          selected
+                            ? "bg-cyan-500/10 border-cyan-400"
+                            : isDark
+                              ? "bg-[#0a0a0c] border-white/[0.08] hover:border-white/20"
+                              : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                        )}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={cn(
+                              "w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0",
+                              selected ? "border-cyan-400" : "border-zinc-600"
+                            )}
+                          >
+                            {selected && <div className="w-2 h-2 rounded-full bg-cyan-400" />}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className={cn("text-xs sm:text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                                {plan.name}
+                              </span>
+                              {isCurrent && (
+                                <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold border", isDark ? "bg-white/[0.08] text-zinc-300 border-white/10" : "bg-slate-200 text-slate-700 border-slate-300")}>
+                                  Current Tier
+                                </span>
+                              )}
+                              {plan.popular && !isCurrent && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                                  Popular
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-400 mt-1">
+                              <span className="inline-flex items-center gap-1">
+                                <Smartphone className="w-3 h-3 text-cyan-400" />
+                                {plan.maxDevices} {plan.maxDevices === 1 ? "Device" : "Devices"}
+                              </span>
+                              <span>•</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Send className="w-3 h-3 text-cyan-400" />
+                                {plan.dailySendLimit.toLocaleString("id-ID")} msgs/day
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <div className={cn("text-xs sm:text-sm font-black font-mono", isDark ? "text-white" : "text-slate-900")}>
+                            {formatRupiah(plan.monthlyPrice)}
+                            <span className="text-[10px] font-normal text-zinc-400">/mo</span>
+                          </div>
+                          <div className={cn("text-[10px] font-bold", tooFewDevices ? "text-rose-400" : "text-emerald-400")}>
+                            • {tooFewDevices ? "Paired > Limit" : "Available"}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Price Adjustment Summary */}
+                <div className={cn("p-4 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">Current Tier ({service.planName}):</span>
+                    <span className={cn("font-mono font-bold", isDark ? "text-zinc-200" : "text-slate-700")}>
+                      {formatRupiah(currentMonthly)}/month
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">Target Tier ({targetPlan.name}):</span>
+                    <span className={cn("font-mono font-bold", isDark ? "text-zinc-200" : "text-slate-700")}>
+                      {formatRupiah(targetPlan.monthlyPrice)}/month
+                    </span>
+                  </div>
+                  <div className={cn("pt-2 border-t flex justify-between font-bold", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                    <span className={isDark ? "text-white" : "text-slate-900"}>Net Price Adjustment:</span>
+                    <span className={cn("font-mono", netDelta > 0 ? "text-cyan-400" : netDelta < 0 ? "text-emerald-400" : "text-zinc-400")}>
+                      {netDelta === 0
+                        ? "No Change"
+                        : `${netDelta > 0 ? "+" : "-"}${formatRupiah(Math.abs(netDelta))}/month`}
+                    </span>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowUpgradeModal(false)}
-                className="p-1.5 rounded-lg border border-white/10 text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="p-4 sm:p-5 space-y-2.5 overflow-y-auto flex-1">
-              {WA_GATEWAY_PLANS.map((plan) => {
-                const isCurrent = plan.name.toLowerCase() === String(service.planName || "").toLowerCase();
-                const tooFewDevices = plan.maxDevices < (service.sessions?.length || 0);
-                const selected = plan.id === selectedUpgradePlanId;
-                return (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    disabled={isCurrent || tooFewDevices}
-                    onClick={() => setSelectedUpgradePlanId(plan.id)}
-                    className={cn(
-                      "w-full p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
-                      selected && !isCurrent
-                        ? "bg-cyan-500/10 border-cyan-400"
-                        : isDark
-                          ? "bg-[#0a0a0c] border-white/[0.08] hover:border-white/20"
-                          : "bg-slate-50 border-slate-200 hover:border-slate-300"
-                    )}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className={cn("text-xs sm:text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                          {plan.name}
-                        </span>
-                        {isCurrent && (
-                          <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-                            Current Plan
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
-                        {plan.maxDevices} Devices • {plan.dailySendLimit.toLocaleString("id-ID")} msgs/day
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-xs sm:text-sm font-black font-mono text-cyan-400">
-                        {formatRupiah(plan.monthlyPrice)}/mo
-                      </div>
-                      <div className="text-[10px] font-mono text-zinc-500">
-                        ~{formatRupiah(plan.hourlyRate)}/hr PAYG
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={cn("px-5 py-3.5 border-t flex items-center justify-end gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-              <button
-                type="button"
-                onClick={() => setShowUpgradeModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold border border-white/10 text-zinc-300 hover:text-white cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={upgradingPlan || !selectedUpgradePlanId}
-                onClick={handleUpgradePlan}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
-              >
-                {upgradingPlan ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <TrendingUp className="w-3.5 h-3.5" />}
-                <span>{upgradingPlan ? "Upgrading..." : "Confirm Upgrade"}</span>
-              </button>
+              <div className={cn("px-5 py-3.5 border-t flex items-center justify-end gap-2", isDark ? "bg-[#0f1015] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <button
+                  type="button"
+                  onClick={() => setShowUpgradeModal(false)}
+                  className={cn("px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:text-white" : "border-slate-200 text-slate-700 hover:bg-slate-100")}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={upgradingPlan || !selectedUpgradePlanId || isTargetCurrent}
+                  onClick={handleUpgradePlan}
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                >
+                  {upgradingPlan ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <TrendingUp className="w-3.5 h-3.5" />}
+                  <span>{upgradingPlan ? "Upgrading..." : "Confirm Scale"}</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
