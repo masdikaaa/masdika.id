@@ -73,7 +73,7 @@ function formatMailListTime(dateIso?: string | null): string {
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
-  if (isToday) return timeStr;
+  if (isToday) return `Today, ${timeStr}`;
   const day = d.getDate();
   const month = d.toLocaleString("en-US", { month: "short" });
   return `${day} ${month}, ${timeStr}`;
