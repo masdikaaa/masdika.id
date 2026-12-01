@@ -1388,7 +1388,7 @@ function EmailServiceDetailContent() {
                   </span>
                 </div>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Real-time SMTP reception, outbound queue, and remote server status telemetry.
+                  Real-time SMTP reception, outbound queue, and remote server status telemetry (30-day retention).
                 </p>
               </div>
               <button

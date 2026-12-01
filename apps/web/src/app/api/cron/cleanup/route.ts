@@ -221,7 +221,27 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, deletedMediaCount: deletedCount, deletedVpcCount, deletedCfDomains, deletedCfTunnels });
+    // --- 30-Day Email Delivery Log Retention ---
+    // Only prunes EmailDeliveryLog telemetry older than 30 days; never touches EmailService, mailboxes, or stored IMAP emails.
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    let deletedEmailLogsCount = 0;
+    try {
+      const pruned = await prisma.emailDeliveryLog.deleteMany({
+        where: { eventTime: { lt: thirtyDaysAgo } },
+      });
+      deletedEmailLogsCount = pruned.count;
+    } catch (logPruneErr) {
+      console.error('Failed to prune expired EmailDeliveryLog entries:', logPruneErr);
+    }
+
+    return NextResponse.json({
+      success: true,
+      deletedMediaCount: deletedCount,
+      deletedVpcCount,
+      deletedCfDomains,
+      deletedCfTunnels,
+      deletedEmailLogsCount,
+    });
   } catch (error: any) {
     console.error('Cron cleanup error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
