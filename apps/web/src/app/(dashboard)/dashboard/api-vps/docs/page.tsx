@@ -763,7 +763,7 @@ export default function ApiVpsDocsPage() {
             className={cn(
               "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border mb-3 transition-colors",
               isDark
-                ? "bg-[#111115] border-white/[0.08] text-zinc-300 hover:text-white"
+                ? "bg-[#09090b] border-white/[0.08] text-zinc-300 hover:text-white"
                 : "bg-white border-slate-200 text-slate-600 hover:text-slate-900"
             )}
           >
@@ -798,7 +798,7 @@ export default function ApiVpsDocsPage() {
         <div
           className={cn(
             "inline-flex p-1 rounded-xl border self-start",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
           )}
         >
           {(["curl", "node", "python"] as Lang[]).map((item) => (
@@ -825,7 +825,7 @@ export default function ApiVpsDocsPage() {
       <div
         className={cn(
           "rounded-2xl border p-5 space-y-2",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
         )}
       >
         <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
@@ -863,7 +863,7 @@ export default function ApiVpsDocsPage() {
                 active
                   ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-400"
                   : isDark
-                  ? "bg-[#111115] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/[0.16]"
+                  ? "bg-[#09090b] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/[0.16]"
                   : "bg-white border-slate-200 text-slate-600 hover:text-slate-900"
               )}
             >
@@ -894,7 +894,7 @@ export default function ApiVpsDocsPage() {
               className={cn(
                 "rounded-2xl border p-5 space-y-4",
                 isDark
-                  ? "bg-[#111115] border-white/[0.08]"
+                  ? "bg-[#09090b] border-white/[0.08]"
                   : "bg-white border-slate-200 shadow-2xs"
               )}
             >

@@ -710,7 +710,7 @@ s3 = boto3.client(
       <div
         className={cn(
           'border rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all shadow-2xs',
-          isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+          isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
         )}
       >
         <div className="flex items-start sm:items-center gap-4 min-w-0">
@@ -839,7 +839,7 @@ s3 = boto3.client(
         <div
           className={cn(
             'lg:col-span-7 lg:order-1 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-5 transition-all shadow-2xs',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
           )}
         >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -919,7 +919,7 @@ s3 = boto3.client(
           <div
             className={cn(
               'lg:col-span-7 lg:order-3 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs',
-              isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+              isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
             )}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1023,7 +1023,7 @@ s3 = boto3.client(
         <div
           className={cn(
             'lg:col-span-5 lg:order-2 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
           )}
         >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1084,7 +1084,7 @@ s3 = boto3.client(
           <div
             className={cn(
               'lg:col-span-5 lg:order-4 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs',
-              isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+              isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
             )}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1184,7 +1184,7 @@ s3 = boto3.client(
         <div
           className={cn(
             'flex items-center gap-1 p-1 rounded-2xl border overflow-x-auto max-w-full sm:w-fit [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
         >
           {[
@@ -1238,7 +1238,7 @@ s3 = boto3.client(
           <span
             className={cn(
               'px-3 py-1.5 rounded-xl border text-[11px] font-medium',
-              isDark ? 'bg-[#111115] border-white/[0.08] text-zinc-400' : 'bg-white border-slate-200 text-slate-600 shadow-2xs'
+              isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-400' : 'bg-white border-slate-200 text-slate-600 shadow-2xs'
             )}
           >
             {service.buckets?.length || 0} Buckets • {service.keys?.length || 0} IAM Keys
@@ -1248,7 +1248,7 @@ s3 = boto3.client(
             onClick={() => fetchService(true)}
             className={cn(
               'px-3 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer',
-              isDark ? 'bg-[#111115] border-white/[0.08] text-zinc-300 hover:bg-white/[0.05]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs'
+              isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300 hover:bg-white/[0.05]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs'
             )}
             title="Refresh Object Storage State"
           >
@@ -1262,7 +1262,7 @@ s3 = boto3.client(
       {tab === 'buckets' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Buckets List */}
-          <div className={cn('lg:col-span-4 rounded-2xl border p-4 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('lg:col-span-4 rounded-2xl border p-4 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Layers className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
@@ -1367,7 +1367,7 @@ s3 = boto3.client(
               dragOver
                 ? 'border-cyan-400 bg-cyan-500/[0.06]'
                 : isDark
-                  ? 'bg-[#111115] border-white/[0.08]'
+                  ? 'bg-[#09090b] border-white/[0.08]'
                   : 'bg-white border-slate-200/90 shadow-2xs'
             )}
           >
@@ -1526,7 +1526,7 @@ s3 = boto3.client(
       {/* Tab 2: IAM Access Keys & SDK Examples */}
       {tab === 'keys' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <KeyRound className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
@@ -1584,7 +1584,7 @@ s3 = boto3.client(
                     </div>
 
                     <div className="grid grid-cols-1 gap-1.5 font-mono text-[11px]">
-                      <div className={cn('px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2', isDark ? 'bg-[#111115] border-white/[0.06]' : 'bg-white border-slate-200')}>
+                      <div className={cn('px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2', isDark ? 'bg-[#09090b] border-white/[0.06]' : 'bg-white border-slate-200')}>
                         <span className="truncate">
                           <span className={cn('font-sans font-semibold mr-1.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>Access Key:</span>
                           <span className={isDark ? 'text-cyan-300' : 'text-cyan-700'}>{k.accessKey}</span>
@@ -1600,7 +1600,7 @@ s3 = boto3.client(
                       </div>
 
                       {k.secretKey && (
-                        <div className={cn('px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2', isDark ? 'bg-[#111115] border-white/[0.06]' : 'bg-white border-slate-200')}>
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2', isDark ? 'bg-[#09090b] border-white/[0.06]' : 'bg-white border-slate-200')}>
                           <span className="truncate">
                             <span className={cn('font-sans font-semibold mr-1.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>Secret Key:</span>
                             <span className={isDark ? 'text-emerald-300' : 'text-emerald-700'}>
@@ -1634,7 +1634,7 @@ s3 = boto3.client(
             </div>
           </div>
 
-          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Terminal className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
@@ -1731,7 +1731,7 @@ s3 = boto3.client(
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
             {/* Step 1: Install AWS CLI */}
-            <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-6 rounded-lg bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center justify-center shrink-0">
                   1
@@ -1794,7 +1794,7 @@ s3 = boto3.client(
             </div>
 
             {/* Step 2: Configure Credentials */}
-            <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <div className="flex items-center gap-2.5">
                 <span className="w-6 h-6 rounded-lg bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center justify-center shrink-0">
                   2
@@ -1883,7 +1883,7 @@ aws configure set endpoint_url ${endpointVal} --profile masdika`}
           </div>
 
           {/* Step 3: Common Commands */}
-          <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className="flex items-center gap-2.5">
               <span className="w-6 h-6 rounded-lg bg-cyan-400 text-slate-950 text-xs font-extrabold flex items-center justify-center shrink-0">
                 3
@@ -1974,7 +1974,7 @@ aws configure set endpoint_url ${endpointVal} --profile masdika`}
       {/* Tab 4: Scale & Settings */}
       {tab === 'settings' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className={cn('lg:col-span-7 rounded-2xl border p-5 space-y-5', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('lg:col-span-7 rounded-2xl border p-5 space-y-5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className={cn('p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50 border-slate-200')}>
               <div>
                 <div className={cn('text-[10px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>ACTIVE STORAGE TIER</div>

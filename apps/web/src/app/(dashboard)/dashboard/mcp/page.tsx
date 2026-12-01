@@ -638,7 +638,7 @@ export default function McpDashboardPage() {
       {/* ── 2. SUMMARY STAT CARDS (Identical to Managed Apps & Managed DB) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Available Tools */}
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               AVAILABLE TOOLS
@@ -658,7 +658,7 @@ export default function McpDashboardPage() {
         </div>
 
         {/* Card 2: Transport Protocol */}
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               TRANSPORT MODES
@@ -678,7 +678,7 @@ export default function McpDashboardPage() {
         </div>
 
         {/* Card 3: Region & Cluster */}
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               REGION & CLUSTER
@@ -698,7 +698,7 @@ export default function McpDashboardPage() {
         </div>
 
         {/* Card 4: Official NPM */}
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               OFFICIAL NPM
@@ -722,7 +722,7 @@ export default function McpDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Client Config Setup (7 cols on large screens) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className={cn("p-5 sm:p-6 rounded-2xl border transition-all shadow-2xs space-y-5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-5 sm:p-6 rounded-2xl border transition-all shadow-2xs space-y-5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className={cn("text-base font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
@@ -879,7 +879,7 @@ export default function McpDashboardPage() {
           {/* Installation & Usage Guide */}
           <div className={cn(
             "p-4 sm:p-5 rounded-2xl border text-xs space-y-3 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08] text-zinc-300" : "bg-white border-slate-200 text-slate-700 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-300" : "bg-white border-slate-200 text-slate-700 shadow-2xs"
           )}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -928,7 +928,7 @@ export default function McpDashboardPage() {
 
         {/* Right: Live Interactive Sandbox / Test Runner (5 cols on large screens) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className={cn("p-5 sm:p-6 rounded-2xl border transition-all shadow-2xs space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-5 sm:p-6 rounded-2xl border transition-all shadow-2xs space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex items-center justify-between">
               <h2 className={cn("text-base font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                 <Sparkles className="w-4 h-4 text-cyan-400" />
@@ -1057,7 +1057,7 @@ export default function McpDashboardPage() {
                       ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 font-bold shadow-xs"
                       : "bg-cyan-50 text-cyan-800 border border-cyan-300 font-bold shadow-xs"
                     : isDark
-                      ? "bg-[#111115] text-zinc-400 hover:text-white border border-white/[0.08]"
+                      ? "bg-[#09090b] text-zinc-400 hover:text-white border border-white/[0.08]"
                       : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 shadow-2xs"
                 )}
               >
@@ -1097,7 +1097,7 @@ export default function McpDashboardPage() {
                   className={cn(
                     "self-start rounded-2xl border transition-all shadow-2xs overflow-hidden flex flex-col justify-start",
                     isDark
-                      ? "bg-[#111115] border-white/[0.08] hover:border-cyan-500/30"
+                      ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30"
                       : "bg-white border-slate-200/90 hover:border-cyan-500/40 shadow-2xs"
                   )}
                 >

@@ -205,7 +205,7 @@ export default function CustomerBillingPage() {
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col relative group border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col relative group border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <h2 className={cn("text-base sm:text-lg font-bold mb-1.5 relative z-10 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
             <Layers className="w-5 h-5 text-cyan-400" /> Services Summary
           </h2>
@@ -222,7 +222,7 @@ export default function CustomerBillingPage() {
               </div>
             ) : (
               <div className={cn("flex flex-col h-full rounded-xl border overflow-hidden", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
-                <div className={cn("p-3.5 sm:p-4 border-b flex items-center justify-between", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+                <div className={cn("p-3.5 sm:p-4 border-b flex items-center justify-between", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
                   <span className={cn("text-xs font-bold uppercase tracking-widest", isDark ? "text-zinc-400" : "text-slate-500")}>Services & Auto-Renew</span>
                   <span className={cn("text-xs font-bold px-2.5 py-0.5 rounded-full border", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-800 bg-cyan-500/10 border-cyan-500/20")}>{totalActive} Total</span>
                 </div>
@@ -539,7 +539,7 @@ export default function CustomerBillingPage() {
                   })}
                 </div>
                 {totalActive > servicesPerPage && (
-                  <div className={cn("p-3 border-t flex flex-col sm:flex-row justify-between items-center gap-2.5", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+                  <div className={cn("p-3 border-t flex flex-col sm:flex-row justify-between items-center gap-2.5", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
                     <span className={cn("text-xs text-center sm:text-left", isDark ? "text-zinc-500" : "text-slate-500")}>
                       Showing {(servicesPage - 1) * servicesPerPage + 1} to {Math.min(servicesPage * servicesPerPage, totalActive)} of {totalActive}
                     </span>
@@ -556,12 +556,12 @@ export default function CustomerBillingPage() {
           </div>
         </motion.div>
         
-        <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col justify-between relative group border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col justify-between relative group border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
            <div className="relative z-10">
              <h2 className={cn("text-base sm:text-lg font-bold mb-5 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                <Wallet className="w-5 h-5 text-cyan-400" /> Account Balance
              </h2>
-             <div className={cn("p-5 sm:p-6 rounded-xl mb-5 relative overflow-hidden transition-colors border", isDark ? "bg-[#111115] border-white/[0.08] group-hover:border-white/[0.14]" : "bg-slate-50/80 border-slate-200/90 group-hover:border-slate-300")}>
+             <div className={cn("p-5 sm:p-6 rounded-xl mb-5 relative overflow-hidden transition-colors border", isDark ? "bg-[#09090b] border-white/[0.08] group-hover:border-white/[0.14]" : "bg-slate-50/80 border-slate-200/90 group-hover:border-slate-300")}>
                <div className="absolute right-0 bottom-0 opacity-5 pointer-events-none select-none">
                  <Wallet className="w-24 h-24 -mb-6 -mr-6" />
                </div>
@@ -585,7 +585,7 @@ export default function CustomerBillingPage() {
         </motion.div>
       </div>
 
-      <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+      <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
         <div className={cn("p-5 sm:p-6 border-b relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
           <h2 className={cn("text-base sm:text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
             <Receipt className="w-5 h-5 text-cyan-400" /> Billing History
@@ -598,7 +598,7 @@ export default function CustomerBillingPage() {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => { setSelectedDate(e.target.value); setPage(1); }}
-                className={cn("rounded-xl pl-10 pr-3 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer relative z-0 border", isDark ? "bg-[#111115] border-white/[0.08] text-white [color-scheme:dark]" : "bg-slate-50/80 border-slate-200/90 text-slate-900 [color-scheme:light]")}
+                className={cn("rounded-xl pl-10 pr-3 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer relative z-0 border", isDark ? "bg-[#09090b] border-white/[0.08] text-white [color-scheme:dark]" : "bg-slate-50/80 border-slate-200/90 text-slate-900 [color-scheme:light]")}
                 title="Filter by date (Day/Month/Year)"
               />
             </div>
@@ -634,7 +634,7 @@ export default function CustomerBillingPage() {
 
         <div className="overflow-x-auto relative z-10">
           <table className={cn("w-full text-left text-sm", isDark ? "text-zinc-400" : "text-slate-600")}>
-            <thead className={cn("text-xs uppercase tracking-widest font-bold border-b", isDark ? "bg-[#111115] text-zinc-400 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
+            <thead className={cn("text-xs uppercase tracking-widest font-bold border-b", isDark ? "bg-[#09090b] text-zinc-400 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
               <tr>
                 <th className="px-3.5 py-2 whitespace-nowrap">Invoice Number</th>
                 <th className="px-3.5 py-2 whitespace-nowrap">Description</th>
@@ -660,7 +660,7 @@ export default function CustomerBillingPage() {
                         <div className={cn("w-8 h-8 rounded-xl flex items-center justify-center transition-colors border", isDark ? "bg-white/[0.03] border-white/[0.08] group-hover:bg-cyan-500/10 group-hover:text-cyan-400" : "bg-slate-100 border-slate-200/90 group-hover:bg-slate-200 group-hover:text-slate-900")}>
                           <Receipt className="w-4 h-4" />
                         </div>
-                        <span className={cn("font-mono text-xs px-2.5 py-1 rounded-lg border", isDark ? "bg-[#111115] text-white border-white/[0.08]" : "bg-slate-50/80 text-slate-900 border-slate-200/90")}>{invoice.invoiceNumber || invoice.merchantOrderId}</span>
+                        <span className={cn("font-mono text-xs px-2.5 py-1 rounded-lg border", isDark ? "bg-[#09090b] text-white border-white/[0.08]" : "bg-slate-50/80 text-slate-900 border-slate-200/90")}>{invoice.invoiceNumber || invoice.merchantOrderId}</span>
                       </div>
                     </td>
                     <td className={cn("px-3.5 py-2 whitespace-nowrap font-medium", isDark ? "text-white" : "text-slate-900")}>
@@ -705,7 +705,7 @@ export default function CustomerBillingPage() {
         </div>
 
         {Math.ceil(filteredInvoices.length / itemsPerPage) > 1 && (
-          <div className={cn("p-5 sm:p-6 border-t relative z-10", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+          <div className={cn("p-5 sm:p-6 border-t relative z-10", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
             <Pagination
               currentPage={page}
               totalPages={Math.ceil(filteredInvoices.length / itemsPerPage)}

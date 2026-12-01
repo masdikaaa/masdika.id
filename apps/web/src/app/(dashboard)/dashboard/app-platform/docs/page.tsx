@@ -46,7 +46,7 @@ export default function AppPlatformDocsPage() {
 
   const cardClass = cn(
     "rounded-2xl border p-5 sm:p-6 space-y-4 transition-all shadow-2xs scroll-mt-24",
-    isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+    isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
   );
 
   const subCardClass = cn(
@@ -108,7 +108,7 @@ export default function AppPlatformDocsPage() {
         <aside className="lg:col-span-3 lg:sticky lg:top-24 min-w-0">
           <div className={cn(
             "rounded-2xl border p-3 space-y-1.5",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
           )}>
             <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
               On This Page

@@ -59,7 +59,7 @@ const OtpInput = ({ value, onChange, isDanger = false }: { value: string; onChan
                 ? activeColor 
                 : value.length === i
                 ? focusColor
-                : (isDark ? 'border border-white/[0.08] text-zinc-600 bg-[#111115]' : 'border border-slate-200/90 text-slate-300 bg-slate-50/80')
+                : (isDark ? 'border border-white/[0.08] text-zinc-600 bg-[#09090b]' : 'border border-slate-200/90 text-slate-300 bg-slate-50/80')
             }`}
           >
             {value[i] || '0'}
@@ -747,7 +747,7 @@ export default function SettingsPage() {
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row gap-5 md:gap-6 items-stretch md:items-start w-full max-w-full min-w-0">
         {/* Navigation Sidebar (Sticky on mobile & desktop) */}
         <div className="w-full max-w-full md:w-60 shrink-0 sticky top-0 md:top-6 md:self-start lg:sticky lg:top-6 lg:self-start z-20 min-w-0 py-2 -my-2 md:py-0 md:my-0 bg-[#f8fafb]/90 dark:bg-[#000000]/90 md:bg-transparent md:dark:bg-transparent backdrop-blur-md md:backdrop-blur-none transition-all">
-          <div className={cn("w-full max-w-full rounded-2xl p-1.5 sm:p-2 grid grid-cols-3 md:flex md:flex-col gap-1.5 border min-w-0 box-border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("w-full max-w-full rounded-2xl p-1.5 sm:p-2 grid grid-cols-3 md:flex md:flex-col gap-1.5 border min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -756,7 +756,7 @@ export default function SettingsPage() {
                   onClick={() => setActiveTab(tab.id as 'profile' | 'security' | 'ssh-keys')}
                   className={`relative flex items-center justify-center md:justify-start gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl transition-all text-left shrink-0 w-full min-w-0 border cursor-pointer ${
                     isActive
-                      ? (isDark ? 'bg-[#111115] text-white border-white/[0.12]' : 'bg-slate-100 text-slate-900 border-slate-200/90')
+                      ? (isDark ? 'bg-[#09090b] text-white border-white/[0.12]' : 'bg-slate-100 text-slate-900 border-slate-200/90')
                       : (isDark ? 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50')
                   }`}
                 >
@@ -788,7 +788,7 @@ export default function SettingsPage() {
                 {/* Profile Picture Card */}
                 <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
-                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <Camera className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -799,7 +799,7 @@ export default function SettingsPage() {
 
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6 relative z-10">
                     <div className="relative group shrink-0">
-                      <div className={cn("w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 relative", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-100")}>
+                      <div className={cn("w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 relative", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-100")}>
                         {imagePreview ? (
                           <img referrerPolicy="no-referrer" src={imagePreview} alt="Profile" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                         ) : (
@@ -830,12 +830,12 @@ export default function SettingsPage() {
                       <h4 className={cn("font-bold text-base sm:text-lg mb-1 truncate", isDark ? "text-white" : "text-slate-900")}>{name || 'Your Name'}</h4>
                       <p className={cn("text-xs sm:text-sm mb-2.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>{email}</p>
                       <div className="mb-3.5">
-                        <span className={cn("text-[11px] rounded-lg px-2.5 py-1 border inline-block", isDark ? "text-zinc-400 bg-[#111115] border-white/[0.08]" : "text-slate-500 bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[11px] rounded-lg px-2.5 py-1 border inline-block", isDark ? "text-zinc-400 bg-[#09090b] border-white/[0.08]" : "text-slate-500 bg-slate-50/80 border-slate-200/90")}>
                           PNG or JPG · Max size 2MB
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-2.5 justify-center sm:justify-start">
-                        <button onClick={() => fileInputRef.current?.click()} className={cn("px-3.5 py-2 rounded-xl text-xs sm:text-xs font-medium transition-all flex items-center gap-2 border cursor-pointer", isDark ? "bg-[#111115] hover:bg-white/[0.06] text-zinc-200 border-white/[0.08]" : "bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200/90")}>
+                        <button onClick={() => fileInputRef.current?.click()} className={cn("px-3.5 py-2 rounded-xl text-xs sm:text-xs font-medium transition-all flex items-center gap-2 border cursor-pointer", isDark ? "bg-[#09090b] hover:bg-white/[0.06] text-zinc-200 border-white/[0.08]" : "bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200/90")}>
                           <Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Upload Photo
                         </button>
                         {imagePreview && (
@@ -851,7 +851,7 @@ export default function SettingsPage() {
                 {/* Personal Info Card */}
                 <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
-                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <User className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -878,7 +878,7 @@ export default function SettingsPage() {
                         <button
                           type="button"
                           onClick={() => setShowEmailModal(true)}
-                          className={cn("text-xs font-semibold transition-colors px-2.5 py-1 rounded-lg border cursor-pointer", isDark ? "text-zinc-300 hover:text-white bg-[#111115] hover:bg-white/[0.06] border-white/[0.08]" : "text-slate-700 hover:text-slate-900 bg-slate-50/80 hover:bg-slate-100 border-slate-200/90")}
+                          className={cn("text-xs font-semibold transition-colors px-2.5 py-1 rounded-lg border cursor-pointer", isDark ? "text-zinc-300 hover:text-white bg-[#09090b] hover:bg-white/[0.06] border-white/[0.08]" : "text-slate-700 hover:text-slate-900 bg-slate-50/80 hover:bg-slate-100 border-slate-200/90")}
                         >
                           Change Email
                         </button>
@@ -897,7 +897,7 @@ export default function SettingsPage() {
                 {/* Billing Info Card */}
                 <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
-                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <Building2 className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1003,7 +1003,7 @@ export default function SettingsPage() {
                 <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   
                   <div className="flex items-center gap-3.5 mb-6 relative z-10">
-                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                    <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                       <Lock className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1088,7 +1088,7 @@ export default function SettingsPage() {
                   {/* Header */}
                   <div className={cn("flex flex-col sm:flex-row sm:items-start sm:items-center justify-between gap-3 sm:gap-4 mb-5 relative z-10 pb-4 border-b transition-colors w-full min-w-0", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
                     <div className="flex items-center gap-3.5 min-w-0 flex-1 w-full">
-                      <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0 transition-colors", twoFactorEnabled ? (isDark ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700") : (isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600"))}>
+                      <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0 transition-colors", twoFactorEnabled ? (isDark ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700") : (isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600"))}>
                         {twoFactorEnabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1107,7 +1107,7 @@ export default function SettingsPage() {
                           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Active &amp; Protected
                         </span>
                       ) : (
-                        <span className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-300" : "bg-slate-50/80 border-slate-200/90 text-slate-700")}>
+                        <span className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-300" : "bg-slate-50/80 border-slate-200/90 text-slate-700")}>
                           <span className="w-2 h-2 rounded-full bg-zinc-400" /> Not Configured
                         </span>
                       )}
@@ -1118,8 +1118,8 @@ export default function SettingsPage() {
                   <div className={cn(
                     "relative z-10 rounded-xl border p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 mb-5 transition-all w-full max-w-full min-w-0 box-border",
                     twoFactorEnabled
-                      ? (isDark ? "bg-[#111115] border-emerald-500/30" : "bg-slate-50/80 border-emerald-200")
-                      : (isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")
+                      ? (isDark ? "bg-[#09090b] border-emerald-500/30" : "bg-slate-50/80 border-emerald-200")
+                      : (isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")
                   )}>
                     <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
                       <div className={cn(
@@ -1261,7 +1261,7 @@ export default function SettingsPage() {
                 <div className={cn("rounded-2xl p-4 sm:p-6 relative overflow-hidden border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 relative z-10 w-full min-w-0">
                     <div className="flex items-center gap-3.5 min-w-0 flex-1 w-full">
-                      <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                      <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                         <History className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1329,7 +1329,7 @@ export default function SettingsPage() {
                         className={cn(
                           "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                           isDark
-                            ? "border-white/[0.08] hover:border-white/[0.16] bg-[#111115] text-zinc-300 hover:text-white"
+                            ? "border-white/[0.08] hover:border-white/[0.16] bg-[#09090b] text-zinc-300 hover:text-white"
                             : "border-slate-200/90 hover:border-slate-300 bg-slate-50/80 text-slate-700 hover:bg-slate-100"
                         )}
                       >
@@ -1356,7 +1356,7 @@ export default function SettingsPage() {
                         <div className="hidden md:block overflow-x-auto">
                           <table className="w-full text-left text-xs border-collapse">
                             <thead>
-                              <tr className={cn("uppercase tracking-wider font-semibold border-b text-[11px]", isDark ? "bg-[#111115] text-zinc-400 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
+                              <tr className={cn("uppercase tracking-wider font-semibold border-b text-[11px]", isDark ? "bg-[#09090b] text-zinc-400 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
                                 <th className="pl-3.5 pr-1 py-2 w-10">
                                   <button
                                     type="button"
@@ -1410,7 +1410,7 @@ export default function SettingsPage() {
                                     </td>
                                     <td className="px-3.5 py-2 align-middle">
                                       <div className="flex items-center gap-2.5">
-                                        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                                        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                                           <BrowserIcon browser={log.browser || log.deviceLabel} device={log.device} className="w-4 h-4 shrink-0" />
                                         </div>
                                         <div className="flex flex-col min-w-0">
@@ -1448,7 +1448,7 @@ export default function SettingsPage() {
                                             <CheckCircle2 className="w-3 h-3" /> Active
                                           </span>
                                         ) : log.status === 'REVOKED' ? (
-                                          <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400" : "bg-slate-100 border-slate-200/90 text-slate-500")}>
+                                          <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-slate-100 border-slate-200/90 text-slate-500")}>
                                             Signed Out
                                           </span>
                                         ) : (
@@ -1465,7 +1465,7 @@ export default function SettingsPage() {
                                             className={cn(
                                               "inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer disabled:opacity-50",
                                               log.isCurrentDevice
-                                                ? (isDark ? "border-white/[0.08] hover:border-white/[0.16] bg-[#111115] text-zinc-300 hover:text-white" : "border-slate-200/90 bg-slate-100 text-slate-700 hover:bg-slate-200")
+                                                ? (isDark ? "border-white/[0.08] hover:border-white/[0.16] bg-[#09090b] text-zinc-300 hover:text-white" : "border-slate-200/90 bg-slate-100 text-slate-700 hover:bg-slate-200")
                                                 : (isDark ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20" : "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100")
                                             )}
                                           >
@@ -1507,7 +1507,7 @@ export default function SettingsPage() {
 
                         {/* ── Mobile View (<md) ── */}
                         <div className={cn("block md:hidden divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-200/90")}>
-                          <div className={cn("px-3.5 py-2.5 flex items-center justify-between text-xs", isDark ? "bg-[#111115]" : "bg-slate-50/80")}>
+                          <div className={cn("px-3.5 py-2.5 flex items-center justify-between text-xs", isDark ? "bg-[#09090b]" : "bg-slate-50/80")}>
                             <button
                               type="button"
                               onClick={toggleSelectAllLogs}
@@ -1557,7 +1557,7 @@ export default function SettingsPage() {
                                     >
                                       <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
                                     </button>
-                                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                                       <BrowserIcon browser={log.browser || log.deviceLabel} device={log.device} className="w-4 h-4 shrink-0" />
                                     </div>
                                     <div className="min-w-0">
@@ -1583,7 +1583,7 @@ export default function SettingsPage() {
                                         <CheckCircle2 className="w-3 h-3" /> Active
                                       </span>
                                     ) : log.status === 'REVOKED' ? (
-                                      <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400" : "bg-slate-100 border-slate-200/90 text-slate-500")}>
+                                      <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-slate-100 border-slate-200/90 text-slate-500")}>
                                         Signed Out
                                       </span>
                                     ) : (
@@ -1595,7 +1595,7 @@ export default function SettingsPage() {
                                 </div>
 
                                 {/* Compact Mobile Details */}
-                                <div className={cn("rounded-xl p-2.5 text-[11px] space-y-1.5 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                                <div className={cn("rounded-xl p-2.5 text-[11px] space-y-1.5 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                                   <div className="flex items-center justify-between gap-2">
                                     <span className={cn("text-[10px]", isDark ? "text-zinc-400" : "text-slate-500")}>IP Address</span>
                                     <span className={cn("font-mono font-medium break-all text-right text-[11px]", isDark ? "text-zinc-200" : "text-slate-800")}>{log.ipAddress}</span>
@@ -1620,7 +1620,7 @@ export default function SettingsPage() {
                                       className={cn(
                                         "flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50",
                                         log.isCurrentDevice
-                                          ? (isDark ? "border-white/[0.08] bg-[#111115] text-zinc-200 hover:text-white" : "border-slate-200/90 bg-slate-100 text-slate-800 hover:bg-slate-200")
+                                          ? (isDark ? "border-white/[0.08] bg-[#09090b] text-zinc-200 hover:text-white" : "border-slate-200/90 bg-slate-100 text-slate-800 hover:bg-slate-200")
                                           : (isDark ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20" : "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100")
                                       )}
                                     >
@@ -1641,7 +1641,7 @@ export default function SettingsPage() {
                                       "py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50",
                                       log.isSession && log.status === 'SUCCESS' ? "w-auto" : "w-full",
                                       isDark
-                                        ? "border-white/[0.08] hover:border-rose-500/40 bg-[#111115] hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400"
+                                        ? "border-white/[0.08] hover:border-rose-500/40 bg-[#09090b] hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400"
                                         : "border-slate-200/90 hover:border-rose-300 bg-slate-50/80 hover:bg-rose-50 text-slate-500 hover:text-rose-600"
                                     )}
                                   >
@@ -1659,7 +1659,7 @@ export default function SettingsPage() {
                         </div>
 
                         {/* ── Pagination Bar ── */}
-                        <div className={cn("p-3 sm:p-3.5 border-t flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+                        <div className={cn("p-3 sm:p-3.5 border-t flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
                           <span className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-500")}>
                             Showing <strong className={isDark ? "text-white" : "text-slate-900"}>{loginLogs.length}</strong> of <strong className={isDark ? "text-white" : "text-slate-900"}>{loginLogsTotal}</strong> login records
                           </span>
@@ -1700,7 +1700,7 @@ export default function SettingsPage() {
                     )}
                   </div>
 
-                  <div className={cn("mt-4 p-3.5 rounded-xl border flex items-start gap-2.5 text-xs", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
+                  <div className={cn("mt-4 p-3.5 rounded-xl border flex items-start gap-2.5 text-xs", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
                     <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
                       <strong>Account Security Tip:</strong> If you notice an unrecognized device or login time, immediately click <em>Sign Out</em> on that session and update your password.
@@ -1727,10 +1727,10 @@ export default function SettingsPage() {
       <AnimatePresence>
         {showOtpModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-              <button onClick={() => setShowOtpModal(false)} className={cn("absolute top-4 right-4 sm:top-5 sm:right-5 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}><X className="w-4 h-4" /></button>
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+              <button onClick={() => setShowOtpModal(false)} className={cn("absolute top-4 right-4 sm:top-5 sm:right-5 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}><X className="w-4 h-4" /></button>
               <div className="text-center mb-6 relative z-10">
-                <div className={cn("w-14 h-14 sm:w-16 sm:h-16 border rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                <div className={cn("w-14 h-14 sm:w-16 sm:h-16 border rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                   <KeyRound className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
                 <h3 className={cn("text-xl sm:text-2xl font-bold mb-1.5", isDark ? "text-white" : "text-slate-900")}>Verify Password Change</h3>
@@ -1754,11 +1754,11 @@ export default function SettingsPage() {
       <AnimatePresence>
         {showEmailModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-              <button onClick={() => { setShowEmailModal(false); setEmailOtpStep(false); }} className={cn("absolute top-4 right-4 sm:top-5 sm:right-5 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}><X className="w-4 h-4" /></button>
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+              <button onClick={() => { setShowEmailModal(false); setEmailOtpStep(false); }} className={cn("absolute top-4 right-4 sm:top-5 sm:right-5 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}><X className="w-4 h-4" /></button>
 
               <div className="text-center mb-6 relative z-10">
-                <div className={cn("w-14 h-14 sm:w-16 sm:h-16 border rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                <div className={cn("w-14 h-14 sm:w-16 sm:h-16 border rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                   <Mail className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
                 <h3 className={cn("text-xl sm:text-2xl font-bold mb-1.5", isDark ? "text-white" : "text-slate-900")}>Change Email Address</h3>
@@ -1799,11 +1799,11 @@ export default function SettingsPage() {
       <AnimatePresence>
         {showTwoFactorModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-              <button type="button" onClick={() => setShowTwoFactorModal(false)} aria-label="Close Setup 2FA" className={cn("absolute top-4 right-4 sm:top-5 sm:right-5 z-20 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}><X className="w-4 h-4" /></button>
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+              <button type="button" onClick={() => setShowTwoFactorModal(false)} aria-label="Close Setup 2FA" className={cn("absolute top-4 right-4 sm:top-5 sm:right-5 z-20 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}><X className="w-4 h-4" /></button>
 
               <div className="text-center mb-6 relative z-10">
-                <div className={cn("w-14 h-14 sm:w-16 sm:h-16 border rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+                <div className={cn("w-14 h-14 sm:w-16 sm:h-16 border rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
                   <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
                 <h3 className={cn("text-xl sm:text-2xl font-bold mb-1.5", isDark ? "text-white" : "text-slate-900")}>Setup 2FA</h3>
@@ -1952,13 +1952,13 @@ export default function SettingsPage() {
       <AnimatePresence>
         {showBackupCodesModal && backupCodes.length > 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className={cn("rounded-2xl border p-5 sm:p-6 w-full max-w-md shadow-2xl relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
               <button
                 type="button"
                 disabled={!hasSavedBackupCodes}
                 onClick={() => setShowBackupCodesModal(false)}
                 title={hasSavedBackupCodes ? "Close" : "Download or copy your backup codes first"}
-                className={cn("absolute top-4 right-4 z-20 transition-colors p-2 rounded-xl cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed", isDark ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}
+                className={cn("absolute top-4 right-4 z-20 transition-colors p-2 rounded-xl cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed", isDark ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1977,7 +1977,7 @@ export default function SettingsPage() {
 
               <div className={cn("grid grid-cols-2 gap-2 p-3.5 rounded-xl border mb-4 font-mono text-xs font-bold", isDark ? "bg-black/40 border-white/[0.08] text-cyan-300" : "bg-slate-50 border-slate-200 text-slate-800")}>
                 {backupCodes.map((code, idx) => (
-                  <div key={code} className={cn("px-2.5 py-2 rounded-lg border text-center tracking-wider", isDark ? "bg-[#111115] border-white/[0.06]" : "bg-white border-slate-200/80")}>
+                  <div key={code} className={cn("px-2.5 py-2 rounded-lg border text-center tracking-wider", isDark ? "bg-[#09090b] border-white/[0.06]" : "bg-white border-slate-200/80")}>
                     <span className="text-[10px] opacity-50 mr-1.5">{idx + 1}.</span>
                     {code}
                   </div>

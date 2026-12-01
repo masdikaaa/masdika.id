@@ -134,7 +134,7 @@ export default function FileCdnListPage() {
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               CDN SPACES
@@ -153,7 +153,7 @@ export default function FileCdnListPage() {
           </div>
         </div>
 
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               ACTIVE STATUS
@@ -172,7 +172,7 @@ export default function FileCdnListPage() {
           </div>
         </div>
 
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               REGION &amp; EDGE
@@ -191,7 +191,7 @@ export default function FileCdnListPage() {
           </div>
         </div>
 
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               HOURLY PAYG RATE
@@ -220,7 +220,7 @@ export default function FileCdnListPage() {
           </p>
         </div>
       ) : services.length === 0 ? (
-        <div className={cn('rounded-2xl border p-10 sm:p-14 text-center shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90')}>
+        <div className={cn('rounded-2xl border p-10 sm:p-14 text-center shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90')}>
           <div className={cn('w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 border', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
             <Cloud className="w-8 h-8" />
           </div>
@@ -257,7 +257,7 @@ export default function FileCdnListPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className={cn(
                   'rounded-2xl border p-5 transition-all flex flex-col justify-between group shadow-2xs',
-                  isDark ? 'bg-[#111115] border-white/[0.08] hover:border-cyan-500/30' : 'bg-white border-slate-200/90 hover:border-slate-300'
+                  isDark ? 'bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30' : 'bg-white border-slate-200/90 hover:border-slate-300'
                 )}
               >
                 <div>

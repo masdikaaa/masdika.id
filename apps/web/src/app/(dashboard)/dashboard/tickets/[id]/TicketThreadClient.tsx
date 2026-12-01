@@ -201,7 +201,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
           </div>
           <div className="text-xs sm:text-sm text-zinc-400 flex flex-wrap items-center gap-2">
             {ticket.service && (
-              <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl border text-xs font-medium", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-300" : "bg-slate-50/80 border-slate-200/90 text-slate-700")}>
+              <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl border text-xs font-medium", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-300" : "bg-slate-50/80 border-slate-200/90 text-slate-700")}>
                 Service: <span className={cn("font-semibold", isDark ? "text-cyan-400" : "text-cyan-700")}>{ticket.service.replace('_', ' ')}</span>
               </span>
             )}
@@ -286,7 +286,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
               key={msg.id} 
               className={`flex gap-2.5 sm:gap-3 md:gap-4 ${isAdmin ? 'flex-row' : 'flex-row-reverse'}`}
             >
-              <div className={`w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full shrink-0 flex items-center justify-center overflow-hidden border-2 ${isAdmin ? 'border-cyan-500/50' : (isDark ? 'border-white/[0.12]' : 'border-slate-300')} ${isDark ? 'bg-[#111115]' : 'bg-slate-200'}`}>
+              <div className={`w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full shrink-0 flex items-center justify-center overflow-hidden border-2 ${isAdmin ? 'border-cyan-500/50' : (isDark ? 'border-white/[0.12]' : 'border-slate-300')} ${isDark ? 'bg-[#09090b]' : 'bg-slate-200'}`}>
                 <img referrerPolicy="no-referrer" 
                   src={msg.user?.image || `/api/avatar?email=${encodeURIComponent(msg.user?.email || 'admin@masdika.id')}&name=${encodeURIComponent(msg.user?.name || 'User')}`} 
                   alt={msg.user?.name} 
@@ -322,7 +322,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
                                 onClick={(e) => { e.preventDefault(); setLightboxImage(`/api/tickets/attachments/${att.filename}`); setZoomLevel(1); }}
                                 className={`flex items-center gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-semibold transition-all w-full min-w-0 ${
                                   isAdmin 
-                                    ? isDark ? 'bg-[#111115] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-200' : 'bg-slate-50/80 hover:bg-slate-100 border border-slate-200/90 text-slate-800'
+                                    ? isDark ? 'bg-[#09090b] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-200' : 'bg-slate-50/80 hover:bg-slate-100 border border-slate-200/90 text-slate-800'
                                     : 'bg-black/20 hover:bg-black/30 border border-white/10 text-white'
                                 } hover:-translate-y-0.5 text-left`}
                               >
@@ -339,7 +339,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
                                 rel="noopener noreferrer"
                                 className={`flex items-center gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-semibold transition-all w-full min-w-0 ${
                                   isAdmin 
-                                    ? isDark ? 'bg-[#111115] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-200' : 'bg-slate-50/80 hover:bg-slate-100 border border-slate-200/90 text-slate-800'
+                                    ? isDark ? 'bg-[#09090b] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-200' : 'bg-slate-50/80 hover:bg-slate-100 border border-slate-200/90 text-slate-800'
                                     : 'bg-black/20 hover:bg-black/30 border border-white/10 text-white'
                                 } hover:-translate-y-0.5`}
                               >
@@ -563,7 +563,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
                   </div>
                 )}
                 
-                <div className={cn("px-3 pb-2.5 pt-1 flex justify-between items-center rounded-b-2xl mt-1", isDark ? "bg-[#111115]" : "bg-slate-50/80")}>
+                <div className={cn("px-3 pb-2.5 pt-1 flex justify-between items-center rounded-b-2xl mt-1", isDark ? "bg-[#09090b]" : "bg-slate-50/80")}>
                   <input
                     type="file"
                     multiple

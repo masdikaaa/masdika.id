@@ -225,7 +225,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
         <div
           className={cn(
             'p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full min-w-0',
-            isDark ? 'bg-[#111115] border-white/[0.06]' : 'bg-slate-50 border-slate-200/80'
+            isDark ? 'bg-[#09090b] border-white/[0.06]' : 'bg-slate-50 border-slate-200/80'
           )}
         >
           <input
@@ -281,7 +281,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
               key={pk.id}
               className={cn(
                 'flex items-center justify-between gap-3 p-3.5 rounded-xl border',
-                isDark ? 'bg-[#111115] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200'
+                isDark ? 'bg-[#09090b] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200'
               )}
             >
               <div className="flex items-center gap-3 min-w-0">

@@ -223,7 +223,7 @@ export default function ApiVpsPage() {
             className={cn(
               'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors',
               isDark
-                ? 'bg-[#111115] hover:bg-white/[0.04] text-zinc-200 border-white/[0.08]'
+                ? 'bg-[#09090b] hover:bg-white/[0.04] text-zinc-200 border-white/[0.08]'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-sm'
             )}
           >
@@ -253,7 +253,7 @@ export default function ApiVpsPage() {
         <div
           className={cn(
             'rounded-2xl border p-5 transition-colors',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -283,7 +283,7 @@ export default function ApiVpsPage() {
         <div
           className={cn(
             'rounded-2xl border p-5 transition-colors',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -310,7 +310,7 @@ export default function ApiVpsPage() {
         <div
           className={cn(
             'rounded-2xl border p-5 transition-colors',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -338,7 +338,7 @@ export default function ApiVpsPage() {
       <div
         className={cn(
           'rounded-2xl border overflow-hidden',
-          isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+          isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
         )}
       >
         <div
@@ -567,7 +567,7 @@ export default function ApiVpsPage() {
       <div
         className={cn(
           'rounded-2xl border overflow-hidden',
-          isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+          isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
         )}
       >
         <div
@@ -703,7 +703,7 @@ export default function ApiVpsPage() {
           <div
             className={cn(
               'w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5',
-              isDark ? 'bg-[#111115] border-white/[0.1]' : 'bg-white border-slate-200'
+              isDark ? 'bg-[#09090b] border-white/[0.1]' : 'bg-white border-slate-200'
             )}
           >
             <div className="flex items-start justify-between gap-4">

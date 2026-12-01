@@ -414,7 +414,7 @@ function CheckoutContent() {
               <div
                 className={cn(
                   "p-1 rounded-xl border flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto",
-                  isDark ? "bg-[#111115] border-white/[0.06]" : "bg-slate-100/90 border-slate-200/80"
+                  isDark ? "bg-[#09090b] border-white/[0.06]" : "bg-slate-100/90 border-slate-200/80"
                 )}
               >
                 {CATEGORIES.map(cat => {

@@ -190,7 +190,7 @@ export default function MetricsDashboardClient({ type, id }: MetricsDashboardCli
           </p>
         </div>
 
-        <div className={cn("flex items-center justify-between sm:justify-start gap-1.5 p-1 rounded-xl border w-full sm:w-auto", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+        <div className={cn("flex items-center justify-between sm:justify-start gap-1.5 p-1 rounded-xl border w-full sm:w-auto", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
           <div className="flex items-center gap-1 flex-1 sm:flex-initial">
             {[
               { id: "hour", label: "1H" },

@@ -692,7 +692,7 @@ export default function VpcDashboardPage() {
 
       {/* 3 Summary Stat Cards */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Private Networks
@@ -710,7 +710,7 @@ export default function VpcDashboardPage() {
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Attached Instances
@@ -728,7 +728,7 @@ export default function VpcDashboardPage() {
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               VPC Peerings
@@ -747,7 +747,7 @@ export default function VpcDashboardPage() {
         </div>
       </motion.div>
 
-      <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+      <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
         <div className={cn("flex border-b relative z-10", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200/90 bg-slate-50/80")}>
           <button
             onClick={() => setActiveTab("vpcs")}

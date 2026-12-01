@@ -229,14 +229,14 @@ function NewEmailServiceContent() {
                       "w-full text-left p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4",
                       isPlanFull
                         ? isDark
-                          ? "bg-[#111115]/60 border-white/[0.05] opacity-60 cursor-not-allowed"
+                          ? "bg-[#09090b]/60 border-white/[0.05] opacity-60 cursor-not-allowed"
                           : "bg-slate-50 border-slate-200/70 opacity-60 cursor-not-allowed"
                         : active
                         ? isDark
                           ? "bg-cyan-500/[0.06] border-cyan-500/60 shadow-[0_0_0_1px_rgba(6,182,212,0.2)] cursor-pointer"
                           : "bg-cyan-50/70 border-cyan-500 shadow-2xs cursor-pointer"
                         : isDark
-                        ? "bg-[#111115] border-white/[0.08] hover:border-white/20 cursor-pointer"
+                        ? "bg-[#09090b] border-white/[0.08] hover:border-white/20 cursor-pointer"
                         : "bg-white border-slate-200/90 hover:border-cyan-300 shadow-2xs cursor-pointer"
                     )}
                   >
@@ -339,7 +339,7 @@ function NewEmailServiceContent() {
           </div>
 
           {/* Step 2: Configuration */}
-          <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>2. Configuration</h2>
             <div>
               <label className={cn("block text-xs font-bold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
@@ -365,7 +365,7 @@ function NewEmailServiceContent() {
 
         {/* Right: Sticky Deployment Summary matching Object Storage & Managed Applications */}
         <div className="lg:col-span-4 lg:sticky lg:top-6 space-y-4">
-          <div className={cn("p-6 rounded-2xl border space-y-6 transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("p-6 rounded-2xl border space-y-6 transition-all", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Deployment Summary</h3>
 
             <div className="space-y-4 text-xs">

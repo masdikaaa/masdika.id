@@ -257,7 +257,7 @@ func main() {
   return (
     <div className="space-y-6">
       {/* Credentials Summary Card */}
-      <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+      <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className={cn("text-sm sm:text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
@@ -369,7 +369,7 @@ func main() {
 
       {/* SECTION 1: CODE INTEGRATION SNIPPETS */}
       {section === "snippets" && (
-        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Terminal className="w-4 h-4 text-cyan-400" />
@@ -461,7 +461,7 @@ func main() {
       {section === "dns_auth" && (
         <div className="space-y-4">
           {/* Header Overview Card */}
-          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                 <Globe className="w-5 h-5 text-cyan-400" />
@@ -483,7 +483,7 @@ func main() {
           {/* Core 4 Records Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Record 1: MX */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                   MX (Priority 10)
@@ -500,7 +500,7 @@ func main() {
             </div>
 
             {/* Record 2: SPF */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                   TXT (SPF)
@@ -517,7 +517,7 @@ func main() {
             </div>
 
             {/* Record 3: DKIM */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                   TXT (DKIM)
@@ -534,7 +534,7 @@ func main() {
             </div>
 
             {/* Record 4: DMARC */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-2.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                   TXT (DMARC)
@@ -552,7 +552,7 @@ func main() {
           </div>
 
           {/* Deep-Dive 1: DKIM Rotation */}
-          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                 <RefreshCw className="w-5 h-5 text-cyan-400" />
@@ -601,7 +601,7 @@ func main() {
           </div>
 
           {/* Deep-Dive 2: DMARC Policy Wizard */}
-          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5 text-cyan-400" />
@@ -676,7 +676,7 @@ func main() {
           </div>
 
           {/* Registrar Instructions (Cloudflare, Namecheap, etc.) */}
-          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex items-center gap-2">
               <Server className="w-4 h-4 text-cyan-400" />
               <h4 className="font-bold text-sm">Important DNS Registrar Guidelines</h4>
@@ -704,7 +704,7 @@ func main() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Feature 1: Autoresponder / Out of Office */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                   <Bot className="w-5 h-5 text-cyan-400" />
@@ -725,7 +725,7 @@ func main() {
             </div>
 
             {/* Feature 2: DKIM Selector Rotation */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                   <RefreshCw className="w-5 h-5 text-cyan-400" />
@@ -746,7 +746,7 @@ func main() {
             </div>
 
             {/* Feature 3: DMARC Policy Wizard */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5 text-cyan-400" />
@@ -767,7 +767,7 @@ func main() {
             </div>
 
             {/* Feature 4: Webmail, Groups & Filters */}
-            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                   <Users className="w-5 h-5 text-cyan-400" />
@@ -792,7 +792,7 @@ func main() {
 
       {/* SECTION 3: DELIVERABILITY & 10/10 SCORE CHECKLIST */}
       {section === "deliverability" && (
-        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-cyan-400" />
             <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -839,7 +839,7 @@ func main() {
 
       {/* SECTION 4: EMAIL CLIENT CONFIGURATION (OUTLOOK, THUNDERBIRD, APPLE MAIL) */}
       {section === "clients" && (
-        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+        <div className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-cyan-400" />
             <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -1014,7 +1014,7 @@ curl_close($ch);`,
               </div>
 
               {emailKeys.some((k) => k.service === "EMAIL") ? (
-                <div className={cn("p-3 rounded-xl border text-xs flex items-center justify-between gap-2", isDark ? "bg-[#111115] border-cyan-500/20 text-zinc-300" : "bg-cyan-50/70 border-cyan-200 text-slate-700")}>
+                <div className={cn("p-3 rounded-xl border text-xs flex items-center justify-between gap-2", isDark ? "bg-[#09090b] border-cyan-500/20 text-zinc-300" : "bg-cyan-50/70 border-cyan-200 text-slate-700")}>
                   <span>Maximum <strong>1 Email &amp; SMTP API key</strong> per account is active. Revoke your existing key below if you need to rotate it.</span>
                 </div>
               ) : (
@@ -1060,7 +1060,7 @@ curl_close($ch);`,
                         key={k.id}
                         className={cn(
                           "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
-                          isDark ? "bg-[#111115] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                          isDark ? "bg-[#09090b] border-white/[0.06]" : "bg-slate-50 border-slate-200"
                         )}
                       >
                         <div className="min-w-0">
@@ -1187,7 +1187,7 @@ curl_close($ch);`,
                 ].map((ep) => (
                   <div
                     key={ep.path}
-                    className={cn("p-3 rounded-xl border space-y-1", isDark ? "bg-[#111115] border-white/[0.06]" : "bg-slate-50 border-slate-200")}
+                    className={cn("p-3 rounded-xl border space-y-1", isDark ? "bg-[#09090b] border-white/[0.06]" : "bg-slate-50 border-slate-200")}
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400">{ep.method}</span>

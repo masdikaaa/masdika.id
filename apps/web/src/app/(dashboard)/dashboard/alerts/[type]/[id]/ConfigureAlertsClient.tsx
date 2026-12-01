@@ -123,7 +123,7 @@ export default function ConfigureAlertsClient({ type, id, resourceName, initialR
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
                 {alertRules.map((rule, index) => (
-                  <div key={rule.metric} className={cn("border rounded-xl p-4 sm:p-5 relative overflow-hidden transition-all flex flex-col h-full", isDark ? "bg-[#111115] border-white/[0.08] hover:border-cyan-500/30" : "bg-slate-50/80 border-slate-200/90 hover:border-cyan-400")}>
+                  <div key={rule.metric} className={cn("border rounded-xl p-4 sm:p-5 relative overflow-hidden transition-all flex flex-col h-full", isDark ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30" : "bg-slate-50/80 border-slate-200/90 hover:border-cyan-400")}>
 
                     <div className="relative z-10 flex-1 flex flex-col">
                       {/* Toggle & Title */}

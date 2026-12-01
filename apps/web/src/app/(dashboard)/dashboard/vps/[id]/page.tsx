@@ -1486,7 +1486,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
     <div className="w-full space-y-4 md:space-y-6 pb-28 sm:pb-16 animate-in fade-in slide-in-from-bottom-4 duration-700 overflow-x-hidden">
 
       {vps.status === 'PENDING_PAYMENT' ? (
-        <div className={cn("flex flex-col items-center justify-center py-16 md:py-24 px-4 md:px-8 border rounded-2xl md:rounded-3xl shadow-2xs relative overflow-hidden mt-4 md:mt-8 w-full", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("flex flex-col items-center justify-center py-16 md:py-24 px-4 md:px-8 border rounded-2xl md:rounded-3xl shadow-2xs relative overflow-hidden mt-4 md:mt-8 w-full", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="relative z-10 flex flex-col items-center text-center w-full max-w-lg mx-auto">
             <div className={cn("w-20 h-20 md:w-24 md:h-24 rounded-full flex items-center justify-center mb-6 border", isDark ? "bg-cyan-500/10 border-cyan-500/20" : "bg-cyan-50 border-cyan-200")}>
               <CreditCard className={cn("w-10 h-10 md:w-12 md:h-12", isDark ? "text-cyan-400" : "text-cyan-600")} />
@@ -1527,7 +1527,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
               className={cn(
                 "inline-flex items-center gap-2 text-xs sm:text-xs font-semibold px-3.5 py-2 rounded-xl transition-all border shadow-2xs cursor-pointer",
                 isDark 
-                  ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
+                  ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
                   : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90"
               )}
             >
@@ -1536,7 +1536,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
           </div>
 
           {/* Header Bar */}
-          <div className={cn("flex flex-col md:flex-row justify-between items-start md:items-center border rounded-2xl p-4 sm:p-5 shadow-2xs relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("flex flex-col md:flex-row justify-between items-start md:items-center border rounded-2xl p-4 sm:p-5 shadow-2xs relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             
 
             <div className="flex items-center gap-3 sm:gap-4 z-10 mb-4 md:mb-0 w-full">
@@ -1656,7 +1656,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
           </div>
 
           {/* Tabs Navigation */}
-          <div className={cn("border transition-colors shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90", "flex gap-1.5 p-1.5 rounded-2xl overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] w-full")}>
+          <div className={cn("border transition-colors shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90", "flex gap-1.5 p-1.5 rounded-2xl overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] w-full")}>
             {[
               { id: "overview", label: "Overview", icon: Activity },
               { id: "graphs", label: "Graphs", icon: Activity },
@@ -1801,7 +1801,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       : (credentials?.username || appMeta?.adminUsername || customerSshUser);
 
                   return (
-                    <div className={cn("border rounded-2xl p-5 sm:p-6 relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                    <div className={cn("border rounded-2xl p-5 sm:p-6 relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                           <div className={cn(
@@ -2029,7 +2029,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Left Column: Progress Bars */}
                 <div className="space-y-6">
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex justify-between items-end mb-4">
                       <h3 className={cn("font-bold", isDark ? "text-white" : "text-slate-950")}>Disk Usage</h3>
                       <span className={cn("text-sm font-mono font-semibold", isDark ? "text-zinc-400" : "text-slate-800")}>
@@ -2050,7 +2050,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                     </div>
                   </div>
 
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex justify-between items-end mb-4">
                       <h3 className={cn("font-bold", isDark ? "text-white" : "text-slate-950")}>Memory Usage</h3>
                       <span className={cn("text-sm font-mono font-semibold", isDark ? "text-zinc-400" : "text-slate-800")}>
@@ -2072,7 +2072,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                   </div>
 
                   {/* Server Info Card */}
-                  <div className={cn("border rounded-2xl p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <h3 className={cn("font-bold mb-4", isDark ? "text-white" : "text-slate-950")}>Instance Details</h3>
                     <div className="space-y-4">
                       <div className="flex justify-between items-center">
@@ -2104,7 +2104,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <div className="lg:col-span-2 space-y-6">
 
                   {/* CPU Chart */}
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
                       <h3 className={cn("font-bold text-sm sm:text-base whitespace-nowrap", isDark ? "text-white" : "text-slate-950")}>CPU Usage (%)</h3>
                       <div className="flex items-center gap-2">
@@ -2152,7 +2152,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                   </div>
 
                   {/* Network Chart */}
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
                       <h3 className={cn("font-bold text-sm sm:text-base whitespace-nowrap", isDark ? "text-white" : "text-slate-950")}>Network Speed <span className={cn("text-xs font-normal", isDark ? "text-zinc-400" : "text-slate-500")}>(Bytes/s)</span></h3>
                       <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
@@ -2221,7 +2221,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
               <div className="space-y-6 animate-in fade-in duration-500">
                 {/* Top Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
                       <h3 className={cn("font-bold text-sm sm:text-base whitespace-nowrap", isDark ? "text-white" : "text-slate-950")}>Disk I/O <span className={cn("text-xs font-normal", isDark ? "text-zinc-400" : "text-slate-500")}>(Bytes/s)</span></h3>
                       <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
@@ -2267,7 +2267,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                     </div>
                   </div>
 
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
                       <h3 className={cn("font-bold text-sm sm:text-base whitespace-nowrap", isDark ? "text-white" : "text-slate-950")}>System Statistics</h3>
                       <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
@@ -2318,7 +2318,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
 
             {/* FIREWALL TAB */}
             {activeTab === "firewall" && (
-              <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs animate-in fade-in duration-500", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+              <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs animate-in fade-in duration-500", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                 <div className="space-y-6">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
                     <div>
@@ -2490,7 +2490,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {activeTab === "settings" && (
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6 animate-in fade-in duration-500">
                 {/* Sidebar */}
-                <div className={cn("border rounded-2xl p-2 shadow-2xs h-fit flex flex-col gap-1", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-2 shadow-2xs h-fit flex flex-col gap-1", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   {[
                     { id: "hostname", label: "Change Hostname" },
                     { id: "password", label: "Change Password" },
@@ -2513,7 +2513,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 </div>
 
                 {/* Content Area */}
-                <div className={cn("md:col-span-3 border rounded-2xl p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("md:col-span-3 border rounded-2xl p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
 
                   {settingsMenu === "hostname" && (
                     <div className="space-y-6 max-w-md">
@@ -2698,7 +2698,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {activeTab === "upgrade" && (
               <div className="animate-in fade-in duration-500 w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-8 space-y-6">
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3 mb-6">
                     <div className="p-3 bg-cyan-500/10 text-cyan-400 rounded-xl">
                       <Activity className="w-6 h-6" />
@@ -3086,7 +3086,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 </div>
 
               <div className="lg:col-span-4 space-y-6">
-                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs sticky top-6 flex flex-col gap-6", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs sticky top-6 flex flex-col gap-6", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     {/* Cost Estimator Box (AWS Style) */}
                     {hasUpgrades && (
                       <div className={cn("p-4 sm:p-5 rounded-2xl border relative overflow-hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90 shadow-2xs")}>
@@ -3168,7 +3168,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                            <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                            <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                               <p className={cn("text-xs mb-1 font-bold", isDark ? "text-zinc-400" : "text-slate-700")}>New Hourly Rate</p>
                               <p className={cn("text-lg font-bold font-mono", isDark ? "text-white" : "text-slate-950")}>
                                 {formatRupiah(newHourlyPrice)} <span className={cn("text-xs font-normal font-sans", isDark ? "text-zinc-500" : "text-slate-600")}>/ hr</span>
@@ -3188,7 +3188,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                     <div className="flex flex-col items-stretch sm:items-end gap-4 w-full">
                       <div className={cn(
                         "w-full flex items-start sm:items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border transition-all text-left shadow-2xs",
-                        hasUpgrades && balance < requiredBalance ? "border-red-500/40 bg-red-500/5" : isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+                        hasUpgrades && balance < requiredBalance ? "border-red-500/40 bg-red-500/5" : isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
                       )}>
                         <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 bg-cyan-50 border border-cyan-300 shadow-2xs">
                           <Wallet className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-700" />
@@ -3232,7 +3232,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {/* ADDON DISKS TAB */}
             {activeTab === "addon" && (
               <div className="animate-in fade-in duration-500 max-w-3xl space-y-6">
-                <div className={cn("border rounded-2xl p-4 sm:p-6", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-4 sm:p-6", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3 mb-6">
                     <div className="p-3 bg-cyan-500/10 text-cyan-400 rounded-xl">
                       <HardDrive className="w-6 h-6" />
@@ -3356,7 +3356,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
               <div className="flex flex-col lg:flex-row gap-6 animate-in fade-in duration-500">
 
                 {/* Sidebar Reinstall Menu */}
-                <div className={cn("w-full lg:w-64 shrink-0 border rounded-2xl p-2 h-fit flex flex-col gap-1.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("w-full lg:w-64 shrink-0 border rounded-2xl p-2 h-fit flex flex-col gap-1.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="px-3 py-2 text-[11px] font-black uppercase tracking-wider text-zinc-500">
                     Reinstall Modes
                   </div>
@@ -3427,7 +3427,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
 
                   {/* Mode 1: Native OS Grid */}
                   {reinstallMode === "os" && (
-                    <div className={cn("border rounded-2xl p-6", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                    <div className={cn("border rounded-2xl p-6", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                       <div className="flex items-center justify-between mb-4">
                         <h3 className={cn("font-bold", isDark ? "text-white" : "text-slate-950")}>Select Native OS:</h3>
                         <span className={cn("text-xs font-mono font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -3512,7 +3512,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                     );
 
                     return (
-                      <div className={cn("border rounded-2xl p-6 space-y-5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                      <div className={cn("border rounded-2xl p-6 space-y-5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
                             <h3 className={cn("font-bold text-base flex items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
@@ -3798,7 +3798,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       reinstallPassword === reinstallPasswordConfirm;
 
                     return (
-                      <div className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                      <div className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                         <div className={cn("border-b", isDark ? "border-white/[0.08] bg-black/20" : "border-slate-200/90 bg-slate-50", "px-4 py-3 flex items-center justify-between")}>
                           <div>
                             <h3 className={cn("font-bold text-sm", isDark ? "text-white" : "text-slate-950")}>
@@ -3949,7 +3949,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {activeTab === "backups" && (
               <div className="animate-in fade-in duration-500 space-y-6">
                 {/* Backup Quota Widget */}
-                <div className={cn("border rounded-2xl p-6 relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-6 relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex justify-between items-end mb-4 relative z-10">
                     <h3 className={cn("font-bold text-base flex items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
                       <ShieldCheck className={cn("w-5 h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -3997,7 +3997,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
 
                 {/* Automated Backup Schedule */}
                 {backupQuota > 0 && (
-                  <div className={cn("border rounded-2xl p-6", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                  <div className={cn("border rounded-2xl p-6", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div>
                         <h3 className={cn("font-bold mb-1", isDark ? "text-white" : "text-slate-950")}>Automated Backup Schedule</h3>
@@ -4031,7 +4031,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 )}
 
                 {/* Backups List */}
-                <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-6">
                     <h3 className={cn("text-base sm:text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
                       <Archive className={cn("w-5 h-5 shrink-0", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -4111,7 +4111,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {/* SNAPSHOTS TAB */}
             {activeTab === "snapshots" && (
               <div className="animate-in fade-in duration-500 space-y-6">
-                <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-6">
                     <div className={cn("text-base sm:text-lg font-bold flex flex-wrap items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
                       <Copy className={cn("w-5 h-5 shrink-0", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -4221,7 +4221,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {/* TASKS TAB */}
             {activeTab === "tasks" && (
               <div className="animate-in fade-in duration-500 space-y-6">
-                <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-6">
                     <h3 className={cn("text-base sm:text-lg font-bold flex items-center gap-2 whitespace-nowrap shrink-0", isDark ? "text-white" : "text-slate-950")}>
                       <Terminal className={cn("w-5 h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -4390,7 +4390,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {/* ALERTS TAB */}
             {activeTab === "alerts" && (
               <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500">
-                <div className={cn("border rounded-2xl p-6", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-6", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="flex items-center gap-3 mb-2">
                     <div className="p-2 bg-cyan-500/10 rounded-lg text-cyan-400">
                       <AlertTriangle className={cn("w-5 h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -4502,7 +4502,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
       {/* Snapshot Modal */}
       {showSnapshotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
-          <div className={cn("relative w-full max-w-lg rounded-2xl p-6 overflow-hidden animate-in zoom-in-95 duration-200 shadow-xl border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("relative w-full max-w-lg rounded-2xl p-6 overflow-hidden animate-in zoom-in-95 duration-200 shadow-xl border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="flex justify-between items-center mb-5">
               <h3 className={cn("text-xl font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
                 <Copy className={cn("w-5 h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -4598,7 +4598,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
       {/* Edit Snapshot Modal */}
       {showEditSnapshotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
-          <div className={cn("relative w-full max-w-lg rounded-2xl p-6 overflow-hidden animate-in zoom-in-95 duration-200 shadow-xl border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("relative w-full max-w-lg rounded-2xl p-6 overflow-hidden animate-in zoom-in-95 duration-200 shadow-xl border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="flex justify-between items-center mb-5">
               <h3 className={cn("text-xl font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
                 <Settings2 className={cn("w-5 h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -4779,7 +4779,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
 
       {showFirewallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
-          <div className={cn("border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className={cn("p-6 border-b flex items-center justify-between", isDark ? "border-white/[0.08] bg-black/20" : "border-slate-200/90 bg-slate-50")}>
               <h3 className={cn("text-xl font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-950")}>
                 <ShieldCheck className="w-5 h-5 text-cyan-500" />

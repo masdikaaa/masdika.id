@@ -86,7 +86,7 @@ export default function BeritaListPage() {
         <div className="w-full sm:w-auto shrink-0">
           <Link 
             href="/dashboard" 
-            className={cn("w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-xs font-bold px-3.5 py-2 rounded-xl transition-all border", isDark ? "text-zinc-300 hover:text-white bg-[#111115] hover:bg-white/[0.04] border-white/[0.08]" : "text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs")}
+            className={cn("w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-xs font-bold px-3.5 py-2 rounded-xl transition-all border", isDark ? "text-zinc-300 hover:text-white bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08]" : "text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs")}
           >
             <ChevronLeft className="w-4 h-4" />
             Back to Dashboard
@@ -94,8 +94,8 @@ export default function BeritaListPage() {
         </div>
       </motion.div>
 
-      <motion.div variants={itemVariants} className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-        <div className={cn("p-4 sm:p-5 border-b", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+      <motion.div variants={itemVariants} className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("p-4 sm:p-5 border-b", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
           <h2 className={cn("text-sm sm:text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
             <Newspaper className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-600")} />
             Published Feed
@@ -131,7 +131,7 @@ export default function BeritaListPage() {
         </div>
 
         {totalPages > 1 && (
-          <div className={cn("p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+          <div className={cn("p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
             <Link href="/dashboard" className="text-xs sm:text-sm text-cyan-400 hover:text-cyan-300 transition-colors font-medium">
               Back to Dashboard
             </Link>

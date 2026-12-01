@@ -619,7 +619,7 @@ export default function CloudflaredPage() {
             className={cn(
               "inline-flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-xl transition-all border shadow-2xs cursor-pointer",
               isDark 
-                ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
+                ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
                 : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90"
             )}>
             <ChevronLeft className="w-4 h-4" /> Back to tunnel list
@@ -627,7 +627,7 @@ export default function CloudflaredPage() {
         </div>
 
         {/* Top Info Cards */}
-        <div className={cn("grid grid-cols-2 md:grid-cols-4 gap-6 p-6 rounded-2xl border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("grid grid-cols-2 md:grid-cols-4 gap-6 p-6 rounded-2xl border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div>
             <p className={cn("text-sm mb-1", isDark ? "text-zinc-400" : "text-slate-500")}>Tunnel name</p>
             <div className="flex items-center gap-2">
@@ -742,14 +742,14 @@ export default function CloudflaredPage() {
               </div>
 
               {groupedConnectors.length === 0 ? (
-                <div className={cn("rounded-2xl p-8 text-center mt-6 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                <div className={cn("rounded-2xl p-8 text-center mt-6 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                   <Server className={cn("w-12 h-12 mx-auto mb-4", isDark ? "text-zinc-600" : "text-slate-900")} />
                   <h3 className={cn("text-lg font-bold mb-2", isDark ? "text-white" : "text-slate-900")}>No Connectors Found</h3>
                   <p className={cn("text-sm mb-6", isDark ? "text-zinc-400" : "text-slate-500")}>You haven't installed any connectors for this tunnel yet.</p>
                   <button onClick={() => setShowAddConnector(true)} className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-2xs cursor-pointer">Add a connector</button>
                 </div>
               ) : (
-                <div className={cn("rounded-2xl overflow-hidden mt-6 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("rounded-2xl overflow-hidden mt-6 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-max text-sm">
                       <thead>
@@ -801,14 +801,14 @@ export default function CloudflaredPage() {
             </div>
 
             {existingIngress.length === 0 ? (
-              <div className={cn("rounded-2xl p-8 text-center mt-6 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+              <div className={cn("rounded-2xl p-8 text-center mt-6 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                 <Globe className={cn("w-12 h-12 mx-auto mb-4", isDark ? "text-zinc-600" : "text-slate-900")} />
                 <h3 className={cn("text-lg font-bold mb-2", isDark ? "text-white" : "text-slate-900")}>No Routes Configured</h3>
                 <p className={cn("text-sm mb-6", isDark ? "text-zinc-400" : "text-slate-500")}>This tunnel has no public hostname routes.</p>
                 <button onClick={() => { setShowCreateTunnel(true); setViewingTunnel(null); setCurrentStep(3); }} className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-2xs cursor-pointer">Add a route</button>
               </div>
             ) : (
-              <div className={cn("rounded-2xl overflow-hidden mt-6 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+              <div className={cn("rounded-2xl overflow-hidden mt-6 border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                 <table className="w-full text-left border-collapse text-sm min-w-max">
                   <thead>
                     <tr className={cn("border-b", isDark ? "border-white/5 bg-black/20 text-zinc-400" : "border-slate-200 bg-slate-100 text-slate-500")}>
@@ -922,7 +922,7 @@ export default function CloudflaredPage() {
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={() => { fetchDomains(); fetchTunnels(); }}
-            className={cn("p-2.5 rounded-xl border transition-colors cursor-pointer", isDark ? "bg-[#111115] text-zinc-400 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm")}
+            className={cn("p-2.5 rounded-xl border transition-colors cursor-pointer", isDark ? "bg-[#09090b] text-zinc-400 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm")}
             title="Refresh"
           >
             <RefreshCw className={cn("w-4 h-4", (domainsLoading || tunnelsLoading) && "animate-spin")} />
@@ -975,7 +975,7 @@ export default function CloudflaredPage() {
 
       {/* 3 Summary Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Domains Quota
@@ -993,7 +993,7 @@ export default function CloudflaredPage() {
           </div>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Tunnels Quota
@@ -1011,7 +1011,7 @@ export default function CloudflaredPage() {
           </div>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Active Connections
@@ -1031,7 +1031,7 @@ export default function CloudflaredPage() {
       </div>
 
       {/* Tabs */}
-      <div className={cn("flex items-center gap-1.5 border rounded-2xl p-1.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+      <div className={cn("flex items-center gap-1.5 border rounded-2xl p-1.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
         <button onClick={() => setActiveTab("domains")}
           className={cn("flex-1 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer",
             activeTab === "domains" ? "bg-cyan-400 text-zinc-950" : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
@@ -1113,7 +1113,7 @@ export default function CloudflaredPage() {
               <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
             </div>
           ) : domains.length === 0 ? (
-            <div className={cn("border rounded-2xl p-12 text-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+            <div className={cn("border rounded-2xl p-12 text-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
               <div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5", isDark ? "bg-white/[0.04] text-zinc-500" : "bg-slate-100 text-slate-500")}>
                 <Globe className="w-8 h-8 text-cyan-400" />
               </div>
@@ -1132,7 +1132,7 @@ export default function CloudflaredPage() {
               </button>
             </div>
           ) : (
-            <div className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+            <div className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-max">
                   <thead>
@@ -1224,7 +1224,7 @@ export default function CloudflaredPage() {
           {showCreateTunnel && (
             <div className="flex items-center justify-end">
               <button onClick={() => { resetCreateForm(); setShowCreateTunnel(false); }}
-                className={cn("inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-xl transition-all border", isDark ? "bg-[#111115] hover:bg-white/[0.04] text-zinc-300 border-white/[0.08]" : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-sm")}>
+                className={cn("inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-xl transition-all border", isDark ? "bg-[#09090b] hover:bg-white/[0.04] text-zinc-300 border-white/[0.08]" : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-sm")}>
                 <ChevronLeft className="w-4 h-4" /> Back to List
               </button>
             </div>
@@ -1238,7 +1238,7 @@ export default function CloudflaredPage() {
                   <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
                 </div>
               ) : tunnels.length === 0 ? (
-                <div className={cn("border rounded-2xl p-12 text-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl p-12 text-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5", isDark ? "bg-white/[0.04] text-zinc-500" : "bg-slate-100 text-slate-500")}>
                     <Network className="w-8 h-8 text-cyan-400" />
                   </div>
@@ -1263,7 +1263,7 @@ export default function CloudflaredPage() {
                   )}
                 </div>
               ) : (
-                <div className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+                <div className={cn("border rounded-2xl overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-max">
                       <thead>
@@ -1338,7 +1338,7 @@ export default function CloudflaredPage() {
                   className={cn(
                     "inline-flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-xl transition-all border shadow-2xs cursor-pointer",
                     isDark 
-                      ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
+                      ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
                       : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90"
                   )}>
                   <ChevronLeft className="w-4 h-4" /> Back to tunnel list

@@ -147,7 +147,7 @@ export function EmailMonitoringChart({ logs, dailySendLimit, planName }: EmailMo
             key={card.label}
             className={cn(
               "rounded-2xl border p-4 shadow-2xs transition-colors",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
             )}
           >
             <div className="flex items-center justify-between gap-2 mb-2">
@@ -170,7 +170,7 @@ export function EmailMonitoringChart({ logs, dailySendLimit, planName }: EmailMo
       <div
         className={cn(
           "rounded-2xl border p-4 sm:p-5 shadow-2xs space-y-4",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
         )}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

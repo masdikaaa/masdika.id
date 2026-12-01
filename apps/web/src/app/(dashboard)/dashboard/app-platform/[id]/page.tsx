@@ -726,7 +726,7 @@ export default function AppPlatformDetailPage({
       </div>
 
       {/* Hero Header Card */}
-      <div className={cn("rounded-2xl border p-5 sm:p-6 shadow-2xs relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+      <div className={cn("rounded-2xl border p-5 sm:p-6 shadow-2xs relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           {/* Identity */}
           <div className="flex items-start sm:items-center gap-4 min-w-0">
@@ -880,7 +880,7 @@ export default function AppPlatformDetailPage({
         className={cn(
           "rounded-2xl border p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto transition-colors [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]",
           isDark
-            ? "bg-[#111115] border-white/[0.08]"
+            ? "bg-[#09090b] border-white/[0.08]"
             : "bg-white border-slate-200/90"
         )}
       >
@@ -920,7 +920,7 @@ export default function AppPlatformDetailPage({
       {activeTab === "overview" && (
         <div className="space-y-6">
           {/* Primary Application Domain */}
-          <div className={cn("rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn("rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
                 <span className={cn("text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
@@ -970,25 +970,25 @@ export default function AppPlatformDetailPage({
 
           {/* Details Bento Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
               <span className="text-[10px] uppercase font-bold text-zinc-500 block">CPU ALLOCATION</span>
               <span className="text-lg font-black text-white">{app.cpuShares} vCPU</span>
               <span className="text-[11px] text-zinc-400 block mt-0.5">Dedicated core limit</span>
             </div>
 
-            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
               <span className="text-[10px] uppercase font-bold text-zinc-500 block">MEMORY LIMIT</span>
               <span className="text-lg font-black text-white">{app.memoryMb} MB RAM</span>
               <span className="text-[11px] text-zinc-400 block mt-0.5">Cgroup memory boundary</span>
             </div>
 
-            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
               <span className="text-[10px] uppercase font-bold text-zinc-500 block">STORAGE SIZE</span>
               <span className="text-lg font-black text-white">{app.storageGb} GB SSD</span>
               <span className="text-[11px] text-zinc-400 block mt-0.5">High-speed isolated container SSD</span>
             </div>
 
-            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+            <div className={cn("rounded-2xl border p-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
               <span className="text-[10px] uppercase font-bold text-zinc-500 block">BILLING COMMITMENT</span>
               <span className="text-lg font-black text-cyan-400">
                 {app.billingMode === "MONTHLY" ? `${formatRupiah(app.monthlyPrice)}/mo` : `${formatRupiah(app.hourlyRate)}/hr`}
@@ -1002,7 +1002,7 @@ export default function AppPlatformDetailPage({
           {/* Card: Resource Monitoring (vCPU, RAM, SSD) */}
           <div className={cn(
             "border rounded-2xl p-5 sm:p-6 transition-all shadow-2xs space-y-4",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -1223,7 +1223,7 @@ export default function AppPlatformDetailPage({
         <div className="space-y-4">
           <div className={cn(
             "rounded-2xl border p-5 sm:p-6 space-y-5 shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
               <div>
@@ -1547,7 +1547,7 @@ export default function AppPlatformDetailPage({
       {activeTab === "build-logs" && (
         <div className={cn(
           "rounded-2xl border overflow-hidden shadow-sm transition-all",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
         )}>
           {/* macOS Title Bar */}
           <div className={cn(
@@ -1636,7 +1636,7 @@ export default function AppPlatformDetailPage({
       {activeTab === "runtime-logs" && (
         <div className={cn(
           "rounded-2xl border overflow-hidden shadow-sm transition-all",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
         )}>
           {/* macOS Title Bar */}
           <div className={cn(
@@ -1725,7 +1725,7 @@ export default function AppPlatformDetailPage({
       {activeTab === "terminal" && (
         <div className={cn(
           "rounded-2xl border overflow-hidden shadow-sm transition-all",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
         )}>
           <div className={cn(
             "px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 select-none",
@@ -1872,7 +1872,7 @@ export default function AppPlatformDetailPage({
           {/* CARD 1: BUILD STRATEGY & REPOSITORY CONFIGURATION */}
           <div className={cn(
             "rounded-2xl border p-5 sm:p-6 space-y-5 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-white/[0.06]">
               <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -1983,7 +1983,7 @@ export default function AppPlatformDetailPage({
                         placeholder="username"
                         className={cn(
                           "w-full px-3 py-2 rounded-lg text-xs font-mono border focus:outline-none focus:border-cyan-400",
-                          isDark ? "bg-[#111115] border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
+                          isDark ? "bg-[#09090b] border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
                         )}
                       />
                     </div>
@@ -2003,7 +2003,7 @@ export default function AppPlatformDetailPage({
                           placeholder={hasSavedRegistryPwd && !clearSavedRegAuth ? "•••••••• (leave blank to keep)" : "ghp_... / dckr_pat_..."}
                           className={cn(
                             "w-full pl-3 pr-9 py-2 rounded-lg text-xs font-mono border focus:outline-none focus:border-cyan-400",
-                            isDark ? "bg-[#111115] border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
+                            isDark ? "bg-[#09090b] border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
                           )}
                         />
                         <button
@@ -2203,7 +2203,7 @@ export default function AppPlatformDetailPage({
           {/* CARD 2: CUSTOM DOMAIN & SSL ROUTING */}
           <div className={cn(
             "rounded-2xl border p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-white/[0.06]">
               <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -2288,7 +2288,7 @@ export default function AppPlatformDetailPage({
           {/* CARD: CI/CD AUTOMATION & GITHUB WEBHOOK */}
           <div className={cn(
             "rounded-2xl border p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-white/[0.06]">
               <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -2485,7 +2485,7 @@ export default function AppPlatformDetailPage({
           {/* CARD 3: CONTAINER ENVIRONMENT VARIABLES */}
           <div className={cn(
             "rounded-2xl border p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-white/[0.06]">
               <div>

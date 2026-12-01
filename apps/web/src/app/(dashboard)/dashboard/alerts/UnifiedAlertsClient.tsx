@@ -179,7 +179,7 @@ export default function UnifiedAlertsClient({
 
       {/* 3 Summary Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Monitored Resources
@@ -197,7 +197,7 @@ export default function UnifiedAlertsClient({
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Active Alert Rules
@@ -215,7 +215,7 @@ export default function UnifiedAlertsClient({
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Online Status
@@ -238,7 +238,7 @@ export default function UnifiedAlertsClient({
       <div
         className={cn(
           "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl border",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
         )}
       >
         <div className="relative flex-1 max-w-md">
@@ -293,7 +293,7 @@ export default function UnifiedAlertsClient({
         <div
           className={cn(
             "border rounded-2xl p-12 text-center",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <div
@@ -323,7 +323,7 @@ export default function UnifiedAlertsClient({
         <div
           className={cn(
             "border rounded-2xl overflow-hidden flex flex-col",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           {totalPages > 1 && (

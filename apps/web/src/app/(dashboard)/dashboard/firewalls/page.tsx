@@ -242,7 +242,7 @@ export default function FirewallsDashboardPage() {
 
       {/* 3 Summary Stat Cards */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Protected Instances
@@ -260,7 +260,7 @@ export default function FirewallsDashboardPage() {
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Active Rules
@@ -278,7 +278,7 @@ export default function FirewallsDashboardPage() {
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Traffic Direction
@@ -304,7 +304,7 @@ export default function FirewallsDashboardPage() {
         </div>
       </motion.div>
 
-      <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+      <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
         <div className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-5">
             <div className="w-full sm:w-1/2 md:w-1/3">

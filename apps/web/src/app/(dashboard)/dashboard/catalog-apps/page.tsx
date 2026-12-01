@@ -129,7 +129,7 @@ export default function CatalogAppsPage() {
                 isActive
                   ? "bg-cyan-400 border-cyan-400 text-slate-950 font-black shadow-xs ring-1 ring-cyan-300/50"
                   : isDark
-                    ? "bg-[#111115] border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/20"
+                    ? "bg-[#09090b] border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/20"
                     : "bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:border-slate-300 shadow-2xs"
               )}
             >
@@ -159,7 +159,7 @@ export default function CatalogAppsPage() {
                 className={cn(
                   "rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between group relative overflow-hidden",
                   isDark
-                    ? "bg-[#111115] border-white/[0.08] hover:border-cyan-500/40 hover:bg-[#14141a] hover:shadow-[0_0_25px_rgba(6,182,212,0.08)]"
+                    ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/40 hover:bg-[#14141a] hover:shadow-[0_0_25px_rgba(6,182,212,0.08)]"
                     : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs hover:shadow-md"
                 )}
               >
@@ -284,7 +284,7 @@ export default function CatalogAppsPage() {
       ) : (
         <div className={cn(
           "text-center py-16 px-4 rounded-2xl border",
-          isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-500"
+          isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-500"
         )}>
           <Search className="w-10 h-10 mx-auto text-zinc-600 mb-3" />
           <h3 className={cn("text-sm font-bold mb-1", isDark ? "text-white" : "text-slate-900")}>

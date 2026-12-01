@@ -191,7 +191,7 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
       <div className={cn("rounded-2xl p-4 sm:p-6 relative border w-full max-w-full min-w-0 box-border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 relative z-10">
           <div className="flex items-center gap-3.5">
-            <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
+            <div className={cn("w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border shrink-0", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-600")}>
               <KeyRound className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -247,7 +247,7 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
             <span className="text-xs">Loading registered SSH keys...</span>
           </div>
         ) : keys.length === 0 ? (
-          <div className={cn("p-8 sm:p-10 rounded-2xl border text-center flex flex-col items-center justify-center gap-3", isDark ? "bg-[#111115]/50 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+          <div className={cn("p-8 sm:p-10 rounded-2xl border text-center flex flex-col items-center justify-center gap-3", isDark ? "bg-[#09090b]/50 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
             <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-500" : "bg-white border-slate-200 text-slate-400")}>
               <KeyRound className="w-6 h-6" />
             </div>
@@ -281,7 +281,7 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
                   key={key.id}
                   className={cn(
                     "p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 group",
-                    isDark ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.15]" : "bg-slate-50/70 border-slate-200 hover:border-slate-300 shadow-2xs"
+                    isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.15]" : "bg-slate-50/70 border-slate-200 hover:border-slate-300 shadow-2xs"
                   )}
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -347,7 +347,7 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
           </div>
         )}
 
-        <div className={cn("mt-6 p-3.5 rounded-xl border flex items-start gap-2.5 text-xs", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
+        <div className={cn("mt-6 p-3.5 rounded-xl border flex items-start gap-2.5 text-xs", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
           <Shield className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             <strong>How it works:</strong> Saved SSH keys are stored globally on your account. When creating or ordering a Cloud VPS, you can select any of your saved keys to inject them directly into Linux Cloud-Init for instant, passwordless SSH access.
@@ -363,13 +363,13 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className={cn("absolute top-4 right-4 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#111115] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}
+                className={cn("absolute top-4 right-4 transition-colors p-2 rounded-xl cursor-pointer", isDark ? "text-zinc-400 hover:text-white bg-[#09090b] hover:bg-white/[0.08]" : "text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200")}
               >
                 <X className="w-4 h-4" />
               </button>
 
               <div className="flex items-center gap-3 mb-5">
-                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", isDark ? "bg-[#111115] border-white/[0.08] text-cyan-400" : "bg-slate-50 border-slate-200 text-cyan-600")}>
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", isDark ? "bg-[#09090b] border-white/[0.08] text-cyan-400" : "bg-slate-50 border-slate-200 text-cyan-600")}>
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>

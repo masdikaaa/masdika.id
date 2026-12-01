@@ -66,7 +66,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               AVAILABLE PROMOS
@@ -85,7 +85,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
           </div>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               REWARD OFFERS
@@ -104,7 +104,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
           </div>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               CLAIMED REWARDS
@@ -125,7 +125,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
       </div>
 
       {promos.length === 0 ? (
-        <div className={cn("border rounded-2xl overflow-hidden relative", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <div className={cn("border rounded-2xl overflow-hidden relative", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="py-16 px-4 text-center relative z-10">
             <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
               <Ticket className="w-7 h-7" />
@@ -165,7 +165,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                         Learn More
                       </a>
                     ) : (
-                      <div className={cn("w-full font-semibold px-3.5 py-2 rounded-xl text-center border cursor-not-allowed text-xs sm:text-xs", isDark ? "bg-[#111115] text-zinc-500 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
+                      <div className={cn("w-full font-semibold px-3.5 py-2 rounded-xl text-center border cursor-not-allowed text-xs sm:text-xs", isDark ? "bg-[#09090b] text-zinc-500 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
                         Information Only
                       </div>
                     )}

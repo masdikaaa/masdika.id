@@ -274,7 +274,7 @@ export default function AppDetailPage({
       {/* Top Banner Header Bar - Matched with VPS Card Theme */}
       <div className={cn(
         "flex flex-col md:flex-row justify-between items-start md:items-center border rounded-2xl p-4 sm:p-5 shadow-2xs relative overflow-hidden gap-5",
-        isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+        isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
       )}>
         <div className="flex items-start sm:items-center gap-4 min-w-0">
           <div className={cn(
@@ -460,7 +460,7 @@ export default function AppDetailPage({
           {hasWeb && (
             <div className={cn(
               "border rounded-2xl p-5 sm:p-6 space-y-5 transition-all shadow-2xs",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
             )}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -567,7 +567,7 @@ export default function AppDetailPage({
           {(app.appType === "ninerouter" || app.appType === "omniroute") && (
             <div className={cn(
               "border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
             )}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -630,7 +630,7 @@ export default function AppDetailPage({
           {app.appType === "qwenpaw" && (
             <div className={cn(
               "border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
             )}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -714,7 +714,7 @@ export default function AppDetailPage({
           {isN8n && (
             <div className={cn(
               "border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
             )}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -805,7 +805,7 @@ export default function AppDetailPage({
           {hasSsh && (
             <div className={cn(
               "border rounded-2xl p-5 sm:p-6 space-y-5 transition-all shadow-2xs",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
             )}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -939,7 +939,7 @@ export default function AppDetailPage({
           )}
 
           {/* Dedicated Resource Utilization Graphs (CPU, RAM, Disk) - Consistent with Managed DB & VPS */}
-          <div className={cn("border rounded-2xl p-5 sm:p-6 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("border rounded-2xl p-5 sm:p-6 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1164,7 +1164,7 @@ export default function AppDetailPage({
           {/* Card 2: App Integration & API Reference */}
           <div className={cn(
             "border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
               <Terminal className="w-4 h-4 shrink-0" />
@@ -1274,7 +1274,7 @@ export default function AppDetailPage({
           {/* Card 3: Live Kubernetes Telemetry */}
           <div className={cn(
             "border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -1333,7 +1333,7 @@ export default function AppDetailPage({
           {/* Card 4: Allocated Hardware Compute */}
           <div className={cn(
             "border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}>
             <div className="flex items-center justify-between gap-2">
               <h3 className={cn("text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>

@@ -593,7 +593,7 @@ export default function DnsDashboardPage() {
           className={cn(
             "rounded-2xl border p-5 transition-colors",
             isDark
-              ? "bg-[#111115] border-white/[0.08]"
+              ? "bg-[#09090b] border-white/[0.08]"
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
@@ -642,7 +642,7 @@ export default function DnsDashboardPage() {
           className={cn(
             "rounded-2xl border p-5 transition-colors",
             isDark
-              ? "bg-[#111115] border-white/[0.08]"
+              ? "bg-[#09090b] border-white/[0.08]"
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
@@ -710,7 +710,7 @@ export default function DnsDashboardPage() {
           className={cn(
             "rounded-2xl border p-5 transition-colors",
             isDark
-              ? "bg-[#111115] border-white/[0.08]"
+              ? "bg-[#09090b] border-white/[0.08]"
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
@@ -803,7 +803,7 @@ export default function DnsDashboardPage() {
         className={cn(
           "rounded-2xl overflow-hidden border",
           isDark
-            ? "bg-[#111115] border-white/[0.08]"
+            ? "bg-[#09090b] border-white/[0.08]"
             : "bg-white border-slate-200 shadow-sm"
         )}
       >
@@ -1364,7 +1364,7 @@ export default function DnsDashboardPage() {
               className={cn(
                 "w-full max-w-md rounded-2xl border p-6 shadow-2xl",
                 isDark
-                  ? "bg-[#111115] border-white/[0.1]"
+                  ? "bg-[#09090b] border-white/[0.1]"
                   : "bg-white border-slate-200"
               )}
             >
@@ -1477,7 +1477,7 @@ export default function DnsDashboardPage() {
               className={cn(
                 "w-full max-w-lg rounded-2xl border p-6 shadow-2xl",
                 isDark
-                  ? "bg-[#111115] border-white/[0.1]"
+                  ? "bg-[#09090b] border-white/[0.1]"
                   : "bg-white border-slate-200"
               )}
             >
@@ -1692,7 +1692,7 @@ export default function DnsDashboardPage() {
               className={cn(
                 "w-full max-w-2xl rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto",
                 isDark
-                  ? "bg-[#111115] border-white/[0.1]"
+                  ? "bg-[#09090b] border-white/[0.1]"
                   : "bg-white border-slate-200"
               )}
             >

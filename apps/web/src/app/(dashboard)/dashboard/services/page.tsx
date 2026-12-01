@@ -245,7 +245,7 @@ export default function MyServicesPage() {
       </motion.div>
 
       {subscriptions.length === 0 && vpsServices.length === 0 && databaseServices.length === 0 && appServices.length === 0 ? (
-        <motion.div variants={itemVariants} className={cn("border rounded-2xl p-8 sm:p-12 text-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+        <motion.div variants={itemVariants} className={cn("border rounded-2xl p-8 sm:p-12 text-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="relative z-10">
             <div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 border", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
               <Layers className={cn("w-8 h-8", isDark ? "text-zinc-500" : "text-slate-400")} />
@@ -275,7 +275,7 @@ export default function MyServicesPage() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: idx * 0.05 }}
                     key={`vps-${vps.id}`}
-                    className={cn("group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300", vps.status === 'TERMINATED' && "opacity-75 grayscale-[30%]")}
+                    className={cn("group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300", vps.status === 'TERMINATED' && "opacity-75 grayscale-[30%]")}
                   >
                     <div className="flex justify-between items-start mb-6 relative z-10">
                       <div className="flex gap-3.5 items-center min-w-0">
@@ -295,24 +295,24 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
                         {getStatusBadge(vps.status)}
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Cycle</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>Pay-As-You-Go</span>
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Expires</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>
                           {vps.expiresAt ? new Date(vps.expiresAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}
                         </span>
                       </div>
 
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <div className="flex flex-col">
                           <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Usage Cost</span>
                           <span className="text-xs text-cyan-400 font-bold mt-1">{formatRupiah(vps.hourlyRate || (vps.monthlyPrice ? vps.monthlyPrice / 720 : 0))}/hr (PAYG)</span>
@@ -393,7 +393,7 @@ export default function MyServicesPage() {
                     key={`db-${db.id}`}
                     className={cn(
                       "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
-                      isDark ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
+                      isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       db.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
                     )}
                   >
@@ -412,22 +412,22 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
                         {getStatusBadge(db.status)}
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Endpoint</span>
                         <span className={cn("text-xs font-mono font-bold tracking-wide truncate", isDark ? "text-white" : "text-slate-900")}>{db.host}:{db.port}</span>
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Region</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>{db.region}</span>
                       </div>
 
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <div className="flex flex-col">
                           <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Hourly Rate</span>
                           <span className="text-xs text-cyan-400 font-bold mt-1">{formatRupiah(db.hourlyRate || 28)}/hr (PAYG)</span>
@@ -466,7 +466,7 @@ export default function MyServicesPage() {
                     key={`app-${app.id}`}
                     className={cn(
                       "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
-                      isDark ? "bg-[#111115] border-white/[0.08] hover:border-cyan-500/30" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
+                      isDark ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       app.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
                     )}
                   >
@@ -485,22 +485,22 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
                         {getStatusBadge(app.status === 'RUNNING' ? 'ACTIVE' : app.status)}
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>HTTPS URL</span>
                         <span className={cn("text-xs font-mono font-bold tracking-wide truncate", isDark ? "text-cyan-400" : "text-cyan-700")}>{app.subdomain}.app.masdika.id</span>
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Specs</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>{app.planName} ({app.cpuShares} vCPU)</span>
                       </div>
 
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <div className="flex flex-col">
                           <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Hourly Rate</span>
                           <span className="text-xs text-cyan-400 font-bold mt-1">{formatRupiah(app.hourlyRate || 42)}/hr</span>
@@ -620,7 +620,7 @@ export default function MyServicesPage() {
                     key={sub.id}
                     className={cn(
                       "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
-                      isDark ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
+                      isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       sub.status === 'CANCELLED' && "opacity-75 grayscale-[30%]"
                     )}
                   >
@@ -640,22 +640,22 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
                         {getStatusBadge(sub.status)}
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Cycle</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>{getCycleText(sub.cycle)}</span>
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Expires</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>{new Date(sub.expiresAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                       </div>
 
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <div className="flex flex-col">
                           <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Usage Cost</span>
                           <span className="text-xs text-cyan-400 font-bold mt-1">{formatRupiah(sub.plan.hourlyPrice || (sub.plan.price / 720))}/hr (PAYG)</span>
@@ -763,7 +763,7 @@ export default function MyServicesPage() {
       {/* Terminate Confirmation Modal */}
       {terminateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className={cn("border w-full max-w-sm rounded-2xl p-6 shadow-xl relative", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn("border w-full max-w-sm rounded-2xl p-6 shadow-xl relative", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
             <button onClick={() => setTerminateModal(null)} className={cn("absolute top-4 right-4 transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-900")}>
               <XCircle className="w-6 h-6" />
             </button>

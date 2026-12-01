@@ -175,7 +175,7 @@ export default function AllocateElasticIpPage() {
             className={cn(
               'rounded-2xl border p-6 space-y-4',
               isDark
-                ? 'bg-[#111115] border-white/[0.08]'
+                ? 'bg-[#09090b] border-white/[0.08]'
                 : 'bg-white border-slate-200 shadow-sm'
             )}
           >
@@ -270,7 +270,7 @@ export default function AllocateElasticIpPage() {
             className={cn(
               'rounded-2xl border p-6 space-y-4',
               isDark
-                ? 'bg-[#111115] border-white/[0.08]'
+                ? 'bg-[#09090b] border-white/[0.08]'
                 : 'bg-white border-slate-200 shadow-sm'
             )}
           >
@@ -353,7 +353,7 @@ export default function AllocateElasticIpPage() {
             className={cn(
               'rounded-2xl border p-5 sm:p-6 space-y-5',
               isDark
-                ? 'bg-[#111115] border-white/[0.08]'
+                ? 'bg-[#09090b] border-white/[0.08]'
                 : 'bg-white border-slate-200/90 shadow-2xs'
             )}
           >

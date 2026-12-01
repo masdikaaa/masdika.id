@@ -276,7 +276,7 @@ export default function TicketsNewClient() {
             .quill-light-theme button:hover .ql-fill { fill: #0ea5e9; }
           `}</style>
           <label className={getLabelClass(isDark)}>Message</label>
-          <div className={cn("border rounded-xl overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+          <div className={cn("border rounded-xl overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
             <ReactQuill
               theme="snow"
               bounds={isDark ? ".quill-dark-theme" : ".quill-light-theme"}
@@ -294,7 +294,7 @@ export default function TicketsNewClient() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className={cn("flex items-center gap-2 px-3.5 py-2 border border-dashed rounded-xl text-xs transition-all w-full justify-center", isDark ? "bg-[#111115] border-white/[0.12] hover:border-cyan-500/50 text-zinc-400 hover:text-cyan-400" : "bg-slate-50/80 border-slate-300 hover:border-cyan-500/50 text-slate-500 hover:text-cyan-600")}
+            className={cn("flex items-center gap-2 px-3.5 py-2 border border-dashed rounded-xl text-xs transition-all w-full justify-center", isDark ? "bg-[#09090b] border-white/[0.12] hover:border-cyan-500/50 text-zinc-400 hover:text-cyan-400" : "bg-slate-50/80 border-slate-300 hover:border-cyan-500/50 text-slate-500 hover:text-cyan-600")}
           >
             <Paperclip className="w-5 h-5" />
             Click to attach files
@@ -304,7 +304,7 @@ export default function TicketsNewClient() {
               {attachments.map((file, i) => {
                 const isImage = file.type.startsWith('image/');
                 return (
-                  <div key={i} className={cn("flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs border", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-300" : "bg-slate-50/80 border-slate-200/90 text-slate-700")}>
+                  <div key={i} className={cn("flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs border", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-300" : "bg-slate-50/80 border-slate-200/90 text-slate-700")}>
                     {isImage ? <ImageIcon className="w-4 h-4 text-cyan-400 shrink-0" /> : <FileText className="w-4 h-4 text-cyan-400 shrink-0" />}
                     <span className="truncate max-w-[160px] font-medium">{file.name}</span>
                     <button type="button" onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))} className={cn("hover:text-red-400 ml-2 transition-colors", isDark ? "text-zinc-500" : "text-slate-500")}>

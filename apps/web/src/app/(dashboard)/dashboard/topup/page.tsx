@@ -150,7 +150,7 @@ export default function TopUpPage() {
             className={cn(
               "w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-xs font-bold px-3.5 py-2 rounded-xl transition-all border",
               isDark 
-                ? "text-zinc-300 hover:text-white bg-[#111115] hover:bg-white/[0.04] border-white/[0.08]" 
+                ? "text-zinc-300 hover:text-white bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08]" 
                 : "text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
             )}
           >
@@ -166,7 +166,7 @@ export default function TopUpPage() {
         <div className="lg:col-span-2 space-y-6">
           
           {/* Step 1: Amount */}
-          <motion.section variants={itemVariants} className={cn("border rounded-2xl p-5 sm:p-6 overflow-hidden relative", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <motion.section variants={itemVariants} className={cn("border rounded-2xl p-5 sm:p-6 overflow-hidden relative", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="flex items-center justify-between mb-5 relative z-10 flex-wrap gap-2">
               <div className="flex items-center gap-3">
                 <div className={cn("w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs border", isDark ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" : "bg-cyan-500/10 text-cyan-800 border-cyan-500/20")}>1</div>
@@ -190,7 +190,7 @@ export default function TopUpPage() {
                           ? "bg-cyan-500/10 border-cyan-500 text-cyan-400 ring-1 ring-cyan-500/30"
                           : "bg-cyan-50/50 border-cyan-600 text-cyan-900 ring-1 ring-cyan-600/20"
                         : isDark 
-                          ? "bg-[#111115] border-white/[0.08] text-zinc-300 hover:border-white/[0.16] hover:text-white" 
+                          ? "bg-[#09090b] border-white/[0.08] text-zinc-300 hover:border-white/[0.16] hover:text-white" 
                           : "bg-slate-50/80 border-slate-200/90 text-slate-700 hover:border-slate-300 hover:text-slate-900"
                     )}
                   >
@@ -217,7 +217,7 @@ export default function TopUpPage() {
                       const rawValue = e.target.value.replace(/[^0-9]/g, '');
                       setTopUpAmount(Number(rawValue));
                     }}
-                    className={cn("w-full border rounded-xl pl-14 pr-5 py-4 focus:outline-none font-black text-xl sm:text-2xl transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-600 focus:ring-2 focus:ring-cyan-600/20")}
+                    className={cn("w-full border rounded-xl pl-14 pr-5 py-4 focus:outline-none font-black text-xl sm:text-2xl transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-600 focus:ring-2 focus:ring-cyan-600/20")}
                     placeholder="Enter custom amount (e.g. 15.000)..."
                   />
                 </div>
@@ -232,7 +232,7 @@ export default function TopUpPage() {
           </motion.section>
 
           {/* Step 2: Payment Method */}
-          <motion.section variants={itemVariants} className={cn("border rounded-2xl p-5 sm:p-6 overflow-hidden relative", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <motion.section variants={itemVariants} className={cn("border rounded-2xl p-5 sm:p-6 overflow-hidden relative", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="flex items-center gap-3 mb-5 relative z-10">
               <div className={cn("w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs border", isDark ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" : "bg-cyan-500/10 text-cyan-800 border-cyan-500/20")}>2</div>
               <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>Payment Method</h2>
@@ -258,7 +258,7 @@ export default function TopUpPage() {
                               ? "bg-cyan-500/10 border-cyan-500 ring-1 ring-cyan-500/30"
                               : "bg-cyan-50/40 border-cyan-600 ring-1 ring-cyan-600/20"
                             : isDark
-                              ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.03]"
+                              ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.03]"
                               : "bg-slate-50/80 border-slate-200/90 hover:border-slate-300"
                         )}
                       >
@@ -315,13 +315,13 @@ export default function TopUpPage() {
 
         {/* Right Column: Order Summary */}
         <motion.div variants={itemVariants} className="lg:col-span-1">
-          <div className={cn("sticky top-6 border rounded-2xl p-5 sm:p-6 overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("sticky top-6 border rounded-2xl p-5 sm:p-6 overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <h2 className={cn("text-base sm:text-lg font-bold mb-5 border-b pb-4 flex items-center gap-2 relative z-10", isDark ? "text-white border-white/[0.08]" : "text-slate-900 border-slate-200/90")}>
               <ShieldCheck className="w-5 h-5 text-cyan-400" /> Payment Details
             </h2>
 
             <div className="space-y-4 mb-6 relative z-10">
-              <div className={cn("flex justify-between items-center p-4 rounded-xl border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+              <div className={cn("flex justify-between items-center p-4 rounded-xl border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                 <div className={cn("text-xs font-bold uppercase tracking-widest", isDark ? "text-zinc-400" : "text-slate-500")}>Amount</div>
                 <div className={cn("font-black text-lg", isDark ? "text-white" : "text-slate-900")}>{formatRupiah(topUpAmount)}</div>
               </div>
@@ -329,7 +329,7 @@ export default function TopUpPage() {
               {selectedPmData && (
                 <div className="flex justify-between items-center text-xs px-2 mt-4">
                   <div className={cn("font-bold uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-500")}>Method</div>
-                  <div className={cn("font-bold px-2.5 py-1 rounded-lg border", isDark ? "bg-[#111115] text-white border-white/[0.08]" : "bg-slate-100 text-slate-900 border-slate-200/90")}>{selectedPmData.name}</div>
+                  <div className={cn("font-bold px-2.5 py-1 rounded-lg border", isDark ? "bg-[#09090b] text-white border-white/[0.08]" : "bg-slate-100 text-slate-900 border-slate-200/90")}>{selectedPmData.name}</div>
                 </div>
               )}
 
@@ -378,7 +378,7 @@ export default function TopUpPage() {
                     onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
                     placeholder="e.g. DISCOUNT10"
                     disabled={appliedVoucher !== null || isCheckingVoucher}
-                    className={cn("flex-1 min-w-0 border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none disabled:opacity-50", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500/50" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500")}
+                    className={cn("flex-1 min-w-0 border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none disabled:opacity-50", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500/50" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500")}
                   />
                   {appliedVoucher ? (
                     <button

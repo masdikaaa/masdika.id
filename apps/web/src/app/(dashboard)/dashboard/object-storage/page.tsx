@@ -154,7 +154,7 @@ export default function ObjectStoragePage() {
 
       {/* Global S3 Endpoint Banner (only shown after customer has ordered) */}
       {publicEndpoint && services.length > 0 && (
-        <div className={cn('p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90')}>
+        <div className={cn('p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90')}>
           <div className="flex items-center gap-3 text-xs">
             <div className={cn('w-8 h-8 rounded-lg border flex items-center justify-center shrink-0', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
               <Globe className="w-4 h-4" />
@@ -230,7 +230,7 @@ export default function ObjectStoragePage() {
           </p>
         </div>
       ) : services.length === 0 ? (
-        <div className={cn('rounded-2xl border p-10 sm:p-14 text-center shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90')}>
+        <div className={cn('rounded-2xl border p-10 sm:p-14 text-center shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90')}>
           <div className={cn('w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 border', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
             <HardDrive className="w-8 h-8" />
           </div>
@@ -264,7 +264,7 @@ export default function ObjectStoragePage() {
                 className={cn(
                   'rounded-2xl border p-5 transition-all flex flex-col justify-between group shadow-2xs',
                   isDark
-                    ? 'bg-[#111115] border-white/[0.08] hover:border-cyan-500/30'
+                    ? 'bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30'
                     : 'bg-white border-slate-200/90 hover:border-slate-300'
                 )}
               >
@@ -438,7 +438,7 @@ export default function ObjectStoragePage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className={cn('rounded-2xl max-w-lg w-full p-6 border shadow-2xl space-y-5', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}
+              className={cn('rounded-2xl max-w-lg w-full p-6 border shadow-2xl space-y-5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}
             >
               <div className="flex items-center justify-between">
                 <h3 className={cn('text-lg font-bold', isDark ? 'text-white' : 'text-slate-900')}>Deploy Object Storage (S3)</h3>

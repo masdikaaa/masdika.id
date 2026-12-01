@@ -1519,7 +1519,7 @@ aider --model openai/glm-5.3
 
       {/* Masdika Signature 4-KPI Grid (Top Position - Consistent with Managed Apps) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               AI CREDIT BALANCE
@@ -1543,7 +1543,7 @@ aider --model openai/glm-5.3
           </div>
         </div>
 
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               MASDIKA WALLET
@@ -1565,7 +1565,7 @@ aider --model openai/glm-5.3
           </div>
         </div>
 
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               MONTHLY AI SPEND
@@ -1588,7 +1588,7 @@ aider --model openai/glm-5.3
           </div>
         </div>
 
-        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+        <div className={cn('rounded-2xl border p-5 transition-all shadow-2xs flex flex-col justify-between', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               ACTIVE API KEYS
@@ -1609,7 +1609,7 @@ aider --model openai/glm-5.3
       </div>
 
       {/* Endpoint Quick Bar */}
-      <div className={cn('rounded-2xl border p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+      <div className={cn('rounded-2xl border p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
         <div>
           <span className={cn('text-[10px] font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
             OpenAI &amp; Responses Base URL
@@ -1648,7 +1648,7 @@ aider --model openai/glm-5.3
       </div>
 
       {/* Masdika 7-Tab Navigation Bar */}
-      <div className={cn('w-fit max-w-full rounded-2xl border p-1.5', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+      <div className={cn('w-fit max-w-full rounded-2xl border p-1.5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
         <div className={cn('flex items-center gap-1.5 p-1.5 rounded-xl border overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200')}>
           {([
             { id: 'overview', label: 'Overview', icon: Wallet },
@@ -1700,7 +1700,7 @@ aider --model openai/glm-5.3
             {/* Left (7 cols): Auto Top-up & Balance Management */}
             <form
               onSubmit={handleSaveAutoTopup}
-              className={cn('lg:col-span-7 rounded-2xl border p-5 sm:p-6 space-y-5', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}
+              className={cn('lg:col-span-7 rounded-2xl border p-5 sm:p-6 space-y-5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}
             >
               <div className="pb-4 border-b border-white/[0.06]">
                 <h2 className={cn('text-sm sm:text-base font-bold flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
@@ -1782,7 +1782,7 @@ aider --model openai/glm-5.3
             </form>
 
             {/* Right (5 cols): This Month Usage by Model Summary */}
-            <div className={cn('lg:col-span-5 rounded-2xl border p-5 sm:p-6 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+            <div className={cn('lg:col-span-5 rounded-2xl border p-5 sm:p-6 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
               <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
                 <div className="flex items-center gap-2">
                   <h3 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
@@ -1935,7 +1935,7 @@ aider --model openai/glm-5.3
       {/* TAB 2: API KEYS                                                      */}
       {/* ==================================================================== */}
       {activeTab === 'keys' && (
-        <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+        <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
           {keys.length === 0 ? (
             <div className="p-12 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mx-auto">
@@ -2067,7 +2067,7 @@ aider --model openai/glm-5.3
       {activeTab === 'playground' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Settings Column */}
-          <div className={cn('lg:col-span-4 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+          <div className={cn('lg:col-span-4 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
             <div>
               <label className={cn('text-xs font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>
                 API Key
@@ -2392,7 +2392,7 @@ aider --model openai/glm-5.3
         <div className="space-y-6">
           <form
             onSubmit={handleGenerateImage}
-            className={cn('rounded-2xl border p-5 sm:p-6 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}
+            className={cn('rounded-2xl border p-5 sm:p-6 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}
           >
             <PlainTextArea
               value={imgPrompt}
@@ -2599,7 +2599,7 @@ aider --model openai/glm-5.3
           </form>
 
           {/* Generated Images Gallery or Sample Prompts */}
-          <div className={cn('rounded-2xl border p-6', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+          <div className={cn('rounded-2xl border p-6', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
             <h3 className={cn('text-xs font-bold uppercase tracking-wider mb-4', isDark ? 'text-zinc-400' : 'text-slate-500')}>
               Your images · last 7 days
             </h3>
@@ -2731,7 +2731,7 @@ aider --model openai/glm-5.3
               </div>
             </div>
 
-            <div className={cn('inline-flex items-center gap-1 p-1 rounded-xl border', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('inline-flex items-center gap-1 p-1 rounded-xl border', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               {([
                 { id: '24h', label: '24 hours' },
                 { id: '7d', label: '7 days' },
@@ -2761,19 +2761,19 @@ aider --model openai/glm-5.3
 
           {/* 6 Metric Cards */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <span className="text-[11px] font-bold text-zinc-400 block mb-1">Requests</span>
               <span className={cn('text-xl font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {usageMetrics.reqCount.toLocaleString('id-ID')}
               </span>
             </div>
-            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <span className="text-[11px] font-bold text-zinc-400 block mb-1">Spend</span>
               <span className="text-xl font-black font-mono text-cyan-400">
                 {formatRupiah(usageMetrics.spend)}
               </span>
             </div>
-            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <span className="text-[11px] font-bold text-zinc-400 block mb-1">Success rate</span>
               <span className={cn('text-xl font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {usageMetrics.successPct !== null ? `${usageMetrics.successPct}%` : '-'}
@@ -2782,7 +2782,7 @@ aider --model openai/glm-5.3
                 {usageMetrics.errCount} errors
               </span>
             </div>
-            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <span className="text-[11px] font-bold text-zinc-400 block mb-1">Tokens</span>
               <span className={cn('text-xl font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {usageMetrics.totalTok.toLocaleString('id-ID')}
@@ -2791,7 +2791,7 @@ aider --model openai/glm-5.3
                 {usageMetrics.inTok.toLocaleString('id-ID')} in · {usageMetrics.outTok.toLocaleString('id-ID')} out
               </span>
             </div>
-            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <span className="text-[11px] font-bold text-zinc-400 block mb-1">Cache hit rate</span>
               <span className={cn('text-xl font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {usageMetrics.cacheHitPct !== null ? `${usageMetrics.cacheHitPct}%` : '-'}
@@ -2800,7 +2800,7 @@ aider --model openai/glm-5.3
                 share of input from cache
               </span>
             </div>
-            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('rounded-2xl border p-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <span className="text-[11px] font-bold text-zinc-400 block mb-1">Latency</span>
               <span className={cn('text-xl font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {usageMetrics.avgLat} ms
@@ -2810,7 +2810,7 @@ aider --model openai/glm-5.3
           </div>
 
           {/* This Month Breakdown by Model with Search & Pagination */}
-          <div className={cn('rounded-2xl border overflow-hidden shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+          <div className={cn('rounded-2xl border overflow-hidden shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
             {/* Header with Title, Count Badge, Spend, and Search Input */}
             <div className={cn('px-4 sm:px-5 py-3 sm:py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3', isDark ? 'border-white/[0.06] bg-[#0c0d12]' : 'border-slate-100 bg-slate-50/70')}>
               <div className="flex items-center gap-2 flex-wrap">
@@ -2963,7 +2963,7 @@ aider --model openai/glm-5.3
           </div>
 
           {/* Recent Requests Table with Search & Pagination */}
-          <div className={cn('rounded-2xl border overflow-hidden shadow-2xs', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+          <div className={cn('rounded-2xl border overflow-hidden shadow-2xs', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
             {/* Header with Title, Count Badge, and Search Input */}
             <div className={cn('px-4 sm:px-5 py-3 sm:py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3', isDark ? 'border-white/[0.06] bg-[#0c0d12]' : 'border-slate-100 bg-slate-50/70')}>
               <div className="flex items-center gap-2">
@@ -3142,7 +3142,7 @@ aider --model openai/glm-5.3
         <div className="space-y-5">
           {/* Sub-Tabs: Chat Models vs Image Models */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className={cn('w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl border', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200')}>
+            <div className={cn('w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl border', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
               <button
                 type="button"
                 onClick={() => {
@@ -3194,7 +3194,7 @@ aider --model openai/glm-5.3
           </div>
 
           {modelTypeTab === 'chat' && (
-          <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+          <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
             <div className={cn('p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
               <div className="relative flex-1 max-w-md">
                 <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -3472,7 +3472,7 @@ aider --model openai/glm-5.3
                                     <button
                                       type="button"
                                       onClick={() => handleCopy(m.modelId, `exp-${m.id}`, `Copied ${m.modelId}`)}
-                                      className={cn('inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border font-mono text-xs cursor-pointer transition-colors', isDark ? 'bg-[#111115] border-white/10 text-zinc-200 hover:border-cyan-500/40' : 'bg-white border-slate-200 text-slate-800 hover:border-cyan-500')}
+                                      className={cn('inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border font-mono text-xs cursor-pointer transition-colors', isDark ? 'bg-[#09090b] border-white/10 text-zinc-200 hover:border-cyan-500/40' : 'bg-white border-slate-200 text-slate-800 hover:border-cyan-500')}
                                     >
                                       {m.modelId}
                                       {copiedId === `exp-${m.id}` ? <Check className="w-3 h-3 text-cyan-400" /> : <Copy className="w-3 h-3 text-zinc-400" />}
@@ -3605,7 +3605,7 @@ aider --model openai/glm-5.3
 
           {/* Image Generation Models Pricing Table */}
           {modelTypeTab === 'image' && (
-          <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
+          <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
             <div className="px-5 py-4 border-b border-white/[0.08]">
               <h3 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
                 Image Generation Models (POST /api/ai/v1/images/generations)

@@ -203,7 +203,7 @@ export default function DashboardOverview() {
             className={cn(
               "inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold border transition-all",
               isDark
-                ? "bg-[#111115] hover:bg-white/[0.04] border-white/[0.08] text-zinc-200"
+                ? "bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08] text-zinc-200"
                 : "bg-white hover:bg-slate-50 border-slate-200/90 text-slate-700 shadow-2xs"
             )}
           >
@@ -229,7 +229,7 @@ export default function DashboardOverview() {
             className={cn(
               "lg:col-span-6 relative overflow-hidden rounded-2xl group aspect-[2/1] w-full border",
               isDark
-                ? "bg-[#111115] border-white/[0.08] shadow-lg shadow-black/20"
+                ? "bg-[#09090b] border-white/[0.08] shadow-lg shadow-black/20"
                 : "bg-slate-100 border-slate-200/90 shadow-2xs"
             )}
           >
@@ -305,7 +305,7 @@ export default function DashboardOverview() {
           className={cn(
             "rounded-2xl flex flex-col w-full border overflow-hidden",
             activeBanners.length > 0 ? "lg:col-span-6 lg:aspect-[2/1] min-h-[320px] lg:min-h-0" : "min-h-[240px]",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}
         >
           <div
@@ -469,7 +469,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -544,7 +544,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -612,7 +612,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -680,7 +680,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -749,7 +749,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -817,7 +817,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -875,7 +875,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -951,7 +951,7 @@ export default function DashboardOverview() {
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
-                ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
+                ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.015]"
                 : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
             )}
           >
@@ -1019,7 +1019,7 @@ export default function DashboardOverview() {
           variants={itemVariants}
           className={cn(
             "border rounded-2xl overflow-hidden",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}
         >
           <div
@@ -1286,7 +1286,7 @@ export default function DashboardOverview() {
           variants={itemVariants}
           className={cn(
             "border rounded-2xl overflow-hidden",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}
         >
           <div

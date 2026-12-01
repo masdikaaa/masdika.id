@@ -756,7 +756,7 @@ function EmailServiceDetailContent() {
             </div>
           </div>
 
-          <form onSubmit={handleAddDomain} className={cn("p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <form onSubmit={handleAddDomain} className={cn("p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="relative flex-1 min-w-0 w-full">
               <Globe className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -790,7 +790,7 @@ function EmailServiceDetailContent() {
           {service.domains?.map((dom: any) => {
             const isSystem = dom.isSystemDefault || dom.domain === "masdikacloud.my.id";
             return (
-              <div key={dom.id} className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div key={dom.id} className={cn("p-4 sm:p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <Globe className="w-5 h-5 text-cyan-400 shrink-0" />
@@ -987,7 +987,7 @@ function EmailServiceDetailContent() {
       {/* Tab 2: Mailboxes & SMTP Auth */}
       {tab === "mailboxes" && (
         <div className="space-y-5">
-          <div className={cn("p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-2 gap-4 text-xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-2 gap-4 text-xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-bold text-cyan-400 uppercase text-[11px]">SMTP Outbound (Nodemailer / Laravel / App)</div>
@@ -1037,7 +1037,7 @@ function EmailServiceDetailContent() {
             </div>
           </div>
 
-          <form onSubmit={handleCreateMailbox} className={cn("p-4 sm:p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <form onSubmit={handleCreateMailbox} className={cn("p-4 sm:p-5 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
             <input
               type="text"
               disabled={service.status === "SUSPENDED"}
@@ -1092,7 +1092,7 @@ function EmailServiceDetailContent() {
                   <div
                     className={cn(
                       "absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1.5 z-40 shadow-xl max-h-60 overflow-y-auto",
-                      isDark ? "bg-[#111115] border-white/[0.12] shadow-black/80" : "bg-white border-slate-200"
+                      isDark ? "bg-[#09090b] border-white/[0.12] shadow-black/80" : "bg-white border-slate-200"
                     )}
                   >
                     {service.domains?.map((d: any) => {
@@ -1176,7 +1176,7 @@ function EmailServiceDetailContent() {
 
           <div className="space-y-2.5">
             {service.mailboxes?.map((mb: any) => (
-              <div key={mb.id} className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+              <div key={mb.id} className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -1333,7 +1333,7 @@ function EmailServiceDetailContent() {
           <div
             className={cn(
               "rounded-2xl border p-12 text-center space-y-4 shadow-sm",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
             )}
           >
             <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
@@ -1373,7 +1373,7 @@ function EmailServiceDetailContent() {
             dailySendLimit={Number(service.dailySendLimit || 300)}
             planName={service.planName}
           />
-          <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+          <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
           {/* Header & Filter Bar */}
           <div className={cn("p-4 sm:p-5 border-b space-y-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1642,7 +1642,7 @@ function EmailServiceDetailContent() {
       {/* Change Mailbox Password Modal */}
       {changePasswordTarget && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className={cn("w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+          <div className={cn("w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
             <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-cyan-400" />

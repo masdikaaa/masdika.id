@@ -435,7 +435,7 @@ export default function IncidentsClient() {
             disabled={refreshing}
             className={cn(
               "p-2.5 rounded-xl border text-sm transition-all",
-              isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-sm"
+              isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-sm"
             )}
             title="Refresh live data"
           >
@@ -448,7 +448,7 @@ export default function IncidentsClient() {
             className={cn(
               "px-3.5 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center justify-center gap-2 whitespace-nowrap",
               isDark
-                ? "bg-[#111115] border-white/[0.08] text-zinc-200 hover:bg-white/[0.04]"
+                ? "bg-[#09090b] border-white/[0.08] text-zinc-200 hover:bg-white/[0.04]"
                 : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm"
             )}
           >
@@ -476,7 +476,7 @@ export default function IncidentsClient() {
         <div
           className={cn(
             "rounded-2xl p-5 border transition-colors",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -499,7 +499,7 @@ export default function IncidentsClient() {
         <div
           className={cn(
             "rounded-2xl p-5 border transition-colors",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -522,7 +522,7 @@ export default function IncidentsClient() {
         <div
           className={cn(
             "rounded-2xl p-5 border transition-colors",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -545,7 +545,7 @@ export default function IncidentsClient() {
         <div
           className={cn(
             "rounded-2xl p-5 border transition-colors",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <div className="flex items-center justify-between mb-3">
@@ -569,7 +569,7 @@ export default function IncidentsClient() {
       <div
         className={cn(
           "flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-2xl border no-print",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
         )}
       >
         <div className="relative flex-1 max-w-md">
@@ -623,7 +623,7 @@ export default function IncidentsClient() {
         <div
           className={cn(
             "rounded-2xl p-8 sm:p-12 border text-center flex flex-col items-center justify-center space-y-4",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
@@ -640,7 +640,7 @@ export default function IncidentsClient() {
         <div
           className={cn(
             "rounded-2xl p-8 sm:p-12 border text-center flex flex-col items-center justify-center space-y-4",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
           )}
         >
           <div
@@ -990,7 +990,7 @@ export default function IncidentsClient() {
                         "p-1.5 sm:p-2 rounded-lg text-xs font-mono flex items-center justify-between border",
                         vps.isNetDisabled
                           ? (isDark ? "bg-rose-950/20 border-rose-500/20" : "bg-rose-50 border-rose-200")
-                          : (isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")
+                          : (isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")
                       )}
                     >
                       {vps.isNetDisabled ? (
@@ -1126,7 +1126,7 @@ export default function IncidentsClient() {
               <div
                 className={cn(
                   "p-1 rounded-xl border flex items-center gap-1",
-                  isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
+                  isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
                 )}
               >
                 {[
@@ -1156,7 +1156,7 @@ export default function IncidentsClient() {
             <div
               className={cn(
                 "p-4 sm:p-5 rounded-xl border space-y-2 sm:space-y-3",
-                isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
+                isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
               )}
             >
               <div className="flex items-center justify-between">
@@ -1221,7 +1221,7 @@ export default function IncidentsClient() {
             <div
               className={cn(
                 "p-4 sm:p-5 rounded-xl border space-y-2 sm:space-y-3",
-                isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
+                isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
               )}
             >
               <div className="flex items-center justify-between">
@@ -1412,25 +1412,25 @@ export default function IncidentsClient() {
                 </h4>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
-                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                     <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase block">Hostname</span>
                     <span className="font-bold text-xs sm:text-sm truncate block" title={reportModalItem.hostname}>
                       {reportModalItem.hostname}
                     </span>
                   </div>
-                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                     <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase block">VMID / Hypervisor</span>
                     <span className="font-bold text-xs sm:text-sm truncate block">
                       {reportModalItem.vmid} ({reportModalItem.node})
                     </span>
                   </div>
-                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                     <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase block">Primary IP</span>
                     <span className="font-mono font-bold text-xs sm:text-sm truncate block" title={reportModalItem.primaryIp}>
                       {reportModalItem.primaryIp}
                     </span>
                   </div>
-                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                  <div className={cn("p-2.5 sm:p-3 rounded-xl border min-w-0", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                     <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase block">Provisioned Specs</span>
                     <span className="font-bold text-xs sm:text-sm truncate block">
                       {reportModalItem.cpuCores} vCPU / {reportModalItem.ramGb} GB RAM
@@ -1505,7 +1505,7 @@ export default function IncidentsClient() {
                       statusColor: "bg-cyan-100 text-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-300 border-cyan-300",
                     },
                   ].map((row, idx) => (
-                    <div key={idx} className={cn("p-3 rounded-xl border space-y-1.5", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                    <div key={idx} className={cn("p-3 rounded-xl border space-y-1.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold">{row.metric}</span>
                         <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border", row.statusColor)}>
@@ -1691,7 +1691,7 @@ export default function IncidentsClient() {
                 {/* Mobile Fleet Cards (< md screens) */}
                 <div className="block md:hidden print:hidden space-y-2.5">
                   {data?.incidents.map((vps) => (
-                    <div key={vps.id} className={cn("p-3 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                    <div key={vps.id} className={cn("p-3 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold truncate">{vps.hostname}</span>
                         <span

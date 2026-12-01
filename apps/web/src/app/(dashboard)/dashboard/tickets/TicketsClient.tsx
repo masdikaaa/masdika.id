@@ -153,7 +153,7 @@ export default function TicketsClient() {
             </div>
           ) : (
             <table className="w-full min-w-[600px] text-left">
-              <thead className={cn("border-b", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+              <thead className={cn("border-b", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                 <tr className={cn("text-[10px] uppercase tracking-widest font-black", isDark ? "text-zinc-500" : "text-slate-500")}>
                   <th className="px-3.5 py-2">Ticket ID & Subject</th>
                   <th className="px-3.5 py-2">Status</th>
@@ -199,7 +199,7 @@ export default function TicketsClient() {
         </div>
 
         {totalPages > 1 && (
-          <div className={cn("p-6 border-t relative z-10", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+          <div className={cn("p-6 border-t relative z-10", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
             <Pagination
               currentPage={page}
               totalPages={totalPages}

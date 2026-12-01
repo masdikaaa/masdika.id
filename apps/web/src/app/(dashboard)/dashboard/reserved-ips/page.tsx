@@ -313,7 +313,7 @@ export default function ElasticIpsPage() {
           className={cn(
             'rounded-2xl border p-5 transition-colors',
             isDark
-              ? 'bg-[#111115] border-white/[0.08]'
+              ? 'bg-[#09090b] border-white/[0.08]'
               : 'bg-white border-slate-200 shadow-sm'
           )}
         >
@@ -345,7 +345,7 @@ export default function ElasticIpsPage() {
           className={cn(
             'rounded-2xl border p-5 transition-colors',
             isDark
-              ? 'bg-[#111115] border-white/[0.08]'
+              ? 'bg-[#09090b] border-white/[0.08]'
               : 'bg-white border-slate-200 shadow-sm'
           )}
         >
@@ -381,7 +381,7 @@ export default function ElasticIpsPage() {
           className={cn(
             'rounded-2xl border p-5 transition-colors',
             isDark
-              ? 'bg-[#111115] border-white/[0.08]'
+              ? 'bg-[#09090b] border-white/[0.08]'
               : 'bg-white border-slate-200 shadow-sm'
           )}
         >
@@ -411,7 +411,7 @@ export default function ElasticIpsPage() {
         className={cn(
           'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl border',
           isDark
-            ? 'bg-[#111115] border-white/[0.08]'
+            ? 'bg-[#09090b] border-white/[0.08]'
             : 'bg-white border-slate-200 shadow-sm'
         )}
       >
@@ -465,7 +465,7 @@ export default function ElasticIpsPage() {
         <div
           className={cn(
             'rounded-2xl border p-12 flex flex-col items-center justify-center gap-3',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200'
           )}
         >
           <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
@@ -477,7 +477,7 @@ export default function ElasticIpsPage() {
         <div
           className={cn(
             'rounded-2xl border p-12 text-center',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
           )}
         >
           <div
@@ -514,7 +514,7 @@ export default function ElasticIpsPage() {
         <div
           className={cn(
             'rounded-2xl border p-10 text-center',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200'
           )}
         >
           <p className={cn('text-sm font-medium', isDark ? 'text-zinc-300' : 'text-slate-700')}>
@@ -543,7 +543,7 @@ export default function ElasticIpsPage() {
                 className={cn(
                   'rounded-2xl border p-5 transition-all',
                   isDark
-                    ? 'bg-[#111115] border-white/[0.08] hover:border-white/[0.15]'
+                    ? 'bg-[#09090b] border-white/[0.08] hover:border-white/[0.15]'
                     : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
                 )}
               >
@@ -742,7 +742,7 @@ export default function ElasticIpsPage() {
           <div
             className={cn(
               'w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5',
-              isDark ? 'bg-[#111115] border-white/[0.1]' : 'bg-white border-slate-200'
+              isDark ? 'bg-[#09090b] border-white/[0.1]' : 'bg-white border-slate-200'
             )}
           >
             <div className="flex items-start justify-between gap-4">

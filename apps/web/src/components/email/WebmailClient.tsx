@@ -633,7 +633,7 @@ export function WebmailClient({
                 <div
                   className={cn(
                     "absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1.5 z-40 shadow-xl max-h-60 overflow-y-auto",
-                    isDark ? "bg-[#111115] border-white/[0.12] shadow-black/80" : "bg-white border-slate-200"
+                    isDark ? "bg-[#09090b] border-white/[0.12] shadow-black/80" : "bg-white border-slate-200"
                   )}
                 >
                   {mailboxes.length === 0 ? (
@@ -786,7 +786,7 @@ export function WebmailClient({
         {/* Left: Folders & Mailbox Storage Monitor */}
         <div className={cn(
           "lg:col-span-2 p-1.5 sm:p-2.5 rounded-xl border flex flex-col justify-between items-stretch gap-2.5 lg:gap-3 w-full min-w-0",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
         )}>
           <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 w-full min-w-0 overflow-x-auto scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5">
             <div className={cn("hidden lg:block px-2 py-1 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>Folders</div>
@@ -962,7 +962,7 @@ export function WebmailClient({
           className={cn(
             "lg:col-span-4 rounded-2xl border flex flex-col overflow-hidden",
             activeMessage ? "hidden lg:flex" : "flex",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
           )}
         >
           <div className={cn("px-3 py-2.5 border-b flex items-center justify-between gap-2 text-xs", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
@@ -1156,7 +1156,7 @@ export function WebmailClient({
           className={cn(
             "lg:col-span-6 rounded-2xl border flex flex-col overflow-hidden",
             !activeMessage ? "hidden lg:flex" : "flex",
-            isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
           )}
         >
           {loadingMsg ? (
@@ -1299,7 +1299,7 @@ export function WebmailClient({
             onSubmit={handleSend}
             className={cn(
               "w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh]",
-              isDark ? "bg-[#111115] border-white/[0.12] shadow-black/90" : "bg-white border-slate-200 shadow-slate-900/15"
+              isDark ? "bg-[#09090b] border-white/[0.12] shadow-black/90" : "bg-white border-slate-200 shadow-slate-900/15"
             )}
           >
             {/* Modal Header */}
@@ -1364,7 +1364,7 @@ export function WebmailClient({
                     />
                     {/* Roundcube-Style Autocomplete Recipient Suggestions */}
                     {showToSuggestions && toSuggestions.length > 0 && (
-                      <div className={cn("absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1 z-50 shadow-2xl max-h-56 overflow-y-auto", isDark ? "bg-[#111115] border-white/[0.12] shadow-black/90" : "bg-white border-slate-200 shadow-slate-200")}>
+                      <div className={cn("absolute left-0 right-0 top-full mt-1.5 rounded-xl border p-1 z-50 shadow-2xl max-h-56 overflow-y-auto", isDark ? "bg-[#09090b] border-white/[0.12] shadow-black/90" : "bg-white border-slate-200 shadow-slate-200")}>
                         <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                           Suggested Contacts
                         </div>
@@ -1574,7 +1574,7 @@ export function WebmailClient({
       {/* Roundcube-Style Sender Identity Settings Modal */}
       {showIdentityModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+          <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
             <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-cyan-400" />
@@ -1671,7 +1671,7 @@ export function WebmailClient({
       {/* Address Book / Past Contacts Picker Modal (Roundcube Style) */}
       {showContactPicker && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className={cn("w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+          <div className={cn("w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
             <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-cyan-400" />
@@ -1721,7 +1721,7 @@ export function WebmailClient({
       {/* Outlook-Style Email Groups / Smart Filter Folders Modal */}
       {showGroupsModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[88vh]", isDark ? "bg-[#111115] border-white/[0.12]" : "bg-white border-slate-200")}>
+          <div className={cn("w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[88vh]", isDark ? "bg-[#09090b] border-white/[0.12]" : "bg-white border-slate-200")}>
             <div className={cn("px-5 py-3.5 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-cyan-400" />
@@ -1752,7 +1752,7 @@ export function WebmailClient({
                     value={groupFormName}
                     onChange={(e) => setGroupFormName(e.target.value)}
                     placeholder="e.g. Abuse, Clients, Billing, Alerts"
-                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#111115] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
+                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#09090b] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
                   />
                 </div>
                 <div className="space-y-1">
@@ -1762,7 +1762,7 @@ export function WebmailClient({
                     value={groupFormPatterns}
                     onChange={(e) => setGroupFormPatterns(e.target.value)}
                     placeholder="e.g. abuse@, security@domain.com, @github.com (comma separated)"
-                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#111115] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
+                    className={cn("w-full h-9 rounded-xl px-3 border focus:outline-none focus:border-cyan-400", isDark ? "bg-[#09090b] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
                   />
                   <p className="text-[10px] text-zinc-500">
                     Any incoming emails whose sender address matches these keywords or domains will automatically appear in this group folder.
@@ -1838,7 +1838,7 @@ export function WebmailClient({
                       key={g.name}
                       className={cn(
                         "p-3 rounded-xl border flex items-center justify-between gap-3",
-                        isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200"
+                        isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
                       )}
                     >
                       <div className="min-w-0">

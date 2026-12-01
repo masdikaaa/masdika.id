@@ -104,7 +104,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
 
       {/* 3 Summary Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Eligible Instances
@@ -122,7 +122,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Active Schedules
@@ -140,7 +140,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
           </p>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl border p-5 transition-colors", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-xs font-medium uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
               Scheduler Timezone
@@ -160,7 +160,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
       </div>
 
       {vpsList.length === 0 ? (
-        <div className={cn("border rounded-2xl p-12 text-center", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("border rounded-2xl p-12 text-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
             <Server className="w-7 h-7" />
           </div>
@@ -170,7 +170,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
       ) : (
         <div className="space-y-4 sm:space-y-5">
           {vpsList.length > 1 && (
-            <div className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+            <div className={cn("p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
               <div>
                 <h3 className={cn("text-sm font-semibold", isDark ? "text-white" : "text-slate-900")}>Select VPS Instance</h3>
                 <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>Choose the server you want to schedule.</p>
@@ -190,7 +190,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
               const sched = schedules[vps.id];
               const isOnline = vpsStatuses[vps.id] === 'RUNNING';
               return (
-                <div key={vps.id} className={cn("border rounded-2xl p-5 transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+                <div key={vps.id} className={cn("border rounded-2xl p-5 transition-all", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
                   {/* Header: VPS Info + Status + Toggle */}
                   <div className={cn("flex items-center justify-between gap-3 mb-5 pb-4 sm:pb-5 border-b", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
                     <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
@@ -217,7 +217,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
                       onClick={() => setConfirmModal({ vpsId: vps.id, enable: !sched.enabled })}
                       className={cn(
                         "shrink-0 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2",
-                        sched.enabled ? "bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm" : (isDark ? "bg-[#111115] border border-white/[0.08] text-zinc-400 hover:text-white" : "bg-slate-50/80 border border-slate-200/90 text-slate-500 hover:text-slate-700")
+                        sched.enabled ? "bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm" : (isDark ? "bg-[#09090b] border border-white/[0.08] text-zinc-400 hover:text-white" : "bg-slate-50/80 border border-slate-200/90 text-slate-500 hover:text-slate-700")
                       )}
                     >
                       <Power className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -238,7 +238,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
                           type="time"
                           value={sched.startTime}
                           onChange={e => updateSchedule(vps.id, "startTime", e.target.value)}
-                          className={cn("w-full border rounded-xl px-3 py-2.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
+                          className={cn("w-full border rounded-xl px-3 py-2.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
                         />
                       </div>
                       <div className="space-y-2">
@@ -250,7 +250,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
                           type="time"
                           value={sched.stopTime}
                           onChange={e => updateSchedule(vps.id, "stopTime", e.target.value)}
-                          className={cn("w-full border rounded-xl px-3 py-2.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
+                          className={cn("w-full border rounded-xl px-3 py-2.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
                         />
                       </div>
                     </div>
@@ -270,7 +270,7 @@ export default function SchedulerClient({ vpsList }: { vpsList: any[] }) {
                               "py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all border text-center cursor-pointer",
                               sched[day.key as keyof typeof sched] 
                                 ? (isDark ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/40 font-bold" : "bg-cyan-50 text-cyan-900 border-cyan-500 font-bold") 
-                                : (isDark ? "bg-[#111115] text-zinc-400 border-white/[0.08] hover:border-white/[0.16]" : "bg-slate-50/80 text-slate-600 border-slate-200/90 hover:border-slate-300")
+                                : (isDark ? "bg-[#09090b] text-zinc-400 border-white/[0.08] hover:border-white/[0.16]" : "bg-slate-50/80 text-slate-600 border-slate-200/90 hover:border-slate-300")
                             )}
                           >
                             {day.label}

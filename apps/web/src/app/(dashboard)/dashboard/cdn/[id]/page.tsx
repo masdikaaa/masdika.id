@@ -668,7 +668,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
       <div
         className={cn(
           'border rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all shadow-2xs',
-          isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+          isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
         )}
       >
         <div className="flex items-start sm:items-center gap-4 min-w-0">
@@ -782,7 +782,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         <div
           className={cn(
             'lg:col-span-7 lg:order-1 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-5 transition-all shadow-2xs',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
           )}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -859,7 +859,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         <div
           className={cn(
             'lg:col-span-5 lg:order-2 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
           )}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -909,7 +909,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         <div
           className={cn(
             'lg:col-span-7 lg:order-3 h-full flex flex-col border rounded-2xl p-5 sm:p-6 space-y-3.5 transition-all shadow-2xs',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
           )}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -970,7 +970,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         <div
           className={cn(
             'lg:col-span-5 lg:order-4 h-full flex flex-col justify-between border rounded-2xl p-5 sm:p-6 space-y-4 transition-all shadow-2xs',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90'
           )}
         >
           <div className="flex items-center justify-between gap-2">
@@ -1020,7 +1020,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         <div
           className={cn(
             'flex items-center gap-1 p-1 rounded-2xl border overflow-x-auto max-w-full sm:w-fit [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
-            isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
+            isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
         >
           {[
@@ -1072,13 +1072,13 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         </div>
 
         <div className="hidden sm:flex items-center gap-2.5">
-          <span className={cn('px-3 py-1.5 rounded-xl border text-[11px] font-medium', isDark ? 'bg-[#111115] border-white/[0.08] text-zinc-400' : 'bg-white border-slate-200 text-slate-600 shadow-2xs')}>
+          <span className={cn('px-3 py-1.5 rounded-xl border text-[11px] font-medium', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-400' : 'bg-white border-slate-200 text-slate-600 shadow-2xs')}>
             {media.length} Items • {apiKeys.length} API Keys
           </span>
           <button
             type="button"
             onClick={() => fetchService(true)}
-            className={cn('px-3 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer', isDark ? 'bg-[#111115] border-white/[0.08] text-zinc-300 hover:bg-white/[0.05]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs')}
+            className={cn('px-3 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300 hover:bg-white/[0.05]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs')}
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
@@ -1097,7 +1097,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
             dragOver
               ? 'border-cyan-400 bg-cyan-500/[0.06]'
               : isDark
-                ? 'bg-[#111115] border-white/[0.08]'
+                ? 'bg-[#09090b] border-white/[0.08]'
                 : 'bg-white border-slate-200/90 shadow-2xs'
           )}
         >
@@ -1371,7 +1371,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
       {/* Tab 3: REST API & Keys (100% Cyan Theme + CustomSelect) */}
       {tab === 'api' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <KeyRound className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
@@ -1446,7 +1446,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
             </div>
           </div>
 
-          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-3', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('lg:col-span-6 rounded-2xl border p-5 space-y-3', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div className="flex items-center gap-2">
               <Terminal className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
               <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Quick API Examples</h2>
@@ -1488,7 +1488,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
         <div className="space-y-5">
           {/* Stats Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-500')}>Average Rating</span>
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
@@ -1497,19 +1497,19 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
                 </span>
               </div>
             </div>
-            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-500')}>Total Ratings</span>
               <div className={cn('text-xl font-extrabold font-mono', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                 {reviewsData.stats.totalRatings}
               </div>
             </div>
-            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-500')}>Total Comments</span>
               <div className={cn('text-xl font-extrabold font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {reviewsData.stats.totalComments}
               </div>
             </div>
-            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-4 space-y-1', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-500')}>Files Reviewed</span>
               <div className={cn('text-xl font-extrabold font-mono', isDark ? 'text-emerald-400' : 'text-emerald-600')}>
                 {reviewsData.stats.totalMediaReviewed}
@@ -1519,7 +1519,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Comments & Who Commented */}
-            <div className={cn('lg:col-span-7 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('lg:col-span-7 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MessageSquareQuote className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
@@ -1572,7 +1572,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
             </div>
 
             {/* Star Ratings */}
-            <div className={cn('lg:col-span-5 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('lg:col-span-5 rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-400" />
                 <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Recent Star Ratings</h2>
@@ -1621,7 +1621,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
         <div className="space-y-5">
           {/* Top Overview Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className={cn('rounded-2xl border p-5 space-y-2.5', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-5 space-y-2.5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <div className="flex items-center gap-2">
                 <UploadCloud className={cn('w-4 h-4', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
                 <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Upload Size Limits</h2>
@@ -1642,7 +1642,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
               </div>
             </div>
 
-            <div className={cn('rounded-2xl border p-5 space-y-2.5', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+            <div className={cn('rounded-2xl border p-5 space-y-2.5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Security &amp; Validation Policy</h2>
@@ -1654,7 +1654,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
           </div>
 
           {/* Supported Categories */}
-          <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <div className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <div>
               <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Supported File Extensions</h2>
               <p className={cn('text-xs mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
@@ -1745,7 +1745,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
       {/* Tab 4: Settings */}
       {tab === 'settings' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <form onSubmit={handleSaveSettings} className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
+          <form onSubmit={handleSaveSettings} className={cn('rounded-2xl border p-5 space-y-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200/90 shadow-2xs')}>
             <h2 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Rename File CDN Instance</h2>
             <div>
               <label className={cn('block text-xs font-semibold mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>Service Name</label>

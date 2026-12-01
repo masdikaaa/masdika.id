@@ -230,7 +230,7 @@ export default function CustomerCdnReviewsPage() {
             className={cn(
               "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-xs font-semibold transition-all cursor-pointer",
               isDark
-                ? "border-white/[0.08] bg-[#111115] hover:bg-white/[0.06] text-zinc-300 hover:text-white"
+                ? "border-white/[0.08] bg-[#09090b] hover:bg-white/[0.06] text-zinc-300 hover:text-white"
                 : "border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"
             )}
           >
@@ -355,7 +355,7 @@ export default function CustomerCdnReviewsPage() {
         {/* Tab switch */}
         <div className={cn(
           "inline-flex items-center gap-1 p-1 rounded-xl border shrink-0 w-full sm:w-auto",
-          isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90"
         )}>
           <button
             onClick={() => setActiveTab("comments")}
@@ -533,7 +533,7 @@ export default function CustomerCdnReviewsPage() {
                       {/* Comment text */}
                       <p className={cn(
                         "text-sm leading-relaxed whitespace-pre-wrap p-3 rounded-xl border",
-                        isDark ? "text-zinc-300 bg-[#111115] border-white/[0.08]" : "text-slate-700 bg-slate-50/80 border-slate-200/90"
+                        isDark ? "text-zinc-300 bg-[#09090b] border-white/[0.08]" : "text-slate-700 bg-slate-50/80 border-slate-200/90"
                       )}>
                         {comment.content}
                       </p>

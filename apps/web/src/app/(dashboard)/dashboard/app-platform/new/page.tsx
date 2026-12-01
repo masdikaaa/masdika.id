@@ -1119,7 +1119,7 @@ export default function NewAppPlatformPage() {
             id="step-source"
             className={cn(
               "scroll-mt-24 rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
             )}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b pb-3 border-white/[0.06]">
@@ -1737,7 +1737,7 @@ export default function NewAppPlatformPage() {
             id="step-build"
             className={cn(
               "scroll-mt-24 rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
             )}
           >
             {/* Header with Active Selection Pill */}
@@ -2082,7 +2082,7 @@ export default function NewAppPlatformPage() {
           <div
             className={cn(
               "rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
             )}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 border-b pb-3 border-white/[0.06]">
@@ -2130,7 +2130,7 @@ export default function NewAppPlatformPage() {
                           ? "bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/40 shadow-md"
                           : "bg-cyan-50/90 border-cyan-500 ring-1 ring-cyan-500/30 shadow-xs"
                         : isDark
-                        ? "bg-[#111115] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.02]"
+                        ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.02]"
                         : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs"
                     )}
                   >
@@ -2256,7 +2256,7 @@ export default function NewAppPlatformPage() {
             id="step-deploy"
             className={cn(
               "scroll-mt-24 rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
             )}
           >
             <div className="flex items-center gap-2.5 border-b pb-3 border-white/[0.06]">
@@ -2539,7 +2539,7 @@ export default function NewAppPlatformPage() {
           <div
             className={cn(
               "rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-5",
-              isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90"
+              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
             )}
           >
             <div>

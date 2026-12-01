@@ -170,7 +170,7 @@ export default function AffiliatePage() {
       {/* Referral Link Box */}
       <motion.div 
         variants={itemVariants}
-        className={cn("p-5 sm:p-6 rounded-2xl flex flex-col md:flex-row items-center gap-4 relative overflow-hidden border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
+        className={cn("p-5 sm:p-6 rounded-2xl flex flex-col md:flex-row items-center gap-4 relative overflow-hidden border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
       >
         <div className="flex-1 w-full relative z-10">
           <label className={cn("text-xs font-bold uppercase tracking-widest mb-2 block", isDark ? "text-zinc-400" : "text-slate-500")}>Your Referral Link</label>
@@ -178,7 +178,7 @@ export default function AffiliatePage() {
             <input 
               readOnly 
               value={getReferralLink()}
-              className={cn("flex-1 w-full border rounded-xl px-3.5 py-2 font-mono text-xs sm:text-xs focus:outline-none focus:ring-2 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-300 focus:border-cyan-500 focus:ring-cyan-500/20" : "bg-slate-50/80 border-slate-200/90 text-slate-700 focus:border-cyan-400 focus:ring-cyan-400/20")}
+              className={cn("flex-1 w-full border rounded-xl px-3.5 py-2 font-mono text-xs sm:text-xs focus:outline-none focus:ring-2 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-300 focus:border-cyan-500 focus:ring-cyan-500/20" : "bg-slate-50/80 border-slate-200/90 text-slate-700 focus:border-cyan-400 focus:ring-cyan-400/20")}
             />
             <button
               onClick={copyToClipboard}
@@ -190,7 +190,7 @@ export default function AffiliatePage() {
           </div>
         </div>
         <div className={cn("hidden md:flex h-14 w-px mx-2 relative z-10", isDark ? "bg-white/[0.08]" : "bg-slate-200/90")}></div>
-        <div className={cn("flex flex-col sm:flex-row items-center gap-3 text-xs sm:text-sm w-full md:w-auto relative z-10 p-3.5 rounded-xl border", isDark ? "bg-[#111115] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
+        <div className={cn("flex flex-col sm:flex-row items-center gap-3 text-xs sm:text-sm w-full md:w-auto relative z-10 p-3.5 rounded-xl border", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
           <AlertCircle className={cn("w-6 h-6 shrink-0", isDark ? "text-cyan-400/60" : "text-cyan-600/60")} />
           <p className="max-w-full sm:max-w-[200px] text-center sm:text-left">Commission of Rp 5.000 is granted once on the new user's first VPS purchase.</p>
         </div>
@@ -200,7 +200,7 @@ export default function AffiliatePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div
           variants={itemVariants}
-          className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
+          className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
         >
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -222,7 +222,7 @@ export default function AffiliatePage() {
 
         <motion.div
           variants={itemVariants}
-          className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
+          className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
         >
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -244,7 +244,7 @@ export default function AffiliatePage() {
 
         <motion.div
           variants={itemVariants}
-          className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
+          className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}
         >
           <div className="flex items-center justify-between mb-3">
             <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -271,7 +271,7 @@ export default function AffiliatePage() {
           <h2 className={cn("text-base sm:text-lg font-bold flex items-center gap-2 mb-3.5", isDark ? "text-white" : "text-slate-900")}>
             <Activity className="w-5 h-5 text-cyan-600 dark:text-cyan-400" /> Commission History
           </h2>
-          <div className={cn("flex-1 border rounded-2xl overflow-hidden flex flex-col relative min-h-[280px]", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("flex-1 border rounded-2xl overflow-hidden flex flex-col relative min-h-[280px]", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="relative z-10 flex-1 flex flex-col">
               {data?.recentEarnings?.length > 0 ? (
                 <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-200/90")}>
@@ -299,7 +299,7 @@ export default function AffiliatePage() {
             </div>
             
             {data?.earningsPagination && data.earningsPagination.totalPages > 1 && (
-              <div className={cn("flex items-center justify-between px-3.5 py-2 border-t", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+              <div className={cn("flex items-center justify-between px-3.5 py-2 border-t", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
                 <button 
                   onClick={() => setEarningsPage(p => Math.max(1, p - 1))}
                   disabled={earningsPage === 1}
@@ -327,7 +327,7 @@ export default function AffiliatePage() {
           <h2 className={cn("text-base sm:text-lg font-bold flex items-center gap-2 mb-3.5", isDark ? "text-white" : "text-slate-900")}>
             <Landmark className="w-5 h-5 text-cyan-600 dark:text-cyan-400" /> Withdrawal History
           </h2>
-          <div className={cn("flex-1 border rounded-2xl overflow-hidden flex flex-col relative min-h-[280px]", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
+          <div className={cn("flex-1 border rounded-2xl overflow-hidden flex flex-col relative min-h-[280px]", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
             <div className="relative z-10 flex-1 flex flex-col">
               {data?.recentWithdrawals?.length > 0 ? (
                 <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-200/90")}>
@@ -358,7 +358,7 @@ export default function AffiliatePage() {
             </div>
             
             {data?.withdrawalsPagination && data.withdrawalsPagination.totalPages > 1 && (
-              <div className={cn("flex items-center justify-between px-3.5 py-2 border-t", isDark ? "border-white/[0.08] bg-[#111115]" : "border-slate-200/90 bg-slate-50/80")}>
+              <div className={cn("flex items-center justify-between px-3.5 py-2 border-t", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
                 <button 
                   onClick={() => setWithdrawalsPage(p => Math.max(1, p - 1))}
                   disabled={withdrawalsPage === 1}
@@ -388,7 +388,7 @@ export default function AffiliatePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={cn("border p-5 sm:p-6 rounded-2xl max-w-md w-full shadow-2xl relative overflow-hidden", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90")}
+            className={cn("border p-5 sm:p-6 rounded-2xl max-w-md w-full shadow-2xl relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}
           >
             <div className="relative z-10">
               <h2 className={cn("text-xl sm:text-2xl font-bold mb-1.5 tracking-tight", isDark ? "text-white" : "text-slate-900")}>Withdraw Affiliate Funds</h2>
@@ -406,7 +406,7 @@ export default function AffiliatePage() {
                       setWithdrawAmount(val);
                     }}
                     required
-                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
+                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
                   />
                 </div>
                 <div>
@@ -417,7 +417,7 @@ export default function AffiliatePage() {
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
                     required
-                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
+                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
                   />
                 </div>
                 <div>
@@ -428,7 +428,7 @@ export default function AffiliatePage() {
                     value={accountNumber}
                     onChange={(e) => setAccountNumber(e.target.value)}
                     required
-                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
+                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
                   />
                 </div>
                 <div>
@@ -439,7 +439,7 @@ export default function AffiliatePage() {
                     value={accountName}
                     onChange={(e) => setAccountName(e.target.value)}
                     required
-                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
+                    className={cn("w-full border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none focus:ring-1 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500 focus:ring-cyan-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500 focus:ring-cyan-500")}
                   />
                 </div>
 
