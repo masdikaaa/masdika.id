@@ -86,6 +86,11 @@ export async function POST(req: NextRequest) {
     const key = `masdika_${crypto.randomBytes(24).toString('hex')}`;
 
     const newKey = await prisma.$transaction(async (tx) => {
+      // Lock per user to prevent concurrent race-condition bypass of key limits
+      if (typeof (tx as any).$executeRaw === "function") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id + 5000000})`;
+      }
+
       if (normalizedService === "VPS" || normalizedService === "RESELLER") {
         const vpsCount = await tx.vpsService.count({
           where: {
@@ -107,6 +112,15 @@ export async function POST(req: NextRequest) {
         });
         if (emailCount === 0) {
           throw new Error("NO_EMAIL_ORDERED");
+        }
+        const existingEmailKeyCount = await tx.apiKey.count({
+          where: {
+            userId: user.id,
+            service: "EMAIL",
+          },
+        });
+        if (existingEmailKeyCount >= 1) {
+          throw new Error("EMAIL_KEY_LIMIT_REACHED");
         }
       }
 
@@ -141,6 +155,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, apiKey: newKey });
   } catch (error: any) {
+    if (error?.message === "EMAIL_KEY_LIMIT_REACHED") {
+      return NextResponse.json({
+        error: "Only 1 active Email & SMTP API key is allowed per account. Please revoke your existing key to generate a new one."
+      }, { status: 400 });
+    }
     if (error?.message === "NO_EMAIL_ORDERED") {
       return NextResponse.json({
         error: "You must order at least one Email & SMTP Relay service before generating an Email API key."

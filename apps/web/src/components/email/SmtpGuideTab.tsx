@@ -1013,28 +1013,34 @@ curl_close($ch);`,
                 </Link>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <input
-                  type="text"
-                  value={newKeyName}
-                  onChange={(e) => setNewKeyName(e.target.value)}
-                  placeholder="Key label (e.g. Production Backend)"
-                  maxLength={64}
-                  className={cn(
-                    "w-full sm:flex-1 min-w-0 h-10 min-h-[40px] rounded-xl px-3.5 text-xs border focus:outline-none focus:border-cyan-400",
-                    isDark ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
-                  )}
-                />
-                <button
-                  type="button"
-                  disabled={generatingKey}
-                  onClick={handleGenerateEmailKey}
-                  className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-                >
-                  {generatingKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                  {generatingKey ? "Generating..." : "Generate Email API Key"}
-                </button>
-              </div>
+              {emailKeys.some((k) => k.service === "EMAIL") ? (
+                <div className={cn("p-3 rounded-xl border text-xs flex items-center justify-between gap-2", isDark ? "bg-[#111115] border-cyan-500/20 text-zinc-300" : "bg-cyan-50/70 border-cyan-200 text-slate-700")}>
+                  <span>Maximum <strong>1 Email &amp; SMTP API key</strong> per account is active. Revoke your existing key below if you need to rotate it.</span>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <input
+                    type="text"
+                    value={newKeyName}
+                    onChange={(e) => setNewKeyName(e.target.value)}
+                    placeholder="Key label (e.g. Production Backend)"
+                    maxLength={64}
+                    className={cn(
+                      "w-full sm:flex-1 min-w-0 h-10 min-h-[40px] rounded-xl px-3.5 text-xs border focus:outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    disabled={generatingKey}
+                    onClick={handleGenerateEmailKey}
+                    className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    {generatingKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    {generatingKey ? "Generating..." : "Generate Email API Key"}
+                  </button>
+                </div>
+              )}
 
               {loadingKeys ? (
                 <div className="flex items-center gap-2 text-xs text-zinc-400 py-2">
