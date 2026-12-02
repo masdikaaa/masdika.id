@@ -267,7 +267,7 @@ export function WhatsAppAutoReplyTab({
           "Kamu adalah Customer Service & Technical Support ISP (Internet/WiFi) yang ramah dan solutif. Bantu pelanggan cek paket internet, panduan troubleshooting dasar (restart ONT/router, cek kabel fiber/LOS merah), info tagihan, dan eskalasi gangguan ke teknisi lapangan dengan meminta Nama, ID Pelanggan, & Alamat.",
         products: [
           {
-            id: `prod-isp-${Date.now()}`,
+            id: "prod-isp-1",
             name: "Paket Fiber Home 50 Mbps",
             price: "Rp 250.000 / bulan",
             stock: "Coverage Ready",
@@ -279,7 +279,7 @@ export function WhatsAppAutoReplyTab({
         ],
         qaPairs: [
           {
-            id: `qa-isp-${Date.now()}`,
+            id: "qa-isp-1",
             question: "Lampu LOS modem merah / internet mati total, bagaimana solusinya?",
             answer:
               "Jika lampu LOS berkedip merah, kemungkinan ada gangguan kabel fiber optik. Silakan cek kabel patchcord di belakang router, lalu kirimkan ID Pelanggan & foto modem agar kami jadwalkan teknisi.",
@@ -288,7 +288,7 @@ export function WhatsAppAutoReplyTab({
         ],
         ragChunks: [
           {
-            id: `rag-isp-${Date.now()}`,
+            id: "rag-isp-1",
             title: "Prosedur Pembayaran & Isolir",
             content:
               "Tagihan jatuh tempo setiap tanggal 20. Pembayaran via QRIS/VA otomatis membuka isolir dalam 1-3 menit.",
@@ -303,7 +303,7 @@ export function WhatsAppAutoReplyTab({
           "Kamu adalah asisten Customer Service toko online yang ramah, cepat tanggap, dan informatif. Jelaskan harga, stok, dan link pembelian sesuai Katalog, lalu arahkan pembeli konfirmasi order dengan menyebutkan nama produk + jumlah.",
         products: [
           {
-            id: `prod-shop-${Date.now()}`,
+            id: "prod-shop-1",
             name: "Keyboard Mechanical PC RGB",
             price: "Rp 350.000",
             stock: "Ready 12 pcs",
@@ -315,7 +315,7 @@ export function WhatsAppAutoReplyTab({
         ],
         qaPairs: [
           {
-            id: `qa-shop-${Date.now()}`,
+            id: "qa-shop-1",
             question: "Metode pembayaran apa saja yang tersedia?",
             answer: "Kami menerima QRIS, Virtual Account (BCA, Mandiri, BNI, BRI), dan E-Wallet.",
             enabled: true,
@@ -323,7 +323,7 @@ export function WhatsAppAutoReplyTab({
         ],
         ragChunks: [
           {
-            id: `rag-shop-${Date.now()}`,
+            id: "rag-shop-1",
             title: "Jam Operasional & Pengiriman",
             content: "Operasional CS aktif 08:00 - 22:00 WIB. Pesanan diproses dalam 1-5 menit setelah pembayaran terkonfirmasi.",
             source: "Shop SOP",
@@ -337,7 +337,7 @@ export function WhatsAppAutoReplyTab({
           "Kamu adalah Technical Support Engineer untuk layanan Cloud & SaaS. Bantu pengguna memahami paket layanan, cara integrasi API, status server, dan minta email akun / ID layanan jika perlu eskalasi ke tim engineer.",
         products: [
           {
-            id: `prod-saas-${Date.now()}`,
+            id: "prod-saas-1",
             name: "Cloud Pro Plan",
             price: "Rp 99.000 / bulan",
             stock: "Instant Provisioning",
@@ -349,7 +349,7 @@ export function WhatsAppAutoReplyTab({
         ],
         qaPairs: [
           {
-            id: `qa-saas-${Date.now()}`,
+            id: "qa-saas-1",
             question: "Bagaimana cara reset API Key atau password?",
             answer: "Silakan masuk ke Dashboard -> Settings -> Security / API Keys untuk membuat ulang token baru secara instan.",
             enabled: true,
@@ -357,7 +357,7 @@ export function WhatsAppAutoReplyTab({
         ],
         ragChunks: [
           {
-            id: `rag-saas-${Date.now()}`,
+            id: "rag-saas-1",
             title: "SLA & Escalation Policy",
             content: "Tiket prioritas ditangani maksimal 15 menit. Sertakan screenshot error dan ID akun saat melapor.",
             source: "Tech SOP",
@@ -371,7 +371,7 @@ export function WhatsAppAutoReplyTab({
           "Kamu adalah asisten resepsionis & Customer Service yang sopan, jelas, dan membantu menjawab informasi layanan, jadwal operasional, lokasi, serta reservasi/janji temu.",
         products: [
           {
-            id: `prod-gen-${Date.now()}`,
+            id: "prod-gen-1",
             name: "Konsultasi & Reservasi Reguler",
             price: "Gratis / Sesuai Layanan",
             stock: "Tersedia Hari Ini",
@@ -383,7 +383,7 @@ export function WhatsAppAutoReplyTab({
         ],
         qaPairs: [
           {
-            id: `qa-gen-${Date.now()}`,
+            id: "qa-gen-1",
             question: "Bagaimana cara membuat janji temu / booking?",
             answer: "Sebutkan Nama Lengkap, Layanan yang dipilih, serta Tanggal & Jam yang diinginkan.",
             enabled: true,
@@ -391,7 +391,7 @@ export function WhatsAppAutoReplyTab({
         ],
         ragChunks: [
           {
-            id: `rag-gen-${Date.now()}`,
+            id: "rag-gen-1",
             title: "Lokasi & Jam Operasional",
             content: "Buka Senin - Sabtu 09:00 - 17:00 WIB. Hari Minggu & libur nasional tutup.",
             source: "Info Umum",
@@ -1377,7 +1377,6 @@ export function WhatsAppAutoReplyTab({
                     )}
                   >
                     {item.mediaUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.mediaUrl}
                         alt="Product preview"
