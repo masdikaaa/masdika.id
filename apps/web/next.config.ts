@@ -116,9 +116,27 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
         ],
       },
-      // ── Edge CDN Full-Page Caching for Public Marketing & Catalog Pages (Offloads L7 GET floods to Cloudflare Edge) ──
+      // ── Fast-Refresh Edge CDN Caching for Admin-Managed Content (Blog, Series, Events, Vacancies, Community, Portfolio) ──
+      // 15s edge cache + 60s SWR: admin edits appear within ~15s while still absorbing L7 GET floods at the CDN edge.
       {
-        source: "/:path(|vps|whatsapp-otp|email|ai-gateway|object-storage|file-cdn|managed-db|managed-apps|app-platform|app-catalog|dns|services|portfolio|skills|about|privacy|terms|sla|blog|series|community|events|vacancies)",
+        source: "/:section(blog|series|events|vacancies|community|portfolio|opportunities)",
+        headers: [
+          { key: "Cache-Control", value: "public, s-maxage=15, stale-while-revalidate=60" },
+          { key: "CDN-Cache-Control", value: "public, max-age=15, stale-while-revalidate=60" },
+          { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=15, stale-while-revalidate=60" },
+        ],
+      },
+      {
+        source: "/:section(blog|series|events|vacancies|community|portfolio|opportunities)/:slug*",
+        headers: [
+          { key: "Cache-Control", value: "public, s-maxage=15, stale-while-revalidate=60" },
+          { key: "CDN-Cache-Control", value: "public, max-age=15, stale-while-revalidate=60" },
+          { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=15, stale-while-revalidate=60" },
+        ],
+      },
+      // ── Auto-Matched Edge CDN Caching for All Other Public & Future Pages (excludes /api, /dashboard, /admin, auth, /invoice, /_next) ──
+      {
+        source: "/((?!api(?:/|$)|dashboard(?:/|$)|admin(?:/|$)|login(?:/|$)|register(?:/|$)|forgot-password(?:/|$)|reset-password(?:/|$)|invoice(?:/|$)|_next(?:/|$)|blog(?:/|$)|series(?:/|$)|events(?:/|$)|vacancies(?:/|$)|community(?:/|$)|portfolio(?:/|$)|opportunities(?:/|$))[^.]*)",
         headers: [
           { key: "Cache-Control", value: "public, s-maxage=300, stale-while-revalidate=3600" },
           { key: "CDN-Cache-Control", value: "public, max-age=300, stale-while-revalidate=3600" },
