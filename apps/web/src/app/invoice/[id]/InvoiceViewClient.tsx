@@ -23,9 +23,11 @@ import {
   HardDrive, 
   Database,
   Globe, 
-  CreditCard
+  CreditCard,
+  ExternalLink
 } from 'lucide-react';
 import { getInvoiceServiceIcon } from '@/components/invoice/InvoiceServiceIcon';
+import { ChangePaymentMethodModal } from '@/components/invoice/ChangePaymentMethodModal';
 import { getInvoiceDisplayInfo } from '@/lib/invoice-display';
 import { toast } from 'sonner';
 
@@ -36,9 +38,11 @@ interface InvoiceViewClientProps {
   decryptedEmail: string;
 }
 
-export default function InvoiceViewClient({ invoice, isPaid, decryptedName, decryptedEmail }: InvoiceViewClientProps) {
+export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, decryptedName, decryptedEmail }: InvoiceViewClientProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const [invoice, setInvoice] = useState(initialInvoice);
+  const [showSwitchModal, setShowSwitchModal] = useState(false);
   const [copiedInvoice, setCopiedInvoice] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
@@ -608,7 +612,35 @@ export default function InvoiceViewClient({ invoice, isPaid, decryptedName, decr
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0 print:hidden">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0 print:hidden">
+                {!isPaid && invoice.status === 'PENDING' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowSwitchModal(true)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
+                        isDark
+                          ? "bg-white/[0.04] hover:bg-white/[0.08] text-cyan-400 border-cyan-500/30"
+                          : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
+                      )}
+                    >
+                      <CreditCard className="w-3.5 h-3.5" />
+                      <span>Change Payment Method</span>
+                    </button>
+                    {invoice.paymentUrl && (
+                      <a
+                        href={invoice.paymentUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-xs"
+                      >
+                        <span>Pay Now</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -628,6 +660,24 @@ export default function InvoiceViewClient({ invoice, isPaid, decryptedName, decr
           </div>
         </div>
       </div>
+
+      <ChangePaymentMethodModal
+        isOpen={showSwitchModal}
+        onClose={() => setShowSwitchModal(false)}
+        invoice={invoice}
+        isDark={isDark}
+        onUpdated={(updated) => {
+          setInvoice((prev: any) => ({
+            ...prev,
+            paymentMethod: updated.paymentMethod,
+            amount: updated.amount,
+            merchantOrderId: updated.merchantOrderId,
+            paymentUrl: updated.paymentUrl,
+            vaNumber: updated.vaNumber ?? prev.vaNumber,
+            qrString: updated.qrString ?? prev.qrString,
+          }));
+        }}
+      />
     </>
   );
 }
