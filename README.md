@@ -64,12 +64,12 @@ Seluruh layanan Masdika Cloud berjalan dengan sistem billing seragam (**Pay-As-Y
 | **App Platform (Git PaaS)** | Git-to-Container PaaS dengan BuildKit, webhook CI/CD otomatis, custom domain SSL, env variables, dan live Linux PTY terminal. | `/app-platform`, `/dashboard/app-platform` |
 | **Managed Applications** | Deploy aplikasi AI & otomasi siap pakai (**OmniRoute, n8n, 9Router, OpenClaw, Hermes Agent, OpenCode, WordPress**) lengkap dengan subdomain HTTPS otomatis (`*.apps.masdika.id`), live pod logs, dan kontrol power/upgrade. | `/managed-apps`, `/dashboard/apps` |
 | **Email & SMTP Relay** | Hosting email multi-domain & transactional SMTP relay berbasis **KumoMTA + Dovecot**, rotasi kunci **2048-bit DKIM**, 1-click DMARC wizard, autoresponder anti-loop, serta built-in Webmail. | `/email`, `/dashboard/email` |
-| **WhatsApp OTP Gateway** | Multi-session **WhatsApp OTP & Notification Gateway** (`whatsmeow`) via QR / 8-digit pairing code, Branded OTP Studio, simulasi *typing...* anti-ban, pre-flight Number Checker, HMAC webhooks, & 8 tier resmi (`WA Nano` – `WA Enterprise`). | `/whatsapp-otp`, `/dashboard/whatsapp` |
+| **WhatsApp OTP Gateway** | Multi-session **WhatsApp OTP, Broadcast & AI Bot Gateway** (`whatsmeow`) via QR / 8-digit pairing code, Branded OTP Studio, Send & Broadcast (teks/foto/video/dokumen/grup dengan anti-ban jitter), Smart Auto-Reply & AI Bot + RAG/Catalog (9Router, OpenAI, Gemini, Claude, Masdika AI, auto-kirim foto & link produk), HMAC webhooks, & 8 tier resmi (`WA Nano` – `WA Enterprise`). | `/whatsapp-otp`, `/dashboard/whatsapp` |
 | **Object Storage (S3)** | Penyimpanan objek kompatibel **AWS S3** berbasis RustFS (`https://s3.masdika.id`), manajemen bucket Private/Public, serta pembuatan S3 Access Key & Secret Key untuk AWS CLI / `rclone`. | `/object-storage`, `/dashboard/object-storage` |
 | **File CDN** | Upload file, gambar, atau skrip statis dengan link delivery publik instan berkecepatan tinggi melalui routing Edge IIX/OpenIX. | `/file-cdn`, `/dashboard/cdn` |
 | **AI Token Gateway** | Multi-LLM API Gateway kompatibel **OpenAI SDK** (`/api/ai/openai/v1`) & **Anthropic SDK** (`/api/ai/anthropic/v1`) untuk model DeepSeek, Qwen, Gemini, Claude, Llama, serta Image Generation dengan dompet token terpisah (`aiBalance`). | `/ai-gateway`, `/dashboard/ai-gateway` |
 | **Biometric Passkeys (WebAuthn)** | Login tanpa password menggunakan **Face ID / Touch ID / Windows Hello** (WebAuthn Passkeys) untuk panel Customer maupun Admin. | `/dashboard/settings`, `/admin/settings` |
-| **Masdika MCP (`@masdika/mcp`)** | Server **Model Context Protocol** resmi (npm: `@masdika/mcp@1.2.1`) untuk menghubungkan **Cursor IDE, Claude Desktop, Windsurf, Antigravity, dan Claude Code CLI** langsung ke infrastruktur Masdika dengan **63 Core Tools** melalui JSON-RPC 2.0 & Stdio. | `/dashboard/mcp`, `/admin/mcp`, `/api/v1/mcp` |
+| **Masdika MCP (`@masdika/mcp`)** | Server **Model Context Protocol** resmi (npm: `@masdika/mcp@1.2.1`) untuk menghubungkan **Cursor IDE, Claude Desktop, Windsurf, Antigravity, dan Claude Code CLI** langsung ke infrastruktur Masdika dengan **64 Core Tools** melalui JSON-RPC 2.0 & Stdio. | `/dashboard/mcp`, `/admin/mcp`, `/api/v1/mcp` |
 
 ---
 
@@ -82,7 +82,7 @@ Masdika menyediakan integrasi MCP resmi agar developer dapat mengelola server, d
 npx -y @masdika/mcp
 ```
 
-* **63 Tools Lengkap (10 Kategori)**:
+* **64 Tools Lengkap (10 Kategori)**:
   * **Billing & Account (5)**: `masdika_get_account`, `masdika_create_topup`, `masdika_check_invoice`, `masdika_list_invoices`, `masdika_check_voucher`.
   * **Cloud VPS (10)**: `masdika_list_vps`, `masdika_control_vps`, `masdika_get_vps_metrics`, `masdika_upgrade_vps`, `masdika_reinstall_vps`, `masdika_create_vps_snapshot`, `masdika_list_vps_snapshots`, `masdika_reset_vps_password`, `masdika_list_vps_firewall`, `masdika_add_vps_firewall`.
   * **Managed Database (5)**: `masdika_list_databases`, `masdika_create_database`, `masdika_control_database`, `masdika_get_database_connection`, `masdika_delete_database`.
@@ -92,7 +92,7 @@ npx -y @masdika/mcp
   * **Network & Security (5)**: `masdika_list_ssh_keys`, `masdika_create_ssh_key`, `masdika_delete_ssh_key`, `masdika_list_reserved_ips`, `masdika_list_cloudflared_tunnels`.
   * **Support & Tickets (3)**: `masdika_list_tickets`, `masdika_create_ticket`, `masdika_reply_ticket`.
   * **Email & SMTP Relay (5)**: `masdika_list_email_services`, `masdika_create_email_mailbox`, `masdika_delete_email_mailbox`, `masdika_send_email`, `masdika_get_email_delivery_logs`.
-  * **WhatsApp OTP Gateway (13)**: `masdika_list_whatsapp_plans`, `masdika_list_whatsapp_services`, `masdika_create_whatsapp_service`, `masdika_upgrade_whatsapp_service`, `masdika_delete_whatsapp_service`, `masdika_update_whatsapp_studio`, `masdika_manage_whatsapp_session`, `masdika_send_whatsapp_otp`, `masdika_send_whatsapp_message`, `masdika_send_whatsapp_bulk`, `masdika_check_whatsapp_numbers`, `masdika_list_whatsapp_groups`, `masdika_get_whatsapp_logs`.
+  * **WhatsApp OTP Gateway (14)**: `masdika_list_whatsapp_plans`, `masdika_list_whatsapp_services`, `masdika_create_whatsapp_service`, `masdika_upgrade_whatsapp_service`, `masdika_delete_whatsapp_service`, `masdika_update_whatsapp_studio`, `masdika_manage_whatsapp_session`, `masdika_send_whatsapp_otp`, `masdika_send_whatsapp_message`, `masdika_send_whatsapp_bulk`, `masdika_check_whatsapp_numbers`, `masdika_list_whatsapp_groups`, `masdika_get_whatsapp_logs`, `masdika_configure_whatsapp_autoreply`.
 * **Keamanan & Anti-Manipulasi**:
   * Pembatasan ketat **1 MCP Key aktif per akun** (`service = "MCP"`), isolasi kepemilikan `userId` pada seluruh query, *rate limit* 180 req/menit, pengecekan saldo komitmen atomik (anti *race-condition*), dan panel kontrol admin penuh di `/admin/mcp`.
 

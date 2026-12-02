@@ -205,10 +205,10 @@ export function WhatsAppSendBroadcastTab({
     isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
   );
   const inputClass = cn(
-    "w-full rounded-xl px-3.5 py-2.5 text-xs border focus:outline-none focus:border-cyan-400",
+    "w-full rounded-xl px-4 py-3 text-sm border focus:outline-none focus:border-cyan-400 transition-colors",
     isDark
-      ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500"
-      : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+      ? "bg-black/40 border-white/10 text-white placeholder:text-zinc-500"
+      : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
   );
 
   return (

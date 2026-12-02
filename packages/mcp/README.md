@@ -1,4 +1,4 @@
-﻿# Masdika Cloud MCP (`@masdika/mcp`)
+# Masdika Cloud MCP (`@masdika/mcp`)
 
 Official Model Context Protocol (MCP) server for **Masdika Cloud**. Connect AI assistants (**Cursor, Claude Desktop, Windsurf, Antigravity, Claude Code CLI**) to your Masdika Cloud infrastructure via natural language.
 
@@ -79,7 +79,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 
 ---
 
-### Available Tools (63 Tools)
+### Available Tools (64 Tools)
 
 #### 1. Billing & Account (5)
 | Tool | Description |
@@ -183,6 +183,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_check_whatsapp_numbers` | Verify whether up to 100 phone numbers are registered on WhatsApp before sending. |
 | `masdika_list_whatsapp_groups` | List joined WhatsApp groups with their Group JIDs (`@g.us`) and names. |
 | `masdika_get_whatsapp_logs` | Fetch recent WhatsApp OTP & message delivery logs (`SENT`, `QUEUED`, `FAILED`). |
+| `masdika_configure_whatsapp_autoreply` | Configure Keyword Auto-Reply rules, anti-loop cooldown, AI Bot provider (9Router/OpenAI/Gemini/Claude/Masdika AI), and RAG/Catalog training (`buyUrl`, external `imageUrl`). |
 
 ---
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -795,33 +795,40 @@ resp, _ := http.DefaultClient.Do(req)`,
           )}
         >
           {[
-            { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
-            { id: "studio", label: "OTP & Banner Studio", icon: Sparkles },
-            { id: "send", label: "Send & Broadcast", icon: Send },
-            { id: "autoreply", label: "Auto-Reply & AI Bot", icon: Bot },
-            { id: "api", label: "REST API & Keys", icon: Code2 },
-            { id: "tools", label: "Webhooks & Tools", icon: Webhook },
-            { id: "logs", label: "Delivery Logs", icon: Activity },
+            { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode, groupEnd: false },
+            { id: "studio", label: "OTP & Banner Studio", icon: Sparkles, groupEnd: false },
+            { id: "send", label: "Send & Broadcast", icon: Send, groupEnd: true },
+            { id: "autoreply", label: "AI Chat Bot & Auto-Reply", icon: Bot, groupEnd: true },
+            { id: "api", label: "REST API & Keys", icon: Code2, groupEnd: false },
+            { id: "tools", label: "Webhooks & Tools", icon: Webhook, groupEnd: false },
+            { id: "logs", label: "Delivery Logs", icon: Activity, groupEnd: false },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
             return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id as TabKey)}
-                className={cn(
-                  "px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0",
-                  active
-                    ? "bg-cyan-400 text-slate-950 shadow-sm"
-                    : isDark
-                      ? "text-zinc-400 hover:text-white hover:bg-white/5"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+              <Fragment key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => setTab(t.id as TabKey)}
+                  className={cn(
+                    "px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0",
+                    active
+                      ? "bg-cyan-400 text-slate-950 shadow-sm"
+                      : isDark
+                        ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                </button>
+                {t.groupEnd && (
+                  <span
+                    aria-hidden="true"
+                    className={cn("h-5 w-px mx-1 shrink-0", isDark ? "bg-white/10" : "bg-slate-300")}
+                  />
                 )}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{t.label}</span>
-              </button>
+              </Fragment>
             );
           })}
         </div>

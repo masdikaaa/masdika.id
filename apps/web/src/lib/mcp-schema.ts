@@ -759,7 +759,7 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
         aiMaxTokens: { type: "number", description: "Max reply tokens 64-2048 (default 500)." },
         aiKnowledge: {
           type: "object",
-          description: "Training knowledge base: { products: [...], qaPairs: [...], ragChunks: [...] }.",
+          description: "Training knowledge base: { products: [{ name, price, stock, buyUrl, imageUrl (external HTTPS photo auto-sent on WA), description }], qaPairs: [{ question, answer }], ragChunks: [{ title, content }] }.",
         },
       },
       required: ["serviceId"],
