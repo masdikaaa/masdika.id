@@ -1,0 +1,230 @@
+import crypto from 'crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { reserveWaDailyQuota, sendWaMessageOnNode } from '@/lib/wa-gateway';
+import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
+
+export interface WaAutoReplyRule {
+  id: string;
+  keyword: string;
+  matchType: 'EXACT' | 'CONTAINS' | 'STARTS_WITH' | 'ALL';
+  replyText: string;
+  enabled: boolean;
+}
+
+function parseAutoReplyRules(raw?: string | null): WaAutoReplyRule[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (r) =>
+        r &&
+        typeof r === 'object' &&
+        typeof r.replyText === 'string' &&
+        r.replyText.trim().length > 0
+    );
+  } catch {
+    return [];
+  }
+}
+
+function verifyWebhookSignature(rawBody: string, secret: string, sigHeader: string | null): boolean {
+  if (!secret || !sigHeader) return false;
+  const cleanSig = sigHeader.replace(/^sha256=/i, '').trim();
+  const expectedHex = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  try {
+    const a = Buffer.from(cleanSig, 'utf8');
+    const b = Buffer.from(expectedHex, 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
+function matchAutoReplyRule(text: string, rules: WaAutoReplyRule[]): WaAutoReplyRule | null {
+  const normalized = text.trim().toLowerCase();
+  for (const rule of rules) {
+    if (rule.enabled === false) continue;
+    const kw = (rule.keyword || '').trim().toLowerCase();
+    if (rule.matchType === 'ALL') return rule;
+    if (!kw) continue;
+    if (rule.matchType === 'EXACT' && normalized === kw) return rule;
+    if (rule.matchType === 'STARTS_WITH' && normalized.startsWith(kw)) return rule;
+    if (rule.matchType === 'CONTAINS' && normalized.includes(kw)) return rule;
+  }
+  return null;
+}
+
+export async function POST(
+  req: NextRequest,
+  props: { params: Promise<{ sessionKey: string }> }
+) {
+  const { sessionKey } = await props.params;
+  if (!sessionKey || sessionKey.length > 80) {
+    return NextResponse.json({ error: 'Invalid sessionKey' }, { status: 400 });
+  }
+
+  const rawBody = await req.text();
+  const sess = await prisma.whatsAppSession.findUnique({
+    where: { sessionKey },
+    include: { service: true },
+  });
+
+  if (!sess || !sess.service) {
+    return NextResponse.json({ error: 'Session not found' }, { status: 404 });
+  }
+
+  // Verify webhook authenticity when webhookSecret is set
+  if (sess.webhookSecret) {
+    const sigHeader =
+      req.headers.get('x-webhook-signature') ||
+      req.headers.get('x-signature') ||
+      req.headers.get('x-hub-signature-256');
+    const tokenHeader = req.headers.get('x-webhook-secret');
+    const sigValid = verifyWebhookSignature(rawBody, sess.webhookSecret, sigHeader);
+    const tokenValid = tokenHeader && tokenHeader === sess.webhookSecret;
+    if (!sigValid && !tokenValid) {
+      return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
+    }
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+  }
+
+  // Forward to customer's external webhookUrl if it's not pointing back to this endpoint (prevent loop)
+  if (
+    sess.webhookUrl &&
+    !sess.webhookUrl.includes(`/api/webhooks/whatsapp/${sess.sessionKey}`)
+  ) {
+    try {
+      await validateClusterOrStorageEndpoint(sess.webhookUrl, 'Webhook URL');
+      fetch(sess.webhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sess.webhookSecret
+            ? {
+                'x-webhook-signature': crypto
+                  .createHmac('sha256', sess.webhookSecret)
+                  .update(rawBody)
+                  .digest('hex'),
+              }
+            : {}),
+        },
+        body: rawBody,
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => {});
+    } catch {
+      // ignore invalid external webhook
+    }
+  }
+
+  const service = sess.service;
+  if (!service.autoReplyEnabled || service.status !== 'RUNNING') {
+    return NextResponse.json({ success: true, skipped: 'auto_reply_disabled_or_not_running' });
+  }
+
+  // Extract incoming message fields across common whatsmeow webhook shapes
+  const fromMe = Boolean(
+    payload?.fromMe ?? payload?.isFromMe ?? payload?.data?.fromMe ?? payload?.key?.fromMe
+  );
+  if (fromMe) {
+    return NextResponse.json({ success: true, skipped: 'own_message' });
+  }
+
+  const senderJid = String(
+    payload?.from ||
+      payload?.sender ||
+      payload?.chat ||
+      payload?.data?.from ||
+      payload?.key?.remoteJid ||
+      ''
+  ).trim();
+
+  if (
+    !senderJid ||
+    senderJid === 'status@broadcast' ||
+    senderJid.endsWith('@g.us') ||
+    senderJid.endsWith('@newsletter')
+  ) {
+    return NextResponse.json({ success: true, skipped: 'non_personal_chat' });
+  }
+
+  const incomingText = String(
+    payload?.text ??
+      payload?.message ??
+      payload?.body ??
+      payload?.caption ??
+      payload?.data?.text ??
+      payload?.data?.message ??
+      ''
+  ).trim();
+
+  if (!incomingText) {
+    return NextResponse.json({ success: true, skipped: 'empty_text' });
+  }
+
+  const rules = parseAutoReplyRules(service.autoReplyRules);
+  const matched = matchAutoReplyRule(incomingText, rules);
+  if (!matched) {
+    return NextResponse.json({ success: true, skipped: 'no_rule_matched' });
+  }
+
+  // Anti-loop & anti-ban per-sender cooldown (min 15s, default 60s)
+  const cooldown = Math.min(3600, Math.max(15, Number(service.autoReplyCooldown) || 60));
+  const allowed = await checkRateLimit(
+    'WA_AUTO_REPLY',
+    `${service.id}:${senderJid}`,
+    1,
+    cooldown
+  );
+  if (!allowed) {
+    return NextResponse.json({ success: true, skipped: 'cooldown_active' });
+  }
+
+  const recipientPhone = senderJid.replace(/@s\.whatsapp\.net$/i, '');
+  const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
+
+  let reservation;
+  try {
+    reservation = await reserveWaDailyQuota({
+      serviceId: service.id,
+      sessionId: sess.id,
+      userId: service.userId,
+      recipient: recipientPhone,
+      messageType: 'TEXT',
+      preview: `[Auto-Reply] ${matched.replyText}`,
+      dailyLimit,
+      requestedCount: 1,
+    });
+  } catch {
+    return NextResponse.json({ success: true, skipped: 'quota_exceeded' });
+  }
+
+  try {
+    const res = await sendWaMessageOnNode(sess.sessionKey, {
+      to: recipientPhone,
+      text: matched.replyText,
+      simulateTyping: true,
+    });
+    await prisma.whatsAppDeliveryLog.update({
+      where: { id: reservation.logId },
+      data: { status: 'SENT', messageId: res.data?.messageId || null },
+    });
+    return NextResponse.json({ success: true, replied: true, ruleId: matched.id });
+  } catch (err: any) {
+    await prisma.whatsAppDeliveryLog
+      .update({
+        where: { id: reservation.logId },
+        data: { status: 'FAILED', error: err?.message || 'Auto-reply send failed' },
+      })
+      .catch(() => {});
+    return NextResponse.json({ success: false, error: 'Failed to send auto-reply' }, { status: 502 });
+  }
+}

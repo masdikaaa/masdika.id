@@ -10,6 +10,48 @@ import {
   sendWaMessageOnNode,
 } from '@/lib/wa-gateway';
 import { readWhatsAppBannerFromRustFS } from '@/lib/rustfs';
+import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
+
+const MAX_MEDIA_BASE64_BYTES = 15 * 1024 * 1024; // 15 MB
+
+async function resolveSafeMedia(params: {
+  mediaUrl?: unknown;
+  mediaBase64?: unknown;
+  useSavedBanner?: boolean;
+  defaultBannerUrl?: string | null;
+}): Promise<{ mediaUrl?: string; mediaBase64?: string }> {
+  let rawBase64 = typeof params.mediaBase64 === 'string' ? params.mediaBase64.trim() : '';
+  let rawUrl = typeof params.mediaUrl === 'string' ? params.mediaUrl.trim() : '';
+
+  if (!rawBase64 && !rawUrl && params.useSavedBanner && params.defaultBannerUrl) {
+    if (params.defaultBannerUrl.startsWith('rustfs://')) {
+      const file = await readWhatsAppBannerFromRustFS(params.defaultBannerUrl.replace(/^rustfs:\/\//, ''));
+      if (file) {
+        rawBase64 = `data:${file.contentType};base64,${file.buffer.toString('base64')}`;
+      }
+    } else {
+      rawUrl = params.defaultBannerUrl;
+    }
+  }
+
+  if (rawBase64) {
+    if (!/^data:[a-zA-Z0-9.+/-]+;base64,[A-Za-z0-9+/=]+$/.test(rawBase64)) {
+      throw new Error('Invalid base64 media data URI format.');
+    }
+    const approxBytes = Math.ceil((rawBase64.length * 3) / 4);
+    if (approxBytes > MAX_MEDIA_BASE64_BYTES) {
+      throw new Error('Media attachment exceeds 15 MB limit.');
+    }
+    return { mediaBase64: rawBase64 };
+  }
+
+  if (rawUrl) {
+    await validateClusterOrStorageEndpoint(rawUrl, 'Media URL');
+    return { mediaUrl: rawUrl };
+  }
+
+  return {};
+}
 
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -67,6 +109,22 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Maximum 250 recipients per bulk batch.' }, { status: 400 });
     }
 
+    let resolvedMedia: { mediaUrl?: string; mediaBase64?: string } = {};
+    try {
+      resolvedMedia = await resolveSafeMedia({
+        mediaUrl: body.mediaUrl,
+        mediaBase64: body.mediaBase64,
+        useSavedBanner: Boolean(body.useSavedBanner || body.useDefaultBanner),
+        defaultBannerUrl: service.defaultBannerUrl,
+      });
+    } catch (mErr: any) {
+      return NextResponse.json({ error: mErr?.message || 'Invalid media attachment' }, { status: 400 });
+    }
+
+    // Anti-ban pacing: clamp delayMs between 1500ms and 15000ms (default 2500ms)
+    const rawDelay = Number(body.delayMs);
+    const safeDelayMs = Number.isFinite(rawDelay) ? Math.min(15000, Math.max(1500, rawDelay)) : 2500;
+
     let reservation;
     try {
       reservation = await reserveWaDailyQuota({
@@ -75,7 +133,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         userId: user.id,
         recipient: `${recipients.length} recipients (Bulk)`,
         messageType: 'BULK',
-        preview: String(body.message || ''),
+        preview: String(body.message || body.filename || 'Media Broadcast'),
         dailyLimit,
         requestedCount: recipients.length,
       });
@@ -94,11 +152,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       const res = await sendWaBulkOnNode(sess.sessionKey, {
         recipients,
         message: body.message ? String(body.message) : undefined,
-        mediaUrl: body.mediaUrl ? String(body.mediaUrl) : undefined,
-        mediaBase64: body.mediaBase64 ? String(body.mediaBase64) : undefined,
+        mediaUrl: resolvedMedia.mediaUrl,
+        mediaBase64: resolvedMedia.mediaBase64,
         mimeType: body.mimeType ? String(body.mimeType) : undefined,
         filename: body.filename ? String(body.filename) : undefined,
         simulateTyping: body.simulateTyping ?? sess.simulateTyping,
+        delayMs: safeDelayMs,
       });
       await prisma.whatsAppDeliveryLog.update({
         where: { id: reservation.logId },
@@ -133,15 +192,37 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       })
     : String(body.message || body.text || '');
 
-  const useBanner = body.useDefaultBanner !== false && body.useBanner !== false;
-  let mediaOrBanner = body.mediaBase64 || body.mediaUrl || (isOtpMode && useBanner ? service.defaultBannerUrl : undefined);
-  if (typeof mediaOrBanner === 'string' && mediaOrBanner.startsWith('rustfs://')) {
-    const file = await readWhatsAppBannerFromRustFS(mediaOrBanner.replace(/^rustfs:\/\//, ''));
-    mediaOrBanner = file ? `data:${file.contentType};base64,${file.buffer.toString('base64')}` : undefined;
-  }
-  const isDataUri = typeof mediaOrBanner === 'string' && mediaOrBanner.startsWith('data:');
+  const useBanner = isOtpMode
+    ? body.useDefaultBanner !== false && body.useBanner !== false
+    : Boolean(body.useSavedBanner || body.useDefaultBanner);
 
-  const messageType = isOtpMode ? 'OTP' : body.location ? 'LOCATION' : body.contact ? 'CONTACT' : mediaOrBanner ? 'IMAGE' : 'TEXT';
+  let resolvedSingleMedia: { mediaUrl?: string; mediaBase64?: string } = {};
+  try {
+    resolvedSingleMedia = await resolveSafeMedia({
+      mediaUrl: body.mediaUrl,
+      mediaBase64: body.mediaBase64,
+      useSavedBanner: useBanner,
+      defaultBannerUrl: service.defaultBannerUrl,
+    });
+  } catch (mErr: any) {
+    return NextResponse.json({ error: mErr?.message || 'Invalid media attachment' }, { status: 400 });
+  }
+
+  const hasMedia = Boolean(resolvedSingleMedia.mediaBase64 || resolvedSingleMedia.mediaUrl);
+  const mimeLower = String(body.mimeType || '').toLowerCase();
+  const messageType = isOtpMode
+    ? 'OTP'
+    : body.location
+      ? 'LOCATION'
+      : body.contact
+        ? 'CONTACT'
+        : hasMedia
+          ? mimeLower.startsWith('video/')
+            ? 'VIDEO'
+            : mimeLower.startsWith('image/')
+              ? 'IMAGE'
+              : 'DOCUMENT'
+          : 'TEXT';
   let reservation;
   try {
     reservation = await reserveWaDailyQuota({
@@ -170,10 +251,10 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       to,
       text: finalText,
       caption: finalText,
-      ...(isDataUri
-        ? { mediaBase64: mediaOrBanner }
-        : mediaOrBanner
-          ? { mediaUrl: mediaOrBanner }
+      ...(resolvedSingleMedia.mediaBase64
+        ? { mediaBase64: resolvedSingleMedia.mediaBase64 }
+        : resolvedSingleMedia.mediaUrl
+          ? { mediaUrl: resolvedSingleMedia.mediaUrl }
           : {}),
       mimeType: body.mimeType ? String(body.mimeType) : undefined,
       filename: body.filename ? String(body.filename) : undefined,

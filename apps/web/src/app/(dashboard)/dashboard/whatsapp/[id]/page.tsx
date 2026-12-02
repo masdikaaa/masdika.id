@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   Activity,
   BookOpen,
+  Bot,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -44,9 +45,11 @@ import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { Pagination } from "@/components/ui/Pagination";
 import { formatRupiah } from "@/lib/billing";
 import { WA_GATEWAY_PLANS, formatWaPlanName } from "@/lib/wa-plans";
+import { WhatsAppSendBroadcastTab } from "@/components/whatsapp/WhatsAppSendBroadcastTab";
+import { WhatsAppAutoReplyTab } from "@/components/whatsapp/WhatsAppAutoReplyTab";
 import { toast } from "sonner";
 
-type TabKey = "devices" | "studio" | "api" | "tools" | "logs";
+type TabKey = "devices" | "send" | "autoreply" | "studio" | "api" | "tools" | "logs";
 type AspectPreset = "16:9" | "4:3" | "1:1" | "original";
 
 function resizeImageFileToDataUrl(file: File, preset: AspectPreset): Promise<string> {
@@ -789,6 +792,8 @@ resp, _ := http.DefaultClient.Do(req)`,
         >
           {[
             { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
+            { id: "send", label: "Send & Broadcast", icon: Send },
+            { id: "autoreply", label: "Auto-Reply", icon: Bot },
             { id: "studio", label: "OTP & Banner Studio (Test Dummy)", icon: Sparkles },
             { id: "api", label: "REST API & Keys", icon: Code2 },
             { id: "tools", label: "Webhooks & Tools", icon: Webhook },
@@ -1027,6 +1032,40 @@ resp, _ := http.DefaultClient.Do(req)`,
             </div>
           )}
         </div>
+      )}
+
+      {/* TAB 1B: SEND & BROADCAST */}
+      {tab === "send" && (
+        <WhatsAppSendBroadcastTab
+          serviceId={service.id}
+          isDark={isDark}
+          serviceStatus={service.status}
+          hasSavedBanner={Boolean(service.defaultBannerUrl)}
+          dailyUsedToday={service.dailyUsedToday || 0}
+          dailySendLimit={service.dailySendLimit || 300}
+          sessions={service.sessions || []}
+          groups={groups}
+          loadingGroups={loadingGroups}
+          onFetchGroups={handleFetchGroups}
+          onSentSuccess={() => {
+            loadService();
+            loadLogs();
+          }}
+        />
+      )}
+
+      {/* TAB 1C: AUTO-REPLY */}
+      {tab === "autoreply" && (
+        <WhatsAppAutoReplyTab
+          serviceId={service.id}
+          isDark={isDark}
+          initialEnabled={Boolean(service.autoReplyEnabled)}
+          initialCooldown={Number(service.autoReplyCooldown) || 60}
+          initialRulesRaw={service.autoReplyRules}
+          onSaved={() => {
+            loadService();
+          }}
+        />
       )}
 
       {/* TAB 2: OTP & BANNER STUDIO + DUMMY TEST OTP */}

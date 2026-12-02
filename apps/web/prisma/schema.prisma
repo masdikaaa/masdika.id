@@ -1732,6 +1732,11 @@ model WhatsAppService {
   defaultFooterText   String?   @default("Kode verifikasi bersifat rahasia. Jangan bagikan kepada siapapun.")
   defaultCopyLabel    String?   @default("Salin OTP")
 
+  // Built-in Auto-Reply & Anti-Loop Settings
+  autoReplyEnabled    Boolean   @default(false)
+  autoReplyCooldown   Int       @default(60)
+  autoReplyRules      String?   @db.Text
+
   // Physical / Infrastructure Reference
   node            String?   @default("whatsmeow-k3s")
 

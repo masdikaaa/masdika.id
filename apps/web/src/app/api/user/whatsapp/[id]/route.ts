@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { deleteWaSessionOnNode, getWaDailyUsedCount, getWaSessionStatusOnNode } from '@/lib/wa-gateway';
+import { deleteWaSessionOnNode, getWaDailyUsedCount, getWaSessionStatusOnNode, updateWaWebhookOnNode } from '@/lib/wa-gateway';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 import { deleteWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from '@/lib/rustfs';
 
@@ -88,6 +88,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
   const service = await prisma.whatsAppService.findFirst({
     where: { id: serviceId, userId: user.id },
+    include: { sessions: true },
   });
   if (!service) {
     return NextResponse.json({ error: 'WhatsApp service not found' }, { status: 404 });
@@ -97,6 +98,33 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
+
+  let autoReplyRulesJson: string | undefined = undefined;
+  if (body.autoReplyRules !== undefined) {
+    if (!Array.isArray(body.autoReplyRules)) {
+      return NextResponse.json({ error: 'autoReplyRules must be an array' }, { status: 400 });
+    }
+    const cleanRules = body.autoReplyRules
+      .slice(0, 30)
+      .filter((r: any) => r && typeof r === 'object' && String(r.replyText || '').trim().length > 0)
+      .map((r: any, idx: number) => ({
+        id: String(r.id || `rule-${idx + 1}`).slice(0, 40),
+        keyword: String(r.keyword || '').trim().slice(0, 120),
+        matchType: ['EXACT', 'CONTAINS', 'STARTS_WITH', 'ALL'].includes(String(r.matchType))
+          ? String(r.matchType)
+          : 'CONTAINS',
+        replyText: String(r.replyText || '').trim().slice(0, 2000),
+        enabled: r.enabled !== false,
+      }));
+    autoReplyRulesJson = JSON.stringify(cleanRules);
+  }
+
+  const autoReplyEnabled =
+    body.autoReplyEnabled !== undefined ? Boolean(body.autoReplyEnabled) : undefined;
+  const autoReplyCooldown =
+    body.autoReplyCooldown !== undefined
+      ? Math.min(3600, Math.max(15, Number(body.autoReplyCooldown) || 60))
+      : undefined;
 
   let defaultBannerUrl: string | null | undefined = undefined;
   if (body.defaultBannerUrl !== undefined) {
@@ -150,8 +178,29 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       ...(body.defaultCopyLabel !== undefined
         ? { defaultCopyLabel: String(body.defaultCopyLabel || '').trim().slice(0, 40) || 'Salin OTP' }
         : {}),
+      ...(autoReplyEnabled !== undefined ? { autoReplyEnabled } : {}),
+      ...(autoReplyCooldown !== undefined ? { autoReplyCooldown } : {}),
+      ...(autoReplyRulesJson !== undefined ? { autoReplyRules: autoReplyRulesJson } : {}),
     },
   });
+
+  // Ensure sessions without a custom external webhook point to built-in Masdika Auto-Reply webhook
+  if (autoReplyEnabled === true && service.sessions.length > 0) {
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
+    for (const sess of service.sessions) {
+      if (!sess.webhookUrl) {
+        const builtInWebhook = `${baseUrl}/api/webhooks/whatsapp/${sess.sessionKey}`;
+        await updateWaWebhookOnNode(sess.sessionKey, {
+          label: sess.label,
+          webhookUrl: builtInWebhook,
+          webhookSecret: sess.webhookSecret || '',
+        }).catch(() => {});
+        await prisma.whatsAppSession
+          .update({ where: { id: sess.id }, data: { webhookUrl: builtInWebhook } })
+          .catch(() => {});
+      }
+    }
+  }
 
   return NextResponse.json({ success: true, service: updated });
 }
