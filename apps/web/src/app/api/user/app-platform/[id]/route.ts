@@ -114,6 +114,7 @@ export async function PATCH(
     const app = await prisma.appPlatformService.findUnique({
       where: { id: appId },
       include: {
+        user: { select: { email: true, name: true } },
         deployments: {
           orderBy: { createdAt: "desc" },
           take: 20,
@@ -306,6 +307,7 @@ export async function DELETE(
     const app = await prisma.appPlatformService.findUnique({
       where: { id: appId },
       include: {
+        user: { select: { email: true, name: true } },
         deployments: {
           orderBy: { createdAt: "desc" },
           take: 20,
@@ -334,6 +336,17 @@ export async function DELETE(
         terminationDate: new Date(),
       },
     });
+
+    if (app.user?.email) {
+      const { sendTerminationEmail } = await import("@/lib/email");
+      sendTerminationEmail(
+        app.user.email,
+        app.user.name || "Customer",
+        `${app.name} (${app.planName || "App Platform"})`,
+        "App Platform",
+        "Terminated by user from dashboard"
+      ).catch((err) => console.error("[APP_PLATFORM_TERMINATION_EMAIL_ERROR]", err));
+    }
 
     await logClientActivity({
       userId: user.id,

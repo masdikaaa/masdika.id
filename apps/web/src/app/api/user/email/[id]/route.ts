@@ -163,5 +163,16 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: s
     type: 'EMAIL_SMTP',
   });
 
+  if (user.email) {
+    const { sendTerminationEmail } = await import('@/lib/email');
+    sendTerminationEmail(
+      user.email,
+      user.name || 'Customer',
+      service.planName || 'Email & SMTP',
+      service.name,
+      'Terminated by user from dashboard'
+    ).catch((err) => console.error('[EMAIL_TERMINATION_EMAIL_ERROR]', err));
+  }
+
   return NextResponse.json({ success: true });
 }
