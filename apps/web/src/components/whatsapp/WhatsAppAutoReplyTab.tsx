@@ -592,12 +592,12 @@ export function WhatsAppAutoReplyTab({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
             <div
               className={cn(
-                "px-3 py-2 rounded-xl border flex items-center gap-2.5",
+                "px-3 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0",
                 enabled
-                  ? "border-cyan-400/40 bg-cyan-500/10"
+                  ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
                     ? "border-white/[0.08] bg-[#0a0a0c]"
                     : "border-slate-200 bg-slate-50"
@@ -607,7 +607,7 @@ export function WhatsAppAutoReplyTab({
                 checked={enabled}
                 onChange={setEnabled}
                 label={
-                  <span className={cn("font-bold", enabled ? "text-cyan-400" : "text-zinc-400")}>
+                  <span className={cn("font-bold text-xs whitespace-nowrap", enabled ? (isDark ? "text-cyan-400" : "text-cyan-700") : "text-zinc-400")}>
                     Keyword Rules {enabled ? "ON" : "OFF"}
                   </span>
                 }
@@ -616,9 +616,9 @@ export function WhatsAppAutoReplyTab({
 
             <div
               className={cn(
-                "px-3 py-2 rounded-xl border flex items-center gap-2.5",
+                "px-3 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0",
                 aiEnabled
-                  ? "border-cyan-400/40 bg-cyan-500/10"
+                  ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
                     ? "border-white/[0.08] bg-[#0a0a0c]"
                     : "border-slate-200 bg-slate-50"
@@ -628,7 +628,7 @@ export function WhatsAppAutoReplyTab({
                 checked={aiEnabled}
                 onChange={setAiEnabled}
                 label={
-                  <span className={cn("font-bold", aiEnabled ? "text-cyan-400" : "text-zinc-400")}>
+                  <span className={cn("font-bold text-xs whitespace-nowrap", aiEnabled ? (isDark ? "text-cyan-400" : "text-cyan-700") : "text-zinc-400")}>
                     AI Bot {aiEnabled ? "ON" : "OFF"}
                   </span>
                 }
@@ -638,10 +638,10 @@ export function WhatsAppAutoReplyTab({
         </div>
 
         {/* Sub-Navigation + Cooldown */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div
             className={cn(
-              "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              "grid grid-cols-2 sm:inline-flex sm:items-center gap-1 p-1 rounded-xl border w-full lg:w-auto",
               isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
             )}
           >
@@ -665,7 +665,7 @@ export function WhatsAppAutoReplyTab({
                   }
                 }}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all",
+                  "px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap cursor-pointer transition-all",
                   subTab === id
                     ? "bg-cyan-400 text-slate-950 shadow-sm"
                     : isDark
@@ -673,13 +673,13 @@ export function WhatsAppAutoReplyTab({
                       : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
               </button>
             ))}
           </div>
 
-          <div className="w-full md:w-64">
+          <div className="w-full lg:w-64 shrink-0">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
               Per-Sender Cooldown (Anti-Loop)
             </label>
@@ -1603,7 +1603,7 @@ export function WhatsAppAutoReplyTab({
                     )}
                   </div>
 
-                  <div className="flex gap-2 pt-1">
+                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
                     <input
                       type="text"
                       value={manualGroupId}
@@ -1628,7 +1628,7 @@ export function WhatsAppAutoReplyTab({
                         }
                         setManualGroupId("");
                       }}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
+                      className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
                     >
                       Add JID
                     </button>
@@ -1653,7 +1653,7 @@ export function WhatsAppAutoReplyTab({
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>Save Auto-Reply &amp; AI Settings</span>

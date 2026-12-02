@@ -1429,11 +1429,12 @@ resp, _ := http.DefaultClient.Do(req)`,
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
               {[
+                { method: "GET", path: "/api/v1/whatsapp", desc: "List active WhatsApp gateways, paired devices, & daily quota." },
                 { method: "POST", path: "/api/v1/whatsapp/send", desc: "Send OTP, text, photo, video, document, location, or contact." },
                 { method: "POST", path: "/api/v1/whatsapp/broadcast", desc: "Anti-ban bulk broadcast (up to 250 numbers or group JIDs)." },
                 { method: "GET", path: "/api/v1/whatsapp/groups", desc: "List joined WhatsApp groups & JIDs for broadcast." },
                 { method: "POST", path: "/api/v1/whatsapp/check-number", desc: "Verify active WhatsApp phone numbers before sending." },
-                { method: "GET / PATCH", path: "/api/v1/whatsapp/auto-reply", desc: "Read or update Keyword Rules, AI LLM provider, & RAG knowledge." },
+                { method: "GET / PATCH", path: "/api/v1/whatsapp/auto-reply", desc: "Read or update Keyword Rules, AI LLM, Group Access & RAG." },
               ].map((ep) => (
                 <div
                   key={ep.path}
