@@ -9,8 +9,8 @@ metadata:
   labels:
     app: masdika-app
 spec:
-  # Replicas dikelola dinamis oleh KEDA ScaledObject (min 10 pods)
-  replicas: 10
+  # Replicas dikelola dinamis oleh KEDA ScaledObject (min 16 pods untuk 32C/64G)
+  replicas: 16
   revisionHistoryLimit: 0
   strategy:
     type: RollingUpdate
@@ -152,10 +152,10 @@ spec:
                   - "5"
           resources:
             requests:
-              cpu: "300m"
+              cpu: "400m"
               memory: "512Mi"
             limits:
-              cpu: "2000m"
+              cpu: "2500m"
               memory: "2Gi"
       volumes:
         - name: app-storage

@@ -14,7 +14,7 @@ metadata:
     app.kubernetes.io/part-of: masdika
     app.kubernetes.io/component: database-pooler
 spec:
-  replicas: 2
+  replicas: 3
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -66,15 +66,15 @@ spec:
             - name: POOL_MODE
               value: "transaction"
             - name: MAX_CLIENT_CONN
-              value: "1000"
+              value: "5000"
             - name: DEFAULT_POOL_SIZE
-              value: "25"
+              value: "60"
             - name: MIN_POOL_SIZE
-              value: "5"
+              value: "15"
             - name: RESERVE_POOL_SIZE
-              value: "5"
+              value: "20"
             - name: MAX_DB_CONNECTIONS
-              value: "100"
+              value: "150"
             - name: IGNORE_STARTUP_PARAMETERS
               value: "extra_float_digits"
             - name: SERVER_RESET_QUERY
@@ -99,11 +99,11 @@ spec:
             timeoutSeconds: 5
           resources:
             requests:
-              cpu: "50m"
-              memory: "64Mi"
+              cpu: "200m"
+              memory: "128Mi"
             limits:
-              cpu: "500m"
-              memory: "256Mi"
+              cpu: "1500m"
+              memory: "512Mi"
 ---
 apiVersion: v1
 kind: Service

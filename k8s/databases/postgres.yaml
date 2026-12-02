@@ -60,13 +60,15 @@ spec:
             - "-c"
             - "synchronous_commit=off"
             - "-c"
-            - "max_connections=300"
+            - "max_connections=500"
             - "-c"
-            - "shared_buffers=512MB"
+            - "shared_buffers=2GB"
             - "-c"
-            - "effective_cache_size=1536MB"
+            - "effective_cache_size=6GB"
             - "-c"
-            - "work_mem=4MB"
+            - "work_mem=16MB"
+            - "-c"
+            - "maintenance_work_mem=512MB"
             - "-c"
             - "random_page_cost=1.1"
           env:
@@ -134,11 +136,11 @@ spec:
             failureThreshold: 5
           resources:
             requests:
-              cpu: "200m"
-              memory: "512Mi"
-            limits:
-              cpu: "2000m"
+              cpu: "1000m"
               memory: "2Gi"
+            limits:
+              cpu: "8000m"
+              memory: "6Gi"
       volumes:
         - name: db-data
           persistentVolumeClaim:
@@ -146,7 +148,7 @@ spec:
         - name: dshm
           emptyDir:
             medium: Memory
-            sizeLimit: 1Gi
+            sizeLimit: 3Gi
 ---
 apiVersion: v1
 kind: Service

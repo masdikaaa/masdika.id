@@ -46,9 +46,9 @@ spec:
             - -c
             - |
               if [ -n "$REDIS_PASSWORD" ]; then
-                exec redis-server --requirepass "$REDIS_PASSWORD" --bind 0.0.0.0 --appendonly yes --appendfsync everysec --maxmemory 512mb --maxmemory-policy allkeys-lru --tcp-keepalive 300 --tcp-backlog 511
+                exec redis-server --requirepass "$REDIS_PASSWORD" --bind 0.0.0.0 --appendonly yes --appendfsync everysec --maxmemory 2gb --maxmemory-policy allkeys-lru --tcp-keepalive 300 --tcp-backlog 4096
               else
-                exec redis-server --bind 0.0.0.0 --appendonly yes --appendfsync everysec --maxmemory 512mb --maxmemory-policy allkeys-lru --tcp-keepalive 300 --tcp-backlog 511
+                exec redis-server --bind 0.0.0.0 --appendonly yes --appendfsync everysec --maxmemory 2gb --maxmemory-policy allkeys-lru --tcp-keepalive 300 --tcp-backlog 4096
               fi
           env:
             - name: REDIS_PASSWORD
@@ -92,11 +92,11 @@ spec:
             timeoutSeconds: 3
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: "250m"
+              memory: "512Mi"
             limits:
-              cpu: "1000m"
-              memory: "1Gi"
+              cpu: "2000m"
+              memory: "2560Mi"
       volumes:
         - name: redis-data
           persistentVolumeClaim:
