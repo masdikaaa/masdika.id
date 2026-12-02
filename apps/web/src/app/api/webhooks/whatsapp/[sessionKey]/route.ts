@@ -154,39 +154,50 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'own_message' });
   }
 
-  const chatJid = String(
-    payload?.chat || payload?.key?.remoteJid || payload?.data?.chat || payload?.Info?.Chat || ''
-  ).trim();
+  const isGroup = Boolean(
+    payload?.isGroup ?? payload?.data?.isGroup ?? payload?.Info?.IsGroup
+  );
 
-  const rawFrom = String(
-    payload?.from ||
-      payload?.sender ||
-      payload?.data?.from ||
-      payload?.Info?.Sender ||
-      chatJid ||
-      ''
-  ).trim();
+  const stripJidDevice = (jid: string): string => jid.trim().replace(/:\d+(?=@)/, '');
 
-  const altPhoneOrJid = String(
-    payload?.senderAlt || payload?.phone || payload?.fromPhone || payload?.data?.phone || ''
-  ).trim();
+  const chatJid = stripJidDevice(
+    String(payload?.chat || payload?.key?.remoteJid || payload?.data?.chat || payload?.Info?.Chat || '')
+  );
 
-  const senderJid =
-    rawFrom.endsWith('@lid') && chatJid.endsWith('@s.whatsapp.net')
-      ? chatJid
-      : rawFrom.endsWith('@lid') && altPhoneOrJid
-        ? altPhoneOrJid
-        : rawFrom;
+  const rawFrom = stripJidDevice(
+    String(
+      payload?.from ||
+        payload?.sender ||
+        payload?.data?.from ||
+        payload?.Info?.Sender ||
+        chatJid ||
+        ''
+    )
+  );
 
   if (
-    !senderJid ||
-    senderJid === 'status@broadcast' ||
-    senderJid.endsWith('@g.us') ||
+    isGroup ||
+    (!chatJid && !rawFrom) ||
+    chatJid === 'status@broadcast' ||
+    rawFrom === 'status@broadcast' ||
+    chatJid.endsWith('@broadcast') ||
+    rawFrom.endsWith('@broadcast') ||
     chatJid.endsWith('@g.us') ||
-    senderJid.endsWith('@newsletter')
+    rawFrom.endsWith('@g.us') ||
+    chatJid.endsWith('@newsletter') ||
+    rawFrom.endsWith('@newsletter')
   ) {
     return NextResponse.json({ success: true, skipped: 'non_personal_chat' });
   }
+
+  // Prefer full chatJid when it is a personal @s.whatsapp.net or @lid JID
+  // (wa-gateway sends data.from as bare digits without @lid, while data.chat has full @lid/@s.whatsapp.net)
+  const senderJid =
+    chatJid.endsWith('@s.whatsapp.net') || chatJid.endsWith('@lid')
+      ? chatJid
+      : rawFrom.endsWith('@s.whatsapp.net') || rawFrom.endsWith('@lid')
+        ? rawFrom
+        : rawFrom;
 
   const msgObj = typeof payload?.message === 'object' && payload.message ? payload.message : null;
   const incomingText = String(
@@ -261,10 +272,10 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'empty_reply' });
   }
 
-  // Normalize recipient: strip device suffix (e.g. 628123:12@s.whatsapp.net -> 628123)
-  const recipientPhone = senderJid.includes('@lid')
+  // Keep @lid intact for wa-gateway parseTargetJID; strip @s.whatsapp.net for clean phone display
+  const recipientPhone = senderJid.endsWith('@lid')
     ? senderJid
-    : senderJid.replace(/:\d+(?=@)/, '').replace(/@s\.whatsapp\.net$/i, '');
+    : senderJid.replace(/@s\.whatsapp\.net$/i, '');
   const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
 
   let reservation;

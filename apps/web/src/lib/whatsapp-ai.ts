@@ -325,17 +325,25 @@ export async function generateWaAiReply(params: {
     }
   }
 
-  const basePersona =
-    (params.systemPrompt || '').trim() ||
-    'You are a helpful, polite, and concise WhatsApp customer support assistant. Answer in the same language as the customer.';
+  const hasKnowledge = Boolean(contextText.trim());
+  const customPersona = (params.systemPrompt || '').trim();
 
-  const fullSystemPrompt = [
-    basePersona,
-    'Rules: Reply naturally for WhatsApp (clear, concise, friendly, no overly long essays). Only state prices, packages, troubleshooting steps, links, or policies that are present in the Knowledge Base below. When an item includes a Reference/Action Link, share that exact link when relevant. If information is missing or requires human/technician intervention, politely let the customer know and offer to escalate to a human agent.',
-    contextText ? `=== KNOWLEDGE BASE ===\n${contextText}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n');
+  const basePersona = hasKnowledge
+    ? customPersona ||
+      'You are a helpful, polite, and concise WhatsApp assistant. Answer in the same language as the user.'
+    : customPersona ||
+      'You are a smart, friendly, and helpful AI assistant on WhatsApp. Reply naturally, accurately, and concisely according to the context and language of the user message.';
+
+  const fullSystemPrompt = hasKnowledge
+    ? [
+        basePersona,
+        'Rules: Reply naturally for WhatsApp (clear, concise, friendly, no overly long essays). Prioritize facts, prices, packages, troubleshooting steps, links, and policies from the Knowledge Base below. When an item includes a Reference/Action Link, share that exact link when relevant. If specific store/company data is requested and missing from the Knowledge Base, politely let the user know.',
+        `=== KNOWLEDGE BASE ===\n${contextText}`,
+      ].join('\n\n')
+    : [
+        basePersona,
+        'Keep responses natural and easy to read on WhatsApp (concise, helpful, and directly addressing what the user asked).',
+      ].join('\n\n');
 
   const historyTurns = (params.history || []).slice(-MAX_HISTORY_TURNS);
   const messages = [

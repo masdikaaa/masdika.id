@@ -199,6 +199,7 @@ export function WhatsAppAutoReplyTab({
         enabled: true,
       },
     ]);
+    if (!enabled) setEnabled(true);
   };
 
   const updateRule = (id: string, patch: Partial<AutoReplyRule>) => {
@@ -411,6 +412,44 @@ export function WhatsAppAutoReplyTab({
   };
 
   const handleSave = async () => {
+    for (let i = 0; i < rules.length; i++) {
+      const r = rules[i];
+      if (r.matchType !== "ALL" && !r.keyword.trim()) {
+        setSubTab("rules");
+        toast.error(`Keyword Rule #${i + 1}: keyword cannot be empty.`);
+        return;
+      }
+      if (!r.replyText.trim()) {
+        setSubTab("rules");
+        toast.error(`Keyword Rule #${i + 1}: auto-reply message cannot be empty. Fill it in or delete the rule.`);
+        return;
+      }
+    }
+    for (let i = 0; i < kb.products.length; i++) {
+      if (!kb.products[i].name.trim()) {
+        setSubTab("knowledge");
+        setKbSection("products");
+        toast.error(`Catalog item #${i + 1}: name cannot be empty.`);
+        return;
+      }
+    }
+    for (let i = 0; i < kb.qaPairs.length; i++) {
+      if (!kb.qaPairs[i].question.trim() || !kb.qaPairs[i].answer.trim()) {
+        setSubTab("knowledge");
+        setKbSection("qa");
+        toast.error(`Q&A #${i + 1}: both question and answer are required.`);
+        return;
+      }
+    }
+    for (let i = 0; i < kb.ragChunks.length; i++) {
+      if (!kb.ragChunks[i].content.trim()) {
+        setSubTab("knowledge");
+        setKbSection("rag");
+        toast.error(`RAG snippet #${i + 1}: content cannot be empty.`);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const res = await fetch(`/api/user/whatsapp/${serviceId}`, {
@@ -419,7 +458,7 @@ export function WhatsAppAutoReplyTab({
         body: JSON.stringify({
           autoReplyEnabled: enabled,
           autoReplyCooldown: cooldown,
-          autoReplyRules: rules.filter((r) => r.replyText.trim().length > 0),
+          autoReplyRules: rules,
           aiAutoReplyEnabled: aiEnabled,
           aiProvider,
           aiBaseUrl,
@@ -872,13 +911,23 @@ export function WhatsAppAutoReplyTab({
                       <span>{p.label}</span>
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiSystemPrompt("");
+                      toast.info("Switched to General Contextual AI mode. Click Save to apply.");
+                    }}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-bold border border-zinc-500/30 bg-zinc-500/10 text-zinc-300 hover:bg-zinc-500/20 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>General AI (Clear Persona)</span>
+                  </button>
                 </div>
               </div>
               <textarea
                 rows={4}
                 value={aiSystemPrompt}
                 onChange={(e) => setAiSystemPrompt(e.target.value)}
-                placeholder="Example: Kamu adalah Customer Service ISP / Toko / Klinik yang ramah. Bantu jawab pertanyaan paket, troubleshooting, jadwal, atau arahkan ke admin..."
+                placeholder="Optional: Leave empty for a General Contextual AI that answers any question naturally, or enter custom instructions (e.g. Kamu adalah CS ISP / Toko / Klinik...)"
                 className={inputClass}
               />
             </div>

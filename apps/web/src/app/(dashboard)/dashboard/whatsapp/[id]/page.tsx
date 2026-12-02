@@ -1061,6 +1061,7 @@ resp, _ := http.DefaultClient.Do(req)`,
       {/* TAB 1C: AUTO-REPLY & AI BOT */}
       {tab === "autoreply" && (
         <WhatsAppAutoReplyTab
+          key={`${service.id}-${service.updatedAt || ""}`}
           serviceId={service.id}
           isDark={isDark}
           initialEnabled={Boolean(service.autoReplyEnabled)}
