@@ -181,4 +181,194 @@ describe('WhatsApp Webhook JID & AI Contextual Prompting', () => {
 
     fetchSpy.mockRestore();
   });
+
+  it('skips group chats when groupConfig.enabled is false or group JID is not whitelisted', async () => {
+    mockFindUniqueSession.mockResolvedValueOnce({
+      id: 15,
+      sessionKey: 'wa_4_6a21fc783d27',
+      phone: '628111111111',
+      webhookUrl: 'https://www.masdika.id/api/webhooks/whatsapp/wa_4_6a21fc783d27',
+      webhookSecret: 'test-secret-32',
+      service: {
+        id: 4,
+        userId: 1,
+        status: 'RUNNING',
+        dailySendLimit: 300,
+        autoReplyEnabled: true,
+        autoReplyCooldown: 3,
+        autoReplyRules: JSON.stringify([
+          { id: 'r1', keyword: 'halo', matchType: 'CONTAINS', replyText: 'Hai!', enabled: true },
+        ]),
+        aiAutoReplyEnabled: false,
+        aiKnowledgeJson: JSON.stringify({
+          qaPairs: [],
+          products: [],
+          ragChunks: [],
+          groupConfig: {
+            enabled: true,
+            triggerMode: 'MENTION_OR_REPLY',
+            allowedGroupIds: ['120363999999999999@g.us'],
+          },
+        }),
+      },
+    });
+
+    const unapprovedReq = buildSignedRequest('wa_4_6a21fc783d27', 'test-secret-32', {
+      event: 'message.received',
+      data: {
+        messageId: 'MSG-1',
+        from: '628123456789',
+        senderJid: '628123456789@s.whatsapp.net',
+        chat: '120363177451408952@g.us',
+        isGroup: true,
+        isMentioned: true,
+        mentionedJids: ['628111111111@s.whatsapp.net'],
+        text: '@628111111111 halo',
+      },
+    });
+    const unapprovedRes = await POST(unapprovedReq, {
+      params: Promise.resolve({ sessionKey: 'wa_4_6a21fc783d27' }),
+    });
+    expect((await unapprovedRes.json()).skipped).toBe('group_not_allowed');
+    expect(mockSendWaMessage).not.toHaveBeenCalled();
+  });
+
+  it('skips whitelisted group messages without @mention/reply or with hidetag (>5 mentions)', async () => {
+    const baseSession = {
+      id: 15,
+      sessionKey: 'wa_4_6a21fc783d27',
+      phone: '628111111111',
+      webhookUrl: 'https://www.masdika.id/api/webhooks/whatsapp/wa_4_6a21fc783d27',
+      webhookSecret: 'test-secret-32',
+      service: {
+        id: 4,
+        userId: 1,
+        status: 'RUNNING',
+        dailySendLimit: 300,
+        autoReplyEnabled: true,
+        autoReplyCooldown: 3,
+        autoReplyRules: JSON.stringify([
+          { id: 'r1', keyword: 'halo', matchType: 'CONTAINS', replyText: 'Hai!', enabled: true },
+        ]),
+        aiAutoReplyEnabled: false,
+        aiKnowledgeJson: JSON.stringify({
+          qaPairs: [],
+          products: [],
+          ragChunks: [],
+          groupConfig: {
+            enabled: true,
+            triggerMode: 'MENTION_OR_REPLY',
+            allowedGroupIds: ['120363177451408952@g.us'],
+          },
+        }),
+      },
+    };
+    mockFindUniqueSession.mockResolvedValue(baseSession);
+
+    const normalChatReq = buildSignedRequest('wa_4_6a21fc783d27', 'test-secret-32', {
+      event: 'message.received',
+      data: {
+        messageId: 'MSG-2',
+        from: '628123456789',
+        senderJid: '628123456789@s.whatsapp.net',
+        chat: '120363177451408952@g.us',
+        isGroup: true,
+        isMentioned: false,
+        isReplyToBot: false,
+        text: 'halo semua',
+      },
+    });
+    const normalRes = await POST(normalChatReq, {
+      params: Promise.resolve({ sessionKey: 'wa_4_6a21fc783d27' }),
+    });
+    expect((await normalRes.json()).skipped).toBe('group_not_mentioned_or_replied');
+
+    const hidetagReq = buildSignedRequest('wa_4_6a21fc783d27', 'test-secret-32', {
+      event: 'message.received',
+      data: {
+        messageId: 'MSG-3',
+        from: '628123456789',
+        senderJid: '628123456789@s.whatsapp.net',
+        chat: '120363177451408952@g.us',
+        isGroup: true,
+        isMentioned: true,
+        mentionedJids: [
+          '628111111111@s.whatsapp.net',
+          '628222@s.whatsapp.net',
+          '628333@s.whatsapp.net',
+          '628444@s.whatsapp.net',
+          '628555@s.whatsapp.net',
+          '628666@s.whatsapp.net',
+        ],
+        text: 'halo pengumuman tanpa @ tag',
+      },
+    });
+    const hidetagRes = await POST(hidetagReq, {
+      params: Promise.resolve({ sessionKey: 'wa_4_6a21fc783d27' }),
+    });
+    expect((await hidetagRes.json()).skipped).toBe('group_not_mentioned_or_replied');
+    expect(mockSendWaMessage).not.toHaveBeenCalled();
+  });
+
+  it('replies inside whitelisted group with native quote when @mentioned or replied-to-bot', async () => {
+    mockFindUniqueSession.mockResolvedValue({
+      id: 15,
+      sessionKey: 'wa_4_6a21fc783d27',
+      phone: '628111111111',
+      webhookUrl: 'https://www.masdika.id/api/webhooks/whatsapp/wa_4_6a21fc783d27',
+      webhookSecret: 'test-secret-32',
+      service: {
+        id: 4,
+        userId: 1,
+        status: 'RUNNING',
+        dailySendLimit: 300,
+        autoReplyEnabled: true,
+        autoReplyCooldown: 3,
+        autoReplyRules: JSON.stringify([
+          { id: 'r1', keyword: 'halo', matchType: 'CONTAINS', replyText: 'Halo dari bot grup!', enabled: true },
+        ]),
+        aiAutoReplyEnabled: false,
+        aiKnowledgeJson: JSON.stringify({
+          qaPairs: [],
+          products: [],
+          ragChunks: [],
+          groupConfig: {
+            enabled: true,
+            triggerMode: 'MENTION_OR_REPLY',
+            allowedGroupIds: ['120363177451408952@g.us'],
+          },
+        }),
+      },
+    });
+
+    const mentionReq = buildSignedRequest('wa_4_6a21fc783d27', 'test-secret-32', {
+      event: 'message.received',
+      data: {
+        messageId: 'MSG-GRP-100',
+        from: '628123456789',
+        senderJid: '628123456789@s.whatsapp.net',
+        chat: '120363177451408952@g.us',
+        isGroup: true,
+        isMentioned: true,
+        mentionedJids: ['628111111111@s.whatsapp.net'],
+        text: '@628111111111 halo',
+      },
+    });
+    const res = await POST(mentionReq, {
+      params: Promise.resolve({ sessionKey: 'wa_4_6a21fc783d27' }),
+    });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.replied).toBe(true);
+    expect(mockSendWaMessage).toHaveBeenCalledWith(
+      'wa_4_6a21fc783d27',
+      expect.objectContaining({
+        to: '120363177451408952@g.us',
+        text: 'Halo dari bot grup!',
+        replyToMessageId: 'MSG-GRP-100',
+        replyToSender: '628123456789@s.whatsapp.net',
+      })
+    );
+  });
 });

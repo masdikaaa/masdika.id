@@ -274,6 +274,9 @@ export async function sendWaMessageOnNode(
     contact?: { name: string; phone: string };
     simulateTyping?: boolean;
     delayMs?: number;
+    replyToMessageId?: string;
+    replyToSender?: string;
+    replyToText?: string;
   }
 ) {
   return waFetch<{ success: boolean; data: { messageId: string; to: string; status: string } }>(

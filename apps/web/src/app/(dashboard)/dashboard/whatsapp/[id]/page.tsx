@@ -1080,6 +1080,10 @@ resp, _ := http.DefaultClient.Do(req)`,
           initialAiMaxTokens={service.aiMaxTokens}
           initialAiKnowledge={service.aiKnowledge}
           availableAiModels={availableAiModels}
+          groups={groups}
+          loadingGroups={loadingGroups}
+          onFetchGroups={handleFetchGroups}
+          hasConnectedSession={connectedSessions.length > 0}
           onSaved={() => {
             loadService();
           }}

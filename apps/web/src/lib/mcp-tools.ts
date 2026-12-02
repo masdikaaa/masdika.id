@@ -2867,7 +2867,7 @@ export async function executeMcpTool(
         });
         if (!svc) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
 
-        const { ensureBuiltInAutoReplyWebhooks, sanitizeWaKnowledgeBase } = await import("@/lib/whatsapp-ai");
+        const { ensureBuiltInAutoReplyWebhooks, parseWaKnowledgeBase, sanitizeWaGroupConfig, sanitizeWaKnowledgeBase } = await import("@/lib/whatsapp-ai");
         const { validateClusterOrStorageEndpoint } = await import("@/lib/ssrf");
 
         let autoReplyRulesJson: string | undefined;
@@ -2907,8 +2907,22 @@ export async function executeMcpTool(
         }
 
         let aiKnowledgeJson: string | undefined;
-        if (args.aiKnowledge !== undefined) {
-          const sanitized = sanitizeWaKnowledgeBase(args.aiKnowledge);
+        if (args.aiKnowledge !== undefined || args.groupConfig !== undefined) {
+          const existingKb = parseWaKnowledgeBase(svc.aiKnowledgeJson);
+          const baseInput =
+            args.aiKnowledge !== undefined && typeof args.aiKnowledge === "object"
+              ? args.aiKnowledge
+              : existingKb;
+          const mergedGroupConfig =
+            args.groupConfig !== undefined
+              ? sanitizeWaGroupConfig(args.groupConfig)
+              : (args.aiKnowledge as any)?.groupConfig !== undefined
+                ? sanitizeWaGroupConfig((args.aiKnowledge as any).groupConfig)
+                : existingKb.groupConfig;
+          const sanitized = sanitizeWaKnowledgeBase({
+            ...baseInput,
+            groupConfig: mergedGroupConfig,
+          });
           const serialized = JSON.stringify(sanitized);
           if (serialized.length > 200_000) {
             return { content: [{ type: "text", text: "aiKnowledge exceeds 200 KB limit." }], isError: true };

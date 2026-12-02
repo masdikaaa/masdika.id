@@ -72,9 +72,9 @@ export default function WhatsAppApiDocsPage() {
     {
       method: "PATCH",
       path: "/api/v1/whatsapp/auto-reply",
-      title: "Configure AI Chat Bot (RAG), Multi-Model Fallback & Keyword Rules",
-      desc: "Read (GET) or update (PATCH) your Keyword Auto-Reply rules, AI LLM provider (9Router, OpenAI, Gemini, Claude, Masdika AI), comma-separated model fallback list, cooldown, and RAG/Catalog knowledge base.",
-      example: `curl -X PATCH "${baseUrl}/api/v1/whatsapp/auto-reply" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "aiEnabled": true,\n    "aiProvider": "CUSTOM_OPENAI",\n    "aiBaseUrl": "https://router.example.com/v1",\n    "aiModel": "cx/gpt-5-mini, gemini-2.5-flash, deepseek-chat",\n    "autoReplyCooldown": 3,\n    "aiSystemPrompt": "Helpful 24/7 customer assistant. Answer concisely in Indonesian."\n  }'`,
+      title: "Configure AI Chat Bot (RAG), Group Access Whitelist & Keyword Rules",
+      desc: "Read (GET) or update (PATCH) your Keyword Auto-Reply rules, AI LLM provider (9Router, OpenAI, Gemini, Claude, Masdika AI), comma-separated model fallback list, cooldown, RAG/Catalog knowledge base, and whitelisted Group Access (@mention / reply-to-bot).",
+      example: `curl -X PATCH "${baseUrl}/api/v1/whatsapp/auto-reply" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "aiEnabled": true,\n    "aiProvider": "CUSTOM_OPENAI",\n    "aiBaseUrl": "https://router.example.com/v1",\n    "aiModel": "cx/gpt-5-mini, gemini-2.5-flash, deepseek-chat",\n    "autoReplyCooldown": 3,\n    "groupConfig": {\n      "enabled": true,\n      "triggerMode": "MENTION_OR_REPLY",\n      "allowedGroupIds": ["120363041234567890@g.us"]\n    },\n    "aiSystemPrompt": "Helpful 24/7 customer assistant. Answer concisely in Indonesian."\n  }'`,
     },
   ];
 

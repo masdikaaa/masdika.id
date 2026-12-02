@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { authenticateWaApiKey, waApiError } from '@/lib/whatsapp-api';
 import { encryptDeterministic } from '@/lib/encryption';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
-import { ensureBuiltInAutoReplyWebhooks, maskSecretKey, parseWaKnowledgeBase, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
+import { ensureBuiltInAutoReplyWebhooks, maskSecretKey, parseWaKnowledgeBase, sanitizeWaGroupConfig, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
     rules = [];
   }
 
+  const parsedKb = parseWaKnowledgeBase(service.aiKnowledgeJson);
   return NextResponse.json({
     success: true,
     data: {
@@ -51,7 +52,8 @@ export async function GET(req: NextRequest) {
       aiSystemPrompt: service.aiSystemPrompt,
       aiTemperature: service.aiTemperature,
       aiMaxTokens: service.aiMaxTokens,
-      aiKnowledge: parseWaKnowledgeBase(service.aiKnowledgeJson),
+      aiKnowledge: parsedKb,
+      groupConfig: parsedKb.groupConfig,
     },
   });
 }
@@ -125,8 +127,22 @@ export async function PATCH(req: NextRequest) {
   }
 
   let aiKnowledgeJson: string | undefined;
-  if (body.aiKnowledge !== undefined) {
-    const sanitized = sanitizeWaKnowledgeBase(body.aiKnowledge);
+  if (body.aiKnowledge !== undefined || body.groupConfig !== undefined) {
+    const existingKb = parseWaKnowledgeBase(service.aiKnowledgeJson);
+    const baseInput =
+      body.aiKnowledge !== undefined && typeof body.aiKnowledge === 'object'
+        ? body.aiKnowledge
+        : existingKb;
+    const mergedGroupConfig =
+      body.groupConfig !== undefined
+        ? sanitizeWaGroupConfig(body.groupConfig)
+        : body.aiKnowledge?.groupConfig !== undefined
+          ? sanitizeWaGroupConfig(body.aiKnowledge.groupConfig)
+          : existingKb.groupConfig;
+    const sanitized = sanitizeWaKnowledgeBase({
+      ...baseInput,
+      groupConfig: mergedGroupConfig,
+    });
     const serialized = JSON.stringify(sanitized);
     if (serialized.length > 200_000) {
       return waApiError('aiKnowledge exceeds 200 KB limit.', 400);

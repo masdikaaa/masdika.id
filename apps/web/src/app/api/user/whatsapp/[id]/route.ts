@@ -5,7 +5,7 @@ import { deleteWaSessionOnNode, getWaDailyUsedCount, getWaSessionStatusOnNode, u
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 import { deleteWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from '@/lib/rustfs';
 import { encryptDeterministic } from '@/lib/encryption';
-import { maskSecretKey, parseWaKnowledgeBase, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
+import { maskSecretKey, parseWaKnowledgeBase, sanitizeWaGroupConfig, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
 
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -198,8 +198,22 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       : undefined;
 
   let aiKnowledgeJson: string | undefined = undefined;
-  if (body.aiKnowledge !== undefined) {
-    const sanitizedKb = sanitizeWaKnowledgeBase(body.aiKnowledge);
+  if (body.aiKnowledge !== undefined || body.groupConfig !== undefined) {
+    const existingKb = parseWaKnowledgeBase(service.aiKnowledgeJson);
+    const baseInput =
+      body.aiKnowledge !== undefined && typeof body.aiKnowledge === 'object'
+        ? body.aiKnowledge
+        : existingKb;
+    const mergedGroupConfig =
+      body.groupConfig !== undefined
+        ? sanitizeWaGroupConfig(body.groupConfig)
+        : body.aiKnowledge?.groupConfig !== undefined
+          ? sanitizeWaGroupConfig(body.aiKnowledge.groupConfig)
+          : existingKb.groupConfig;
+    const sanitizedKb = sanitizeWaKnowledgeBase({
+      ...baseInput,
+      groupConfig: mergedGroupConfig,
+    });
     const serialized = JSON.stringify(sanitizedKb);
     if (serialized.length > 200_000) {
       return NextResponse.json(

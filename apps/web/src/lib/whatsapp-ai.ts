@@ -42,10 +42,20 @@ export interface WaRagChunk {
   enabled: boolean;
 }
 
+export type WaGroupTriggerMode = 'MENTION_OR_REPLY' | 'MENTION_ONLY' | 'REPLY_ONLY';
+
+export interface WaGroupReplyConfig {
+  enabled: boolean;
+  triggerMode: WaGroupTriggerMode;
+  allowedGroupIds: string[];
+  allowedGroupNames?: Record<string, string>;
+}
+
 export interface WaKnowledgeBase {
   qaPairs: WaQaPair[];
   products: WaProductItem[];
   ragChunks: WaRagChunk[];
+  groupConfig?: WaGroupReplyConfig;
 }
 
 export interface WaChatTurn {
@@ -57,13 +67,60 @@ const MEMORY_TTL_SEC = 1800; // 30 minutes
 const MAX_HISTORY_TURNS = 8; // 4 user + 4 assistant messages
 const inMemoryChatHistory = new Map<string, { turns: WaChatTurn[]; expiresAt: number }>();
 
+export function sanitizeWaGroupConfig(input: any): WaGroupReplyConfig {
+  const triggerRaw = String(input?.triggerMode || 'MENTION_OR_REPLY');
+  const triggerMode: WaGroupTriggerMode =
+    triggerRaw === 'MENTION_ONLY' || triggerRaw === 'REPLY_ONLY' || triggerRaw === 'MENTION_OR_REPLY'
+      ? triggerRaw
+      : 'MENTION_OR_REPLY';
+
+  const allowedGroupIds: string[] = Array.isArray(input?.allowedGroupIds)
+    ? Array.from(
+        new Set<string>(
+          input.allowedGroupIds
+            .map((id: unknown) => String(id || '').trim().toLowerCase())
+            .filter((id: string) => /^[0-9-]{5,40}@g\.us$/.test(id))
+        )
+      ).slice(0, 200)
+    : [];
+
+  const allowedGroupNames: Record<string, string> = {};
+  if (input?.allowedGroupNames && typeof input.allowedGroupNames === 'object') {
+    for (const gid of allowedGroupIds) {
+      const rawName = (input.allowedGroupNames as Record<string, unknown>)[gid];
+      if (typeof rawName === 'string' && rawName.trim()) {
+        allowedGroupNames[gid] = rawName.trim().slice(0, 120);
+      }
+    }
+  }
+
+  return {
+    enabled: Boolean(input?.enabled),
+    triggerMode,
+    allowedGroupIds,
+    allowedGroupNames,
+  };
+}
+
 export function parseWaKnowledgeBase(raw?: string | null): WaKnowledgeBase {
-  if (!raw) return { qaPairs: [], products: [], ragChunks: [] };
+  if (!raw) {
+    return {
+      qaPairs: [],
+      products: [],
+      ragChunks: [],
+      groupConfig: sanitizeWaGroupConfig(undefined),
+    };
+  }
   try {
     const parsed = JSON.parse(raw);
     return sanitizeWaKnowledgeBase(parsed);
   } catch {
-    return { qaPairs: [], products: [], ragChunks: [] };
+    return {
+      qaPairs: [],
+      products: [],
+      ragChunks: [],
+      groupConfig: sanitizeWaGroupConfig(undefined),
+    };
   }
 }
 
@@ -113,7 +170,12 @@ export function sanitizeWaKnowledgeBase(input: any): WaKnowledgeBase {
         }))
     : [];
 
-  return { qaPairs, products, ragChunks };
+  return {
+    qaPairs,
+    products,
+    ragChunks,
+    groupConfig: sanitizeWaGroupConfig(input?.groupConfig),
+  };
 }
 
 export function maskSecretKey(encryptedOrRaw?: string | null): string | null {

@@ -18,11 +18,17 @@ import {
   Cpu,
   CheckCircle2,
   Wand2,
+  Users,
+  RefreshCw,
+  Search,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/ui/Select";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
+import { WaGroupAvatar, type WaGroupItem } from "@/components/whatsapp/WaGroupAvatar";
+import type { WaGroupReplyConfig, WaGroupTriggerMode } from "@/lib/whatsapp-ai";
 
 export interface AutoReplyRule {
   id: string;
@@ -62,6 +68,7 @@ export interface WaKnowledgeBase {
   qaPairs: WaQaPair[];
   products: WaProductItem[];
   ragChunks: WaRagChunk[];
+  groupConfig?: WaGroupReplyConfig;
 }
 
 export interface AvailableAiModel {
@@ -87,6 +94,10 @@ interface WhatsAppAutoReplyTabProps {
   initialAiMaxTokens?: number | null;
   initialAiKnowledge?: WaKnowledgeBase | null;
   availableAiModels?: AvailableAiModel[];
+  groups?: WaGroupItem[] | null;
+  loadingGroups?: boolean;
+  onFetchGroups?: () => void;
+  hasConnectedSession?: boolean;
   onSaved: () => void;
 }
 
@@ -149,9 +160,13 @@ export function WhatsAppAutoReplyTab({
   initialAiMaxTokens = 500,
   initialAiKnowledge,
   availableAiModels = [],
+  groups = null,
+  loadingGroups = false,
+  onFetchGroups,
+  hasConnectedSession = false,
   onSaved,
 }: WhatsAppAutoReplyTabProps) {
-  const [subTab, setSubTab] = useState<"rules" | "ai" | "knowledge">("rules");
+  const [subTab, setSubTab] = useState<"rules" | "ai" | "knowledge" | "groups">("rules");
 
   // Keyword Auto-Reply State
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -180,6 +195,16 @@ export function WhatsAppAutoReplyTab({
     ragChunks: initialAiKnowledge?.ragChunks || [],
   }));
   const [kbSection, setKbSection] = useState<"products" | "qa" | "rag">("products");
+
+  // Group Access & Mention/Reply Whitelist State
+  const [groupConfig, setGroupConfig] = useState<WaGroupReplyConfig>(() => ({
+    enabled: Boolean(initialAiKnowledge?.groupConfig?.enabled),
+    triggerMode: initialAiKnowledge?.groupConfig?.triggerMode || "MENTION_OR_REPLY",
+    allowedGroupIds: initialAiKnowledge?.groupConfig?.allowedGroupIds || [],
+    allowedGroupNames: initialAiKnowledge?.groupConfig?.allowedGroupNames || {},
+  }));
+  const [groupSearch, setGroupSearch] = useState("");
+  const [manualGroupId, setManualGroupId] = useState("");
 
   // Simulator State
   const [simInput, setSimInput] = useState("");
@@ -449,6 +474,11 @@ export function WhatsAppAutoReplyTab({
         return;
       }
     }
+    if (groupConfig.enabled && groupConfig.allowedGroupIds.length === 0) {
+      setSubTab("groups");
+      toast.error("Select at least one WhatsApp group when Group Access is enabled.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -468,7 +498,10 @@ export function WhatsAppAutoReplyTab({
           aiSystemPrompt,
           aiTemperature,
           aiMaxTokens,
-          aiKnowledge: kb,
+          aiKnowledge: {
+            ...kb,
+            groupConfig,
+          },
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -616,11 +649,21 @@ export function WhatsAppAutoReplyTab({
               { id: "rules", label: `1. Keyword Rules (${rules.length})`, Icon: MessageSquareText },
               { id: "ai", label: "2. AI Engine & API", Icon: Cpu },
               { id: "knowledge", label: `3. Training & RAG (${totalKbCount})`, Icon: BookOpen },
+              {
+                id: "groups",
+                label: `4. Group Access (${groupConfig.enabled ? groupConfig.allowedGroupIds.length : "OFF"})`,
+                Icon: Users,
+              },
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => setSubTab(id as any)}
+                onClick={() => {
+                  setSubTab(id as any);
+                  if (id === "groups" && !groups && hasConnectedSession && onFetchGroups) {
+                    onFetchGroups();
+                  }
+                }}
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all",
                   subTab === id
@@ -1348,11 +1391,263 @@ export function WhatsAppAutoReplyTab({
           </div>
         )}
 
+        {/* SUB-TAB 4: GROUP ACCESS & MENTION/REPLY WHITELIST */}
+        {subTab === "groups" && (
+          <div className="space-y-4 pt-2">
+            <div
+              className={cn(
+                "p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                groupConfig.enabled
+                  ? "border-cyan-500/35 bg-cyan-500/10"
+                  : isDark
+                    ? "border-white/[0.08] bg-[#0a0a0c]"
+                    : "border-slate-200 bg-slate-50"
+              )}
+            >
+              <div>
+                <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  Allow Bot Replies in Selected Groups
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Default-deny whitelist: the bot only replies inside checked groups when triggered, never in unapproved groups or channels.
+                </p>
+              </div>
+              <AdminCheckbox
+                checked={groupConfig.enabled}
+                onChange={(checked) => setGroupConfig((prev) => ({ ...prev, enabled: checked }))}
+                label={
+                  <span className={cn("font-bold", groupConfig.enabled ? "text-cyan-400" : "text-zinc-400")}>
+                    {groupConfig.enabled ? "Group Replies ON" : "Group Replies OFF"}
+                  </span>
+                }
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                Group Trigger Mode (Anti-Spam)
+              </label>
+              <Select
+                value={groupConfig.triggerMode}
+                onChange={(val) =>
+                  setGroupConfig((prev) => ({
+                    ...prev,
+                    triggerMode: val as WaGroupTriggerMode,
+                  }))
+                }
+                options={[
+                  { value: "MENTION_OR_REPLY", label: "When @Mentioned or Replied to Bot's Chat (Recommended)" },
+                  { value: "MENTION_ONLY", label: "Only When @Mentioned (@Bot)" },
+                  { value: "REPLY_ONLY", label: "Only When Replying to Bot's Message" },
+                ]}
+              />
+            </div>
+
+            {(() => {
+              const mergedMap = new Map<string, WaGroupItem>();
+              for (const gid of groupConfig.allowedGroupIds) {
+                mergedMap.set(gid, {
+                  id: gid,
+                  name: groupConfig.allowedGroupNames?.[gid] || gid,
+                });
+              }
+              for (const g of groups || []) {
+                const gid = String(g.id || "").trim().toLowerCase();
+                if (!gid) continue;
+                mergedMap.set(gid, { ...g, id: gid });
+              }
+              const allGroups = Array.from(mergedMap.values());
+              const q = groupSearch.trim().toLowerCase();
+              const filteredGroups = allGroups.filter(
+                (g) => !q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
+              );
+              const visibleIds = filteredGroups.map((g) => g.id);
+              const allVisibleSelected =
+                visibleIds.length > 0 && visibleIds.every((id) => groupConfig.allowedGroupIds.includes(id));
+
+              const toggleAllowedGroup = (grp: WaGroupItem) => {
+                setGroupConfig((prev) => {
+                  const exists = prev.allowedGroupIds.includes(grp.id);
+                  const nextIds = exists
+                    ? prev.allowedGroupIds.filter((x) => x !== grp.id)
+                    : [...prev.allowedGroupIds, grp.id];
+                  const nextNames = { ...(prev.allowedGroupNames || {}) };
+                  if (exists) {
+                    delete nextNames[grp.id];
+                  } else {
+                    nextNames[grp.id] = grp.name;
+                  }
+                  return { ...prev, allowedGroupIds: nextIds, allowedGroupNames: nextNames };
+                });
+              };
+
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onFetchGroups?.()}
+                      disabled={loadingGroups || !hasConnectedSession}
+                      className={cn(
+                        "px-3 py-1.5 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                        isDark
+                          ? "border-white/10 bg-white/[0.04] text-cyan-400 hover:bg-white/[0.08]"
+                          : "border-slate-200 bg-slate-50 text-cyan-700"
+                      )}
+                    >
+                      <RefreshCw className={cn("w-3 h-3", loadingGroups && "animate-spin")} />
+                      <span>{loadingGroups ? "Loading..." : "Refresh Groups"}</span>
+                    </button>
+                    {filteredGroups.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGroupConfig((prev) => {
+                            const nextNames = { ...(prev.allowedGroupNames || {}) };
+                            if (allVisibleSelected) {
+                              for (const id of visibleIds) delete nextNames[id];
+                              return {
+                                ...prev,
+                                allowedGroupIds: prev.allowedGroupIds.filter((id) => !visibleIds.includes(id)),
+                                allowedGroupNames: nextNames,
+                              };
+                            }
+                            for (const g of filteredGroups) nextNames[g.id] = g.name;
+                            return {
+                              ...prev,
+                              allowedGroupIds: Array.from(new Set([...prev.allowedGroupIds, ...visibleIds])),
+                              allowedGroupNames: nextNames,
+                            };
+                          });
+                        }}
+                        className="text-[11px] font-bold text-cyan-400 hover:underline cursor-pointer"
+                      >
+                        {allVisibleSelected ? "Clear All" : "Select All"}
+                      </button>
+                    )}
+                  </div>
+
+                  {allGroups.length > 0 && (
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={groupSearch}
+                        onChange={(e) => setGroupSearch(e.target.value)}
+                        placeholder="Search group name or @g.us ID..."
+                        className={cn(inputClass, "pl-8 pr-8 py-2 text-xs")}
+                      />
+                      {groupSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setGroupSearch("")}
+                          aria-label="Clear group search"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
+                    {allGroups.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                        {loadingGroups
+                          ? "Fetching joined WhatsApp groups..."
+                          : hasConnectedSession
+                            ? "Click Refresh Groups to load your WhatsApp groups."
+                            : "Pair a WhatsApp device first to load joined groups."}
+                      </div>
+                    ) : filteredGroups.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                        No groups match &quot;{groupSearch.trim()}&quot;.
+                      </div>
+                    ) : (
+                      filteredGroups.map((g) => {
+                        const checked = groupConfig.allowedGroupIds.includes(g.id);
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => toggleAllowedGroup(g)}
+                            className={cn(
+                              "w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors",
+                              checked
+                                ? "border-cyan-400 bg-cyan-500/10"
+                                : isDark
+                                  ? "border-white/[0.06] bg-[#0a0a0c] hover:border-white/15"
+                                  : "border-slate-200 bg-slate-50"
+                            )}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <WaGroupAvatar group={g} />
+                              <div className="min-w-0">
+                                <div className={cn("text-xs font-semibold truncate", isDark ? "text-white" : "text-slate-900")}>
+                                  {g.name}
+                                </div>
+                                <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 truncate">
+                                  <span className="truncate">{g.id}</span>
+                                  {typeof g.participantCount === "number" && g.participantCount > 0 && (
+                                    <span className="shrink-0 text-cyan-400">
+                                      • {g.participantCount} members
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            {checked && <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={manualGroupId}
+                      onChange={(e) => setManualGroupId(e.target.value)}
+                      placeholder="Or add Group JID manually (e.g. 1203631234567890@g.us)"
+                      className={cn(inputClass, "py-2 text-xs font-mono")}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const gid = manualGroupId.trim().toLowerCase();
+                        if (!/^[0-9-]{5,40}@g\.us$/.test(gid)) {
+                          toast.error("Invalid Group JID format. Must end with @g.us");
+                          return;
+                        }
+                        if (!groupConfig.allowedGroupIds.includes(gid)) {
+                          setGroupConfig((prev) => ({
+                            ...prev,
+                            allowedGroupIds: [...prev.allowedGroupIds, gid],
+                            allowedGroupNames: { ...(prev.allowedGroupNames || {}), [gid]: gid },
+                          }));
+                        }
+                        setManualGroupId("");
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 shrink-0 cursor-pointer"
+                    >
+                      Add JID
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
         {/* Save Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center gap-2 text-[11px] text-zinc-400">
             <ShieldAlert className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span>Anti-loop protected: ignores groups, broadcasts &amp; own messages. Respects daily quota.</span>
+            <span>
+              {groupConfig.enabled
+                ? `Anti-loop protected: replies in ${groupConfig.allowedGroupIds.length} whitelisted group(s) on @mention/reply only. Ignores channels & own messages.`
+                : "Anti-loop protected: ignores groups, broadcasts & own messages. Respects daily quota."}
+            </span>
           </div>
           <button
             type="button"

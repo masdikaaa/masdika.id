@@ -59,6 +59,7 @@ export function WaGroupAvatar({
       <img
         src={photoUrl}
         alt={group.name}
+        referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
         className={cn(
           sizeClass,

@@ -176,28 +176,16 @@ export async function POST(
   );
 
   if (
-    isGroup ||
     (!chatJid && !rawFrom) ||
     chatJid === 'status@broadcast' ||
     rawFrom === 'status@broadcast' ||
     chatJid.endsWith('@broadcast') ||
     rawFrom.endsWith('@broadcast') ||
-    chatJid.endsWith('@g.us') ||
-    rawFrom.endsWith('@g.us') ||
     chatJid.endsWith('@newsletter') ||
     rawFrom.endsWith('@newsletter')
   ) {
     return NextResponse.json({ success: true, skipped: 'non_personal_chat' });
   }
-
-  // Prefer full chatJid when it is a personal @s.whatsapp.net or @lid JID
-  // (wa-gateway sends data.from as bare digits without @lid, while data.chat has full @lid/@s.whatsapp.net)
-  const senderJid =
-    chatJid.endsWith('@s.whatsapp.net') || chatJid.endsWith('@lid')
-      ? chatJid
-      : rawFrom.endsWith('@s.whatsapp.net') || rawFrom.endsWith('@lid')
-        ? rawFrom
-        : rawFrom;
 
   const msgObj = typeof payload?.message === 'object' && payload.message ? payload.message : null;
   const incomingText = String(
@@ -219,23 +207,167 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'empty_text' });
   }
 
+  const kb = parseWaKnowledgeBase(service.aiKnowledgeJson);
+  const isGroupChat = Boolean(isGroup || chatJid.endsWith('@g.us') || rawFrom.endsWith('@g.us'));
+  const dataObj = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+
+  let replyTarget = '';
+  let historyKey = '';
+  let cooldownKey = '';
+  let quotedContextText = '';
+  let replyToMessageId: string | undefined;
+  let replyToSender: string | undefined;
+  let effectiveIncomingText = incomingText;
+
+  if (isGroupChat) {
+    const groupJid = chatJid.toLowerCase();
+    if (!/^[0-9-]{5,40}@g\.us$/.test(groupJid)) {
+      return NextResponse.json({ success: true, skipped: 'non_personal_chat' });
+    }
+    const groupConfig = kb.groupConfig;
+    if (!groupConfig?.enabled) {
+      return NextResponse.json({ success: true, skipped: 'non_personal_chat' });
+    }
+    if (!groupConfig.allowedGroupIds.includes(groupJid)) {
+      return NextResponse.json({ success: true, skipped: 'group_not_allowed' });
+    }
+
+    const botIdentities = new Set<string>();
+    const addBotIdentity = (raw?: string | null) => {
+      const s = stripJidDevice(String(raw || '')).toLowerCase();
+      if (!s) return;
+      botIdentities.add(s);
+      const userPart = s.split('@')[0]?.replace(/^\+/, '');
+      if (userPart) botIdentities.add(userPart);
+    };
+    addBotIdentity(sess.phone);
+    addBotIdentity(dataObj?.botPhone);
+    addBotIdentity(dataObj?.botJid);
+    addBotIdentity(dataObj?.botLid);
+
+    const matchesBotIdentity = (jidOrUser: string): boolean => {
+      const norm = stripJidDevice(jidOrUser).toLowerCase();
+      if (!norm) return false;
+      const userPart = norm.split('@')[0]?.replace(/^\+/, '');
+      return botIdentities.has(norm) || (Boolean(userPart) && botIdentities.has(userPart));
+    };
+
+    const rawMentioned: string[] = Array.isArray(dataObj?.mentionedJids)
+      ? dataObj.mentionedJids.map((m: unknown) => stripJidDevice(String(m || '')).toLowerCase()).filter(Boolean)
+      : [];
+
+    // Anti-hidetag / anti-mass-tag: reject >5 mentions or mentions without literal '@' in text
+    const isValidMentionPayload = rawMentioned.length <= 5 && incomingText.includes('@');
+    const explicitPhoneMention =
+      Boolean(sess.phone || dataObj?.botPhone) &&
+      rawMentioned.length <= 5 &&
+      incomingText.includes(`@${String(sess.phone || dataObj?.botPhone).replace(/^\+/, '')}`);
+
+    const isBotMentioned =
+      (Boolean(dataObj?.isMentioned) && isValidMentionPayload) ||
+      (isValidMentionPayload && rawMentioned.some(matchesBotIdentity)) ||
+      explicitPhoneMention;
+
+    const quotedParticipant = stripJidDevice(String(dataObj?.quotedParticipant || '')).toLowerCase();
+    const isReplyToBot =
+      Boolean(dataObj?.isReplyToBot) ||
+      (Boolean(quotedParticipant) && matchesBotIdentity(quotedParticipant));
+
+    const triggered =
+      groupConfig.triggerMode === 'MENTION_ONLY'
+        ? isBotMentioned
+        : groupConfig.triggerMode === 'REPLY_ONLY'
+          ? isReplyToBot
+          : isBotMentioned || isReplyToBot;
+
+    if (!triggered) {
+      return NextResponse.json({ success: true, skipped: 'group_not_mentioned_or_replied' });
+    }
+
+    const groupSenderJid = stripJidDevice(
+      String(dataObj?.senderJid || rawFrom || '')
+    );
+    if (!groupSenderJid) {
+      return NextResponse.json({ success: true, skipped: 'missing_group_sender' });
+    }
+
+    // Anti-ping-pong & flood guard in groups
+    const effectiveCooldown = Math.max(2, Math.min(3600, Number(service.autoReplyCooldown ?? 3)));
+    const allowedCooldown = await checkRateLimit(
+      'WA_AUTO_REPLY',
+      `${service.id}:${groupJid}:${groupSenderJid}`,
+      1,
+      effectiveCooldown
+    );
+    if (!allowedCooldown) {
+      return NextResponse.json({ success: true, skipped: 'cooldown_active' });
+    }
+    const senderBurstOk = await checkRateLimit(
+      'WA_GRP_SENDER_BURST',
+      `${service.id}:${groupJid}:${groupSenderJid}`,
+      6,
+      60
+    );
+    const groupBurstOk = await checkRateLimit(
+      'WA_GRP_TOTAL_BURST',
+      `${service.id}:${groupJid}`,
+      15,
+      60
+    );
+    if (!senderBurstOk || !groupBurstOk) {
+      return NextResponse.json({ success: true, skipped: 'group_rate_limited' });
+    }
+
+    // Strip @botPhone / @botLidUser from incoming text for cleaner AI/rule matching
+    let cleaned = incomingText;
+    for (const idToken of botIdentities) {
+      if (/^[0-9]{5,25}$/.test(idToken)) {
+        cleaned = cleaned.replace(new RegExp(`@${idToken}\\b`, 'gi'), '');
+      }
+    }
+    cleaned = cleaned.replace(/\s+/g, ' ').trim();
+    effectiveIncomingText = cleaned || 'Halo';
+
+    quotedContextText = String(dataObj?.quotedText || '').trim().slice(0, 400);
+    replyToMessageId = String(dataObj?.messageId || payload?.messageId || '').trim() || undefined;
+    replyToSender = groupSenderJid;
+    replyTarget = groupJid;
+    historyKey = `${groupJid}:${groupSenderJid}`;
+    cooldownKey = `${service.id}:${groupJid}:${groupSenderJid}`;
+  } else {
+    // Personal 1-on-1 chat: prefer full chatJid (@s.whatsapp.net or @lid)
+    const senderJid =
+      chatJid.endsWith('@s.whatsapp.net') || chatJid.endsWith('@lid')
+        ? chatJid
+        : rawFrom.endsWith('@s.whatsapp.net') || rawFrom.endsWith('@lid')
+          ? rawFrom
+          : rawFrom;
+
+    replyTarget = senderJid.endsWith('@lid')
+      ? senderJid
+      : senderJid.replace(/@s\.whatsapp\.net$/i, '');
+    historyKey = senderJid;
+    cooldownKey = `${service.id}:${senderJid}`;
+  }
+
   const rules = service.autoReplyEnabled ? parseAutoReplyRules(service.autoReplyRules) : [];
-  const matched = matchAutoReplyRule(incomingText, rules);
+  const candidateRules =
+    isGroupChat && service.aiAutoReplyEnabled
+      ? rules.filter((r) => r.matchType !== 'ALL')
+      : rules;
+  const matched = matchAutoReplyRule(effectiveIncomingText, candidateRules);
   if (!matched && !service.aiAutoReplyEnabled) {
     return NextResponse.json({ success: true, skipped: 'no_rule_matched' });
   }
 
-  // Anti-loop & anti-ban per-sender cooldown (0 = instant every chat, default 3s)
-  const cooldown = Math.min(3600, Math.max(0, Number(service.autoReplyCooldown ?? 3)));
-  if (cooldown > 0) {
-    const allowed = await checkRateLimit(
-      'WA_AUTO_REPLY',
-      `${service.id}:${senderJid}`,
-      1,
-      cooldown
-    );
-    if (!allowed) {
-      return NextResponse.json({ success: true, skipped: 'cooldown_active' });
+  // Per-sender cooldown for personal chats (groups already enforced above)
+  if (!isGroupChat) {
+    const cooldown = Math.min(3600, Math.max(0, Number(service.autoReplyCooldown ?? 3)));
+    if (cooldown > 0) {
+      const allowed = await checkRateLimit('WA_AUTO_REPLY', cooldownKey, 1, cooldown);
+      if (!allowed) {
+        return NextResponse.json({ success: true, skipped: 'cooldown_active' });
+      }
     }
   }
 
@@ -245,8 +377,10 @@ export async function POST(
 
   if (!matched && service.aiAutoReplyEnabled) {
     try {
-      const kb = parseWaKnowledgeBase(service.aiKnowledgeJson);
-      const history = await getWaChatHistory(service.id, senderJid);
+      const history = await getWaChatHistory(service.id, historyKey);
+      const aiInputText = quotedContextText
+        ? `[Replying to message: "${quotedContextText}"]\n${effectiveIncomingText}`
+        : effectiveIncomingText;
       const aiRes = await generateWaAiReply({
         userId: service.userId,
         provider: service.aiProvider,
@@ -258,7 +392,7 @@ export async function POST(
         maxTokens: service.aiMaxTokens,
         knowledgeBase: kb,
         history,
-        incomingText,
+        incomingText: aiInputText,
       });
       replyText = aiRes.replyText;
       aiMediaUrl = aiRes.mediaUrl;
@@ -273,10 +407,7 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'empty_reply' });
   }
 
-  // Keep @lid intact for wa-gateway parseTargetJID; strip @s.whatsapp.net for clean phone display
-  const recipientPhone = senderJid.endsWith('@lid')
-    ? senderJid
-    : senderJid.replace(/@s\.whatsapp\.net$/i, '');
+  const recipientPhone = replyTarget;
   const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
 
   let reservation;
@@ -295,6 +426,15 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'quota_exceeded' });
   }
 
+  const quotePayload =
+    isGroupChat && replyToMessageId && replyToSender
+      ? {
+          replyToMessageId,
+          replyToSender,
+          replyToText: incomingText.slice(0, 300),
+        }
+      : {};
+
   try {
     let res;
     if (aiMediaUrl) {
@@ -305,6 +445,7 @@ export async function POST(
           caption: replyText,
           mediaUrl: aiMediaUrl,
           simulateTyping: sess.simulateTyping,
+          ...quotePayload,
         });
       } catch {
         // Fallback to text-only if external product image URL is unreachable
@@ -312,6 +453,7 @@ export async function POST(
           to: recipientPhone,
           text: replyText,
           simulateTyping: sess.simulateTyping,
+          ...quotePayload,
         });
       }
     } else {
@@ -319,6 +461,7 @@ export async function POST(
         to: recipientPhone,
         text: replyText,
         simulateTyping: sess.simulateTyping,
+        ...quotePayload,
       });
     }
     await Promise.allSettled([
@@ -327,7 +470,7 @@ export async function POST(
         data: { status: 'SENT', messageId: res.data?.messageId || null },
       }),
       ...(replySource === 'AI'
-        ? [appendWaChatHistory(service.id, senderJid, incomingText, replyText)]
+        ? [appendWaChatHistory(service.id, historyKey, effectiveIncomingText, replyText)]
         : []),
     ]);
     return NextResponse.json({
