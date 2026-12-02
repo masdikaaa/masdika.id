@@ -87,7 +87,9 @@ export async function POST(
     return NextResponse.json({ error: 'Webhook secret not configured for this session' }, { status: 403 });
   }
   const sigHeader =
+    req.headers.get('x-masdika-signature') ||
     req.headers.get('x-webhook-signature') ||
+    req.headers.get('x-wa-signature') ||
     req.headers.get('x-signature') ||
     req.headers.get('x-hub-signature-256');
   const tokenHeader = req.headers.get('x-webhook-secret');
