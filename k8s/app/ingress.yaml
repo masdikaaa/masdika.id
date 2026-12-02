@@ -196,3 +196,41 @@ spec:
                 name: masdika-app
                 port:
                   number: 3000
+---
+# ==============================================================================
+# 10c. TRAEFIK INGRESS KHUSUS MACHINE WEBHOOKS (WhatsApp / Payment / App Platform)
+# Memisahkan burst webhook dari rate limit browser agar IP uplink server tidak kena 429.
+# ==============================================================================
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: masdika-webhook-ratelimit
+  namespace: masdika
+spec:
+  rateLimit:
+    average: 500
+    burst: 1000
+    sourceCriterion:
+      requestHeaderName: CF-Connecting-IP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: masdika-webhooks-ingress
+  namespace: masdika
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.priority: "110"
+    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-buffering@kubernetescrd,masdika-masdika-crowdsec-bouncer@kubernetescrd,masdika-masdika-webhook-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api/webhooks
+            pathType: Prefix
+            backend:
+              service:
+                name: masdika-app
+                port:
+                  number: 3000

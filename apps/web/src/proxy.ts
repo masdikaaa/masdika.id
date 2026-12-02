@@ -207,7 +207,7 @@ export default function proxy(request: NextRequest) {
 
   // 2. IP Rate Limiting
   const now = Date.now();
-  if (ip !== 'unknown-ip' && !pathname.startsWith('/_next') && !pathname.startsWith('/favicon.ico') && !pathname.startsWith('/api/cron/') && pathname !== '/api/metrics') {
+  if (ip !== 'unknown-ip' && !pathname.startsWith('/_next') && !pathname.startsWith('/favicon.ico') && !pathname.startsWith('/api/cron/') && !pathname.startsWith('/api/webhooks/') && pathname !== '/api/metrics') {
     const isCriticalRoute = 
       pathname.startsWith('/api/auth') || 
       pathname.startsWith('/api/user/topup') ||

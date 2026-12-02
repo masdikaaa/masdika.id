@@ -1,9 +1,296 @@
 # ==============================================================================
-# CROWDSEC TRAEFIK BOUNCER (Dynamic IP Auto-Ban Enforcement)
-# Connects to CrowdSec LAPI (crowdsec-service:8080) and enforces active bans
-# at Traefik Ingress level via ForwardAuth (HTTP 403).
+# CROWDSEC TRAEFIK BOUNCER (Stream-Mode In-Memory IP Auto-Ban Enforcement)
+# Syncs /v1/decisions/stream from CrowdSec LAPI into memory every 3s (O(1) lookup,
+# fail-open on LAPI timeouts, and auto-whitelists dynamic server uplink IP).
 # Requires secret: crowdsec-traefik-bouncer-secret (key: CROWDSEC_BOUNCER_API_KEY)
 # ==============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crowdsec-bouncer-script
+  namespace: crowdsec
+data:
+  bouncer.js: |
+    'use strict';
+    const http = require('http');
+    const https = require('https');
+    const net = require('net');
+
+    const PORT = parseInt(process.env.PORT || '8080', 10);
+    const AGENT_HOST = process.env.CROWDSEC_AGENT_HOST || 'crowdsec-service.crowdsec.svc.cluster.local:8080';
+    const SCHEME = (process.env.CROWDSEC_BOUNCER_SCHEME || 'http').toLowerCase();
+    const API_KEY = process.env.CROWDSEC_BOUNCER_API_KEY || '';
+    const POLL_INTERVAL_MS = 3000;
+    const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
+
+    let bannedIps = new Set();
+    let bannedCidrs = new Map(); // cidr -> { version, addrBigInt, maskBigInt }
+    const whitelistIps = new Set(
+      (process.env.INITIAL_WHITELIST_IPS || '')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+    );
+
+    let tickCount = 0;
+    let needsFullSync = true;
+    let syncInFlight = false;
+
+    function normalizeIp(raw) {
+      if (!raw) return '';
+      let ip = String(raw).split(',')[0].trim().toLowerCase();
+      if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+      return ip;
+    }
+
+    function ipToBigInt(ip) {
+      const ver = net.isIP(ip);
+      if (ver === 4) {
+        const parts = ip.split('.').map(Number);
+        return {
+          version: 4,
+          value: ((BigInt(parts[0]) << 24n) | (BigInt(parts[1]) << 16n) | (BigInt(parts[2]) << 8n) | BigInt(parts[3])),
+        };
+      }
+      if (ver === 6) {
+        const halves = ip.split('::');
+        let groups = [];
+        if (halves.length === 2) {
+          const left = halves[0] ? halves[0].split(':') : [];
+          const right = halves[1] ? halves[1].split(':') : [];
+          const missing = 8 - (left.length + right.length);
+          groups = [...left, ...Array(Math.max(0, missing)).fill('0'), ...right];
+        } else {
+          groups = ip.split(':');
+        }
+        let val = 0n;
+        for (const g of groups) {
+          val = (val << 16n) | BigInt(parseInt(g || '0', 16));
+        }
+        return { version: 6, value: val };
+      }
+      return null;
+    }
+
+    function parseCidr(cidr) {
+      const [rawIp, rawBits] = String(cidr).split('/');
+      const parsed = ipToBigInt(normalizeIp(rawIp));
+      if (!parsed || rawBits === undefined) return null;
+      const bits = parseInt(rawBits, 10);
+      const maxBits = parsed.version === 4 ? 32 : 128;
+      if (Number.isNaN(bits) || bits < 0 || bits > maxBits) return null;
+      const shift = BigInt(maxBits - bits);
+      const maskBigInt = bits === 0 ? 0n : (((1n << BigInt(maxBits)) - 1n) >> shift) << shift;
+      return {
+        version: parsed.version,
+        addrBigInt: parsed.value & maskBigInt,
+        maskBigInt,
+      };
+    }
+
+    function isPrivateOrLoopback(ip) {
+      const parsed = ipToBigInt(ip);
+      if (!parsed) return false;
+      if (parsed.version === 4) {
+        const v = parsed.value;
+        // 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+        if ((v & 0xff000000n) === 0x7f000000n) return true;
+        if ((v & 0xff000000n) === 0x0a000000n) return true;
+        if ((v & 0xfff00000n) === 0xac100000n) return true;
+        if ((v & 0xffff0000n) === 0xc0a80000n) return true;
+        return false;
+      }
+      // ::1, fc00::/7, fe80::/10
+      const v = parsed.value;
+      if (v === 1n) return true;
+      if ((v >> 121n) === 0x7en) return true;
+      if ((v >> 118n) === 0x3f8n) return true;
+      return false;
+    }
+
+    function isWhitelisted(ip) {
+      if (!ip) return true;
+      return whitelistIps.has(ip) || isPrivateOrLoopback(ip);
+    }
+
+    function isBanned(ip) {
+      if (bannedIps.has(ip)) return true;
+      if (bannedCidrs.size === 0) return false;
+      const parsed = ipToBigInt(ip);
+      if (!parsed) return false;
+      for (const entry of bannedCidrs.values()) {
+        if (entry.version === parsed.version && (parsed.value & entry.maskBigInt) === entry.addrBigInt) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function fetchJson(urlStr, headers, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const lib = urlStr.startsWith('https://') ? https : http;
+        const req = lib.get(urlStr, { headers, timeout: timeoutMs }, (res) => {
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => { body += chunk; });
+          res.on('end', () => {
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+              return reject(new Error(`HTTP ${res.statusCode}`));
+            }
+            try {
+              resolve(JSON.parse(body));
+            } catch (err) {
+              reject(err);
+            }
+          });
+        });
+        req.on('timeout', () => req.destroy(new Error('Request timeout')));
+        req.on('error', reject);
+      });
+    }
+
+    function fetchText(urlStr, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const lib = urlStr.startsWith('https://') ? https : http;
+        const req = lib.get(urlStr, { timeout: timeoutMs }, (res) => {
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => { body += chunk; });
+          res.on('end', () => {
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+              return reject(new Error(`HTTP ${res.statusCode}`));
+            }
+            resolve(body.trim());
+          });
+        });
+        req.on('timeout', () => req.destroy(new Error('Request timeout')));
+        req.on('error', reject);
+      });
+    }
+
+    function applyDecisions(targetIps, targetCidrs, list, isDelete) {
+      if (!Array.isArray(list)) return;
+      for (const d of list) {
+        if (!d || d.type !== 'ban' || !d.value) continue;
+        const val = String(d.value).trim().toLowerCase();
+        if (val.includes('/')) {
+          if (isDelete) {
+            targetCidrs.delete(val);
+          } else {
+            const parsed = parseCidr(val);
+            if (parsed) targetCidrs.set(val, parsed);
+          }
+        } else {
+          const ip = normalizeIp(val);
+          if (ip) {
+            if (isDelete) targetIps.delete(ip);
+            else targetIps.add(ip);
+          }
+        }
+      }
+    }
+
+    async function syncStream() {
+      if (syncInFlight) return;
+      syncInFlight = true;
+      try {
+        tickCount += 1;
+        const full = needsFullSync || tickCount >= FULL_SYNC_TICKS;
+        const url = `${SCHEME}://${AGENT_HOST}/v1/decisions/stream?startup=${full ? 'true' : 'false'}`;
+        const data = await fetchJson(
+          url,
+          { 'X-Api-Key': API_KEY, 'User-Agent': 'masdika-crowdsec-bouncer/2.0' },
+          10000
+        );
+        if (full) {
+          const nextIps = new Set();
+          const nextCidrs = new Map();
+          applyDecisions(nextIps, nextCidrs, data.new, false);
+          bannedIps = nextIps;
+          bannedCidrs = nextCidrs;
+          tickCount = 0;
+          needsFullSync = false;
+          console.log(JSON.stringify({
+            level: 'info',
+            msg: 'crowdsec stream full sync completed',
+            ips: bannedIps.size,
+            cidrs: bannedCidrs.size,
+            time: new Date().toISOString(),
+          }));
+        } else {
+          applyDecisions(bannedIps, bannedCidrs, data.deleted, true);
+          applyDecisions(bannedIps, bannedCidrs, data.new, false);
+        }
+      } catch (err) {
+        needsFullSync = true;
+        console.error(JSON.stringify({
+          level: 'warn',
+          msg: 'crowdsec stream sync failed (fail-open active)',
+          error: err.message,
+          time: new Date().toISOString(),
+        }));
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    async function refreshUplinkIp() {
+      for (const endpoint of ['https://api.ipify.org', 'https://ifconfig.me/ip']) {
+        try {
+          const ip = normalizeIp(await fetchText(endpoint, 4000));
+          if (net.isIP(ip)) {
+            whitelistIps.add(ip);
+            return;
+          }
+        } catch {
+          // try fallback
+        }
+      }
+    }
+
+    const server = http.createServer((req, res) => {
+      const path = (req.url || '').split('?')[0];
+      if (path === '/api/v1/ping' || path === '/healthz') {
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        return res.end('OK');
+      }
+
+      const clientIp = normalizeIp(
+        req.headers['cf-connecting-ip'] ||
+        req.headers['x-forwarded-for'] ||
+        req.headers['x-real-ip'] ||
+        req.socket.remoteAddress
+      );
+
+      if (isWhitelisted(clientIp)) {
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        return res.end('OK');
+      }
+
+      if (isBanned(clientIp)) {
+        console.log(JSON.stringify({
+          level: 'info',
+          status: 403,
+          action: 'ban',
+          ip: clientIp,
+          time: new Date().toISOString(),
+        }));
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        return res.end('Forbidden');
+      }
+
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      return res.end('OK');
+    });
+
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(JSON.stringify({ level: 'info', msg: `masdika-crowdsec-bouncer listening on :${PORT}` }));
+      syncStream();
+      refreshUplinkIp();
+      setInterval(syncStream, POLL_INTERVAL_MS);
+      setInterval(refreshUplinkIp, 60000);
+    });
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,14 +310,15 @@ spec:
     spec:
       containers:
         - name: bouncer
-          image: fbonalair/traefik-crowdsec-bouncer:latest
+          image: node:22-alpine
           imagePullPolicy: IfNotPresent
+          command: ["node", "/app/bouncer.js"]
           ports:
             - containerPort: 8080
               name: http
           env:
-            - name: GIN_MODE
-              value: "release"
+            - name: PORT
+              value: "8080"
             - name: CROWDSEC_AGENT_HOST
               value: "crowdsec-service.crowdsec.svc.cluster.local:8080"
             - name: CROWDSEC_BOUNCER_SCHEME
@@ -40,8 +328,13 @@ spec:
                 secretKeyRef:
                   name: crowdsec-traefik-bouncer-secret
                   key: CROWDSEC_BOUNCER_API_KEY
-            - name: TRUSTED_PROXIES
-              value: "0.0.0.0/0"
+            - name: INITIAL_WHITELIST_IPS
+              value: "45.198.149.134"
+          volumeMounts:
+            - name: bouncer-script
+              mountPath: /app/bouncer.js
+              subPath: bouncer.js
+              readOnly: true
           resources:
             requests:
               cpu: "25m"
@@ -61,6 +354,10 @@ spec:
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 10
+      volumes:
+        - name: bouncer-script
+          configMap:
+            name: crowdsec-bouncer-script
 ---
 apiVersion: v1
 kind: Service
