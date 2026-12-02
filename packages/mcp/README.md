@@ -1,42 +1,21 @@
-# Masdika Cloud MCP Server (`@masdika/mcp`)
+﻿# Masdika Cloud MCP (`@masdika/mcp`)
 
-Official Model Context Protocol (MCP) server for **Masdika Cloud**.  
-Connect AI coding assistants (**Cursor IDE, Claude Desktop, Antigravity, Windsurf, Claude Code CLI, and autonomous AI agents**) directly to your Masdika Cloud infrastructure via natural language.
-
----
-
-## Quick Start
-
-### 1. Generate Your Masdika MCP Key
-1. Open [https://www.masdika.id/dashboard/mcp](https://www.masdika.id/dashboard/mcp).
-2. Click **Generate MCP Key** (1 active MCP key per account).
-3. Copy your `masdika_...` API key and keep it private.
+Official Model Context Protocol (MCP) server for **Masdika Cloud**. Connect AI assistants (**Cursor, Claude Desktop, Windsurf, Antigravity, Claude Code CLI**) to your Masdika Cloud infrastructure via natural language.
 
 ---
 
-## Client Configuration
+### Quick Start
 
-### Cursor IDE
-Add to `~/.cursor/mcp.json` (or **Cursor Settings > Features > MCP > Add New MCP Server**):
+**1. Generate Your MCP Key**
+1. Open [masdika.id/dashboard/mcp](https://www.masdika.id/dashboard/mcp).
+2. Click **Generate MCP Key** (1 active key per account).
+3. Copy your `masdika_...` key and keep it private.
 
-```json
-{
-  "mcpServers": {
-    "masdika": {
-      "command": "npx",
-      "args": ["-y", "@masdika/mcp"],
-      "env": {
-        "MASDIKA_API_KEY": "masdika_YOUR_API_KEY_HERE"
-      }
-    }
-  }
-}
-```
+---
 
-### Claude Desktop
-Add to your `claude_desktop_config.json`:
-* **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-* **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+### Client Configuration
+
+**Cursor IDE** â€” `~/.cursor/mcp.json` *(Settings â†’ Features â†’ MCP â†’ Add New MCP Server)*
 
 ```json
 {
@@ -44,16 +23,13 @@ Add to your `claude_desktop_config.json`:
     "masdika": {
       "command": "npx",
       "args": ["-y", "@masdika/mcp"],
-      "env": {
-        "MASDIKA_API_KEY": "masdika_YOUR_API_KEY_HERE"
-      }
+      "env": { "MASDIKA_API_KEY": "masdika_YOUR_API_KEY" }
     }
   }
 }
 ```
 
-### Windsurf IDE
-Add to `~/.codeium/windsurf/mcp_config.json`:
+**Claude Desktop** â€” `claude_desktop_config.json` *(macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`)*
 
 ```json
 {
@@ -61,16 +37,13 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
     "masdika": {
       "command": "npx",
       "args": ["-y", "@masdika/mcp"],
-      "env": {
-        "MASDIKA_API_KEY": "masdika_YOUR_API_KEY_HERE"
-      }
+      "env": { "MASDIKA_API_KEY": "masdika_YOUR_API_KEY" }
     }
   }
 }
 ```
 
-### Antigravity / Gemini CLI
-Add to `antigravity.mcp.json`:
+**Windsurf IDE** â€” `~/.codeium/windsurf/mcp_config.json`
 
 ```json
 {
@@ -78,26 +51,37 @@ Add to `antigravity.mcp.json`:
     "masdika": {
       "command": "npx",
       "args": ["-y", "@masdika/mcp"],
-      "env": {
-        "MASDIKA_API_KEY": "masdika_YOUR_API_KEY_HERE"
-      }
+      "env": { "MASDIKA_API_KEY": "masdika_YOUR_API_KEY" }
     }
   }
 }
 ```
 
-### Claude Code CLI
-Run in your terminal:
+**Antigravity / Gemini CLI** â€” `antigravity.mcp.json`
+
+```json
+{
+  "mcpServers": {
+    "masdika": {
+      "command": "npx",
+      "args": ["-y", "@masdika/mcp"],
+      "env": { "MASDIKA_API_KEY": "masdika_YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+**Claude Code CLI**
 ```bash
-export MASDIKA_API_KEY="masdika_YOUR_API_KEY_HERE"
+export MASDIKA_API_KEY="masdika_YOUR_API_KEY"
 claude mcp add masdika -- npx -y @masdika/mcp
 ```
 
 ---
 
-## Available Tools (63 Tools)
+### Available Tools (63 Tools)
 
-### 1. Billing & Account (5)
+#### 1. Billing & Account (5)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_get_account` | Check profile, main wallet balance (Rupiah), AI Gateway balance, and active service counts. |
@@ -106,7 +90,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_list_invoices` | List recent invoices with total amounts, payment methods, and timestamps. |
 | `masdika_check_voucher` | Validate a promotional voucher or discount code before applying it. |
 
-### 2. Cloud VPS (10)
+#### 2. Cloud VPS (10)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_vps` | List all Cloud VPS instances including status, public IP address, CPU, RAM, Disk, and hourly rate. |
@@ -120,7 +104,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_list_vps_firewall` | List all active Proxmox firewall rules (inbound/outbound) configured on a Cloud VPS. |
 | `masdika_add_vps_firewall` | Add a new inbound or outbound firewall rule (`ACCEPT`, `DROP`, `REJECT`) to a Cloud VPS. |
 
-### 3. Managed Database (5)
+#### 3. Managed Database (5)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_databases` | List all Managed Databases (PostgreSQL, MySQL, MariaDB, Redis, MongoDB) and endpoints. |
@@ -129,7 +113,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_get_database_connection` | Retrieve connection URI, host, port, username, and password for a Managed Database. |
 | `masdika_delete_database` | Permanently deprovision and delete a Managed Database instance. |
 
-### 4. Managed Applications (5)
+#### 4. Managed Applications (5)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_apps` | List all Managed Applications (OmniRoute, n8n, 9Router, OpenClaw, Hermes Agent, OpenCode, WordPress). |
@@ -138,7 +122,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_get_app_logs` | Fetch live stdout/stderr Kubernetes pod logs from a running Managed Application. |
 | `masdika_delete_app` | Terminate and delete a Managed Application instance. |
 
-### 5. Storage & File CDN (7)
+#### 5. Storage & File CDN (7)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_upload_cdn` | Upload files, scripts, or images directly to Masdika File CDN and get a public delivery URL. |
@@ -149,7 +133,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_create_s3_key` | Generate S3 API credentials (`Access Key ID` and `Secret Access Key`) for AWS CLI or rclone. |
 | `masdika_list_s3_keys` | List active S3 Object Storage API access keys and permissions. |
 
-### 6. AI Token Gateway (5)
+#### 6. AI Token Gateway (5)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_ai_models` | List all active AI & LLM models (DeepSeek, Qwen, Gemini, Claude, Llama) with token pricing. |
@@ -158,7 +142,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_revoke_ai_key` | Revoke and permanently delete an AI Gateway API Key by ID. |
 | `masdika_topup_ai_balance` | Transfer balance from your main Masdika Wallet directly into your AI Gateway balance. |
 
-### 7. Network & Security (5)
+#### 7. Network & Security (5)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_ssh_keys` | List all registered SSH public keys used for passwordless Cloud VPS authentication. |
@@ -167,14 +151,14 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_list_reserved_ips` | List Elastic Static Reserved IP addresses and see their VPS attachments. |
 | `masdika_list_cloudflared_tunnels` | List all Cloudflare Tunnels configured in your account with Tunnel IDs. |
 
-### 8. Support & Tickets (3)
+#### 8. Support & Tickets (3)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_tickets` | List recent support tickets and inquiries with status and priority. |
 | `masdika_create_ticket` | Open a new support ticket with Masdika Cloud technical or billing engineers. |
 | `masdika_reply_ticket` | Send a reply or follow-up message to an open support ticket. |
 
-### 9. Email & SMTP Relay (5)
+#### 9. Email & SMTP Relay (5)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_email_services` | List all active Email & SMTP Relay services, configured domains, mailboxes, and SMTP/IMAP hosts. |
@@ -183,7 +167,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_send_email` | Send a transactional email via Masdika Email & SMTP Relay from one of your active mailboxes. |
 | `masdika_get_email_delivery_logs` | Fetch recent SMTP delivery, bounce, and deferral logs for an Email & SMTP Relay service. |
 
-### 10. WhatsApp OTP Gateway (13)
+#### 10. WhatsApp OTP Gateway (13)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_whatsapp_plans` | List all 8 official WhatsApp OTP Gateway tiers (WA Nano to WA Enterprise) with PAYG & monthly rates. |
@@ -202,7 +186,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 
 ---
 
-## Example AI Prompts
+### Example AI Prompts
 
 You can speak naturally to your AI editor:
 
@@ -217,5 +201,5 @@ You can speak naturally to your AI editor:
 
 ---
 
-## License
-MIT © [Masdika Cloud](https://www.masdika.id)
+### License
+MIT Â© [Masdika Cloud](https://www.masdika.id)
