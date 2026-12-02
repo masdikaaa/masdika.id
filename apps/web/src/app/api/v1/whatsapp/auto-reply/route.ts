@@ -139,7 +139,7 @@ export async function PATCH(req: NextRequest) {
     data: {
       ...(body.autoReplyEnabled !== undefined ? { autoReplyEnabled: Boolean(body.autoReplyEnabled) } : {}),
       ...(body.autoReplyCooldown !== undefined
-        ? { autoReplyCooldown: Math.min(3600, Math.max(15, Number(body.autoReplyCooldown) || 60)) }
+        ? { autoReplyCooldown: Math.min(3600, Math.max(0, Number.isFinite(Number(body.autoReplyCooldown)) ? Number(body.autoReplyCooldown) : 60)) }
         : {}),
       ...(autoReplyRulesJson !== undefined ? { autoReplyRules: autoReplyRulesJson } : {}),
       ...(body.aiAutoReplyEnabled !== undefined ? { aiAutoReplyEnabled: Boolean(body.aiAutoReplyEnabled) } : {}),
@@ -149,7 +149,7 @@ export async function PATCH(req: NextRequest) {
         : {}),
       ...(aiBaseUrl !== undefined ? { aiBaseUrl } : {}),
       ...(aiApiKeyUpdate !== undefined ? { aiApiKey: aiApiKeyUpdate } : {}),
-      ...(body.aiModel !== undefined ? { aiModel: String(body.aiModel || '').trim().slice(0, 120) || 'gpt-4o-mini' } : {}),
+      ...(body.aiModel !== undefined ? { aiModel: String(body.aiModel || '').trim().slice(0, 300) || 'gpt-4o-mini' } : {}),
       ...(body.aiSystemPrompt !== undefined
         ? { aiSystemPrompt: String(body.aiSystemPrompt || '').trim().slice(0, 6000) || null }
         : {}),

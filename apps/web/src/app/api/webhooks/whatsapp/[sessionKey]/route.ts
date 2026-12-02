@@ -225,16 +225,18 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'no_rule_matched' });
   }
 
-  // Anti-loop & anti-ban per-sender cooldown (min 15s, default 60s)
-  const cooldown = Math.min(3600, Math.max(15, Number(service.autoReplyCooldown) || 60));
-  const allowed = await checkRateLimit(
-    'WA_AUTO_REPLY',
-    `${service.id}:${senderJid}`,
-    1,
-    cooldown
-  );
-  if (!allowed) {
-    return NextResponse.json({ success: true, skipped: 'cooldown_active' });
+  // Anti-loop & anti-ban per-sender cooldown (0 = instant every chat, or 1-3600s)
+  const cooldown = Math.min(3600, Math.max(0, Number(service.autoReplyCooldown ?? 60)));
+  if (cooldown > 0) {
+    const allowed = await checkRateLimit(
+      'WA_AUTO_REPLY',
+      `${service.id}:${senderJid}`,
+      1,
+      cooldown
+    );
+    if (!allowed) {
+      return NextResponse.json({ success: true, skipped: 'cooldown_active' });
+    }
   }
 
   let replyText = matched?.replyText || '';

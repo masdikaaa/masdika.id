@@ -2921,7 +2921,7 @@ export async function executeMcpTool(
           data: {
             ...(args.autoReplyEnabled !== undefined ? { autoReplyEnabled: Boolean(args.autoReplyEnabled) } : {}),
             ...(args.autoReplyCooldown !== undefined
-              ? { autoReplyCooldown: Math.min(3600, Math.max(15, Number(args.autoReplyCooldown) || 60)) }
+              ? { autoReplyCooldown: Math.min(3600, Math.max(0, Number.isFinite(Number(args.autoReplyCooldown)) ? Number(args.autoReplyCooldown) : 60)) }
               : {}),
             ...(autoReplyRulesJson !== undefined ? { autoReplyRules: autoReplyRulesJson } : {}),
             ...(args.aiAutoReplyEnabled !== undefined ? { aiAutoReplyEnabled: Boolean(args.aiAutoReplyEnabled) } : {}),
@@ -2931,7 +2931,7 @@ export async function executeMcpTool(
               : {}),
             ...(aiBaseUrl !== undefined ? { aiBaseUrl } : {}),
             ...(aiApiKeyUpdate !== undefined ? { aiApiKey: aiApiKeyUpdate } : {}),
-            ...(args.aiModel !== undefined ? { aiModel: String(args.aiModel || "").trim().slice(0, 120) || "gpt-4o-mini" } : {}),
+            ...(args.aiModel !== undefined ? { aiModel: String(args.aiModel || "").trim().slice(0, 300) || "gpt-4o-mini" } : {}),
             ...(args.aiSystemPrompt !== undefined
               ? { aiSystemPrompt: String(args.aiSystemPrompt || "").trim().slice(0, 6000) || null }
               : {}),

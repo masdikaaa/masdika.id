@@ -300,13 +300,46 @@ export async function generateWaAiReply(params: {
     ? params.provider
     : 'CUSTOM_OPENAI') as WaAiProvider;
 
-  const model = (params.model || '').trim() || (
+  const defaultModel =
     provider === 'GEMINI'
       ? 'gemini-2.0-flash'
       : provider === 'ANTHROPIC'
         ? 'claude-3-5-haiku-latest'
-        : 'gpt-4o-mini'
-  );
+        : 'gpt-4o-mini';
+
+  const modelCandidates = (params.model || '')
+    .split(/[\n,]+/)
+    .map((m) => m.trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  if (modelCandidates.length === 0) modelCandidates.push(defaultModel);
+
+  let lastError: Error | null = null;
+  for (const model of modelCandidates) {
+    try {
+      return await callSingleWaAiModel({ ...params, provider, model });
+    } catch (err: any) {
+      lastError = err instanceof Error ? err : new Error(String(err || 'AI model failed'));
+    }
+  }
+  throw lastError || new Error('All configured AI models failed.');
+}
+
+async function callSingleWaAiModel(params: {
+  userId: number;
+  provider: WaAiProvider;
+  baseUrl?: string | null;
+  encryptedApiKey?: string | null;
+  plainApiKey?: string | null;
+  model: string;
+  systemPrompt?: string | null;
+  temperature?: number;
+  maxTokens?: number;
+  knowledgeBase: WaKnowledgeBase;
+  history?: WaChatTurn[];
+  incomingText: string;
+}): Promise<{ replyText: string; provider: string; model: string; retrievedCount: number; mediaUrl?: string }> {
+  const { provider, model } = params;
   const temperature = Math.min(1.5, Math.max(0, Number.isFinite(params.temperature) ? Number(params.temperature) : 0.4));
   const maxTokens = Math.min(2048, Math.max(64, Math.floor(Number(params.maxTokens) || 500)));
 

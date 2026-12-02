@@ -144,7 +144,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     body.autoReplyEnabled !== undefined ? Boolean(body.autoReplyEnabled) : undefined;
   const autoReplyCooldown =
     body.autoReplyCooldown !== undefined
-      ? Math.min(3600, Math.max(15, Number(body.autoReplyCooldown) || 60))
+      ? Math.min(3600, Math.max(0, Number.isFinite(Number(body.autoReplyCooldown)) ? Number(body.autoReplyCooldown) : 60))
       : undefined;
 
   // AI Auto-Reply & Knowledge Base (RAG) validation
@@ -182,7 +182,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
   const aiModel =
     body.aiModel !== undefined
-      ? String(body.aiModel || '').trim().slice(0, 120) || 'gpt-4o-mini'
+      ? String(body.aiModel || '').trim().slice(0, 300) || 'gpt-4o-mini'
       : undefined;
   const aiSystemPrompt =
     body.aiSystemPrompt !== undefined

@@ -155,7 +155,7 @@ export function WhatsAppAutoReplyTab({
 
   // Keyword Auto-Reply State
   const [enabled, setEnabled] = useState(initialEnabled);
-  const [cooldown, setCooldown] = useState(Math.max(15, initialCooldown || 60));
+  const [cooldown, setCooldown] = useState(Math.max(0, initialCooldown ?? 60));
   const [rules, setRules] = useState<AutoReplyRule[]>(() => parseRules(initialRulesRaw));
 
   // AI Auto-Reply State
@@ -644,6 +644,8 @@ export function WhatsAppAutoReplyTab({
               value={cooldown}
               onChange={(val) => setCooldown(Number(val))}
               options={[
+                { value: 0, label: "0 seconds (Instant - Every Chat)" },
+                { value: 3, label: "3 seconds (Fast & Safe - Every Chat)" },
                 { value: 15, label: "15 seconds (Fast Chat)" },
                 { value: 30, label: "30 seconds" },
                 { value: 60, label: "60 seconds (Recommended)" },
@@ -788,7 +790,7 @@ export function WhatsAppAutoReplyTab({
 
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                  Model Name
+                  Model Name (Comma-separated for Auto-Fallback)
                 </label>
                 {aiProvider === "MASDIKA_AI" && availableAiModels.length > 0 ? (
                   <Select
@@ -806,10 +808,10 @@ export function WhatsAppAutoReplyTab({
                     onChange={(e) => setAiModel(e.target.value)}
                     placeholder={
                       aiProvider === "GEMINI"
-                        ? "e.g. gemini-2.0-flash"
+                        ? "e.g. gemini-2.0-flash, gemini-1.5-flash"
                         : aiProvider === "ANTHROPIC"
                           ? "e.g. claude-3-5-haiku-latest"
-                          : "e.g. gpt-4o-mini, deepseek-chat, llama-3.3-70b"
+                          : "e.g. cx/gpt-6-luna, gemini/gemini-3-flash-preview, gpt-4o-mini"
                     }
                     className={inputClass}
                   />
