@@ -37,6 +37,11 @@ vi.mock("@/lib/prisma", () => ({
       findMany: vi.fn(),
       findFirst: vi.fn(),
     },
+    whatsAppService: {
+      count: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+    },
     paymentMethod: {
       findFirst: vi.fn(),
     },
@@ -243,7 +248,22 @@ describe("Masdika Model Context Protocol (MCP) Gateway", () => {
     expect(toolNames).toContain("masdika_send_email");
     expect(toolNames).toContain("masdika_get_email_delivery_logs");
 
-    expect(MASDIKA_MCP_TOOLS.length).toBe(50);
+    // WhatsApp OTP Gateway
+    expect(toolNames).toContain("masdika_list_whatsapp_plans");
+    expect(toolNames).toContain("masdika_list_whatsapp_services");
+    expect(toolNames).toContain("masdika_create_whatsapp_service");
+    expect(toolNames).toContain("masdika_upgrade_whatsapp_service");
+    expect(toolNames).toContain("masdika_delete_whatsapp_service");
+    expect(toolNames).toContain("masdika_update_whatsapp_studio");
+    expect(toolNames).toContain("masdika_manage_whatsapp_session");
+    expect(toolNames).toContain("masdika_send_whatsapp_otp");
+    expect(toolNames).toContain("masdika_send_whatsapp_message");
+    expect(toolNames).toContain("masdika_send_whatsapp_bulk");
+    expect(toolNames).toContain("masdika_check_whatsapp_numbers");
+    expect(toolNames).toContain("masdika_list_whatsapp_groups");
+    expect(toolNames).toContain("masdika_get_whatsapp_logs");
+
+    expect(MASDIKA_MCP_TOOLS.length).toBe(63);
   });
 
   it("2. masdika_get_account correctly formats wallet balance and counts", async () => {

@@ -95,7 +95,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 
 ---
 
-## Available Tools (45 Tools)
+## Available Tools (63 Tools)
 
 ### 1. Billing & Account (5)
 | Tool | Description |
@@ -183,6 +183,23 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_send_email` | Send a transactional email via Masdika Email & SMTP Relay from one of your active mailboxes. |
 | `masdika_get_email_delivery_logs` | Fetch recent SMTP delivery, bounce, and deferral logs for an Email & SMTP Relay service. |
 
+### 10. WhatsApp OTP Gateway (13)
+| Tool | Description |
+| :--- | :--- |
+| `masdika_list_whatsapp_plans` | List all 8 official WhatsApp OTP Gateway tiers (WA Nano to WA Enterprise) with PAYG & monthly rates. |
+| `masdika_list_whatsapp_services` | List all active WhatsApp OTP Gateway instances, daily quota usage, OTP Studio defaults, and paired devices. |
+| `masdika_create_whatsapp_service` | Deploy and provision a new WhatsApp OTP Gateway (`PAYG` or `MONTHLY`). |
+| `masdika_upgrade_whatsapp_service` | Upgrade or resize an active WhatsApp OTP Gateway tier with zero data loss. |
+| `masdika_delete_whatsapp_service` | Terminate a WhatsApp OTP Gateway and disconnect all paired devices. |
+| `masdika_update_whatsapp_studio` | Update Branded OTP Studio defaults (brand name, footer text, copy label, and banner image). |
+| `masdika_manage_whatsapp_session` | Create/pair (QR or 8-digit code), check status, reconnect, resume, logout, delete, or configure webhooks/typing. |
+| `masdika_send_whatsapp_otp` | Send a branded WhatsApp OTP code with optional default/custom banner and typing simulation. |
+| `masdika_send_whatsapp_message` | Send a custom text, media/PDF, GPS location, or contact vCard message. |
+| `masdika_send_whatsapp_bulk` | Queue a bulk WhatsApp broadcast (up to 250 recipients) with anti-ban jitter. |
+| `masdika_check_whatsapp_numbers` | Verify whether up to 100 phone numbers are registered on WhatsApp before sending. |
+| `masdika_list_whatsapp_groups` | List joined WhatsApp groups with their Group JIDs (`@g.us`) and names. |
+| `masdika_get_whatsapp_logs` | Fetch recent WhatsApp OTP & message delivery logs (`SENT`, `QUEUED`, `FAILED`). |
+
 ---
 
 ## Example AI Prompts
@@ -196,6 +213,7 @@ You can speak naturally to your AI editor:
 * *"Generate an AI Gateway API Key named 'Cursor Key' so I can use DeepSeek and Qwen in my IDE."*
 * *"Upload `assets/logo.png` to Masdika File CDN and replace the image source in my code."*
 * *"List my Email & SMTP services and send a test email from `noreply@masdikacloud.my.id`."*
+* *"Deploy a WA Starter WhatsApp OTP Gateway, pair my phone via 8-digit pairing code, and send a test OTP to 081234567890."*
 
 ---
 

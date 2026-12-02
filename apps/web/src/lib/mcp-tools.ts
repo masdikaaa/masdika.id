@@ -31,7 +31,7 @@ import {
 } from "@/lib/k8s-app";
 import { JobQueueService } from "@/lib/job-queue";
 import { generateAiGatewayKey } from "@/lib/ai-gateway";
-import { createServiceOrderInvoice } from "@/lib/payg-invoice";
+import { createServiceOrderInvoice, upsertPaygRunningInvoice } from "@/lib/payg-invoice";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   DEFAULT_SHARED_MAIL_DOMAIN,
@@ -40,6 +40,27 @@ import {
   provisionMailboxOnNode,
   sendMailViaNode,
 } from "@/lib/kumo-mail";
+import { WA_GATEWAY_PLANS, getWaPlanByIdOrName } from "@/lib/wa-plans";
+import {
+  buildBrandedOtpText,
+  checkWaNumberOnNode,
+  connectWaSessionOnNode,
+  deleteWaSessionOnNode,
+  getWaDailyUsedCount,
+  getWaGatewayRuntimeConfig,
+  getWaGroupsOnNode,
+  getWaSessionStatusOnNode,
+  logoutWaSessionOnNode,
+  reserveWaDailyQuota,
+  resumeWaSessionOnNode,
+  sendWaBulkOnNode,
+  sendWaMessageOnNode,
+  updateWaWebhookOnNode,
+} from "@/lib/wa-gateway";
+import { assertSufficientCommitmentBalance, getUserServicesCommitment } from "@/lib/billing-commitment";
+import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from "@/lib/email";
+import { validateClusterOrStorageEndpoint } from "@/lib/ssrf";
+import { deleteWhatsAppBannerFromRustFS, readWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from "@/lib/rustfs";
 
 import { McpToolDefinition, MASDIKA_MCP_TOOLS } from "./mcp-schema";
 export type { McpToolDefinition };
@@ -56,12 +77,15 @@ export async function executeMcpTool(
       // 1. BILLING & ACCOUNT
       // ══════════════════════════════════════════════════════
       case "masdika_get_account": {
-        const [vpsCount, dbCount, appCount, cdnCount, emailCount] = await Promise.all([
+        const [vpsCount, dbCount, appCount, cdnCount, emailCount, waCount] = await Promise.all([
           prisma.vpsService.count({ where: { userId: user.id, status: { in: LIVE_VPS_STATUSES } } }),
           prisma.databaseService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } }),
           prisma.appService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } }),
           prisma.secureMedia.count({ where: { userId: user.id } }),
           prisma.emailService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } }),
+          prisma.whatsAppService?.count
+            ? prisma.whatsAppService.count({ where: { userId: user.id, status: { in: ["RUNNING", "ACTIVE", "PROVISIONING"] } } })
+            : Promise.resolve(0),
         ]);
 
         const rawName = user.name || "";
@@ -81,6 +105,7 @@ export async function executeMcpTool(
             activeApps: appCount,
             storedCdnFiles: cdnCount,
             activeEmailServices: emailCount,
+            activeWhatsAppServices: waCount,
           },
         };
 
@@ -88,7 +113,7 @@ export async function executeMcpTool(
           content: [
             {
               type: "text",
-              text: `### Masdika Cloud Account Profile\n- **Name:** ${summary.name}\n- **Email:** ${summary.email}\n- **Wallet Balance:** ${summary.walletBalance}\n- **AI Gateway Balance:** ${summary.aiBalance}\n- **Active Services:**\n  - Cloud VPS: **${summary.services.activeVps}**\n  - Managed Databases: **${summary.services.activeDatabases}**\n  - Managed Applications: **${summary.services.activeApps}**\n  - Email & SMTP Relay: **${summary.services.activeEmailServices}**\n  - CDN Files: **${summary.services.storedCdnFiles}**`,
+              text: `### Masdika Cloud Account Profile\n- **Name:** ${summary.name}\n- **Email:** ${summary.email}\n- **Wallet Balance:** ${summary.walletBalance}\n- **AI Gateway Balance:** ${summary.aiBalance}\n- **Active Services:**\n  - Cloud VPS: **${summary.services.activeVps}**\n  - Managed Databases: **${summary.services.activeDatabases}**\n  - Managed Applications: **${summary.services.activeApps}**\n  - Email & SMTP Relay: **${summary.services.activeEmailServices}**\n  - WhatsApp OTP Gateway: **${summary.services.activeWhatsAppServices}**\n  - CDN Files: **${summary.services.storedCdnFiles}**`,
             },
           ],
         };
@@ -2180,6 +2205,658 @@ export async function executeMcpTool(
           .map((l) => `- [${new Date(l.eventTime).toISOString()}] **${l.type}** ${l.sender} → ${l.recipient} (${l.code || "OK"}: ${l.message || "Delivered"})`)
           .join("\n");
         return { content: [{ type: "text", text: `### Delivery Logs (${svc.name})\n${formatted}` }] };
+      }
+
+      // ══════════════════════════════════════════════════════
+      // 10. WHATSAPP OTP GATEWAY
+      // ══════════════════════════════════════════════════════
+      case "masdika_list_whatsapp_plans": {
+        const rows = WA_GATEWAY_PLANS.map(
+          (p) =>
+            `- **${p.name}** (\`${p.id}\`) — **${formatRupiah(p.monthlyPrice)}/mo** (${formatRupiah(p.hourlyRate)}/hr PAYG) • ${p.maxDevices} Devices • ${p.dailySendLimit.toLocaleString("id-ID")} msgs/day`
+        );
+        return {
+          content: [{ type: "text", text: `### Official WhatsApp OTP Gateway Plans\n${rows.join("\n")}` }],
+        };
+      }
+
+      case "masdika_list_whatsapp_services": {
+        const services = await prisma.whatsAppService.findMany({
+          where: { userId: user.id, status: { not: "TERMINATED" } },
+          include: {
+            sessions: {
+              select: {
+                id: true,
+                label: true,
+                phone: true,
+                pushName: true,
+                status: true,
+                simulateTyping: true,
+                webhookUrl: true,
+              },
+              orderBy: { createdAt: "desc" },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        });
+
+        if (services.length === 0) {
+          return { content: [{ type: "text", text: "You have no active WhatsApp OTP Gateway services." }] };
+        }
+
+        const blocks = await Promise.all(
+          services.map(async (s) => {
+            const usedToday = await getWaDailyUsedCount(prisma, s.id).catch(() => 0);
+            const sessLines =
+              s.sessions.length > 0
+                ? s.sessions
+                    .map(
+                      (d) =>
+                        `  - Session #${d.id} **${d.label}**: Status **${d.status}**${d.phone ? ` (+${d.phone})` : ""} • Typing: ${d.simulateTyping ? "ON" : "OFF"}${d.webhookUrl ? ` • Webhook: ${d.webhookUrl}` : ""}`
+                    )
+                    .join("\n")
+                : "  - No paired devices yet.";
+            return `- **#${s.id} ${s.name}** (${s.planName}, ${s.billingMode}) — Status: **${s.status}** • Today: ${usedToday}/${s.dailySendLimit} • Devices: ${s.sessions.length}/${s.maxDevices}\n  - Studio Brand: \`${s.defaultBrandName || "Masdika Cloud"}\` • Banner: ${s.defaultBannerUrl ? "Custom/Configured" : "None"}\n${sessLines}`;
+          })
+        );
+
+        return {
+          content: [{ type: "text", text: `### WhatsApp OTP Gateway Services\n${blocks.join("\n")}` }],
+        };
+      }
+
+      case "masdika_create_whatsapp_service": {
+        const cfg = await getWaGatewayRuntimeConfig();
+        if (!cfg.configured) {
+          return { content: [{ type: "text", text: "WhatsApp OTP Gateway is currently disabled or not configured." }], isError: true };
+        }
+
+        const cleanName = String(args.name || "").replace(/[^\w\s-]/g, "").trim().slice(0, 60);
+        if (cleanName.length < 2) {
+          return { content: [{ type: "text", text: "Gateway name must be at least 2 characters." }], isError: true };
+        }
+
+        const plan = getWaPlanByIdOrName(String(args.planId || ""));
+        const billingMode = String(args.billingMode || "PAYG").toUpperCase() === "MONTHLY" ? "MONTHLY" : "PAYG";
+        const upfrontCost = billingMode === "MONTHLY" ? plan.monthlyPrice : plan.hourlyRate;
+        const terminationDate = billingMode === "MONTHLY" ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+
+        const created = await prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+          const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+          await assertSufficientCommitmentBalance({
+            userId: user.id,
+            userBalance: dbUserBal?.balance || 0,
+            newServiceMonthly: plan.monthlyPrice,
+            serviceName: `WhatsApp OTP Gateway (${plan.name})`,
+            tx,
+          });
+
+          const dec = await tx.user.updateMany({
+            where: { id: user.id, balance: { gte: upfrontCost } },
+            data: { balance: { decrement: upfrontCost } },
+          });
+          if (dec.count === 0) throw new Error("Insufficient balance for this order.");
+
+          const svc = await tx.whatsAppService.create({
+            data: {
+              userId: user.id,
+              name: cleanName,
+              planName: plan.name,
+              maxDevices: plan.maxDevices,
+              dailySendLimit: plan.dailySendLimit,
+              billingMode,
+              monthlyPrice: plan.monthlyPrice,
+              hourlyRate: plan.hourlyRate,
+              accumulatedCost: billingMode === "PAYG" ? plan.hourlyRate : 0,
+              lastBilledAt: new Date(),
+              status: "RUNNING",
+              terminationDate,
+              node: "whatsmeow-k3s",
+            },
+          });
+
+          await createServiceOrderInvoice(tx, {
+            userId: user.id,
+            serviceIdField: "whatsappServiceId",
+            serviceId: svc.id,
+            type: "WHATSAPP_OTP",
+            amount: upfrontCost,
+            billingMode,
+            serviceName: svc.name,
+            extraDetails: {
+              planName: svc.planName,
+              maxDevices: svc.maxDevices,
+              dailySendLimit: svc.dailySendLimit,
+              billingMode,
+            },
+          });
+
+          const latestInvoice = await tx.invoice.findFirst({
+            where: { userId: user.id, type: "WHATSAPP_OTP" },
+            orderBy: { id: "desc" },
+            select: { invoiceNumber: true },
+          });
+          return { svc, invoiceNumber: latestInvoice?.invoiceNumber || `INV-PAYG-${svc.id}` };
+        });
+
+        try {
+          const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });
+          if (dbUser) {
+            const email = decryptDeterministic(dbUser.email) || dbUser.email;
+            const name = decryptDeterministic(dbUser.name) || dbUser.name || "Customer";
+            await Promise.allSettled([
+              sendCustomerPaymentSuccessEmail({
+                toEmail: email,
+                customerName: name,
+                type: "SUBSCRIPTION",
+                planName: created.svc.planName,
+                serviceName: `WhatsApp OTP Gateway - ${created.svc.name}`,
+                amount: upfrontCost,
+                invoiceNumber: created.invoiceNumber,
+                billingMode: created.svc.billingMode,
+              }),
+              sendAdminNewOrderEmail({
+                customerName: name,
+                customerEmail: email,
+                type: "SUBSCRIPTION",
+                planName: created.svc.planName,
+                serviceName: `WhatsApp OTP Gateway - ${created.svc.name}`,
+                amount: upfrontCost,
+                paymentMethod: "Account Balance",
+                invoiceNumber: created.invoiceNumber,
+              }),
+            ]);
+          }
+        } catch {}
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `WhatsApp OTP Gateway **#${created.svc.id} ${created.svc.name}** provisioned on **${plan.name}** (${billingMode}, ${plan.maxDevices} devices, ${plan.dailySendLimit}/day). Invoice: \`${created.invoiceNumber}\`.`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_upgrade_whatsapp_service": {
+        const serviceId = Number(args.serviceId);
+        const planInput = String(args.planId || "").trim().toLowerCase();
+        const targetPlan = WA_GATEWAY_PLANS.find((p) => p.id === planInput || p.name.toLowerCase() === planInput);
+        if (!Number.isFinite(serviceId) || !targetPlan) {
+          return { content: [{ type: "text", text: "Valid serviceId and target planId are required." }], isError: true };
+        }
+
+        const updated = await prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${serviceId + 7800000})`;
+
+          const waService = await tx.whatsAppService.findFirst({
+            where: { id: serviceId, userId: user.id, status: { not: "TERMINATED" } },
+            include: { _count: { select: { sessions: true } } },
+          });
+          if (!waService) throw new Error("WhatsApp service not found.");
+          if (waService.status === "SUSPENDED") throw new Error("Suspended services cannot be upgraded. Top up first.");
+          if (waService.planName.toLowerCase() === targetPlan.name.toLowerCase()) throw new Error("Service is already on this plan.");
+          if (targetPlan.maxDevices < waService._count.sessions) {
+            throw new Error(`Cannot switch to ${targetPlan.name} (${targetPlan.maxDevices} devices) with ${waService._count.sessions} paired devices.`);
+          }
+
+          const usedToday = await getWaDailyUsedCount(tx, waService.id);
+          if (targetPlan.dailySendLimit < usedToday) {
+            throw new Error(`Cannot downgrade below today's usage (${usedToday} sent).`);
+          }
+
+          const currentMonthly = waService.monthlyPrice || Math.round((waService.hourlyRate || 0) * 730);
+          const diffMonthly = targetPlan.monthlyPrice - currentMonthly;
+          const diffHourly = Math.max(0, targetPlan.hourlyRate - (waService.hourlyRate || 0));
+
+          const owner = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+          if (!owner) throw new Error("User not found.");
+
+          if (diffMonthly > 0) {
+            const commitment = await getUserServicesCommitment(user.id, tx);
+            const requiredBalance = commitment.totalMonthly - currentMonthly + targetPlan.monthlyPrice;
+            if (owner.balance < requiredBalance) {
+              throw new Error(`Insufficient balance for upgrade commitment (need ${formatRupiah(requiredBalance)}).`);
+            }
+          }
+
+          const extraCharge = waService.billingMode === "MONTHLY" ? Math.max(0, diffMonthly) : diffHourly;
+          if (extraCharge > 0) {
+            const dec = await tx.user.updateMany({
+              where: { id: user.id, balance: { gte: extraCharge } },
+              data: { balance: { decrement: extraCharge } },
+            });
+            if (dec.count === 0) throw new Error("Insufficient balance for upgrade.");
+          }
+
+          const nextSvc = await tx.whatsAppService.update({
+            where: { id: waService.id },
+            data: {
+              planName: targetPlan.name,
+              maxDevices: targetPlan.maxDevices,
+              dailySendLimit: targetPlan.dailySendLimit,
+              monthlyPrice: targetPlan.monthlyPrice,
+              hourlyRate: targetPlan.hourlyRate,
+              ...(waService.billingMode !== "MONTHLY" && extraCharge > 0 ? { accumulatedCost: { increment: extraCharge } } : {}),
+            },
+          });
+
+          if (waService.billingMode !== "MONTHLY" && extraCharge > 0) {
+            await upsertPaygRunningInvoice(tx, {
+              userId: user.id,
+              type: "WHATSAPP_OTP",
+              serviceIdField: "whatsappServiceId",
+              serviceId: waService.id,
+              amountToAdd: extraCharge,
+              serviceName: waService.name,
+              fallbackAmount: nextSvc.accumulatedCost,
+              extraDetails: {
+                name: waService.name,
+                planName: targetPlan.name,
+                maxDevices: targetPlan.maxDevices,
+                dailySendLimit: targetPlan.dailySendLimit,
+              },
+            });
+          }
+
+          return nextSvc;
+        });
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Gateway **#${updated.id} ${updated.name}** updated to **${updated.planName}** (${updated.maxDevices} devices, ${updated.dailySendLimit}/day).`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_delete_whatsapp_service": {
+        const serviceId = Number(args.serviceId);
+        const service = await prisma.whatsAppService.findFirst({
+          where: { id: serviceId, userId: user.id },
+          include: { sessions: true },
+        });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+
+        for (const sess of service.sessions) {
+          await deleteWaSessionOnNode(sess.sessionKey).catch(() => {});
+        }
+        await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl).catch(() => {});
+        await prisma.$transaction([
+          prisma.whatsAppSession.deleteMany({ where: { serviceId: service.id } }),
+          prisma.whatsAppService.update({
+            where: { id: service.id },
+            data: { status: "TERMINATED", terminationDate: new Date() },
+          }),
+        ]);
+
+        return { content: [{ type: "text", text: `WhatsApp OTP Gateway **#${service.id} ${service.name}** terminated.` }] };
+      }
+
+      case "masdika_update_whatsapp_studio": {
+        const serviceId = Number(args.serviceId);
+        const service = await prisma.whatsAppService.findFirst({ where: { id: serviceId, userId: user.id } });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+
+        let defaultBannerUrl: string | null | undefined = undefined;
+        if (args.defaultBannerUrl !== undefined) {
+          const raw = String(args.defaultBannerUrl || "").trim();
+          if (!raw) {
+            await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl).catch(() => {});
+            defaultBannerUrl = null;
+          } else if (raw.startsWith("data:image/")) {
+            const match = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            if (!match) return { content: [{ type: "text", text: "Invalid base64 image format." }], isError: true };
+            const buffer = Buffer.from(match[2], "base64");
+            if (buffer.length > 2 * 1024 * 1024) return { content: [{ type: "text", text: "Banner image exceeds 2 MB limit." }], isError: true };
+            const objectKey = await uploadWhatsAppBannerToRustFS({ serviceId: service.id, buffer, contentType: match[1] });
+            if (service.defaultBannerUrl && service.defaultBannerUrl !== `rustfs://${objectKey}`) {
+              await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl).catch(() => {});
+            }
+            defaultBannerUrl = `rustfs://${objectKey}`;
+          } else {
+            await validateClusterOrStorageEndpoint(raw, "Banner URL");
+            if (service.defaultBannerUrl?.startsWith("rustfs://")) {
+              await deleteWhatsAppBannerFromRustFS(service.defaultBannerUrl).catch(() => {});
+            }
+            defaultBannerUrl = raw;
+          }
+        }
+
+        const updated = await prisma.whatsAppService.update({
+          where: { id: service.id },
+          data: {
+            ...(args.defaultBrandName !== undefined
+              ? { defaultBrandName: String(args.defaultBrandName || "").trim().slice(0, 80) || "Masdika Cloud" }
+              : {}),
+            ...(defaultBannerUrl !== undefined ? { defaultBannerUrl } : {}),
+            ...(args.defaultFooterText !== undefined
+              ? { defaultFooterText: String(args.defaultFooterText || "").trim().slice(0, 300) }
+              : {}),
+            ...(args.defaultCopyLabel !== undefined
+              ? { defaultCopyLabel: String(args.defaultCopyLabel || "").trim().slice(0, 40) || "Salin OTP" }
+              : {}),
+          },
+        });
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Updated OTP Studio defaults for **${updated.name}** (Brand: \`${updated.defaultBrandName}\`, Banner: ${updated.defaultBannerUrl ? "Configured" : "None"}).`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_manage_whatsapp_session": {
+        const serviceId = Number(args.serviceId);
+        const action = String(args.action || "").trim();
+        const service = await prisma.whatsAppService.findFirst({
+          where: { id: serviceId, userId: user.id, status: { not: "TERMINATED" } },
+          include: { sessions: true },
+        });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+
+        if (action === "status") {
+          const synced = await Promise.all(
+            service.sessions.map(async (s) => {
+              try {
+                const live = await getWaSessionStatusOnNode(s.sessionKey);
+                const ns = live?.session;
+                if (ns) {
+                  await prisma.whatsAppSession
+                    .update({
+                      where: { id: s.id },
+                      data: { status: ns.status || s.status, phone: ns.phone || s.phone, pushName: ns.pushName || s.pushName },
+                    })
+                    .catch(() => {});
+                  return `- **#${s.id} ${s.label}**: **${ns.status || s.status}**${ns.phone ? ` (+${ns.phone})` : ""}${ns.pairingCode ? ` • Pairing Code: \`${ns.pairingCode}\`` : ""}${ns.qrCode ? " • QR Ready" : ""}`;
+                }
+              } catch {}
+              return `- **#${s.id} ${s.label}**: **${s.status}**`;
+            })
+          );
+          return { content: [{ type: "text", text: synced.length ? synced.join("\n") : "No sessions found." }] };
+        }
+
+        if (action === "create") {
+          if (service.status !== "RUNNING") return { content: [{ type: "text", text: `Service is ${service.status}. Must be RUNNING.` }], isError: true };
+          const label = String(args.label || `Device ${service.sessions.length + 1}`).trim().slice(0, 60);
+          const pairingPhone = args.pairingPhone ? String(args.pairingPhone).trim() : undefined;
+          const sessionKey = `wa_${service.id}_${crypto.randomBytes(6).toString("hex")}`;
+          const webhookSecret = crypto.randomBytes(16).toString("hex");
+
+          const dbSession = await prisma.$transaction(async (tx) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${service.id + 7700000})`;
+            const count = await tx.whatsAppSession.count({ where: { serviceId: service.id } });
+            if (count >= service.maxDevices) throw new Error(`Device limit reached (${service.maxDevices} max).`);
+            return tx.whatsAppSession.create({
+              data: { serviceId: service.id, userId: user.id, sessionKey, label, status: "QR_PENDING", webhookSecret },
+            });
+          });
+
+          try {
+            const nodeRes = await connectWaSessionOnNode(sessionKey, { label, webhookSecret, pairingPhone });
+            const ns = nodeRes.session;
+            return {
+              content: [
+                {
+                  type: "text",
+                  text: `Session **#${dbSession.id} ${dbSession.label}** created (Status: **${ns?.status || "QR_PENDING"}**).${ns?.pairingCode ? `\n- **8-Digit Pairing Code:** \`${ns.pairingCode}\`` : "\n- Scan QR from your Masdika Dashboard."}`,
+                },
+              ],
+            };
+          } catch (err: any) {
+            await prisma.whatsAppSession.delete({ where: { id: dbSession.id } }).catch(() => {});
+            throw err;
+          }
+        }
+
+        const sessionId = Number(args.sessionId);
+        const sess = service.sessions.find((s) => s.id === sessionId);
+        if (!sess) return { content: [{ type: "text", text: "Valid sessionId is required for this action." }], isError: true };
+
+        if (action === "reconnect") {
+          const res = await connectWaSessionOnNode(sess.sessionKey, {
+            label: sess.label,
+            webhookUrl: sess.webhookUrl || undefined,
+            webhookSecret: sess.webhookSecret || undefined,
+            pairingPhone: args.pairingPhone ? String(args.pairingPhone) : undefined,
+          });
+          return {
+            content: [
+              {
+                type: "text",
+                text: `Session **#${sess.id}** reconnecting (Status: **${res.session?.status || "QR_PENDING"}**)${res.session?.pairingCode ? ` • Pairing Code: \`${res.session.pairingCode}\`` : ""}.`,
+              },
+            ],
+          };
+        }
+        if (action === "resume") {
+          await resumeWaSessionOnNode(sess.sessionKey);
+          return { content: [{ type: "text", text: `Session **#${sess.id}** resumed.` }] };
+        }
+        if (action === "logout") {
+          await logoutWaSessionOnNode(sess.sessionKey);
+          await prisma.whatsAppSession.update({ where: { id: sess.id }, data: { status: "LOGGED_OUT", phone: null } });
+          return { content: [{ type: "text", text: `Session **#${sess.id}** logged out.` }] };
+        }
+        if (action === "delete") {
+          await deleteWaSessionOnNode(sess.sessionKey).catch(() => {});
+          await prisma.whatsAppSession.delete({ where: { id: sess.id } });
+          return { content: [{ type: "text", text: `Session **#${sess.id}** permanently deleted.` }] };
+        }
+        if (action === "update_webhook") {
+          let webhookUrl = sess.webhookUrl;
+          if (args.webhookUrl !== undefined) {
+            const raw = String(args.webhookUrl || "").trim();
+            if (!raw) webhookUrl = null;
+            else {
+              await validateClusterOrStorageEndpoint(raw, "Webhook URL");
+              webhookUrl = raw;
+            }
+          }
+          const webhookSecret = args.webhookSecret !== undefined ? String(args.webhookSecret || "").trim().slice(0, 128) || sess.webhookSecret : sess.webhookSecret;
+          const simulateTyping = args.simulateTyping !== undefined ? Boolean(args.simulateTyping) : sess.simulateTyping;
+          const label = args.label !== undefined ? String(args.label || "").trim().slice(0, 60) || sess.label : sess.label;
+
+          await updateWaWebhookOnNode(sess.sessionKey, {
+            label,
+            webhookUrl: webhookUrl || "",
+            webhookSecret: webhookSecret || "",
+          }).catch(() => {});
+
+          await prisma.whatsAppSession.update({
+            where: { id: sess.id },
+            data: { label, webhookUrl, webhookSecret, simulateTyping },
+          });
+          return { content: [{ type: "text", text: `Updated session **#${sess.id} ${label}** (Typing: ${simulateTyping ? "ON" : "OFF"}, Webhook: ${webhookUrl || "None"}).` }] };
+        }
+
+        return { content: [{ type: "text", text: `Unknown session action: ${action}` }], isError: true };
+      }
+
+      case "masdika_send_whatsapp_otp":
+      case "masdika_send_whatsapp_message": {
+        const serviceId = Number(args.serviceId);
+        const to = String(args.to || "").trim();
+        if (!Number.isFinite(serviceId) || !to) {
+          return { content: [{ type: "text", text: "Valid serviceId and recipient 'to' are required." }], isError: true };
+        }
+
+        const service = await prisma.whatsAppService.findFirst({
+          where: { id: serviceId, userId: user.id },
+          include: { sessions: true },
+        });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+        if (service.status !== "RUNNING") return { content: [{ type: "text", text: `Service is ${service.status}. Sending disabled.` }], isError: true };
+
+        const reqSessId = Number(args.sessionId);
+        const sess = service.sessions.find((s) => (reqSessId ? s.id === reqSessId : s.status === "CONNECTED"));
+        if (!sess) return { content: [{ type: "text", text: "No connected WhatsApp device found for this gateway." }], isError: true };
+
+        const isOtp = toolName === "masdika_send_whatsapp_otp";
+        const otpCode = isOtp ? String(args.otpCode || Math.floor(100000 + Math.random() * 900000)) : undefined;
+        const finalText = isOtp
+          ? buildBrandedOtpText({
+              otpCode: otpCode!,
+              brandName: args.brandName ?? service.defaultBrandName,
+              footerText: args.footerText ?? service.defaultFooterText,
+              customMessage: args.message ? String(args.message) : undefined,
+            })
+          : String(args.message || "");
+
+        const useBanner = isOtp ? args.useDefaultBanner !== false : false;
+        let mediaOrBanner: string | undefined = args.mediaUrl ? String(args.mediaUrl) : useBanner && service.defaultBannerUrl ? service.defaultBannerUrl : undefined;
+        if (mediaOrBanner && mediaOrBanner.startsWith("rustfs://")) {
+          const file = await readWhatsAppBannerFromRustFS(mediaOrBanner.replace(/^rustfs:\/\//, ""));
+          mediaOrBanner = file ? `data:${file.contentType};base64,${file.buffer.toString("base64")}` : undefined;
+        }
+        const isDataUri = typeof mediaOrBanner === "string" && mediaOrBanner.startsWith("data:");
+        const messageType = isOtp ? "OTP" : args.location ? "LOCATION" : args.contact ? "CONTACT" : mediaOrBanner ? "IMAGE" : "TEXT";
+
+        const reservation = await reserveWaDailyQuota({
+          serviceId: service.id,
+          sessionId: sess.id,
+          userId: user.id,
+          recipient: to,
+          messageType,
+          preview: finalText,
+          dailyLimit: Math.max(1, Number(service.dailySendLimit) || 300),
+          requestedCount: 1,
+        });
+
+        try {
+          const res = await sendWaMessageOnNode(sess.sessionKey, {
+            to,
+            text: finalText,
+            caption: finalText,
+            ...(isDataUri ? { mediaBase64: mediaOrBanner } : mediaOrBanner ? { mediaUrl: mediaOrBanner } : {}),
+            mimeType: args.mimeType ? String(args.mimeType) : undefined,
+            filename: args.filename ? String(args.filename) : undefined,
+            location: args.location || undefined,
+            contact: args.contact || undefined,
+            simulateTyping: args.simulateTyping ?? sess.simulateTyping,
+          });
+          await prisma.whatsAppDeliveryLog.update({
+            where: { id: reservation.logId },
+            data: { status: "SENT", messageId: res.data?.messageId || null },
+          });
+          return {
+            content: [
+              {
+                type: "text",
+                text: `WhatsApp ${messageType} sent to **${to}** via **${sess.label}**.${otpCode ? ` OTP: \`${otpCode}\`.` : ""} Message ID: \`${res.data?.messageId || "N/A"}\`.`,
+              },
+            ],
+          };
+        } catch (err: any) {
+          await prisma.whatsAppDeliveryLog.update({ where: { id: reservation.logId }, data: { status: "FAILED", error: err?.message || "Send failed" } }).catch(() => {});
+          throw err;
+        }
+      }
+
+      case "masdika_send_whatsapp_bulk": {
+        const serviceId = Number(args.serviceId);
+        const recipients = Array.isArray(args.recipients) ? args.recipients.map(String).filter(Boolean) : [];
+        if (!Number.isFinite(serviceId) || recipients.length === 0 || recipients.length > 250) {
+          return { content: [{ type: "text", text: "Provide valid serviceId and 1-250 recipients." }], isError: true };
+        }
+
+        const service = await prisma.whatsAppService.findFirst({ where: { id: serviceId, userId: user.id }, include: { sessions: true } });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+        if (service.status !== "RUNNING") return { content: [{ type: "text", text: `Service is ${service.status}.` }], isError: true };
+
+        const reqSessId = Number(args.sessionId);
+        const sess = service.sessions.find((s) => (reqSessId ? s.id === reqSessId : s.status === "CONNECTED"));
+        if (!sess) return { content: [{ type: "text", text: "No connected WhatsApp device found." }], isError: true };
+
+        const reservation = await reserveWaDailyQuota({
+          serviceId: service.id,
+          sessionId: sess.id,
+          userId: user.id,
+          recipient: `${recipients.length} recipients (Bulk)`,
+          messageType: "BULK",
+          preview: String(args.message || ""),
+          dailyLimit: Math.max(1, Number(service.dailySendLimit) || 300),
+          requestedCount: recipients.length,
+        });
+
+        try {
+          const res = await sendWaBulkOnNode(sess.sessionKey, {
+            recipients,
+            message: String(args.message || ""),
+            mediaUrl: args.mediaUrl ? String(args.mediaUrl) : undefined,
+            mimeType: args.mimeType ? String(args.mimeType) : undefined,
+            filename: args.filename ? String(args.filename) : undefined,
+            simulateTyping: args.simulateTyping ?? sess.simulateTyping,
+          });
+          await prisma.whatsAppDeliveryLog.update({
+            where: { id: reservation.logId },
+            data: { status: "QUEUED", recipient: `${res.queued} recipients (Bulk)` },
+          });
+          return { content: [{ type: "text", text: `Queued **${res.queued}** WhatsApp bulk messages (Queue depth: ${res.queueDepth}).` }] };
+        } catch (err: any) {
+          await prisma.whatsAppDeliveryLog.update({ where: { id: reservation.logId }, data: { status: "FAILED", error: err?.message || "Bulk send failed" } }).catch(() => {});
+          throw err;
+        }
+      }
+
+      case "masdika_check_whatsapp_numbers": {
+        const serviceId = Number(args.serviceId);
+        const phones = Array.isArray(args.phones) ? args.phones.map(String).filter(Boolean).slice(0, 100) : [];
+        if (!Number.isFinite(serviceId) || phones.length === 0) {
+          return { content: [{ type: "text", text: "Provide valid serviceId and at least one phone number." }], isError: true };
+        }
+        const service = await prisma.whatsAppService.findFirst({ where: { id: serviceId, userId: user.id }, include: { sessions: true } });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+        const reqSessId = Number(args.sessionId);
+        const sess = service.sessions.find((s) => (reqSessId ? s.id === reqSessId : s.status === "CONNECTED"));
+        if (!sess) return { content: [{ type: "text", text: "No connected WhatsApp device found." }], isError: true };
+
+        const res = await checkWaNumberOnNode(sess.sessionKey, { phones });
+        const lines = (res.results || []).map((r: any) => `- \`${r.query}\`: **${r.registered ? "REGISTERED" : "NOT ON WA"}**${r.jid ? ` (${r.jid})` : ""}`);
+        return { content: [{ type: "text", text: `### WhatsApp Number Verification\n${lines.join("\n")}` }] };
+      }
+
+      case "masdika_list_whatsapp_groups": {
+        const serviceId = Number(args.serviceId);
+        const service = await prisma.whatsAppService.findFirst({ where: { id: serviceId, userId: user.id }, include: { sessions: true } });
+        if (!service) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+        const reqSessId = Number(args.sessionId);
+        const sess = service.sessions.find((s) => (reqSessId ? s.id === reqSessId : s.status === "CONNECTED"));
+        if (!sess) return { content: [{ type: "text", text: "No connected WhatsApp device found." }], isError: true };
+
+        const res = await getWaGroupsOnNode(sess.sessionKey);
+        const groups = res.groups || [];
+        if (groups.length === 0) return { content: [{ type: "text", text: "No joined WhatsApp groups found." }] };
+        const lines = groups.map((g: any) => `- **${g.name}** — \`${g.id}\``);
+        return { content: [{ type: "text", text: `### Joined WhatsApp Groups (${groups.length})\n${lines.join("\n")}` }] };
+      }
+
+      case "masdika_get_whatsapp_logs": {
+        const serviceId = Number(args.serviceId);
+        const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+        const svc = await prisma.whatsAppService.findFirst({ where: { id: serviceId, userId: user.id }, select: { id: true, name: true } });
+        if (!svc) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+
+        const logs = await prisma.whatsAppDeliveryLog.findMany({
+          where: { serviceId: svc.id },
+          include: { session: { select: { label: true } } },
+          orderBy: { eventTime: "desc" },
+          take: limit,
+        });
+        if (logs.length === 0) return { content: [{ type: "text", text: `No WhatsApp delivery logs found for ${svc.name}.` }] };
+        const formatted = logs
+          .map((l) => `- [${new Date(l.eventTime).toISOString()}] **${l.status}** (${l.messageType}) → ${l.recipient} via ${l.session?.label || "Gateway"}${l.error ? ` (Error: ${l.error})` : ""}`)
+          .join("\n");
+        return { content: [{ type: "text", text: `### WhatsApp Delivery Logs (${svc.name})\n${formatted}` }] };
       }
 
       default:

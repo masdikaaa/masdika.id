@@ -490,6 +490,244 @@ const FALLBACK_TOOLS = [
       required: ["ticketId", "message"],
     },
   },
+
+  // ── 9. EMAIL & SMTP RELAY ──
+  {
+    name: "masdika_list_email_services",
+    description: "List all active Email & SMTP Relay services, configured domains, mailboxes, and SMTP/IMAP connection endpoints.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_create_email_mailbox",
+    description: "Create a new mailbox under an Email & SMTP Relay service (quota is automatically allocated from your plan storage).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The Email & SMTP service ID." },
+        domainId: { type: "number", description: "The domain ID (from masdika_list_email_services)." },
+        localPart: { type: "string", description: "Mailbox username before @ (e.g. 'noreply', 'support')." },
+        password: { type: "string", description: "Mailbox password (8-128 characters)." },
+      },
+      required: ["serviceId", "domainId", "localPart", "password"],
+    },
+  },
+  {
+    name: "masdika_delete_email_mailbox",
+    description: "Permanently delete a mailbox from an Email & SMTP Relay service.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The Email & SMTP service ID." },
+        mailboxId: { type: "number", description: "The mailbox ID to delete." },
+      },
+      required: ["serviceId", "mailboxId"],
+    },
+  },
+  {
+    name: "masdika_send_email",
+    description: "Send a transactional email via Masdika Email & SMTP Relay using one of your active mailboxes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        from: { type: "string", description: "Sender mailbox email address owned by your account." },
+        to: { type: "string", description: "Recipient email address(es), comma-separated." },
+        subject: { type: "string", description: "Email subject line." },
+        text: { type: "string", description: "Plain text body (optional if html is provided)." },
+        html: { type: "string", description: "HTML body (optional if text is provided)." },
+        fromName: { type: "string", description: "Optional display name for the sender." },
+        cc: { type: "string", description: "Optional CC recipient(s), comma-separated." },
+        bcc: { type: "string", description: "Optional BCC recipient(s), comma-separated." },
+      },
+      required: ["from", "to", "subject"],
+    },
+  },
+  {
+    name: "masdika_get_email_delivery_logs",
+    description: "Fetch recent SMTP delivery, bounce, and deferral logs for an Email & SMTP Relay service.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The Email & SMTP service ID." },
+        limit: { type: "number", description: "Max log entries to return (1-100, default 25)." },
+      },
+      required: ["serviceId"],
+    },
+  },
+
+  // ── 10. WHATSAPP OTP GATEWAY ──
+  {
+    name: "masdika_list_whatsapp_plans",
+    description: "List all 8 official WhatsApp OTP Gateway plans with monthly prices, Pay-As-You-Go hourly rates, max paired devices, and daily send limits.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_list_whatsapp_services",
+    description: "List all active WhatsApp OTP Gateway services owned by the account, including plan, daily quota usage, OTP Studio defaults, and paired device sessions.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_create_whatsapp_service",
+    description: "Deploy and provision a new WhatsApp OTP Gateway instance (deducts upfront balance and generates invoice).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Gateway display name (e.g. 'Auth OTP Prod')." },
+        planId: { type: "string", description: "Plan ID or name (e.g. 'wa-nano', 'wa-starter', 'wa-pro', 'wa-enterprise')." },
+        billingMode: { type: "string", enum: ["PAYG", "MONTHLY"], description: "Billing mode: 'PAYG' (hourly) or 'MONTHLY' (default: 'PAYG')." },
+      },
+      required: ["name", "planId"],
+    },
+  },
+  {
+    name: "masdika_upgrade_whatsapp_service",
+    description: "Upgrade or resize an active WhatsApp OTP Gateway to a different tier (updates maxDevices and dailySendLimit with zero data loss).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        planId: { type: "string", description: "Target plan ID or name (e.g. 'wa-starter', 'wa-growth', 'wa-pro')." },
+      },
+      required: ["serviceId", "planId"],
+    },
+  },
+  {
+    name: "masdika_delete_whatsapp_service",
+    description: "Permanently terminate a WhatsApp OTP Gateway, disconnect all paired devices, and clean up custom banners.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID to terminate." },
+      },
+      required: ["serviceId"],
+    },
+  },
+  {
+    name: "masdika_update_whatsapp_studio",
+    description: "Update Branded OTP Studio defaults (brand name, footer text, copy label, or banner image URL/data URI) for a WhatsApp OTP Gateway.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        defaultBrandName: { type: "string", description: "Default brand header shown in OTP messages." },
+        defaultFooterText: { type: "string", description: "Default confidential footer text shown below OTP code." },
+        defaultCopyLabel: { type: "string", description: "Default copy label (e.g. 'Salin OTP')." },
+        defaultBannerUrl: { type: "string", description: "HTTPS image URL, base64 data URI, or empty string '' to remove custom banner." },
+      },
+      required: ["serviceId"],
+    },
+  },
+  {
+    name: "masdika_manage_whatsapp_session",
+    description: "Manage paired WhatsApp device sessions under a gateway: create (QR or 8-digit pairing code), check live status, reconnect, resume, logout, delete, or update webhook & anti-ban typing settings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        action: { type: "string", enum: ["create", "status", "reconnect", "resume", "logout", "delete", "update_webhook"], description: "Session management action." },
+        sessionId: { type: "number", description: "Target session ID (required for reconnect, resume, logout, delete, update_webhook)." },
+        label: { type: "string", description: "Device label (for create or update_webhook)." },
+        pairingPhone: { type: "string", description: "Optional phone number (e.g. '6281234567890') to request an 8-digit pairing code instead of QR." },
+        webhookUrl: { type: "string", description: "HTTPS webhook URL for delivery & incoming message callbacks (or empty string to clear)." },
+        webhookSecret: { type: "string", description: "Optional HMAC-SHA256 webhook signing secret." },
+        simulateTyping: { type: "boolean", description: "Enable/disable anti-ban 'typing...' presence before sending." },
+      },
+      required: ["serviceId", "action"],
+    },
+  },
+  {
+    name: "masdika_send_whatsapp_otp",
+    description: "Send a branded WhatsApp OTP verification code via a paired device (supports custom brandName, default/custom banner, and anti-ban typing simulation).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        to: { type: "string", description: "Recipient WhatsApp phone number (e.g. '081234567890' or '6281234567890')." },
+        otpCode: { type: "string", description: "OTP code to send (auto-generates a 6-digit code if omitted)." },
+        brandName: { type: "string", description: "Optional brand name override." },
+        footerText: { type: "string", description: "Optional footer text override." },
+        message: { type: "string", description: "Optional custom intro message." },
+        useDefaultBanner: { type: "boolean", description: "Attach the gateway's default branded banner image (default: true)." },
+        simulateTyping: { type: "boolean", description: "Simulate 'typing...' presence before sending (default: session setting)." },
+        sessionId: { type: "number", description: "Optional specific paired session ID (defaults to first CONNECTED device)." },
+      },
+      required: ["serviceId", "to"],
+    },
+  },
+  {
+    name: "masdika_send_whatsapp_message",
+    description: "Send a custom WhatsApp text, media (image/PDF), location pin, or contact vCard message via a paired device.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        to: { type: "string", description: "Recipient phone number or Group JID (e.g. '081234567890' or '120363...@g.us')." },
+        message: { type: "string", description: "Text message or media caption." },
+        mediaUrl: { type: "string", description: "Optional public HTTPS URL to an image, PDF, or document." },
+        mimeType: { type: "string", description: "Optional MIME type (e.g. 'application/pdf', 'image/webp')." },
+        filename: { type: "string", description: "Optional filename for document attachments (e.g. 'invoice.pdf')." },
+        location: { type: "object", description: "Optional GPS location pin.", properties: { latitude: { type: "number" }, longitude: { type: "number" }, name: { type: "string" }, address: { type: "string" } } },
+        contact: { type: "object", description: "Optional contact vCard.", properties: { name: { type: "string" }, phone: { type: "string" } } },
+        simulateTyping: { type: "boolean", description: "Simulate 'typing...' presence before sending." },
+        sessionId: { type: "number", description: "Optional specific paired session ID." },
+      },
+      required: ["serviceId", "to"],
+    },
+  },
+  {
+    name: "masdika_send_whatsapp_bulk",
+    description: "Queue a bulk WhatsApp broadcast (up to 250 recipients per batch) with anti-ban jitter and typing simulation.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        recipients: { type: "array", items: { type: "string" }, description: "List of recipient phone numbers or Group JIDs (1-250)." },
+        message: { type: "string", description: "Broadcast text or media caption." },
+        mediaUrl: { type: "string", description: "Optional public HTTPS media URL." },
+        mimeType: { type: "string", description: "Optional MIME type." },
+        filename: { type: "string", description: "Optional attachment filename." },
+        simulateTyping: { type: "boolean", description: "Simulate 'typing...' presence before each message." },
+        sessionId: { type: "number", description: "Optional specific paired session ID." },
+      },
+      required: ["serviceId", "recipients", "message"],
+    },
+  },
+  {
+    name: "masdika_check_whatsapp_numbers",
+    description: "Verify whether up to 100 phone numbers are registered and active on WhatsApp before sending messages.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        phones: { type: "array", items: { type: "string" }, description: "Phone numbers to check (1-100)." },
+        sessionId: { type: "number", description: "Optional specific paired session ID." },
+      },
+      required: ["serviceId", "phones"],
+    },
+  },
+  {
+    name: "masdika_list_whatsapp_groups",
+    description: "List all WhatsApp groups joined by a paired device along with their Group JIDs (@g.us) and names.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        sessionId: { type: "number", description: "Optional specific paired session ID." },
+      },
+      required: ["serviceId"],
+    },
+  },
+  {
+    name: "masdika_get_whatsapp_logs",
+    description: "Fetch recent WhatsApp OTP & message delivery logs (SENT, QUEUED, FAILED) for a gateway.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        limit: { type: "number", description: "Max log entries to return (1-100, default 25)." },
+      },
+      required: ["serviceId"],
+    },
+  },
 ];
 
 function sendJson(obj) {
@@ -605,7 +843,7 @@ rl.on("line", async (line) => {
         },
         serverInfo: {
           name: "masdika-mcp",
-          version: "1.0.0",
+          version: "1.2.0",
         },
       },
     });
