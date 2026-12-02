@@ -1,0 +1,30 @@
+# ==============================================================================
+# TRAEFIK ACCESS LOGS FOR CROWDSEC REAL-TIME DETECTION
+# Enables structured JSON access logs on Traefik stdout so crowdsec-agent
+# detects HTTP floods, brute-force logins, and vulnerability scans in real time.
+# ==============================================================================
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--entryPoints.web.forwardedHeaders.trustedIPs=127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      - "--entryPoints.websecure.forwardedHeaders.trustedIPs=127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    logs:
+      access:
+        enabled: true
+        format: json
+        fields:
+          general:
+            defaultmode: keep
+          headers:
+            defaultmode: drop
+            names:
+              User-Agent: keep
+              CF-Connecting-IP: keep
+              X-Forwarded-For: keep
+              X-Real-IP: keep
+              Host: keep

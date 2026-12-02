@@ -116,6 +116,15 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
         ],
       },
+      // ── Edge CDN Full-Page Caching for Public Marketing & Catalog Pages (Offloads L7 GET floods to Cloudflare Edge) ──
+      {
+        source: "/:path(|vps|whatsapp-otp|email|ai-gateway|object-storage|file-cdn|managed-db|managed-apps|app-platform|app-catalog|dns|services|portfolio|skills|about|privacy|terms|sla|blog|series|community|events|vacancies)",
+        headers: [
+          { key: "Cache-Control", value: "public, s-maxage=300, stale-while-revalidate=3600" },
+          { key: "CDN-Cache-Control", value: "public, max-age=300, stale-while-revalidate=3600" },
+          { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=300, stale-while-revalidate=3600" },
+        ],
+      },
       // ── Security + default headers for all other routes ──
       {
         source: "/(.*)",

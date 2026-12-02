@@ -1,0 +1,79 @@
+# ==============================================================================
+# CROWDSEC TRAEFIK BOUNCER (Dynamic IP Auto-Ban Enforcement)
+# Connects to CrowdSec LAPI (crowdsec-service:8080) and enforces active bans
+# at Traefik Ingress level via ForwardAuth (HTTP 403).
+# Requires secret: crowdsec-traefik-bouncer-secret (key: CROWDSEC_BOUNCER_API_KEY)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crowdsec-traefik-bouncer
+  namespace: crowdsec
+  labels:
+    app: crowdsec-traefik-bouncer
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crowdsec-traefik-bouncer
+  template:
+    metadata:
+      labels:
+        app: crowdsec-traefik-bouncer
+    spec:
+      containers:
+        - name: bouncer
+          image: fbonalair/traefik-crowdsec-bouncer:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: GIN_MODE
+              value: "release"
+            - name: CROWDSEC_AGENT_HOST
+              value: "crowdsec-service.crowdsec.svc.cluster.local:8080"
+            - name: CROWDSEC_BOUNCER_SCHEME
+              value: "http"
+            - name: CROWDSEC_BOUNCER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: crowdsec-traefik-bouncer-secret
+                  key: CROWDSEC_BOUNCER_API_KEY
+            - name: TRUSTED_PROXIES
+              value: "0.0.0.0/0"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          livenessProbe:
+            httpGet:
+              path: /api/v1/ping
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/ping
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crowdsec-traefik-bouncer
+  namespace: crowdsec
+  labels:
+    app: crowdsec-traefik-bouncer
+spec:
+  type: ClusterIP
+  selector:
+    app: crowdsec-traefik-bouncer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

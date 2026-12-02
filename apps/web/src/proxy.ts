@@ -12,14 +12,27 @@ const MAX_REQUESTS = 300; // 300 requests per minute for normal routes
 const MAX_CRITICAL_REQUESTS = 10; // 10 requests per minute for auth/billing
 const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
-// Known bot/scraper user agents
+// Known bot/scraper & vulnerability scanner user agents
 const BLOCKED_USER_AGENTS = [
   'python-requests',
   'curl',
   'wget',
   'scrapy',
   'postman',
-  'insomnia'
+  'insomnia',
+  'nikto',
+  'sqlmap',
+  'nuclei',
+  'masscan',
+  'zgrab',
+  'gobuster',
+  'dirbuster',
+  'wfuzz',
+  'ffuf',
+  'httpx',
+  'acunetix',
+  'nessus',
+  'openvas',
 ];
 
 function extractClientIp(request: NextRequest): string {
@@ -139,6 +152,7 @@ export default function proxy(request: NextRequest) {
     pathname.startsWith('/api/v1') ||
     pathname.startsWith('/api/ai/') ||
     pathname === '/api/ai' ||
+    pathname.startsWith('/api/webhooks/') ||
     pathname === '/api/payment/callback' ||
     pathname.startsWith('/api/cron/') ||
     pathname === '/api/metrics' ||

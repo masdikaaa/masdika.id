@@ -8,6 +8,8 @@ metadata:
   namespace: masdika
 spec:
   headers:
+    customRequestHeaders:
+      X-Real-IP: ""
     customResponseHeaders:
       X-Frame-Options: "SAMEORIGIN"
       X-XSS-Protection: "1; mode=block"
@@ -110,7 +112,7 @@ metadata:
   namespace: masdika
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
-    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-buffering@kubernetescrd,masdika-masdika-inflight@kubernetescrd,masdika-masdika-ratelimit@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-buffering@kubernetescrd,masdika-masdika-crowdsec-bouncer@kubernetescrd,masdika-masdika-inflight@kubernetescrd,masdika-masdika-ratelimit@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -146,7 +148,7 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
     traefik.ingress.kubernetes.io/router.priority: "100"
-    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-buffering@kubernetescrd,masdika-masdika-inflight@kubernetescrd,masdika-masdika-auth-ratelimit@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-buffering@kubernetescrd,masdika-masdika-crowdsec-bouncer@kubernetescrd,masdika-masdika-inflight@kubernetescrd,masdika-masdika-auth-ratelimit@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
