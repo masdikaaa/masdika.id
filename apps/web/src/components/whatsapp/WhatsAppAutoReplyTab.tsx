@@ -259,53 +259,155 @@ export function WhatsAppAutoReplyTab({
     }
   };
 
-  const loadShopStarter = () => {
-    if (!aiSystemPrompt.trim()) {
-      setAiSystemPrompt(
-        "Kamu adalah asisten Customer Service toko online yang ramah, cepat tanggap, dan informatif. Gunakan bahasa Indonesia yang sopan, jelaskan harga dan stok sesuai Katalog Produk, dan arahkan pembeli untuk konfirmasi order dengan menyebutkan nama produk + jumlah."
-      );
-    }
+  const applyPresetTemplate = (preset: "isp" | "shop" | "saas" | "general") => {
+    const presets = {
+      isp: {
+        label: "ISP / WiFi Support CS",
+        prompt:
+          "Kamu adalah Customer Service & Technical Support ISP (Internet/WiFi) yang ramah dan solutif. Bantu pelanggan cek paket internet, panduan troubleshooting dasar (restart ONT/router, cek kabel fiber/LOS merah), info tagihan, dan eskalasi gangguan ke teknisi lapangan dengan meminta Nama, ID Pelanggan, & Alamat.",
+        products: [
+          {
+            id: `prod-isp-${Date.now()}`,
+            name: "Paket Fiber Home 50 Mbps",
+            price: "Rp 250.000 / bulan",
+            stock: "Coverage Ready",
+            buyUrl: "https://isp.example.com/daftar",
+            imageUrl: "",
+            description: "Unlimited FUP, Gratis Instalasi, Router WiFi Dual-Band.",
+            enabled: true,
+          },
+        ],
+        qaPairs: [
+          {
+            id: `qa-isp-${Date.now()}`,
+            question: "Lampu LOS modem merah / internet mati total, bagaimana solusinya?",
+            answer:
+              "Jika lampu LOS berkedip merah, kemungkinan ada gangguan kabel fiber optik. Silakan cek kabel patchcord di belakang router, lalu kirimkan ID Pelanggan & foto modem agar kami jadwalkan teknisi.",
+            enabled: true,
+          },
+        ],
+        ragChunks: [
+          {
+            id: `rag-isp-${Date.now()}`,
+            title: "Prosedur Pembayaran & Isolir",
+            content:
+              "Tagihan jatuh tempo setiap tanggal 20. Pembayaran via QRIS/VA otomatis membuka isolir dalam 1-3 menit.",
+            source: "ISP SOP",
+            enabled: true,
+          },
+        ],
+      },
+      shop: {
+        label: "Online Shop CS",
+        prompt:
+          "Kamu adalah asisten Customer Service toko online yang ramah, cepat tanggap, dan informatif. Jelaskan harga, stok, dan link pembelian sesuai Katalog, lalu arahkan pembeli konfirmasi order dengan menyebutkan nama produk + jumlah.",
+        products: [
+          {
+            id: `prod-shop-${Date.now()}`,
+            name: "Keyboard Mechanical PC RGB",
+            price: "Rp 350.000",
+            stock: "Ready 12 pcs",
+            buyUrl: "https://shop.masdika.id/keyboard-mechanical",
+            imageUrl: "",
+            description: "Hot-swappable Blue/Red Switch, Type-C, Garansi 1 Tahun.",
+            enabled: true,
+          },
+        ],
+        qaPairs: [
+          {
+            id: `qa-shop-${Date.now()}`,
+            question: "Metode pembayaran apa saja yang tersedia?",
+            answer: "Kami menerima QRIS, Virtual Account (BCA, Mandiri, BNI, BRI), dan E-Wallet.",
+            enabled: true,
+          },
+        ],
+        ragChunks: [
+          {
+            id: `rag-shop-${Date.now()}`,
+            title: "Jam Operasional & Pengiriman",
+            content: "Operasional CS aktif 08:00 - 22:00 WIB. Pesanan diproses dalam 1-5 menit setelah pembayaran terkonfirmasi.",
+            source: "Shop SOP",
+            enabled: true,
+          },
+        ],
+      },
+      saas: {
+        label: "SaaS / Cloud Tech Support",
+        prompt:
+          "Kamu adalah Technical Support Engineer untuk layanan Cloud & SaaS. Bantu pengguna memahami paket layanan, cara integrasi API, status server, dan minta email akun / ID layanan jika perlu eskalasi ke tim engineer.",
+        products: [
+          {
+            id: `prod-saas-${Date.now()}`,
+            name: "Cloud Pro Plan",
+            price: "Rp 99.000 / bulan",
+            stock: "Instant Provisioning",
+            buyUrl: "https://app.example.com/pricing",
+            imageUrl: "",
+            description: "99.9% SLA Uptime, Priority Support, Full REST API Access.",
+            enabled: true,
+          },
+        ],
+        qaPairs: [
+          {
+            id: `qa-saas-${Date.now()}`,
+            question: "Bagaimana cara reset API Key atau password?",
+            answer: "Silakan masuk ke Dashboard -> Settings -> Security / API Keys untuk membuat ulang token baru secara instan.",
+            enabled: true,
+          },
+        ],
+        ragChunks: [
+          {
+            id: `rag-saas-${Date.now()}`,
+            title: "SLA & Escalation Policy",
+            content: "Tiket prioritas ditangani maksimal 15 menit. Sertakan screenshot error dan ID akun saat melapor.",
+            source: "Tech SOP",
+            enabled: true,
+          },
+        ],
+      },
+      general: {
+        label: "General / Booking CS",
+        prompt:
+          "Kamu adalah asisten resepsionis & Customer Service yang sopan, jelas, dan membantu menjawab informasi layanan, jadwal operasional, lokasi, serta reservasi/janji temu.",
+        products: [
+          {
+            id: `prod-gen-${Date.now()}`,
+            name: "Konsultasi & Reservasi Reguler",
+            price: "Gratis / Sesuai Layanan",
+            stock: "Tersedia Hari Ini",
+            buyUrl: "https://example.com/booking",
+            imageUrl: "",
+            description: "Jadwal Senin - Sabtu pukul 09:00 - 17:00 WIB.",
+            enabled: true,
+          },
+        ],
+        qaPairs: [
+          {
+            id: `qa-gen-${Date.now()}`,
+            question: "Bagaimana cara membuat janji temu / booking?",
+            answer: "Sebutkan Nama Lengkap, Layanan yang dipilih, serta Tanggal & Jam yang diinginkan.",
+            enabled: true,
+          },
+        ],
+        ragChunks: [
+          {
+            id: `rag-gen-${Date.now()}`,
+            title: "Lokasi & Jam Operasional",
+            content: "Buka Senin - Sabtu 09:00 - 17:00 WIB. Hari Minggu & libur nasional tutup.",
+            source: "Info Umum",
+            enabled: true,
+          },
+        ],
+      },
+    }[preset];
+
+    setAiSystemPrompt(presets.prompt);
     setKb((prev) => ({
-      products:
-        prev.products.length > 0
-          ? prev.products
-          : [
-              {
-                id: `prod-sample-1`,
-                name: "Keyboard Mechanical PC RGB",
-                price: "Rp 350.000",
-                stock: "Ready 12 pcs",
-                buyUrl: "https://shop.masdika.id/keyboard-mechanical",
-                imageUrl: "",
-                description: "Hot-swappable Blue/Red Switch, Type-C, Garansi 1 Tahun.",
-                enabled: true,
-              },
-            ],
-      qaPairs:
-        prev.qaPairs.length > 0
-          ? prev.qaPairs
-          : [
-              {
-                id: `qa-sample-1`,
-                question: "Metode pembayaran apa saja yang tersedia?",
-                answer: "Kami menerima QRIS, Virtual Account (BCA, Mandiri, BNI, BRI), dan E-Wallet.",
-                enabled: true,
-              },
-            ],
-      ragChunks:
-        prev.ragChunks.length > 0
-          ? prev.ragChunks
-          : [
-              {
-                id: `rag-sample-1`,
-                title: "Jam Operasional & Pengiriman",
-                content: "Operasional CS aktif setiap hari 08:00 - 22:00 WIB. Pesanan diproses otomatis dalam 1-5 menit setelah pembayaran terkonfirmasi.",
-                source: "Template",
-                enabled: true,
-              },
-            ],
+      products: prev.products.length > 0 ? prev.products : presets.products,
+      qaPairs: prev.qaPairs.length > 0 ? prev.qaPairs : presets.qaPairs,
+      ragChunks: prev.ragChunks.length > 0 ? prev.ragChunks : presets.ragChunks,
     }));
-    toast.success("Online Shop starter template loaded! Edit and click Save Changes.");
+    toast.success(`${presets.label} preset loaded! Customize and click Save.`);
   };
 
   const handleSave = async () => {
@@ -749,24 +851,34 @@ export function WhatsAppAutoReplyTab({
             )}
 
             <div>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  System Persona &amp; Store Instructions
+                  System Persona &amp; Bot Role Instructions
                 </label>
-                <button
-                  type="button"
-                  onClick={loadShopStarter}
-                  className="text-[11px] font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Wand2 className="w-3 h-3" />
-                  <span>Load Online Shop Starter</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: "isp", label: "ISP / WiFi CS" },
+                    { id: "shop", label: "Online Shop" },
+                    { id: "saas", label: "SaaS / Tech CS" },
+                    { id: "general", label: "General / Booking" },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => applyPresetTemplate(p.id as any)}
+                      className="px-2 py-0.5 rounded-md text-[10px] font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Wand2 className="w-2.5 h-2.5" />
+                      <span>{p.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
               <textarea
                 rows={4}
                 value={aiSystemPrompt}
                 onChange={(e) => setAiSystemPrompt(e.target.value)}
-                placeholder="Example: Kamu adalah CS ramah Toko Masdika. Jawab pertanyaan pelanggan soal produk, harga, stok, dan cara order dengan singkat dan jelas..."
+                placeholder="Example: Kamu adalah Customer Service ISP / Toko / Klinik yang ramah. Bantu jawab pertanyaan paket, troubleshooting, jadwal, atau arahkan ke admin..."
                 className={inputClass}
               />
             </div>
@@ -810,9 +922,9 @@ export function WhatsAppAutoReplyTab({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {[
-                  { id: "products", label: `Product Catalog (${kb.products.length})`, Icon: ShoppingBag },
+                  { id: "products", label: `Services & Catalog (${kb.products.length})`, Icon: ShoppingBag },
                   { id: "qa", label: `FAQ / Q&A (${kb.qaPairs.length})`, Icon: MessageSquareText },
-                  { id: "rag", label: `RAG Docs & Policies (${kb.ragChunks.length})`, Icon: BookOpen },
+                  { id: "rag", label: `RAG Docs & SOPs (${kb.ragChunks.length})`, Icon: BookOpen },
                 ].map(({ id, label, Icon }) => (
                   <button
                     key={id}
@@ -835,20 +947,20 @@ export function WhatsAppAutoReplyTab({
 
               <button
                 type="button"
-                onClick={loadShopStarter}
+                onClick={() => applyPresetTemplate("isp")}
                 className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer self-start"
               >
                 <Wand2 className="w-3.5 h-3.5" />
-                <span>Load Shop Starter</span>
+                <span>Load Preset Example</span>
               </button>
             </div>
 
-            {/* PRODUCTS CATALOG */}
+            {/* SERVICES & CATALOG */}
             {kbSection === "products" && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs text-zinc-400">
-                    Train your bot with products, prices, and stock so customers can ask anytime.
+                    Add packages, services, or products (ISP plans, clinic services, or store items) with optional links &amp; external photos.
                   </p>
                   <button
                     type="button"
@@ -856,7 +968,7 @@ export function WhatsAppAutoReplyTab({
                     className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Add Product</span>
+                    <span>Add Item</span>
                   </button>
                 </div>
 
@@ -953,7 +1065,7 @@ export function WhatsAppAutoReplyTab({
                               products: prev.products.map((p) => (p.id === prod.id ? { ...p, buyUrl: e.target.value } : p)),
                             }))
                           }
-                          placeholder="Buy / Order Link (https://...)"
+                          placeholder="Reference / Order / Portal Link (https://...)"
                           className={inputClass}
                         />
                         <input
@@ -965,7 +1077,7 @@ export function WhatsAppAutoReplyTab({
                               products: prev.products.map((p) => (p.id === prod.id ? { ...p, imageUrl: e.target.value } : p)),
                             }))
                           }
-                          placeholder="External Photo URL (https://...jpg/png - auto-sent on WA)"
+                          placeholder="External Photo / Flyer URL (https://...jpg/png - auto-sent)"
                           className={inputClass}
                         />
                       </div>

@@ -331,7 +331,7 @@ export async function generateWaAiReply(params: {
 
   const fullSystemPrompt = [
     basePersona,
-    'Rules: Reply naturally for WhatsApp (clear, concise, friendly, no overly long essays). Only state prices, stock, links, or policies that are present in the Knowledge Base below. When a product has an Order Link, always include that exact link so the customer can buy immediately. If information is missing, politely let the customer know and offer to connect them with a human admin.',
+    'Rules: Reply naturally for WhatsApp (clear, concise, friendly, no overly long essays). Only state prices, packages, troubleshooting steps, links, or policies that are present in the Knowledge Base below. When an item includes a Reference/Action Link, share that exact link when relevant. If information is missing or requires human/technician intervention, politely let the customer know and offer to escalate to a human agent.',
     contextText ? `=== KNOWLEDGE BASE ===\n${contextText}` : '',
   ]
     .filter(Boolean)
