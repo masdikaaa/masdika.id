@@ -2793,8 +2793,13 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "displayMode": "gradient",
-            "showUnfilled": true
+            "displayMode": "basic",
+            "valueMode": "color",
+            "showUnfilled": true,
+            "text": {
+              "titleSize": 13,
+              "valueSize": 14
+            }
           },
           "targets": [
             {
@@ -2844,8 +2849,13 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "displayMode": "gradient",
-            "showUnfilled": true
+            "displayMode": "basic",
+            "valueMode": "color",
+            "showUnfilled": true,
+            "text": {
+              "titleSize": 13,
+              "valueSize": 14
+            }
           },
           "targets": [
             {
@@ -3149,8 +3159,13 @@ data:
           "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
           "options": {
             "orientation": "horizontal",
-            "displayMode": "gradient",
-            "showUnfilled": true
+            "displayMode": "basic",
+            "valueMode": "color",
+            "showUnfilled": true,
+            "text": {
+              "titleSize": 13,
+              "valueSize": 14
+            }
           },
           "fieldConfig": {
             "defaults": {
