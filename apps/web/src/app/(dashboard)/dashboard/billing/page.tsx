@@ -635,45 +635,62 @@ export default function CustomerBillingPage() {
           <h2 className={cn("text-base sm:text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
             <Receipt className="w-5 h-5 text-cyan-400" /> Billing History
           </h2>
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
             {/* Calendar Filter */}
-            <div className="relative flex items-center">
+            <div className="relative flex items-center w-full sm:w-44">
               <Calendar className="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+              {!selectedDate && (
+                <span
+                  className={cn(
+                    "pointer-events-none absolute left-10 top-1/2 -translate-y-1/2 text-xs font-mono z-10",
+                    isDark ? "text-zinc-500" : "text-slate-400"
+                  )}
+                >
+                  dd/mm/yyyy
+                </span>
+              )}
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => { setSelectedDate(e.target.value); setPage(1); }}
-                className={cn("rounded-xl pl-10 pr-3 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer relative z-0 border", isDark ? "bg-[#09090b] border-white/[0.08] text-white [color-scheme:dark]" : "bg-slate-50/80 border-slate-200/90 text-slate-900 [color-scheme:light]")}
+                className={cn(
+                  "w-full min-h-[38px] appearance-none rounded-xl pl-10 pr-3 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer relative z-0 border",
+                  !selectedDate && "text-transparent [&::-webkit-datetime-edit]:opacity-0",
+                  isDark ? "bg-[#09090b] border-white/[0.08] [color-scheme:dark]" : "bg-slate-50/80 border-slate-200/90 [color-scheme:light]",
+                  selectedDate && (isDark ? "text-white" : "text-slate-900")
+                )}
                 title="Filter by date (Day/Month/Year)"
               />
             </div>
 
-            {/* Search Input */}
-            <div className="relative flex-1 sm:flex-none sm:w-64 min-w-[180px]">
-              <Search className={cn("w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2", isDark ? "text-zinc-400" : "text-slate-500")} />
-              <input
-                type="text"
-                placeholder="Search invoice, status, date..."
-                value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
-                className={cn("w-full border rounded-xl pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 placeholder:text-slate-400")}
-              />
-            </div>
+            {/* Search Input + Reset */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-64 min-w-0">
+                <Search className={cn("w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2", isDark ? "text-zinc-400" : "text-slate-500")} />
+                <input
+                  type="text"
+                  placeholder="Search invoice, status, date..."
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+                  className={cn("w-full min-h-[38px] border rounded-xl pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50/80 border-slate-200/90 text-slate-900 placeholder:text-slate-400")}
+                />
+              </div>
 
-            {/* Reset Button */}
-            {(selectedDate || searchQuery) && (
-              <button
-                onClick={() => {
-                  setSelectedDate("");
-                  setSearchQuery("");
-                  setPage(1);
-                }}
-                className={cn("p-2 rounded-xl border transition-colors font-bold flex items-center justify-center", isDark ? "bg-rose-500/10 text-rose-400 border-rose-500/20 hover:bg-rose-500 hover:text-white" : "bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200")}
-                title="Reset filters"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
+              {/* Reset Button */}
+              {(selectedDate || searchQuery) && (
+                <button
+                  onClick={() => {
+                    setSelectedDate("");
+                    setSearchQuery("");
+                    setPage(1);
+                  }}
+                  className={cn("min-h-[38px] px-2.5 rounded-xl border transition-colors font-bold flex items-center justify-center shrink-0 cursor-pointer", isDark ? "bg-rose-500/10 text-rose-400 border-rose-500/20 hover:bg-rose-500 hover:text-white" : "bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200")}
+                  title="Reset filters"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
