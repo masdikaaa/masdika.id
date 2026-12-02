@@ -47,6 +47,40 @@ spec:
       requestHeaderName: CF-Connecting-IP
 ---
 # ==============================================================================
+# 9c. BLOCK INVALID WRITE METHODS (POST/PUT/DELETE/PATCH) ON PUBLIC STATIC/SSR PAGES
+# Mencegah L7 DDoS flood seperti "POST /vps" memicu SSR rendering di Next.js.
+# ==============================================================================
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: masdika-block-public-writes
+  namespace: masdika
+spec:
+  ipAllowList:
+    sourceRange:
+      - 192.0.2.1/32
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: masdika-block-public-writes
+  namespace: masdika
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - match: (Method(`POST`) || Method(`PUT`) || Method(`DELETE`) || Method(`PATCH`)) && (Path(`/vps`) || Path(`/whatsapp-otp`) || Path(`/email`) || Path(`/ai-gateway`) || Path(`/object-storage`) || Path(`/managed-db`) || Path(`/managed-apps`) || Path(`/app-platform`) || Path(`/app-catalog`))
+      kind: Rule
+      priority: 1000
+      middlewares:
+        - name: masdika-block-public-writes
+          namespace: masdika
+      services:
+        - name: masdika-app
+          port: 3000
+---
+# ==============================================================================
 # 9b. AUTH & SENSITIVE ENDPOINTS STRICT RATE LIMITING
 # Membatasi upaya brute force, credential stuffing, dan spam pada endpoint sensitif.
 # Maksimal 10 request/menit dengan burst 5 per IP pengunjung.
