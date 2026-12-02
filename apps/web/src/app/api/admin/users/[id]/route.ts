@@ -204,15 +204,35 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
       console.warn('Admin User Deletion: Failed to cleanup Mail resources:', e?.message);
     }
 
-    // 5c. Cleanup WhatsApp OTP Gateway sessions on whatsmeow node
+    // 5c. Cleanup WhatsApp OTP Gateway sessions on whatsmeow node & custom banners in RustFS
     try {
-      const waSessions = await prisma.whatsAppSession.findMany({ where: { userId: user.id }, select: { sessionKey: true } });
+      const [waSessions, waServices] = await Promise.all([
+        prisma.whatsAppSession.findMany({ where: { userId: user.id }, select: { sessionKey: true } }),
+        prisma.whatsAppService.findMany({ where: { userId: user.id }, select: { defaultBannerUrl: true } }),
+      ]);
       if (waSessions.length > 0) {
         const { deleteWaSessionOnNode } = await import('@/lib/wa-gateway');
         for (const s of waSessions) await deleteWaSessionOnNode(s.sessionKey).catch(() => {});
       }
+      if (waServices.length > 0) {
+        const { deleteWhatsAppBannerFromRustFS } = await import('@/lib/rustfs');
+        for (const ws of waServices) {
+          if (ws.defaultBannerUrl) await deleteWhatsAppBannerFromRustFS(ws.defaultBannerUrl).catch(() => {});
+        }
+      }
     } catch (e: any) {
-      console.warn('Admin User Deletion: Failed to cleanup WA sessions:', e?.message);
+      console.warn('Admin User Deletion: Failed to cleanup WA resources:', e?.message);
+    }
+
+    // 5d. Cleanup PowerDNS zones
+    try {
+      const dnsZones = await prisma.dnsZone.findMany({ where: { userId: user.id }, select: { domain: true } });
+      if (dnsZones.length > 0) {
+        const { deletePdnsZone } = await import('@/lib/powerdns');
+        for (const z of dnsZones) await deletePdnsZone(z.domain).catch(() => {});
+      }
+    } catch (e: any) {
+      console.warn('Admin User Deletion: Failed to cleanup PowerDNS zones:', e?.message);
     }
 
     // 6. Find all SecureMedia files for this user and delete physically
@@ -259,6 +279,17 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     await prisma.vpsService.deleteMany({ where: { userId: user.id } });
     await prisma.subscription.deleteMany({ where: { userId: user.id } });
 
+    // 5e. Cleanup Cloudflare Tunnels & Domains (after VPS deletion so userHasActiveVps is false)
+    try {
+      const { cleanupUserCloudflareResourcesIfNoActiveVps } = await import('@/lib/cloudflare-cleanup');
+      await cleanupUserCloudflareResourcesIfNoActiveVps(user.id, {
+        enforceGracePeriod: false,
+        reason: 'Admin user deletion',
+      });
+    } catch (e: any) {
+      console.warn('Admin User Deletion: Failed to cleanup Cloudflare resources:', e?.message);
+    }
+
     // Support cleanup
     const userTickets = await prisma.supportTicket.findMany({ where: { userId: user.id } });
     const ticketIds = userTickets.map(t => t.id);
@@ -292,6 +323,11 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     await prisma.emailMailbox.deleteMany({ where: { userId: user.id } });
     await prisma.emailDomain.deleteMany({ where: { userId: user.id, domain: { not: DEFAULT_SHARED_MAIL_DOMAIN } } });
     await prisma.emailService.deleteMany({ where: { userId: user.id } });
+    await prisma.whatsAppDeliveryLog.deleteMany({ where: { userId: user.id } });
+    await prisma.whatsAppSession.deleteMany({ where: { userId: user.id } });
+    await prisma.whatsAppService.deleteMany({ where: { userId: user.id } });
+    await prisma.dnsZone.deleteMany({ where: { userId: user.id } });
+    await prisma.passkey.deleteMany({ where: { userId: user.id } });
     await prisma.cdnApiKey.deleteMany({ where: { userId: user.id } });
     await prisma.cdnBucket.deleteMany({ where: { userId: user.id } });
     await prisma.aiUsageLog.deleteMany({ where: { userId: user.id } });
