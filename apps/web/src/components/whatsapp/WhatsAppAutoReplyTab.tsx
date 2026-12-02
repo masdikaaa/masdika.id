@@ -531,8 +531,19 @@ export function WhatsAppAutoReplyTab({
             </div>
 
             {rules.length === 0 ? (
-              <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
-                No keyword rules yet. Click &quot;Add Keyword Rule&quot; or switch to <strong>AI Engine &amp; API</strong> for smart AI replies.
+              <div
+                className={cn(
+                  "p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2",
+                  isDark ? "border-white/15 bg-white/[0.02]" : "border-slate-300 bg-slate-50"
+                )}
+              >
+                <MessageSquareText className="w-6 h-6 text-cyan-400" />
+                <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  No Keyword Rules Configured Yet
+                </div>
+                <p className={cn("text-xs max-w-md", isDark ? "text-zinc-300" : "text-slate-600")}>
+                  Add instant keyword rules (e.g. &quot;harga&quot;, &quot;alamat&quot;) for zero-cost replies, or use <strong>2. AI Engine &amp; API</strong> for smart AI answers.
+                </p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -850,8 +861,19 @@ export function WhatsAppAutoReplyTab({
                 </div>
 
                 {kb.products.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
-                    No products added yet. Add your store items so AI knows exact prices &amp; stock.
+                  <div
+                    className={cn(
+                      "p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2",
+                      isDark ? "border-white/15 bg-white/[0.02]" : "border-slate-300 bg-slate-50"
+                    )}
+                  >
+                    <ShoppingBag className="w-6 h-6 text-cyan-400" />
+                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      No Products Added Yet
+                    </div>
+                    <p className={cn("text-xs max-w-md", isDark ? "text-zinc-300" : "text-slate-600")}>
+                      Add your products, prices, buy links, and external photo URLs so AI automatically replies with details &amp; product images.
+                    </p>
                   </div>
                 ) : (
                   kb.products.map((prod) => (
@@ -983,8 +1005,19 @@ export function WhatsAppAutoReplyTab({
                 </div>
 
                 {kb.qaPairs.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
-                    No Q&amp;A pairs yet.
+                  <div
+                    className={cn(
+                      "p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2",
+                      isDark ? "border-white/15 bg-white/[0.02]" : "border-slate-300 bg-slate-50"
+                    )}
+                  >
+                    <MessageSquareText className="w-6 h-6 text-cyan-400" />
+                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      No Q&amp;A Pairs Yet
+                    </div>
+                    <p className={cn("text-xs max-w-md", isDark ? "text-zinc-300" : "text-slate-600")}>
+                      Teach the AI exact answers for frequently asked customer questions (payment methods, shipping, warranty).
+                    </p>
                   </div>
                 ) : (
                   kb.qaPairs.map((qa) => (
@@ -1076,8 +1109,19 @@ export function WhatsAppAutoReplyTab({
                 </div>
 
                 {kb.ragChunks.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
-                    No RAG documents yet. Upload a product/policy file or add a knowledge snippet.
+                  <div
+                    className={cn(
+                      "p-6 rounded-xl border border-dashed flex flex-col items-center justify-center text-center gap-2",
+                      isDark ? "border-white/15 bg-white/[0.02]" : "border-slate-300 bg-slate-50"
+                    )}
+                  >
+                    <BookOpen className="w-6 h-6 text-cyan-400" />
+                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      No RAG Documents Yet
+                    </div>
+                    <p className={cn("text-xs max-w-md", isDark ? "text-zinc-300" : "text-slate-600")}>
+                      Upload a <code>.txt</code>, <code>.md</code>, <code>.csv</code>, or <code>.json</code> file or add a knowledge snippet manually.
+                    </p>
                   </div>
                 ) : (
                   kb.ragChunks.map((chunk) => (
