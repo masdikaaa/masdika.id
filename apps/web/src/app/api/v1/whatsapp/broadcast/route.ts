@@ -8,6 +8,10 @@ import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+const MAX_MEDIA_BASE64_BYTES = 15 * 1024 * 1024;
+const ALLOWED_MEDIA_MIME_REGEX =
+  /^(image\/(png|jpeg|jpg|webp|gif)|video\/(mp4|webm|3gpp)|application\/(pdf|zip|x-zip-compressed|msword|vnd\.openxmlformats-officedocument\.[a-z0-9.]+|vnd\.ms-excel)|text\/(plain|csv))$/i;
+
 export async function POST(req: NextRequest) {
   const auth = await authenticateWaApiKey(req, { name: 'WA_API_BROADCAST', max: 20, windowSec: 60 });
   if (auth.error) return auth.error;
@@ -69,6 +73,16 @@ export async function POST(req: NextRequest) {
   }
 
   const isDataUri = typeof mediaOrBanner === 'string' && mediaOrBanner.startsWith('data:');
+  if (isDataUri) {
+    const match = String(mediaOrBanner).match(/^data:([a-zA-Z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match || !ALLOWED_MEDIA_MIME_REGEX.test(match[1])) {
+      return waApiError('Unsupported or unsafe mediaBase64 MIME type.', 400);
+    }
+    const approxBytes = Math.ceil((match[2].length * 3) / 4);
+    if (approxBytes > MAX_MEDIA_BASE64_BYTES) {
+      return waApiError('mediaBase64 exceeds 15 MB limit.', 400);
+    }
+  }
   const message = typeof body.message === 'string' ? body.message : typeof body.text === 'string' ? body.text : undefined;
   if (!message && !mediaOrBanner) {
     return waApiError("Provide 'message' or media ('mediaUrl' / 'mediaBase64' / 'useDefaultBanner').", 400);

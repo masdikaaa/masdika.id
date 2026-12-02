@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { generateWaAiReply, parseWaKnowledgeBase, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
 
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
   if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   const user = authResult.user!;
+
+  const allowed = await checkRateLimit('WA_AI_TEST', String(user.id), 20, 60);
+  if (!allowed) {
+    return NextResponse.json({ error: 'Too many AI simulator requests. Please wait a minute.' }, { status: 429 });
+  }
 
   const { id } = await props.params;
   const serviceId = Number(id);
