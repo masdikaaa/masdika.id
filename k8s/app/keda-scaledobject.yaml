@@ -18,8 +18,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: masdika-app
-  minReplicaCount: 2 # Minimal 2 pod aktif (High Availability & Zero-Downtime)
-  maxReplicaCount: 8 # Maksimal 8 pod saat traffic lonjakan tinggi
+  minReplicaCount: 10 # Minimal 10 pod aktif (High Availability & High Traffic)
+  maxReplicaCount: 15 # Maksimal 15 pod saat traffic lonjakan tinggi
   cooldownPeriod: 300 # Stabil 5 menit sebelum scale down agar tidak flapping
   pollingInterval: 15 # Evaluasi metrik setiap 15 detik
 

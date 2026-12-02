@@ -9,8 +9,8 @@ metadata:
   labels:
     app: masdika-app
 spec:
-  # Replicas dikelola dinamis oleh HPA (2 - 5 pods)
-  replicas: 2
+  # Replicas dikelola dinamis oleh KEDA ScaledObject (min 10 pods)
+  replicas: 10
   revisionHistoryLimit: 0
   strategy:
     type: RollingUpdate
