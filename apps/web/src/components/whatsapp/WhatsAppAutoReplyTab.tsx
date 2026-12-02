@@ -44,6 +44,8 @@ export interface WaProductItem {
   name: string;
   price: string;
   stock: string;
+  buyUrl?: string;
+  imageUrl?: string;
   description: string;
   enabled: boolean;
 }
@@ -181,7 +183,7 @@ export function WhatsAppAutoReplyTab({
 
   // Simulator State
   const [simInput, setSimInput] = useState("");
-  const [simHistory, setSimHistory] = useState<Array<{ role: "user" | "assistant"; content: string; meta?: string }>>([]);
+  const [simHistory, setSimHistory] = useState<Array<{ role: "user" | "assistant"; content: string; mediaUrl?: string | null; meta?: string }>>([]);
   const [simLoading, setSimLoading] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -212,7 +214,7 @@ export function WhatsAppAutoReplyTab({
       ...prev,
       products: [
         ...prev.products,
-        { id: `prod-${Date.now()}`, name: "", price: "", stock: "Available", description: "", enabled: true },
+        { id: `prod-${Date.now()}`, name: "", price: "", stock: "Available", buyUrl: "", imageUrl: "", description: "", enabled: true },
       ],
     }));
   };
@@ -270,10 +272,12 @@ export function WhatsAppAutoReplyTab({
           : [
               {
                 id: `prod-sample-1`,
-                name: "Paket Hosting Cloud Starter",
-                price: "Rp 25.000 / bulan",
-                stock: "Ready",
-                description: "1 vCPU, 1 GB RAM, 20 GB NVMe SSD, Free SSL.",
+                name: "Keyboard Mechanical PC RGB",
+                price: "Rp 350.000",
+                stock: "Ready 12 pcs",
+                buyUrl: "https://shop.masdika.id/keyboard-mechanical",
+                imageUrl: "",
+                description: "Hot-swappable Blue/Red Switch, Type-C, Garansi 1 Tahun.",
                 enabled: true,
               },
             ],
@@ -370,7 +374,8 @@ export function WhatsAppAutoReplyTab({
         {
           role: "assistant",
           content: json.replyText,
-          meta: `${json.provider} • ${json.model} • ${json.retrievedCount} KB matched`,
+          mediaUrl: json.mediaUrl || null,
+          meta: `${json.provider} • ${json.model} • ${json.retrievedCount} KB matched${json.mediaUrl ? " • Photo attached" : ""}`,
         },
       ]);
     } catch (err: any) {
@@ -764,9 +769,9 @@ export function WhatsAppAutoReplyTab({
                   value={aiTemperature}
                   onChange={(val) => setAiTemperature(Number(val))}
                   options={[
-                    { value: 0.2, label: "0.2 — Strictly Factual (Recommended for Shop)" },
-                    { value: 0.4, label: "0.4 — Balanced & Polite" },
-                    { value: 0.7, label: "0.7 — Conversational" },
+                    { value: 0.2, label: "0.2 - Strictly Factual (Recommended for Shop)" },
+                    { value: 0.4, label: "0.4 - Balanced & Polite" },
+                    { value: 0.7, label: "0.7 - Conversational" },
                   ]}
                 />
               </div>
@@ -913,6 +918,32 @@ export function WhatsAppAutoReplyTab({
                             }))
                           }
                           placeholder="Stock (e.g. Ready 12 pcs)"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="url"
+                          value={prod.buyUrl || ""}
+                          onChange={(e) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              products: prev.products.map((p) => (p.id === prod.id ? { ...p, buyUrl: e.target.value } : p)),
+                            }))
+                          }
+                          placeholder="Buy / Order Link (https://...)"
+                          className={inputClass}
+                        />
+                        <input
+                          type="url"
+                          value={prod.imageUrl || ""}
+                          onChange={(e) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              products: prev.products.map((p) => (p.id === prod.id ? { ...p, imageUrl: e.target.value } : p)),
+                            }))
+                          }
+                          placeholder="External Photo URL (https://...jpg/png - auto-sent on WA)"
                           className={inputClass}
                         />
                       </div>
@@ -1163,7 +1194,7 @@ export function WhatsAppAutoReplyTab({
               <div key={i} className={cn("flex flex-col", item.role === "user" ? "items-end" : "items-start")}>
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-xl px-3 py-2 text-xs whitespace-pre-wrap",
+                    "max-w-[85%] rounded-xl px-3 py-2 text-xs whitespace-pre-wrap space-y-2",
                     item.role === "user"
                       ? "bg-cyan-400 text-slate-950 font-medium"
                       : isDark
@@ -1171,7 +1202,15 @@ export function WhatsAppAutoReplyTab({
                         : "bg-white text-slate-800 border border-slate-200"
                   )}
                 >
-                  {item.content}
+                  {item.mediaUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.mediaUrl}
+                      alt="Product preview"
+                      className="rounded-lg max-h-40 w-auto object-cover border border-white/10"
+                    />
+                  )}
+                  <div>{item.content}</div>
                 </div>
                 {item.meta && (
                   <span className="text-[10px] font-mono text-zinc-500 mt-1 inline-flex items-center gap-1">

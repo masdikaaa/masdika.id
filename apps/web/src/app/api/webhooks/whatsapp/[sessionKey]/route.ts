@@ -197,6 +197,7 @@ export async function POST(
 
   let replyText = matched?.replyText || '';
   let replySource: 'RULE' | 'AI' = 'RULE';
+  let aiMediaUrl: string | undefined;
 
   if (!matched && service.aiAutoReplyEnabled) {
     try {
@@ -216,6 +217,7 @@ export async function POST(
         incomingText,
       });
       replyText = aiRes.replyText;
+      aiMediaUrl = aiRes.mediaUrl;
       replySource = 'AI';
       await appendWaChatHistory(service.id, senderJid, incomingText, replyText).catch(() => {});
     } catch (aiErr: any) {
@@ -238,7 +240,7 @@ export async function POST(
       sessionId: sess.id,
       userId: service.userId,
       recipient: recipientPhone,
-      messageType: 'TEXT',
+      messageType: aiMediaUrl ? 'IMAGE' : 'TEXT',
       preview: `[${replySource === 'AI' ? 'AI Auto-Reply' : 'Auto-Reply'}] ${replyText}`,
       dailyLimit,
       requestedCount: 1,
@@ -248,11 +250,31 @@ export async function POST(
   }
 
   try {
-    const res = await sendWaMessageOnNode(sess.sessionKey, {
-      to: recipientPhone,
-      text: replyText,
-      simulateTyping: true,
-    });
+    let res;
+    if (aiMediaUrl) {
+      try {
+        res = await sendWaMessageOnNode(sess.sessionKey, {
+          to: recipientPhone,
+          text: replyText,
+          caption: replyText,
+          mediaUrl: aiMediaUrl,
+          simulateTyping: true,
+        });
+      } catch {
+        // Fallback to text-only if external product image URL is unreachable
+        res = await sendWaMessageOnNode(sess.sessionKey, {
+          to: recipientPhone,
+          text: replyText,
+          simulateTyping: true,
+        });
+      }
+    } else {
+      res = await sendWaMessageOnNode(sess.sessionKey, {
+        to: recipientPhone,
+        text: replyText,
+        simulateTyping: true,
+      });
+    }
     await prisma.whatsAppDeliveryLog.update({
       where: { id: reservation.logId },
       data: { status: 'SENT', messageId: res.data?.messageId || null },

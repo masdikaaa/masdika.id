@@ -58,6 +58,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({
       success: true,
       replyText: result.replyText,
+      mediaUrl: result.mediaUrl || null,
       provider: result.provider,
       model: result.model,
       retrievedCount: result.retrievedCount,

@@ -28,6 +28,8 @@ export interface WaProductItem {
   name: string;
   price: string;
   stock: string;
+  buyUrl?: string;
+  imageUrl?: string;
   description: string;
   enabled: boolean;
 }
@@ -82,14 +84,20 @@ export function sanitizeWaKnowledgeBase(input: any): WaKnowledgeBase {
     ? input.products
         .slice(0, 150)
         .filter((p: any) => p && typeof p === 'object' && String(p.name || '').trim())
-        .map((p: any, idx: number) => ({
-          id: String(p.id || `prod-${idx + 1}`).slice(0, 50),
-          name: String(p.name || '').trim().slice(0, 160),
-          price: String(p.price || '').trim().slice(0, 80),
-          stock: String(p.stock || 'Available').trim().slice(0, 60),
-          description: String(p.description || '').trim().slice(0, 1000),
-          enabled: p.enabled !== false,
-        }))
+        .map((p: any, idx: number) => {
+          const rawBuyUrl = String(p.buyUrl || '').trim().slice(0, 500);
+          const rawImageUrl = String(p.imageUrl || '').trim().slice(0, 500);
+          return {
+            id: String(p.id || `prod-${idx + 1}`).slice(0, 50),
+            name: String(p.name || '').trim().slice(0, 160),
+            price: String(p.price || '').trim().slice(0, 80),
+            stock: String(p.stock || 'Available').trim().slice(0, 60),
+            buyUrl: /^https?:\/\//i.test(rawBuyUrl) ? rawBuyUrl : undefined,
+            imageUrl: /^https?:\/\//i.test(rawImageUrl) ? rawImageUrl : undefined,
+            description: String(p.description || '').trim().slice(0, 1000),
+            enabled: p.enabled !== false,
+          };
+        })
     : [];
 
   const ragChunks: WaRagChunk[] = Array.isArray(input?.ragChunks)
@@ -148,10 +156,12 @@ function scoreMatch(queryTokens: string[], rawQuery: string, targetText: string)
 export function retrieveRelevantKnowledge(query: string, kb: WaKnowledgeBase): {
   contextText: string;
   retrievedCount: number;
+  topProductImageUrl?: string;
 } {
   const queryTokens = tokenize(query);
   const sections: string[] = [];
   let retrievedCount = 0;
+  let topProductImageUrl: string | undefined;
 
   const activeQa = kb.qaPairs.filter((q) => q.enabled !== false);
   if (activeQa.length > 0) {
@@ -176,6 +186,10 @@ export function retrieveRelevantKnowledge(query: string, kb: WaKnowledgeBase): {
         score: scoreMatch(queryTokens, query, `${p.name} ${p.price} ${p.stock} ${p.description}`),
       }))
       .sort((a, b) => b.score - a.score);
+    const topMatchedWithImage = rankedProds.find((x) => x.score > 0 && x.p.imageUrl);
+    if (topMatchedWithImage?.p.imageUrl) {
+      topProductImageUrl = topMatchedWithImage.p.imageUrl;
+    }
     const pickedProds =
       activeProducts.length <= 10
         ? rankedProds
@@ -187,7 +201,7 @@ export function retrieveRelevantKnowledge(query: string, kb: WaKnowledgeBase): {
           pickedProds
             .map(
               ({ p }) =>
-                `- **${p.name}**${p.price ? ` | Price: ${p.price}` : ''}${p.stock ? ` | Stock: ${p.stock}` : ''}${p.description ? ` — ${p.description}` : ''}`
+                `- **${p.name}**${p.price ? ` | Price: ${p.price}` : ''}${p.stock ? ` | Stock: ${p.stock}` : ''}${p.buyUrl ? ` | Order Link: ${p.buyUrl}` : ''}${p.description ? ` — ${p.description}` : ''}`
             )
             .join('\n')
       );
@@ -212,6 +226,7 @@ export function retrieveRelevantKnowledge(query: string, kb: WaKnowledgeBase): {
   return {
     contextText: sections.join('\n\n'),
     retrievedCount,
+    topProductImageUrl,
   };
 }
 
@@ -280,7 +295,7 @@ export async function generateWaAiReply(params: {
   knowledgeBase: WaKnowledgeBase;
   history?: WaChatTurn[];
   incomingText: string;
-}): Promise<{ replyText: string; provider: string; model: string; retrievedCount: number }> {
+}): Promise<{ replyText: string; provider: string; model: string; retrievedCount: number; mediaUrl?: string }> {
   const provider = (['MASDIKA_AI', 'CUSTOM_OPENAI', 'GEMINI', 'ANTHROPIC'].includes(params.provider)
     ? params.provider
     : 'CUSTOM_OPENAI') as WaAiProvider;
@@ -295,7 +310,20 @@ export async function generateWaAiReply(params: {
   const temperature = Math.min(1.5, Math.max(0, Number.isFinite(params.temperature) ? Number(params.temperature) : 0.4));
   const maxTokens = Math.min(2048, Math.max(64, Math.floor(Number(params.maxTokens) || 500)));
 
-  const { contextText, retrievedCount } = retrieveRelevantKnowledge(params.incomingText, params.knowledgeBase);
+  const { contextText, retrievedCount, topProductImageUrl } = retrieveRelevantKnowledge(
+    params.incomingText,
+    params.knowledgeBase
+  );
+
+  let safeMediaUrl: string | undefined;
+  if (topProductImageUrl) {
+    try {
+      await validateClusterOrStorageEndpoint(topProductImageUrl, 'Product Photo URL');
+      safeMediaUrl = topProductImageUrl;
+    } catch {
+      safeMediaUrl = undefined;
+    }
+  }
 
   const basePersona =
     (params.systemPrompt || '').trim() ||
@@ -303,7 +331,7 @@ export async function generateWaAiReply(params: {
 
   const fullSystemPrompt = [
     basePersona,
-    'Rules: Reply naturally for WhatsApp (clear, concise, friendly, no overly long essays). Only state prices, stock, or policies that are present in the Knowledge Base below. If information is missing, politely let the customer know and offer to connect them with a human admin.',
+    'Rules: Reply naturally for WhatsApp (clear, concise, friendly, no overly long essays). Only state prices, stock, links, or policies that are present in the Knowledge Base below. When a product has an Order Link, always include that exact link so the customer can buy immediately. If information is missing, politely let the customer know and offer to connect them with a human admin.',
     contextText ? `=== KNOWLEDGE BASE ===\n${contextText}` : '',
   ]
     .filter(Boolean)
@@ -395,7 +423,7 @@ export async function generateWaAiReply(params: {
 
       const replyText = String(data.choices?.[0]?.message?.content || '').trim();
       if (!replyText) throw new Error('Empty response from Masdika AI model.');
-      return { replyText, provider, model: modelRecord.modelId, retrievedCount };
+      return { replyText, provider, model: modelRecord.modelId, retrievedCount, mediaUrl: safeMediaUrl };
     } catch (err) {
       await releaseAiBalanceHold(params.userId, holdRp).catch(() => {});
       throw err;
@@ -441,7 +469,7 @@ export async function generateWaAiReply(params: {
       data.candidates?.[0]?.content?.parts?.map((p: any) => p?.text || '').join('') || ''
     ).trim();
     if (!replyText) throw new Error('Empty response from Gemini API.');
-    return { replyText, provider, model, retrievedCount };
+    return { replyText, provider, model, retrievedCount, mediaUrl: safeMediaUrl };
   }
 
   // 3. Anthropic Claude API
@@ -477,7 +505,7 @@ export async function generateWaAiReply(params: {
       data.content?.filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('') || ''
     ).trim();
     if (!replyText) throw new Error('Empty response from Anthropic API.');
-    return { replyText, provider, model, retrievedCount };
+    return { replyText, provider, model, retrievedCount, mediaUrl: safeMediaUrl };
   }
 
   // 4. Custom OpenAI-Compatible API (9Router, OpenAI, Groq, DeepSeek, OpenRouter, etc.)
@@ -506,7 +534,7 @@ export async function generateWaAiReply(params: {
   }
   const replyText = String(data.choices?.[0]?.message?.content || '').trim();
   if (!replyText) throw new Error('Empty response from AI provider.');
-  return { replyText, provider, model, retrievedCount };
+  return { replyText, provider, model, retrievedCount, mediaUrl: safeMediaUrl };
 }
 
 export async function ensureBuiltInAutoReplyWebhooks(serviceId: number): Promise<void> {
