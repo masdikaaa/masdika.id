@@ -76,18 +76,19 @@ export async function POST(
     return NextResponse.json({ error: 'Session not found' }, { status: 404 });
   }
 
-  // Verify webhook authenticity when webhookSecret is set
-  if (sess.webhookSecret) {
-    const sigHeader =
-      req.headers.get('x-webhook-signature') ||
-      req.headers.get('x-signature') ||
-      req.headers.get('x-hub-signature-256');
-    const tokenHeader = req.headers.get('x-webhook-secret');
-    const sigValid = verifyWebhookSignature(rawBody, sess.webhookSecret, sigHeader);
-    const tokenValid = tokenHeader && tokenHeader === sess.webhookSecret;
-    if (!sigValid && !tokenValid) {
-      return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
-    }
+  // Require webhookSecret and verify authenticity (prevents unauthenticated webhook spoofing)
+  if (!sess.webhookSecret) {
+    return NextResponse.json({ error: 'Webhook secret not configured for this session' }, { status: 403 });
+  }
+  const sigHeader =
+    req.headers.get('x-webhook-signature') ||
+    req.headers.get('x-signature') ||
+    req.headers.get('x-hub-signature-256');
+  const tokenHeader = req.headers.get('x-webhook-secret');
+  const sigValid = verifyWebhookSignature(rawBody, sess.webhookSecret, sigHeader);
+  const tokenValid = Boolean(tokenHeader && tokenHeader === sess.webhookSecret);
+  if (!sigValid && !tokenValid) {
+    return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
   }
 
   let payload: any;

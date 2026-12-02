@@ -13,6 +13,8 @@ import { readWhatsAppBannerFromRustFS } from '@/lib/rustfs';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 
 const MAX_MEDIA_BASE64_BYTES = 15 * 1024 * 1024; // 15 MB
+const ALLOWED_MEDIA_MIME_REGEX =
+  /^(image\/(png|jpeg|jpg|webp|gif)|video\/(mp4|webm|3gpp)|application\/(pdf|zip|x-zip-compressed|msword|vnd\.openxmlformats-officedocument\.[a-z0-9.]+|vnd\.ms-excel)|text\/(plain|csv))$/i;
 
 async function resolveSafeMedia(params: {
   mediaUrl?: unknown;
@@ -35,10 +37,11 @@ async function resolveSafeMedia(params: {
   }
 
   if (rawBase64) {
-    if (!/^data:[a-zA-Z0-9.+/-]+;base64,[A-Za-z0-9+/=]+$/.test(rawBase64)) {
-      throw new Error('Invalid base64 media data URI format.');
+    const match = rawBase64.match(/^data:([a-zA-Z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match || !ALLOWED_MEDIA_MIME_REGEX.test(match[1])) {
+      throw new Error('Unsupported or unsafe media attachment MIME type.');
     }
-    const approxBytes = Math.ceil((rawBase64.length * 3) / 4);
+    const approxBytes = Math.ceil((match[2].length * 3) / 4);
     if (approxBytes > MAX_MEDIA_BASE64_BYTES) {
       throw new Error('Media attachment exceeds 15 MB limit.');
     }
@@ -101,7 +104,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
 
   if (action === 'send-bulk') {
-    const recipients = Array.isArray(body.recipients) ? body.recipients.map(String).filter(Boolean) : [];
+    const recipients: string[] = Array.from(
+      new Set<string>(
+        (Array.isArray(body.recipients) ? body.recipients : [])
+          .map((r: unknown) => String(r || '').trim())
+          .filter(Boolean)
+      )
+    );
     if (recipients.length === 0) {
       return NextResponse.json({ error: 'At least one recipient is required.' }, { status: 400 });
     }
