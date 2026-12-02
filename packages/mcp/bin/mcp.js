@@ -843,7 +843,7 @@ rl.on("line", async (line) => {
         },
         serverInfo: {
           name: "masdika-mcp",
-          version: "1.2.0",
+          version: "1.2.1",
         },
       },
     });
