@@ -3140,6 +3140,79 @@ data:
               "refId": "B"
             }
           ]
+        },
+        {
+          "id": 11,
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
+          "type": "bargauge",
+          "title": "Top Blocked Attacker IPs (Last 15m - HTTP 403 / 429)",
+          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "orange", "value": null },
+                  { "color": "red", "value": 20 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" [15m])))",
+              "legendFormat": "{{ ClientHost }} (HTTP {{ DownstreamStatus }})",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
+          "type": "timeseries",
+          "title": "CrowdSec Active Banned IPs (by Reason & Origin)",
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+          "fieldConfig": {
+            "defaults": { "unit": "none", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "expr": "sum by (reason, origin) (cs_active_decisions{action=\"ban\"})",
+              "legendFormat": "{{ origin }}: {{ reason }}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 36 },
+          "type": "logs",
+          "title": "Live Blocked Requests & Attacker IPs (HTTP 403 / 429 - Traefik & CrowdSec)",
+          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
+          "options": {
+            "showTime": true,
+            "showLabels": false,
+            "showCommonLabels": false,
+            "wrapLogMessage": true,
+            "prettifyLogMessage": false,
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "sortOrder": "Descending"
+          },
+          "targets": [
+            {
+              "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | line_format \"HTTP {{.DownstreamStatus}} | IP={{.ClientHost}} | {{.RequestMethod}} {{.RequestPath}} | UA={{.request_User_Agent}}\"",
+              "refId": "A"
+            }
+          ]
         }
       ],
       "refresh": "5s",
