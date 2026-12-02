@@ -14,12 +14,14 @@ import {
   ShieldCheck,
   Loader2,
   RefreshCw,
+  Search,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/ui/Select";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
+import { WaGroupAvatar, type WaGroupItem } from "@/components/whatsapp/WaGroupAvatar";
 
 interface WaSessionItem {
   id: number;
@@ -27,11 +29,6 @@ interface WaSessionItem {
   phone?: string | null;
   status: string;
   simulateTyping?: boolean;
-}
-
-interface WaGroupItem {
-  id: string;
-  name: string;
 }
 
 interface WhatsAppSendBroadcastTabProps {
@@ -68,6 +65,7 @@ export function WhatsAppSendBroadcastTab({
   const [targetMode, setTargetMode] = useState<"personal" | "groups">("personal");
   const [personalInput, setPersonalInput] = useState("");
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+  const [groupSearch, setGroupSearch] = useState("");
 
   const [msgKind, setMsgKind] = useState<"TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT">("TEXT");
   const [messageText, setMessageText] = useState("");
@@ -294,72 +292,128 @@ export function WhatsAppSendBroadcastTab({
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={onFetchGroups}
-                  disabled={loadingGroups}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1.5 cursor-pointer",
-                    isDark
-                      ? "border-white/10 bg-white/[0.04] text-cyan-400 hover:bg-white/[0.08]"
-                      : "border-slate-200 bg-slate-50 text-cyan-700"
-                  )}
-                >
-                  <RefreshCw className={cn("w-3 h-3", loadingGroups && "animate-spin")} />
-                  <span>{loadingGroups ? "Loading..." : "Refresh Groups"}</span>
-                </button>
-                {groups && groups.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedGroupIds(
-                        selectedGroupIds.length === groups.length
-                          ? []
-                          : groups.map((g) => g.id)
-                      )
-                    }
-                    className="text-[11px] font-bold text-cyan-400 hover:underline cursor-pointer"
-                  >
-                    {selectedGroupIds.length === groups.length ? "Clear All" : "Select All"}
-                  </button>
-                )}
-              </div>
+              {(() => {
+                const q = groupSearch.trim().toLowerCase();
+                const filteredGroups = (groups || []).filter(
+                  (g) => !q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
+                );
+                const visibleIds = filteredGroups.map((g) => g.id);
+                const allVisibleSelected =
+                  visibleIds.length > 0 && visibleIds.every((id) => selectedGroupIds.includes(id));
 
-              <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
-                {!groups || groups.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
-                    {loadingGroups ? "Fetching joined groups..." : "No joined groups loaded yet."}
-                  </div>
-                ) : (
-                  groups.map((g) => {
-                    const checked = selectedGroupIds.includes(g.id);
-                    return (
+                return (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
                       <button
-                        key={g.id}
                         type="button"
-                        onClick={() => toggleGroup(g.id)}
+                        onClick={onFetchGroups}
+                        disabled={loadingGroups}
                         className={cn(
-                          "w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors",
-                          checked
-                            ? "border-cyan-400 bg-cyan-500/10"
-                            : isDark
-                              ? "border-white/[0.06] bg-[#0a0a0c] hover:border-white/15"
-                              : "border-slate-200 bg-slate-50"
+                          "px-3 py-1.5 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1.5 cursor-pointer",
+                          isDark
+                            ? "border-white/10 bg-white/[0.04] text-cyan-400 hover:bg-white/[0.08]"
+                            : "border-slate-200 bg-slate-50 text-cyan-700"
                         )}
                       >
-                        <div className="min-w-0">
-                          <div className={cn("text-xs font-semibold truncate", isDark ? "text-white" : "text-slate-900")}>
-                            {g.name}
-                          </div>
-                          <div className="text-[10px] font-mono text-zinc-400 truncate">{g.id}</div>
-                        </div>
-                        {checked && <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />}
+                        <RefreshCw className={cn("w-3 h-3", loadingGroups && "animate-spin")} />
+                        <span>{loadingGroups ? "Loading..." : "Refresh Groups"}</span>
                       </button>
-                    );
-                  })
-                )}
-              </div>
+                      {filteredGroups.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (allVisibleSelected) {
+                              setSelectedGroupIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+                            } else {
+                              setSelectedGroupIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+                            }
+                          }}
+                          className="text-[11px] font-bold text-cyan-400 hover:underline cursor-pointer"
+                        >
+                          {allVisibleSelected ? "Clear All" : "Select All"}
+                        </button>
+                      )}
+                    </div>
+
+                    {groups && groups.length > 0 && (
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={groupSearch}
+                          onChange={(e) => setGroupSearch(e.target.value)}
+                          placeholder="Search group name or @g.us ID..."
+                          className={cn(
+                            "w-full rounded-xl pl-8 pr-8 py-2 text-xs border focus:outline-none focus:border-cyan-400 transition-colors",
+                            isDark
+                              ? "bg-black/40 border-white/10 text-white placeholder:text-zinc-500"
+                              : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                          )}
+                        />
+                        {groupSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setGroupSearch("")}
+                            aria-label="Clear group search"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                      {!groups || groups.length === 0 ? (
+                        <div className="py-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                          {loadingGroups ? "Fetching joined groups..." : "No joined groups loaded yet."}
+                        </div>
+                      ) : filteredGroups.length === 0 ? (
+                        <div className="py-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                          No groups match &quot;{groupSearch.trim()}&quot;.
+                        </div>
+                      ) : (
+                        filteredGroups.map((g) => {
+                          const checked = selectedGroupIds.includes(g.id);
+                          return (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onClick={() => toggleGroup(g.id)}
+                              className={cn(
+                                "w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors",
+                                checked
+                                  ? "border-cyan-400 bg-cyan-500/10"
+                                  : isDark
+                                    ? "border-white/[0.06] bg-[#0a0a0c] hover:border-white/15"
+                                    : "border-slate-200 bg-slate-50"
+                              )}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <WaGroupAvatar group={g} />
+                                <div className="min-w-0">
+                                  <div className={cn("text-xs font-semibold truncate", isDark ? "text-white" : "text-slate-900")}>
+                                    {g.name}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 truncate">
+                                    <span className="truncate">{g.id}</span>
+                                    {typeof g.participantCount === "number" && g.participantCount > 0 && (
+                                      <span className="shrink-0 text-cyan-400">
+                                        • {g.participantCount} members
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              {checked && <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
         </div>

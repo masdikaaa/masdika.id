@@ -43,6 +43,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Select } from "@/components/ui/Select";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { Pagination } from "@/components/ui/Pagination";
+import { WaGroupAvatar } from "@/components/whatsapp/WaGroupAvatar";
 import { formatRupiah } from "@/lib/billing";
 import { WA_GATEWAY_PLANS, formatWaPlanName } from "@/lib/wa-plans";
 import { WhatsAppSendBroadcastTab } from "@/components/whatsapp/WhatsAppSendBroadcastTab";
@@ -162,6 +163,7 @@ export default function WhatsAppDetailPage() {
   const [checkingNumbers, setCheckingNumbers] = useState(false);
   const [checkResults, setCheckResults] = useState<any[] | null>(null);
   const [groups, setGroups] = useState<any[] | null>(null);
+  const [toolGroupSearch, setToolGroupSearch] = useState("");
   const [loadingGroups, setLoadingGroups] = useState(false);
 
   // Delivery Logs
@@ -1654,40 +1656,77 @@ resp, _ := http.DefaultClient.Do(req)`,
             )}
 
             {groups && (
-              <div className="space-y-1.5 max-h-48 overflow-y-auto text-xs">
-                {groups.map((g) => (
-                  <div
-                    key={g.id}
-                    className={cn(
-                      "flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2.5 rounded-xl border",
-                      isDark ? "bg-white/[0.03] border-white/[0.06]" : "bg-slate-50 border-slate-200"
-                    )}
-                  >
-                    <span className="font-semibold truncate">{g.name}</span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-[10px] text-zinc-400 truncate max-w-[180px]">{g.id}</span>
+              <div className="space-y-2">
+                {groups.length > 0 && (
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={toolGroupSearch}
+                      onChange={(e) => setToolGroupSearch(e.target.value)}
+                      placeholder="Search group name or @g.us ID..."
+                      className={cn(
+                        "w-full rounded-xl pl-8 pr-8 py-2 text-xs border focus:outline-none focus:border-cyan-400 transition-colors",
+                        isDark
+                          ? "bg-black/40 border-white/10 text-white placeholder:text-zinc-500"
+                          : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                      )}
+                    />
+                    {toolGroupSearch && (
                       <button
                         type="button"
-                        onClick={() => copyText(g.id, `grp-${g.id}`, "Group JID copied")}
-                        className="p-1 rounded-lg text-cyan-400 hover:bg-cyan-500/10 cursor-pointer"
-                        title="Copy Group JID"
-                      >
-                        {copiedId === `grp-${g.id}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      </button>
-                      <button
-                        type="button"
-                        title="Remove from list"
-                        onClick={() => {
-                          const next = groups.filter((item) => item.id !== g.id);
-                          setGroups(next.length > 0 ? next : null);
-                        }}
-                        className="p-1 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        onClick={() => setToolGroupSearch("")}
+                        aria-label="Clear group search"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
-                    </div>
+                    )}
                   </div>
-                ))}
+                )}
+                <div className="space-y-1.5 max-h-56 overflow-y-auto text-xs">
+                  {groups
+                    .filter((g) => {
+                      const q = toolGroupSearch.trim().toLowerCase();
+                      return !q || String(g.name || "").toLowerCase().includes(q) || String(g.id || "").toLowerCase().includes(q);
+                    })
+                    .map((g) => (
+                      <div
+                        key={g.id}
+                        className={cn(
+                          "flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border",
+                          isDark ? "bg-white/[0.03] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <WaGroupAvatar group={g} size="sm" />
+                          <span className="font-semibold truncate">{g.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono text-[10px] text-zinc-400 truncate max-w-[180px]">{g.id}</span>
+                          <button
+                            type="button"
+                            onClick={() => copyText(g.id, `grp-${g.id}`, "Group JID copied")}
+                            className="p-1 rounded-lg text-cyan-400 hover:bg-cyan-500/10 cursor-pointer"
+                            title="Copy Group JID"
+                          >
+                            {copiedId === `grp-${g.id}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            title="Remove from list"
+                            onClick={() => {
+                              const next = groups.filter((item) => item.id !== g.id);
+                              setGroups(next.length > 0 ? next : null);
+                            }}
+                            className="p-1 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </div>
             )}
           </div>

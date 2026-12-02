@@ -309,7 +309,17 @@ export async function checkWaNumberOnNode(sessionKey: string, payload: { phone?:
 }
 
 export async function getWaGroupsOnNode(sessionKey: string) {
-  return waFetch<{ success: boolean; groups: Array<{ id: string; name: string; participantCount: number }> }>(
+  return waFetch<{
+    success: boolean;
+    groups: Array<{
+      id: string;
+      name: string;
+      participantCount?: number;
+      avatarUrl?: string | null;
+      pictureUrl?: string | null;
+      profilePicUrl?: string | null;
+    }>;
+  }>(
     `/api/sessions/${encodeURIComponent(sessionKey)}/groups`,
     { method: 'GET' }
   );
