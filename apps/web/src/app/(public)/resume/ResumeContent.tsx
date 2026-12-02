@@ -657,7 +657,7 @@ export function ResumeContent({ experiences, educations, cvUrl }: ResumeContentP
         </section>
 
         {/* ── 5. CALL TO ACTION ──────────────────────────────────────── */}
-        <section className="pt-16 pb-0">
+        <section className="pt-10 sm:pt-14 pb-0">
           <GlowCtaCard>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
               <div className="max-w-2xl space-y-2.5">

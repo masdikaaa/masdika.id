@@ -230,7 +230,7 @@ export function BlogPostClient({ initialPost, initialRecentPosts, slug }: BlogPo
 
   if (!post) {
     return (
-      <div className="pt-28 sm:pt-36 md:pt-40 lg:pt-56 pb-20 lg:pb-28 text-center min-h-screen">
+      <div className="pt-28 sm:pt-36 md:pt-40 lg:pt-56 pb-10 sm:pb-14 text-center min-h-screen">
         <h1 className={cn("text-3xl font-bold mb-4", isDark ? "bg-gradient-to-br from-cyan-400 to-cyan-200 bg-clip-text text-transparent" : "text-slate-900")}>Post not found</h1>
         <Link href="/blog" className={cn("hover:underline", isDark ? "text-cyan-400 hover:text-cyan-300" : "text-cyan-600 hover:text-cyan-500")}>Return to Blog</Link>
       </div>

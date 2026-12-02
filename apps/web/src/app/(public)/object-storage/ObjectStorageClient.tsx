@@ -555,7 +555,7 @@ export default function ObjectStorageClient({
         )}
 
         {/* ── 5. THREE-STEP WORKFLOW ────────── */}
-        <section className="py-10 sm:py-14 relative z-10">
+        <section className="pt-10 sm:pt-14 pb-0 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               STORAGE WORKFLOW

@@ -448,7 +448,7 @@ export default function DnsPublicClient({
   const activeSetup = setupTabs.find((t) => t.id === activeTab) ?? setupTabs[0];
 
   return (
-    <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-12 sm:pb-16 overflow-x-hidden text-[var(--text-primary)] transition-colors duration-300 relative">
+    <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden text-[var(--text-primary)] transition-colors duration-300 relative">
 
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
         {/* 1. HERO SECTION */}
@@ -1869,7 +1869,7 @@ export default function DnsPublicClient({
         <FaqSection faqs={DNS_FAQS} />
 
         {/* 8. BOTTOM CTA CARD (Always final section above footer) */}
-        <section className="py-10 sm:py-14 relative z-10 w-full">
+        <section className="pt-10 sm:pt-14 pb-0 relative z-10 w-full">
           <GlowCtaCard>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
               <div className="max-w-2xl space-y-3">

@@ -532,7 +532,7 @@ export default function CommunityClient({ initialGroups }: { initialGroups: Comm
         </section>
 
         {/* ── 3. SUBMIT GROUP SECTION (Design-system Compliant Card) ────── */}
-        <section id="submit-group" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
+        <section id="submit-group" className="scroll-mt-24 pt-10 sm:pt-14 pb-0 relative z-10">
           <div className="relative rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 sm:p-12 overflow-hidden shadow-xl">
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               

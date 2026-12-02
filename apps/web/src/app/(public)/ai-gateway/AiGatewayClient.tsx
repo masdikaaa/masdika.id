@@ -1389,7 +1389,7 @@ export default function AiGatewayClient({
         <FaqSection faqs={AI_FAQS} />
 
         {/* ── 9. FINAL CTA SECTION ────────────────────────────────────────── */}
-        <section className="py-10 sm:py-14 relative z-10 w-full">
+        <section className="pt-10 sm:pt-14 pb-0 relative z-10 w-full">
           <GlowCtaCard>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
               <div className="max-w-2xl space-y-2.5">

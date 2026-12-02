@@ -432,7 +432,7 @@ export default function MirrorClient() {
   const activeSnippet = DISTROS.find((d) => d.id === activeTab)?.snippet || DISTROS[0].snippet;
 
   return (
-    <div className="flex flex-col min-h-screen pt-24 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden text-[var(--text-primary)] transition-colors duration-300 relative">
+    <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden text-[var(--text-primary)] transition-colors duration-300 relative">
 
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
         {/* 1. HERO SECTION */}
@@ -1214,7 +1214,7 @@ export default function MirrorClient() {
         <FaqSection faqs={MIRROR_FAQS} />
 
         {/* 8. BOTTOM CTA (Always final section above footer) */}
-        <section className="py-10 sm:py-14 relative z-10">
+        <section className="pt-10 sm:pt-14 pb-0 relative z-10">
           <GlowCtaCard>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
               <div className="max-w-2xl space-y-3">
