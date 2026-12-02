@@ -262,3 +262,41 @@ data:
             annotations:
               summary: "⚠️ High Volume of Upstream Vendor CVEs in Cluster Infrastructure"
               description: "Total critical vulnerabilities in third-party infrastructure images exceeded 100. Review Trivy reports in Grafana Security Dashboard."
+
+      # ==========================================
+      # 7. DDOS & HTTP FLOOD DETECTION ALERTS
+      # ==========================================
+      - name: masdika-ddos-flood-alerts
+        rules:
+          # 22. Sudden HTTP Flood / Traffic Spike on Ingress
+          - alert: HttpFloodTrafficSpike
+            expr: sum(rate(traefik_entrypoint_requests_total[1m])) > 120
+            for: 1m
+            labels:
+              severity: warning
+              tier: security
+            annotations:
+              summary: "🚨 High Ingress Traffic Spike Detected ({{ printf \"%.1f\" $value }} req/s)"
+              description: "Traefik ingress request rate exceeded 120 req/s over 1 minute. Check Grafana 'DDoS & HTTP Flood Radar' dashboard."
+
+          # 23. Active Flood Mitigation (403 / 429 Surge)
+          - alert: HttpFloodMitigationActive
+            expr: sum(rate(traefik_entrypoint_requests_total{code=~"403|429"}[1m])) > 30
+            for: 1m
+            labels:
+              severity: warning
+              tier: security
+            annotations:
+              summary: "🛡️ Traefik Actively Blocking Flood Traffic ({{ printf \"%.1f\" $value }} blocked req/s)"
+              description: "Traefik is blocking >30 req/s with HTTP 403/429. An active L7 flood or brute-force attack may be targeting masdika.id."
+
+          # 24. Kernel TCP Listen Queue Drops
+          - alert: TcpListenDropsDetected
+            expr: sum(rate(node_netstat_TcpExt_ListenDrops[1m])) > 5
+            for: 1m
+            labels:
+              severity: critical
+              tier: infrastructure
+            annotations:
+              summary: "🚨 Kernel TCP Listen Queue Drops Detected"
+              description: "Node kernel is dropping incoming TCP connections ({{ printf \"%.1f\" $value }}/s). Possible SYN flood or socket exhaustion."
