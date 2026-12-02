@@ -32,6 +32,8 @@ spec:
   rateLimit:
     average: 150
     burst: 50
+    sourceCriterion:
+      requestHeaderName: CF-Connecting-IP
 ---
 # ==============================================================================
 # 9b. AUTH & SENSITIVE ENDPOINTS STRICT RATE LIMITING
@@ -48,6 +50,8 @@ spec:
     average: 10
     burst: 5
     period: 1m
+    sourceCriterion:
+      requestHeaderName: CF-Connecting-IP
 ---
 # ==============================================================================
 # 10. TRAEFIK INGRESS
