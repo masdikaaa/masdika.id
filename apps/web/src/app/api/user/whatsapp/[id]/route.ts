@@ -281,16 +281,18 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   if ((autoReplyEnabled === true || aiAutoReplyEnabled === true) && service.sessions.length > 0) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
     for (const sess of service.sessions) {
-      if (!sess.webhookUrl) {
-        const builtInWebhook = `${baseUrl}/api/webhooks/whatsapp/${sess.sessionKey}`;
+      const builtInWebhook = `${baseUrl}/api/webhooks/whatsapp/${sess.sessionKey}`;
+      if (!sess.webhookUrl || sess.webhookUrl.includes(`/api/webhooks/whatsapp/${sess.sessionKey}`)) {
         await updateWaWebhookOnNode(sess.sessionKey, {
           label: sess.label,
           webhookUrl: builtInWebhook,
           webhookSecret: sess.webhookSecret || '',
         }).catch(() => {});
-        await prisma.whatsAppSession
-          .update({ where: { id: sess.id }, data: { webhookUrl: builtInWebhook } })
-          .catch(() => {});
+        if (sess.webhookUrl !== builtInWebhook) {
+          await prisma.whatsAppSession
+            .update({ where: { id: sess.id }, data: { webhookUrl: builtInWebhook } })
+            .catch(() => {});
+        }
       }
     }
   }

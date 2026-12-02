@@ -94,6 +94,7 @@ export async function POST(
   const sigValid = verifyWebhookSignature(rawBody, sess.webhookSecret, sigHeader);
   const tokenValid = Boolean(tokenHeader && tokenHeader === sess.webhookSecret);
   if (!sigValid && !tokenValid) {
+    console.warn(`[WA_WEBHOOK] Unauthorized webhook attempt for session=${sessionKey}`);
     return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
   }
 
@@ -102,6 +103,12 @@ export async function POST(
     payload = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+  }
+
+  // Ignore non-message events (e.g. receipt, presence, qr, connected) if event field is explicitly provided
+  const evt = String(payload?.event || payload?.type || '').toLowerCase();
+  if (evt && !['message', 'messages.upsert', 'message.received', 'incoming_message', 'chat'].includes(evt)) {
+    return NextResponse.json({ success: true, skipped: `ignored_event:${evt}` });
   }
 
   // Forward to customer's external webhookUrl if it's not pointing back to this endpoint (prevent loop)
@@ -145,31 +152,53 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'own_message' });
   }
 
-  const senderJid = String(
+  const chatJid = String(
+    payload?.chat || payload?.key?.remoteJid || payload?.data?.chat || payload?.Info?.Chat || ''
+  ).trim();
+
+  const rawFrom = String(
     payload?.from ||
       payload?.sender ||
-      payload?.chat ||
       payload?.data?.from ||
-      payload?.key?.remoteJid ||
+      payload?.Info?.Sender ||
+      chatJid ||
       ''
   ).trim();
+
+  const altPhoneOrJid = String(
+    payload?.senderAlt || payload?.phone || payload?.fromPhone || payload?.data?.phone || ''
+  ).trim();
+
+  const senderJid =
+    rawFrom.endsWith('@lid') && chatJid.endsWith('@s.whatsapp.net')
+      ? chatJid
+      : rawFrom.endsWith('@lid') && altPhoneOrJid
+        ? altPhoneOrJid
+        : rawFrom;
 
   if (
     !senderJid ||
     senderJid === 'status@broadcast' ||
     senderJid.endsWith('@g.us') ||
+    chatJid.endsWith('@g.us') ||
     senderJid.endsWith('@newsletter')
   ) {
     return NextResponse.json({ success: true, skipped: 'non_personal_chat' });
   }
 
+  const msgObj = typeof payload?.message === 'object' && payload.message ? payload.message : null;
   const incomingText = String(
     payload?.text ??
-      payload?.message ??
+      (typeof payload?.message === 'string' ? payload.message : undefined) ??
       payload?.body ??
       payload?.caption ??
       payload?.data?.text ??
-      payload?.data?.message ??
+      payload?.data?.body ??
+      (typeof payload?.data?.message === 'string' ? payload.data.message : undefined) ??
+      msgObj?.conversation ??
+      msgObj?.extendedTextMessage?.text ??
+      msgObj?.imageMessage?.caption ??
+      msgObj?.videoMessage?.caption ??
       ''
   ).trim();
 
@@ -230,7 +259,10 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'empty_reply' });
   }
 
-  const recipientPhone = senderJid.replace(/@s\.whatsapp\.net$/i, '');
+  // Normalize recipient: strip device suffix (e.g. 628123:12@s.whatsapp.net -> 628123)
+  const recipientPhone = senderJid.includes('@lid')
+    ? senderJid
+    : senderJid.replace(/:\d+(?=@)/, '').replace(/@s\.whatsapp\.net$/i, '');
   const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
 
   let reservation;

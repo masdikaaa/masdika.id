@@ -70,6 +70,11 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const pairingPhone = body?.pairingPhone ? String(body.pairingPhone).trim() : undefined;
   const sessionKey = `wa_${service.id}_${crypto.randomBytes(6).toString('hex')}`;
   const webhookSecret = crypto.randomBytes(16).toString('hex');
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
+  const builtInWebhookUrl =
+    service.autoReplyEnabled || service.aiAutoReplyEnabled
+      ? `${baseUrl}/api/webhooks/whatsapp/${sessionKey}`
+      : undefined;
 
   let dbSession;
   try {
@@ -87,6 +92,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
           label,
           status: 'QR_PENDING',
           webhookSecret,
+          ...(builtInWebhookUrl ? { webhookUrl: builtInWebhookUrl } : {}),
         },
       });
     });
@@ -104,6 +110,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     const nodeRes = await connectWaSessionOnNode(sessionKey, {
       label,
       webhookSecret,
+      ...(builtInWebhookUrl ? { webhookUrl: builtInWebhookUrl } : {}),
       pairingPhone,
     });
     return NextResponse.json({
