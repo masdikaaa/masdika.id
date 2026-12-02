@@ -245,6 +245,18 @@ export async function GET(req: Request) {
       console.error('Failed to prune expired WhatsAppDeliveryLog entries:', waPruneErr);
     }
 
+    // --- 30-Day AI Gateway Usage Log Retention ---
+    // Only prunes AiUsageLog telemetry older than 30 days; never touches AiApiKey, AiModel, or user balance.
+    let deletedAiLogsCount = 0;
+    try {
+      const prunedAi = await prisma.aiUsageLog.deleteMany({
+        where: { createdAt: { lt: thirtyDaysAgo } },
+      });
+      deletedAiLogsCount = prunedAi.count;
+    } catch (aiPruneErr) {
+      console.error('Failed to prune expired AiUsageLog entries:', aiPruneErr);
+    }
+
     return NextResponse.json({
       success: true,
       deletedMediaCount: deletedCount,
@@ -253,6 +265,7 @@ export async function GET(req: Request) {
       deletedCfTunnels,
       deletedEmailLogsCount,
       deletedWaLogsCount,
+      deletedAiLogsCount,
     });
   } catch (error: any) {
     console.error('Cron cleanup error:', error);
