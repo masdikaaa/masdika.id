@@ -55,6 +55,27 @@ export default function WhatsAppApiDocsPage() {
       desc: "Check whether up to 100 phone numbers are active on WhatsApp before sending messages to reduce bounce/spam risk.",
       example: `curl -X POST "${baseUrl}/api/v1/whatsapp/check-number" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "phones": ["081234567890", "6285700001111"]\n  }'`,
     },
+    {
+      method: "POST",
+      path: "/api/v1/whatsapp/broadcast",
+      title: "Bulk Anti-Ban Broadcast (Personal Numbers & Groups)",
+      desc: "Dispatch text, images, MP4 videos, PDF documents, or branded banners to up to 250 numbers or WhatsApp Groups (@g.us) with automatic anti-ban queue jitter.",
+      example: `curl -X POST "${baseUrl}/api/v1/whatsapp/broadcast" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "recipients": ["081234567890", "6285700001111", "120363041234567890@g.us"],\n    "message": "Monthly network maintenance tonight at 23:00 WIB.",\n    "mediaUrl": "https://example.com/notice-banner.jpg",\n    "simulateTyping": true\n  }'`,
+    },
+    {
+      method: "GET",
+      path: "/api/v1/whatsapp/groups",
+      title: "List Joined WhatsApp Groups (@g.us)",
+      desc: "Fetch all WhatsApp groups joined by your paired session, including group JID (@g.us), group name, and participant count for broadcast targeting.",
+      example: `curl -X GET "${baseUrl}/api/v1/whatsapp/groups" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY"`,
+    },
+    {
+      method: "PATCH",
+      path: "/api/v1/whatsapp/auto-reply",
+      title: "Configure AI Chat Bot (RAG), Multi-Model Fallback & Keyword Rules",
+      desc: "Read (GET) or update (PATCH) your Keyword Auto-Reply rules, AI LLM provider (9Router, OpenAI, Gemini, Claude, Masdika AI), comma-separated model fallback list, cooldown, and RAG/Catalog knowledge base.",
+      example: `curl -X PATCH "${baseUrl}/api/v1/whatsapp/auto-reply" \\\n  -H "Authorization: Bearer masdika_YOUR_WA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "aiEnabled": true,\n    "aiProvider": "CUSTOM_OPENAI",\n    "aiBaseUrl": "https://router.example.com/v1",\n    "aiModel": "cx/gpt-5-mini, gemini-2.5-flash, deepseek-chat",\n    "autoReplyCooldown": 3,\n    "aiSystemPrompt": "Helpful 24/7 customer assistant. Answer concisely in Indonesian."\n  }'`,
+    },
   ];
 
   return (
@@ -81,7 +102,7 @@ export default function WhatsAppApiDocsPage() {
           </span>
         </div>
         <p className={cn("text-xs sm:text-sm max-w-3xl", isDark ? "text-zinc-400" : "text-slate-600")}>
-          Complete REST API &amp; usage guide for sending OTP codes, branded banner cards, media, and verifying WhatsApp numbers.
+          Complete REST API &amp; usage guide for sending OTP codes, branded banner cards, bulk broadcasts, WhatsApp group discovery, AI Chat Bot (RAG) configuration, and number verification.
         </p>
       </div>
 
@@ -373,7 +394,7 @@ resp, _ := http.DefaultClient.Do(req)`}
                   <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-                  <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>bash — cURL</span>
+                  <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>bash - cURL</span>
                 </div>
                 <button
                   type="button"
@@ -414,7 +435,7 @@ resp, _ := http.DefaultClient.Do(req)`}
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-                <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>Laravel — WebhookController.php</span>
+                <span className={cn("ml-2 text-[10px] font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>Laravel - WebhookController.php</span>
               </div>
               <button
                 type="button"

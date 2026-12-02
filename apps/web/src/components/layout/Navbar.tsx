@@ -182,7 +182,7 @@ const DEV_MENU_ITEMS: MenuItem[] = [
   },
   {
     title: "WhatsApp OTP",
-    description: "Multi-session WhatsApp OTP gateway with branded cards, anti-ban jitter & REST API.",
+    description: "Multi-session WhatsApp OTP, Broadcast & AI Bot (RAG) gateway with REST API.",
     href: "/whatsapp-otp",
     icon: Smartphone,
     badge: "New",

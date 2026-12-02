@@ -225,8 +225,8 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'no_rule_matched' });
   }
 
-  // Anti-loop & anti-ban per-sender cooldown (0 = instant every chat, or 1-3600s)
-  const cooldown = Math.min(3600, Math.max(0, Number(service.autoReplyCooldown ?? 60)));
+  // Anti-loop & anti-ban per-sender cooldown (0 = instant every chat, default 3s)
+  const cooldown = Math.min(3600, Math.max(0, Number(service.autoReplyCooldown ?? 3)));
   if (cooldown > 0) {
     const allowed = await checkRateLimit(
       'WA_AUTO_REPLY',
@@ -263,7 +263,6 @@ export async function POST(
       replyText = aiRes.replyText;
       aiMediaUrl = aiRes.mediaUrl;
       replySource = 'AI';
-      await appendWaChatHistory(service.id, senderJid, incomingText, replyText).catch(() => {});
     } catch (aiErr: any) {
       console.error('[WA_AI_AUTOREPLY_ERROR]', aiErr?.message || aiErr);
       return NextResponse.json({ success: true, skipped: 'ai_generation_failed' });
@@ -305,27 +304,32 @@ export async function POST(
           text: replyText,
           caption: replyText,
           mediaUrl: aiMediaUrl,
-          simulateTyping: true,
+          simulateTyping: sess.simulateTyping,
         });
       } catch {
         // Fallback to text-only if external product image URL is unreachable
         res = await sendWaMessageOnNode(sess.sessionKey, {
           to: recipientPhone,
           text: replyText,
-          simulateTyping: true,
+          simulateTyping: sess.simulateTyping,
         });
       }
     } else {
       res = await sendWaMessageOnNode(sess.sessionKey, {
         to: recipientPhone,
         text: replyText,
-        simulateTyping: true,
+        simulateTyping: sess.simulateTyping,
       });
     }
-    await prisma.whatsAppDeliveryLog.update({
-      where: { id: reservation.logId },
-      data: { status: 'SENT', messageId: res.data?.messageId || null },
-    });
+    await Promise.allSettled([
+      prisma.whatsAppDeliveryLog.update({
+        where: { id: reservation.logId },
+        data: { status: 'SENT', messageId: res.data?.messageId || null },
+      }),
+      ...(replySource === 'AI'
+        ? [appendWaChatHistory(service.id, senderJid, incomingText, replyText)]
+        : []),
+    ]);
     return NextResponse.json({
       success: true,
       replied: true,

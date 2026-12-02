@@ -314,10 +314,11 @@ export async function generateWaAiReply(params: {
     .slice(0, 5);
   if (modelCandidates.length === 0) modelCandidates.push(defaultModel);
 
+  const timeoutMs = modelCandidates.length > 1 ? 15000 : 25000;
   let lastError: Error | null = null;
   for (const model of modelCandidates) {
     try {
-      return await callSingleWaAiModel({ ...params, provider, model });
+      return await callSingleWaAiModel({ ...params, provider, model, timeoutMs });
     } catch (err: any) {
       lastError = err instanceof Error ? err : new Error(String(err || 'AI model failed'));
     }
@@ -332,6 +333,7 @@ async function callSingleWaAiModel(params: {
   encryptedApiKey?: string | null;
   plainApiKey?: string | null;
   model: string;
+  timeoutMs: number;
   systemPrompt?: string | null;
   temperature?: number;
   maxTokens?: number;
@@ -339,7 +341,7 @@ async function callSingleWaAiModel(params: {
   history?: WaChatTurn[];
   incomingText: string;
 }): Promise<{ replyText: string; provider: string; model: string; retrievedCount: number; mediaUrl?: string }> {
-  const { provider, model } = params;
+  const { provider, model, timeoutMs } = params;
   const temperature = Math.min(1.5, Math.max(0, Number.isFinite(params.temperature) ? Number(params.temperature) : 0.4));
   const maxTokens = Math.min(2048, Math.max(64, Math.floor(Number(params.maxTokens) || 500)));
 
@@ -428,7 +430,7 @@ async function callSingleWaAiModel(params: {
           temperature,
           stream: false,
         }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const data = await upstreamRes.json().catch(() => null);
       if (!upstreamRes.ok || !data) {
@@ -500,7 +502,7 @@ async function callSingleWaAiModel(params: {
         contents,
         generationConfig: { temperature, maxOutputTokens: maxTokens },
       }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
@@ -536,7 +538,7 @@ async function callSingleWaAiModel(params: {
           { role: 'user', content: params.incomingText },
         ],
       }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
@@ -567,7 +569,7 @@ async function callSingleWaAiModel(params: {
       temperature,
       stream: false,
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) {

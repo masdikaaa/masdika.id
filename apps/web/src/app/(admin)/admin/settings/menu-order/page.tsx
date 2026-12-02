@@ -23,7 +23,7 @@ const MENU_META: Record<string, { label: string; description: string; icon: Reac
   "app-platform": { label: "App Platform",   description: "Git-to-Container PaaS with BuildKit, CI/CD webhooks & live Linux PTY.", icon: AppWindow, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   "managed-apps": { label: "Managed Apps",   description: "Deploy Hermes Agent, 9Router, n8n, OpenCode, OpenClaw & OmniRoute on Kubernetes.", icon: Boxes, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   email:         { label: "Email & SMTP",   description: "Enterprise mailboxes, 2048-bit DKIM rotation, DMARC wizard & high deliverability relay.", icon: Mail, color: "text-cyan-400", bg: "bg-cyan-500/10" },
-  "whatsapp-otp": { label: "WhatsApp OTP",  description: "Multi-session WhatsApp OTP gateway with branded cards, anti-ban jitter & REST API.", icon: Smartphone, color: "text-cyan-400", bg: "bg-cyan-500/10" },
+  "whatsapp-otp": { label: "WhatsApp OTP",  description: "Multi-session WhatsApp OTP, Broadcast & AI Bot (RAG) gateway with REST API.", icon: Smartphone, color: "text-cyan-400", bg: "bg-cyan-500/10" },
   about:     { label: "About",               description: "Learn more about who we are and what we do.",                  icon: User,      color: "text-cyan-400", bg: "bg-cyan-500/10" },
   services:  { label: "Services",            description: "Professional services tailored for your needs.",               icon: Server,    color: "text-cyan-400", bg: "bg-cyan-500/10" },
   portfolio: { label: "Portfolio",           description: "A showcase of our past projects and achievements.",            icon: LayoutDashboard, color: "text-cyan-400", bg: "bg-cyan-500/10" },

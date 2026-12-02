@@ -7,16 +7,19 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "WhatsApp OTP Gateway - Multi-Session API & Branded OTP Studio",
+    absolute: "WhatsApp OTP Gateway - Multi-Session API, Broadcast & AI Bot (RAG)",
   },
   description:
-    "Send branded WhatsApp OTP codes, invoices, and real-time notifications from your own numbers. Multi-device QR & Pairing Code sessions, anti-ban typing simulation, number checker, HMAC webhooks, and Rupiah Pay-As-You-Go billing.",
+    "Send branded WhatsApp OTP codes, run GUI media & group broadcasts, and automate 24/7 replies with AI Chat Bot (RAG), multi-model fallback, and keyword rules from your own paired numbers.",
   keywords: [
     "WhatsApp OTP Gateway",
+    "WhatsApp AI Bot RAG",
+    "WhatsApp Broadcast API",
     "WhatsApp API Indonesia",
     "WhatsApp OTP Murah",
     "Branded WhatsApp OTP",
     "Multi Session WhatsApp Gateway",
+    "WhatsApp Multi Model AI Bot",
     "WhatsApp Webhook HMAC",
     "Pay As You Go WhatsApp API",
     "Masdika WhatsApp OTP",
@@ -25,9 +28,9 @@ export const metadata: Metadata = {
     canonical: "https://www.masdika.id/whatsapp-otp",
   },
   openGraph: {
-    title: "WhatsApp OTP Gateway - Multi-Session API & Branded OTP Studio",
+    title: "WhatsApp OTP Gateway - Multi-Session API, Broadcast & AI Bot (RAG)",
     description:
-      "Send branded WhatsApp OTP codes, invoices, and notifications from your own numbers with anti-ban jitter, HMAC webhooks, and Rupiah Pay-As-You-Go pricing.",
+      "Send branded WhatsApp OTP codes, bulk media/group broadcasts, and AI auto-replies (RAG + multi-model fallback) with anti-ban jitter and Rupiah Pay-As-You-Go pricing.",
     url: "https://www.masdika.id/whatsapp-otp",
     siteName: "Masdika",
     images: [
@@ -35,7 +38,7 @@ export const metadata: Metadata = {
         url: OG_IMAGE_PATH,
         width: 1200,
         height: 630,
-        alt: "Masdika WhatsApp OTP Gateway - Multi-Session API & Branded OTP Studio",
+        alt: "Masdika WhatsApp OTP Gateway - Multi-Session API, Broadcast & AI Bot",
       },
     ],
     locale: "en_US",
@@ -43,9 +46,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "WhatsApp OTP Gateway - Multi-Session API & Branded OTP Studio",
+    title: "WhatsApp OTP Gateway - Multi-Session API, Broadcast & AI Bot (RAG)",
     description:
-      "Multi-session WhatsApp OTP gateway with branded banners, typing presence simulation, number verification, and transparent Rupiah Pay-As-You-Go billing.",
+      "Multi-session WhatsApp OTP, Broadcast & AI Chat Bot (RAG) gateway with branded banners, typing presence anti-ban jitter, and Rupiah Pay-As-You-Go billing.",
     images: [OG_IMAGE_PATH],
   },
 };
@@ -61,7 +64,7 @@ export default function WhatsAppOtpLandingPage() {
         sku: "MASDIKA-WA-OTP-01",
         mpn: "WA-OTP-GATEWAY",
         description:
-          "Multi-session WhatsApp OTP and transactional notification gateway with branded OTP cards, anti-ban jitter queue, batch number checker, and HMAC-SHA256 webhooks.",
+          "Multi-session WhatsApp OTP, bulk media/group broadcast, and AI Chat Bot (RAG + multi-model fallback) gateway with branded OTP cards, anti-ban jitter queue, batch number checker, and HMAC-SHA256 webhooks.",
         category: "Cloud Computing > Messaging & OTP",
         image: "https://www.masdika.id/images/mascots/whatsapp-otp.webp",
         brand: {
@@ -92,10 +95,18 @@ export default function WhatsAppOtpLandingPage() {
           },
           {
             "@type": "Question",
-            name: "How does the Anti-Ban protection work?",
+            name: "Can I connect my own AI models (9Router, OpenAI, Gemini, Claude) and train RAG / Catalog data?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Every gateway enforces randomized queue jitter, optional typing presence simulation before sending, daily quota pacing, and batch number pre-verification to minimize spam risk.",
+              text: "Yes! Every gateway includes a Smart AI Customer Bot with comma-separated multi-model auto-fallback, RAG document/FAQ/catalog training (ISP WiFi CS, Online Shop with auto product photos, SaaS Helpdesk, or pure Contextual General AI), plus free Keyword Auto-Reply rules.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How does the Anti-Ban protection work for fast AI replies and broadcasts?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Every gateway enforces per-session serialized queue pacing with randomized jitter, optional typing presence simulation, inbound 1-on-1 chat isolation (ignoring groups and newsletters), daily quota limits, and batch number pre-verification.",
             },
           },
           {

@@ -155,7 +155,7 @@ export function WhatsAppAutoReplyTab({
 
   // Keyword Auto-Reply State
   const [enabled, setEnabled] = useState(initialEnabled);
-  const [cooldown, setCooldown] = useState(Math.max(0, initialCooldown ?? 60));
+  const [cooldown, setCooldown] = useState(Math.max(0, initialCooldown ?? 3));
   const [rules, setRules] = useState<AutoReplyRule[]>(() => parseRules(initialRulesRaw));
 
   // AI Auto-Reply State
@@ -644,11 +644,11 @@ export function WhatsAppAutoReplyTab({
               value={cooldown}
               onChange={(val) => setCooldown(Number(val))}
               options={[
-                { value: 0, label: "0 seconds (Instant - Every Chat)" },
-                { value: 3, label: "3 seconds (Fast & Safe - Every Chat)" },
-                { value: 15, label: "15 seconds (Fast Chat)" },
+                { value: 0, label: "0 seconds - Instant (Every Chat)" },
+                { value: 3, label: "3 seconds - Fast & Safe (Recommended)" },
+                { value: 15, label: "15 seconds" },
                 { value: 30, label: "30 seconds" },
-                { value: 60, label: "60 seconds (Recommended)" },
+                { value: 60, label: "60 seconds" },
                 { value: 180, label: "3 minutes" },
                 { value: 300, label: "5 minutes" },
               ]}

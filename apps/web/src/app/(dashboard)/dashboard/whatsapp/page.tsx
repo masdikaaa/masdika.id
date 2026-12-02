@@ -64,7 +64,7 @@ export default function WhatsAppListPage() {
             </span>
           </div>
           <p className={cn("text-xs sm:text-sm mt-1", isDark ? "text-zinc-400" : "text-slate-600")}>
-            Connect your own WhatsApp numbers via QR or 8-digit Pairing Code, send branded OTP cards, and stream 30-day delivery logs.
+            Connect your own WhatsApp numbers via QR or 8-digit Pairing Code, send branded OTP cards, run GUI Media &amp; Group Broadcasts, and automate replies with AI Chat Bot (RAG) &amp; multi-model fallback.
           </p>
         </div>
 
@@ -291,8 +291,8 @@ export default function WhatsAppListPage() {
               <div className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                 Deploy WA Gateway
               </div>
-              <p className="text-xs text-zinc-500 max-w-[220px]">
-                Multi-session WhatsApp OTP &amp; Notification relay starting from Rp 5.000/mo
+              <p className="text-xs text-zinc-500 max-w-[240px]">
+                Multi-session WhatsApp OTP, Media Broadcast &amp; AI Chat Bot (RAG) starting from Rp 5.000/mo
               </p>
             </div>
           </Link>

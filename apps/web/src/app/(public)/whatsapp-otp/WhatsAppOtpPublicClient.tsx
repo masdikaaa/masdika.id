@@ -12,12 +12,13 @@ import {
   Check,
   CheckCircle2,
   Webhook,
-  Users,
   Send,
   Sparkles,
   Activity,
   Image as ImageIcon,
   MessageSquare,
+  Bot,
+  BookOpen,
 } from "lucide-react";
 import {
   SiNodedotjs,
@@ -41,8 +42,16 @@ const WA_FAQS = [
     a: "No! Pair your existing WhatsApp or WhatsApp Business number in seconds using QR Code scan or an 8-digit Pairing Code. Your REST API endpoint is ready immediately without waiting for template reviews.",
   },
   {
-    q: "How does Masdika protect my WhatsApp number from getting banned?",
-    a: "Our Go whatsmeow engine implements randomized inter-message jitter, optional 'typing...' presence simulation before each dispatch, daily send quota pacing, and a pre-flight Number Checker API so you never blast invalid numbers.",
+    q: "How does the AI Chat Bot, RAG Knowledge Base, and Multi-Model Fallback work?",
+    a: "Connect any OpenAI-compatible router (9Router, OpenAI, Groq, DeepSeek), Google Gemini, Anthropic Claude, or Masdika AI Gateway. Enter up to 5 comma-separated models for automatic failover, train RAG documents/FAQs/product catalogs (ISP WiFi CS, Online Shop with automatic product photos & order links, SaaS Helpdesk), or leave RAG empty so the AI answers naturally in context.",
+  },
+  {
+    q: "Is fast 0s - 3s AI Auto-Reply safe from WhatsApp bans?",
+    a: "Yes! Outbound messages pass through a per-session Go queue with an enforced 800ms - 2100ms randomized anti-ban jitter floor and optional 'typing...' presence. Auto-replies only respond to inbound 1-on-1 personal messages initiated by the sender while automatically ignoring groups (@g.us), channels (@newsletter), and self-messages.",
+  },
+  {
+    q: "Can I send bulk media broadcasts to contacts and WhatsApp Groups without coding?",
+    a: "Yes! Use the built-in Send & Broadcast GUI tab (or POST /api/v1/whatsapp/broadcast) to dispatch text, photos, MP4 videos, PDF/Office documents, or branded banners to up to 250 numbers or joined WhatsApp Groups (@g.us) per batch.",
   },
   {
     q: "Can I customize the OTP banner and message branding?",
@@ -50,11 +59,11 @@ const WA_FAQS = [
   },
   {
     q: "How do I receive delivery status & incoming message events?",
-    a: "Configure a Webhook URL and secret in your gateway dashboard. Masdika signs every event (message sent, delivered, read, incoming reply, session status) with an HMAC-SHA256 signature header so your backend can verify authenticity.",
+    a: "Configure a Webhook URL and secret in your gateway dashboard. Masdika signs every event (message sent, delivered, read, incoming reply, session status) with an X-Masdika-Signature HMAC-SHA256 header so your backend can verify authenticity.",
   },
   {
     q: "Can I connect multiple WhatsApp numbers in one gateway?",
-    a: "Yes! Depending on your plan (1 up to 15 active devices), you can pair multiple numbers under a single API key and route OTP traffic across specific sessions or automatic connected fallback.",
+    a: "Yes! Depending on your plan (1 up to 20 active devices), you can pair multiple numbers under a single API key and route OTP, Broadcast, or AI Bot traffic across specific sessions.",
   },
   {
     q: "How does Pay-As-You-Go vs Monthly billing work?",
@@ -193,19 +202,19 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
                   size="md"
                   className="font-mono uppercase whitespace-nowrap"
                 >
-                  MULTI-SESSION WHATSAPP OTP GATEWAY
+                  WHATSAPP OTP, BROADCAST &amp; AI BOT GATEWAY
                 </Badge>
               </div>
 
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-5xl xl:text-6xl 2xl:text-[68px] font-black tracking-tight leading-[1.08] text-balance mb-4 text-[var(--text-primary)]">
                 Instant Branded <br />
                 <span className="bg-gradient-to-r from-cyan-400 via-cyan-300 to-cyan-100 bg-clip-text text-transparent">
-                  WhatsApp OTP API.
+                  WhatsApp OTP &amp; AI Bot.
                 </span>
               </h1>
 
               <p className="text-lg md:text-xl mb-10 max-w-xl leading-relaxed text-[var(--text-secondary)] font-normal">
-                Dispatch verification codes, PDF invoices, and system alerts directly from your own paired WhatsApp numbers. Engineered with Branded OTP Studio, smart typing presence anti-ban jitter, batch number checker, and HMAC-SHA256 webhooks.
+                Dispatch branded OTP cards, run GUI media &amp; group broadcasts, and automate 24/7 customer replies with AI Chat Bot (RAG), multi-model fallback, and anti-ban queue jitter directly from your own paired WhatsApp numbers.
               </p>
 
               <div className="flex flex-wrap items-center gap-4">
@@ -228,17 +237,17 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
               </div>
             </div>
 
-            {/* Right – Hero Mascot */}
+            {/* Right - Hero Mascot */}
             <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
                 imageSrc="/images/mascots/whatsapp-otp.webp"
-                imageAlt="Masdika – Multi-Session WhatsApp OTP Gateway"
+                imageAlt="Masdika - Multi-Session WhatsApp OTP, Broadcast & AI Bot Gateway"
                 imageWidth={1536}
                 imageHeight={1024}
                 badges={[
                   { icon: QrCode, label: "Instant Pairing", value: "QR Scan & 8-Digit Code" },
-                  { icon: ShieldCheck, label: "Anti-Ban Engine", value: "Typing Presence & Jitter" },
-                  { icon: Webhook, label: "Webhook Events", value: "HMAC-SHA256 Signed" },
+                  { icon: Bot, label: "AI Chat Bot + RAG", value: "Multi-Model Auto-Fallback" },
+                  { icon: Send, label: "GUI & API Broadcast", value: "Media, PDF & WA Groups" },
                   { icon: Zap, label: "Pay-As-You-Go", value: "Starting from Rp 7 / Hour" },
                 ]}
               />
@@ -405,6 +414,89 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
                   <span className="text-cyan-700 dark:text-cyan-400 font-mono font-semibold">~1.2s avg dispatch</span>
                 </div>
               </div>
+            </div>
+          </FadeIn>
+        </section>
+
+        {/* ── 1.5 COMPLETE WHATSAPP SUITE (6-Card Feature Grid) ────────── */}
+        <section id="features" className="py-10 sm:py-14 relative z-10">
+          <FadeIn>
+            <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+              <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+                ALL-IN-ONE WHATSAPP PLATFORM
+              </span>
+              <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+                Complete OTP, Broadcast &amp; AI Customer Bot Suite
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+                Everything you need to verify users, broadcast media updates, and run 24/7 AI support from a single dashboard or REST API.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[
+                {
+                  icon: Sparkles,
+                  badge: "OTP STUDIO",
+                  title: "Branded OTP Cards & Instant Pairing",
+                  desc: "Pair personal or WhatsApp Business numbers via QR scan or 8-digit Pairing Code. Upload custom 16:9 / 4:3 / 1:1 banners hosted on RustFS S3.",
+                },
+                {
+                  icon: Bot,
+                  badge: "MULTI-MODEL AI",
+                  title: "Smart AI Chat Bot & Auto-Fallback",
+                  desc: "Connect 9Router, OpenAI, Groq, DeepSeek, Gemini, Claude, or Masdika AI. Add up to 5 comma-separated models for automatic zero-downtime failover and 8-turn chat memory.",
+                },
+                {
+                  icon: BookOpen,
+                  badge: "RAG & CATALOG",
+                  title: "RAG Docs, FAQ & Product Catalog",
+                  desc: "1-click presets for ISP / WiFi CS, Online Shop, SaaS Helpdesk, and Booking. Automatically sends external product photos and order links, or runs as pure Contextual AI.",
+                },
+                {
+                  icon: Send,
+                  badge: "BROADCAST GUI",
+                  title: "Media & WhatsApp Group Broadcast",
+                  desc: "Send text, photos, MP4 videos, PDF/Office documents, or banners to up to 250 numbers or joined WhatsApp Groups (@g.us) with anti-ban jitter pacing.",
+                },
+                {
+                  icon: MessageSquare,
+                  badge: "ZERO-COST RULES",
+                  title: "Keyword Auto-Reply & Live Simulator",
+                  desc: "Handle exact, contains, or regex triggers instantly at zero LLM cost, and test AI + RAG responses inside the built-in macOS Live Chat Simulator before going live.",
+                },
+                {
+                  icon: Terminal,
+                  badge: "API & MCP",
+                  title: "REST API v1, Webhooks & MCP Tools",
+                  desc: "Full endpoints for /send, /broadcast, /groups, /check-number, and /auto-reply with X-Masdika-Signature HMAC-SHA256 webhooks and @masdika/mcp agent tools.",
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#09090b] p-6 flex flex-col justify-between gap-4 hover:border-cyan-500/40 transition-colors shadow-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <span className="text-[10px] font-mono font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-full border border-cyan-500/20">
+                          {item.badge}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold text-[var(--text-primary)] mb-2">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </FadeIn>
         </section>

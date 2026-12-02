@@ -1734,7 +1734,7 @@ model WhatsAppService {
 
   // Built-in Auto-Reply & Anti-Loop Settings
   autoReplyEnabled    Boolean   @default(false)
-  autoReplyCooldown   Int       @default(60)
+  autoReplyCooldown   Int       @default(3)
   autoReplyRules      String?   @db.Text
 
   // AI Auto-Reply & Knowledge Base (RAG / Online Shop / Custom LLM)

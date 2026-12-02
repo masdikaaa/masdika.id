@@ -14,7 +14,7 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   {
     id: 'wa-nano',
     name: 'WA Nano',
-    tagline: 'Entry-level OTP & notifications for personal projects & UMKM',
+    tagline: 'Entry-level OTP, AI Chat Bot & notifications for personal projects & UMKM',
     monthlyPrice: 5000,
     hourlyRate: 7,
     maxDevices: 1,
@@ -22,14 +22,14 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '1 Active WhatsApp Device (QR / Pairing Code)',
       '300 Messages / Day',
-      'Branded Image + OTP Card & Salin OTP',
-      'Anti-Ban Queue + Random Jitter',
+      'Branded OTP Studio + RustFS Banner',
+      'AI Chat Bot (RAG) + Keyword Auto-Reply',
     ],
   },
   {
     id: 'wa-micro',
     name: 'WA Micro',
-    tagline: 'Dual-device redundancy for small stores & login OTPs',
+    tagline: 'Dual-device redundancy with AI Bot & Broadcast for small stores',
     monthlyPrice: 10000,
     hourlyRate: 14,
     maxDevices: 2,
@@ -37,14 +37,14 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '2 Active WhatsApp Devices',
       '800 Messages / Day',
-      'Branded OTP Studio + RustFS Banner',
-      'REST API & 30-Day Delivery Logs',
+      'AI Bot + Multi-Model Fallback & Catalog RAG',
+      'GUI Media & Group Broadcast + REST API',
     ],
   },
   {
     id: 'wa-starter',
     name: 'WA Starter',
-    tagline: 'Reliable transactional OTP for growing apps & online stores',
+    tagline: 'Reliable OTP, AI Customer Support & Broadcast for growing stores',
     monthlyPrice: 15000,
     hourlyRate: 21,
     maxDevices: 3,
@@ -53,14 +53,14 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '3 Active WhatsApp Devices',
       '1,500 Messages / Day',
-      'Media, PDF Invoice, Location & vCard',
-      'Real-Time HMAC Webhooks + Ack Status',
+      'AI Chat Bot (RAG, Catalog & Live Simulator)',
+      'Media, PDF, Group Broadcast & HMAC Webhooks',
     ],
   },
   {
     id: 'wa-growth',
     name: 'WA Growth',
-    tagline: 'Higher daily throughput for SaaS apps & multi-brand senders',
+    tagline: 'Higher daily throughput for SaaS, ISPs & multi-brand AI support',
     monthlyPrice: 25000,
     hourlyRate: 35,
     maxDevices: 4,
@@ -68,14 +68,14 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '4 Active WhatsApp Devices',
       '3,000 Messages / Day',
-      'Number Checker & Group Messaging',
-      'Typing Simulation & Anti-Ban Protection',
+      'AI Bot Multi-Model Fallback (up to 5 Models)',
+      'Number Checker, Group Broadcast & Anti-Ban Jitter',
     ],
   },
   {
     id: 'wa-pro',
     name: 'WA Pro',
-    tagline: 'Multi-session gateway for fintech, marketplaces & high-volume alerts',
+    tagline: 'Multi-session gateway for fintech, ISPs, marketplaces & AI CS',
     monthlyPrice: 45000,
     hourlyRate: 63,
     maxDevices: 6,
@@ -83,8 +83,8 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '6 Active WhatsApp Devices',
       '6,000 Messages / Day',
-      'Bulk Broadcast Queue (up to 250/batch)',
-      'Priority Queue + Full Webhook Events',
+      'Bulk Media & Group Broadcast (up to 250/batch)',
+      'AI Bot + RAG Docs, Priority Queue & Webhooks',
     ],
   },
   {
@@ -98,14 +98,14 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '8 Active WhatsApp Devices',
       '9,000 Messages / Day',
-      'Branded OTP Studio + RustFS Banner',
-      'Real-Time HMAC Webhooks + Group API',
+      'Branded OTP Studio + AI Bot Catalog Photos',
+      'Real-Time HMAC Webhooks + Group & Broadcast API',
     ],
   },
   {
     id: 'wa-business',
     name: 'WA Business',
-    tagline: 'High-concurrency multi-device pool for teams & resellers',
+    tagline: 'High-concurrency multi-device pool for teams, ISPs & resellers',
     monthlyPrice: 75000,
     hourlyRate: 104,
     maxDevices: 10,
@@ -113,8 +113,8 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '10 Active WhatsApp Devices',
       '12,000 Messages / Day',
-      'Batch Number Verification (100/call)',
-      'Full REST API + 30-Day Audit Logs',
+      'Batch Number Verification (100/call) + AI Bot',
+      'Full REST API + MCP Tools + 30-Day Audit Logs',
     ],
   },
   {
@@ -128,8 +128,8 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
     features: [
       '20 Active WhatsApp Devices',
       '30,000 Messages / Day',
-      'Unlimited Branded OTP Templates',
-      'Full REST API + Priority Support',
+      'Unlimited Branded OTP, AI RAG & Broadcasts',
+      'Full REST API + MCP Tools + Priority Support',
     ],
   },
 ];
