@@ -4,6 +4,8 @@ import { requireAuth } from '@/lib/auth-middleware';
 import { deleteWaSessionOnNode, getWaDailyUsedCount, getWaSessionStatusOnNode, updateWaWebhookOnNode } from '@/lib/wa-gateway';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 import { deleteWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from '@/lib/rustfs';
+import { encryptDeterministic } from '@/lib/encryption';
+import { maskSecretKey, parseWaKnowledgeBase, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
 
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -68,11 +70,30 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     })
   );
 
-  const dailyUsedToday = await getWaDailyUsedCount(prisma, service.id).catch(() => 0);
+  const [dailyUsedToday, availableAiModels] = await Promise.all([
+    getWaDailyUsedCount(prisma, service.id).catch(() => 0),
+    prisma.aiModel
+      .findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+        select: { modelId: true, name: true, provider: true },
+      })
+      .catch(() => []),
+  ]);
+
+  const { aiApiKey: rawEncryptedAiKey, ...safeService } = service;
 
   return NextResponse.json({
     success: true,
-    service: { ...service, dailyUsedToday, sessions: enrichedSessions },
+    service: {
+      ...safeService,
+      hasAiApiKey: Boolean(rawEncryptedAiKey),
+      aiApiKeyMasked: maskSecretKey(rawEncryptedAiKey),
+      aiKnowledge: parseWaKnowledgeBase(service.aiKnowledgeJson),
+      dailyUsedToday,
+      sessions: enrichedSessions,
+    },
+    availableAiModels,
   });
 }
 
@@ -125,6 +146,69 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     body.autoReplyCooldown !== undefined
       ? Math.min(3600, Math.max(15, Number(body.autoReplyCooldown) || 60))
       : undefined;
+
+  // AI Auto-Reply & Knowledge Base (RAG) validation
+  const aiAutoReplyEnabled =
+    body.aiAutoReplyEnabled !== undefined ? Boolean(body.aiAutoReplyEnabled) : undefined;
+  const aiProvider =
+    body.aiProvider !== undefined
+      ? ['MASDIKA_AI', 'CUSTOM_OPENAI', 'GEMINI', 'ANTHROPIC'].includes(String(body.aiProvider))
+        ? String(body.aiProvider)
+        : 'CUSTOM_OPENAI'
+      : undefined;
+
+  let aiBaseUrl: string | null | undefined = undefined;
+  if (body.aiBaseUrl !== undefined) {
+    const rawBase = String(body.aiBaseUrl || '').trim().slice(0, 300);
+    if (!rawBase) {
+      aiBaseUrl = null;
+    } else {
+      try {
+        await validateClusterOrStorageEndpoint(rawBase, 'AI API Base URL');
+        aiBaseUrl = rawBase.replace(/\/+$/, '');
+      } catch (e: any) {
+        return NextResponse.json({ error: e?.message || 'Invalid AI API Base URL' }, { status: 400 });
+      }
+    }
+  }
+
+  let aiApiKeyUpdate: string | null | undefined = undefined;
+  if (body.clearAiApiKey === true) {
+    aiApiKeyUpdate = null;
+  } else if (typeof body.aiApiKey === 'string' && body.aiApiKey.trim().length > 0) {
+    const trimmedKey = body.aiApiKey.trim().slice(0, 500);
+    aiApiKeyUpdate = encryptDeterministic(trimmedKey);
+  }
+
+  const aiModel =
+    body.aiModel !== undefined
+      ? String(body.aiModel || '').trim().slice(0, 120) || 'gpt-4o-mini'
+      : undefined;
+  const aiSystemPrompt =
+    body.aiSystemPrompt !== undefined
+      ? String(body.aiSystemPrompt || '').trim().slice(0, 6000) || null
+      : undefined;
+  const aiTemperature =
+    body.aiTemperature !== undefined
+      ? Math.min(1.5, Math.max(0, Number(body.aiTemperature) || 0.4))
+      : undefined;
+  const aiMaxTokens =
+    body.aiMaxTokens !== undefined
+      ? Math.min(2048, Math.max(64, Math.floor(Number(body.aiMaxTokens) || 500)))
+      : undefined;
+
+  let aiKnowledgeJson: string | undefined = undefined;
+  if (body.aiKnowledge !== undefined) {
+    const sanitizedKb = sanitizeWaKnowledgeBase(body.aiKnowledge);
+    const serialized = JSON.stringify(sanitizedKb);
+    if (serialized.length > 200_000) {
+      return NextResponse.json(
+        { error: 'Knowledge Base size exceeds 200 KB limit. Please trim large documents.' },
+        { status: 400 }
+      );
+    }
+    aiKnowledgeJson = serialized;
+  }
 
   let defaultBannerUrl: string | null | undefined = undefined;
   if (body.defaultBannerUrl !== undefined) {
@@ -181,11 +265,20 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       ...(autoReplyEnabled !== undefined ? { autoReplyEnabled } : {}),
       ...(autoReplyCooldown !== undefined ? { autoReplyCooldown } : {}),
       ...(autoReplyRulesJson !== undefined ? { autoReplyRules: autoReplyRulesJson } : {}),
+      ...(aiAutoReplyEnabled !== undefined ? { aiAutoReplyEnabled } : {}),
+      ...(aiProvider !== undefined ? { aiProvider } : {}),
+      ...(aiBaseUrl !== undefined ? { aiBaseUrl } : {}),
+      ...(aiApiKeyUpdate !== undefined ? { aiApiKey: aiApiKeyUpdate } : {}),
+      ...(aiModel !== undefined ? { aiModel } : {}),
+      ...(aiSystemPrompt !== undefined ? { aiSystemPrompt } : {}),
+      ...(aiTemperature !== undefined ? { aiTemperature } : {}),
+      ...(aiMaxTokens !== undefined ? { aiMaxTokens } : {}),
+      ...(aiKnowledgeJson !== undefined ? { aiKnowledgeJson } : {}),
     },
   });
 
   // Ensure sessions without a custom external webhook point to built-in Masdika Auto-Reply webhook
-  if (autoReplyEnabled === true && service.sessions.length > 0) {
+  if ((autoReplyEnabled === true || aiAutoReplyEnabled === true) && service.sessions.length > 0) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
     for (const sess of service.sessions) {
       if (!sess.webhookUrl) {
@@ -202,7 +295,16 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     }
   }
 
-  return NextResponse.json({ success: true, service: updated });
+  const { aiApiKey: updatedRawKey, ...safeUpdated } = updated;
+  return NextResponse.json({
+    success: true,
+    service: {
+      ...safeUpdated,
+      hasAiApiKey: Boolean(updatedRawKey),
+      aiApiKeyMasked: maskSecretKey(updatedRawKey),
+      aiKnowledge: parseWaKnowledgeBase(updated.aiKnowledgeJson),
+    },
+  });
 }
 
 export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {

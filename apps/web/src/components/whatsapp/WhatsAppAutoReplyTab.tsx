@@ -1,9 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, Plus, Trash2, Save, ShieldAlert, Loader2 } from "lucide-react";
+import {
+  Bot,
+  Plus,
+  Trash2,
+  Save,
+  ShieldAlert,
+  Loader2,
+  Sparkles,
+  BookOpen,
+  ShoppingBag,
+  MessageSquareText,
+  FileUp,
+  Send,
+  KeyRound,
+  Cpu,
+  CheckCircle2,
+  Wand2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/Select";
+import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 
 export interface AutoReplyRule {
   id: string;
@@ -13,12 +32,59 @@ export interface AutoReplyRule {
   enabled: boolean;
 }
 
+export interface WaQaPair {
+  id: string;
+  question: string;
+  answer: string;
+  enabled: boolean;
+}
+
+export interface WaProductItem {
+  id: string;
+  name: string;
+  price: string;
+  stock: string;
+  description: string;
+  enabled: boolean;
+}
+
+export interface WaRagChunk {
+  id: string;
+  title: string;
+  content: string;
+  source?: string;
+  enabled: boolean;
+}
+
+export interface WaKnowledgeBase {
+  qaPairs: WaQaPair[];
+  products: WaProductItem[];
+  ragChunks: WaRagChunk[];
+}
+
+export interface AvailableAiModel {
+  modelId: string;
+  name: string;
+  provider: string;
+}
+
 interface WhatsAppAutoReplyTabProps {
   serviceId: number;
   isDark: boolean;
   initialEnabled: boolean;
   initialCooldown: number;
   initialRulesRaw?: string | null;
+  initialAiEnabled?: boolean;
+  initialAiProvider?: string | null;
+  initialAiBaseUrl?: string | null;
+  initialHasAiApiKey?: boolean;
+  initialAiApiKeyMasked?: string | null;
+  initialAiModel?: string | null;
+  initialAiSystemPrompt?: string | null;
+  initialAiTemperature?: number | null;
+  initialAiMaxTokens?: number | null;
+  initialAiKnowledge?: WaKnowledgeBase | null;
+  availableAiModels?: AvailableAiModel[];
   onSaved: () => void;
 }
 
@@ -32,17 +98,92 @@ function parseRules(raw?: string | null): AutoReplyRule[] {
   }
 }
 
+function chunkDocumentText(title: string, text: string, source: string): WaRagChunk[] {
+  const clean = text.replace(/\r\n/g, "\n").trim();
+  if (!clean) return [];
+  const maxLen = 1500;
+  if (clean.length <= maxLen) {
+    return [{ id: `rag-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title, content: clean, source, enabled: true }];
+  }
+  const chunks: WaRagChunk[] = [];
+  let cursor = 0;
+  let part = 1;
+  while (cursor < clean.length && chunks.length < 25) {
+    let end = Math.min(clean.length, cursor + maxLen);
+    if (end < clean.length) {
+      const nl = clean.lastIndexOf("\n", end);
+      if (nl > cursor + 400) end = nl;
+    }
+    const slice = clean.slice(cursor, end).trim();
+    if (slice) {
+      chunks.push({
+        id: `rag-${Date.now()}-${part}-${Math.random().toString(36).slice(2, 5)}`,
+        title: `${title} (Part ${part})`,
+        content: slice,
+        source,
+        enabled: true,
+      });
+      part++;
+    }
+    cursor = end;
+  }
+  return chunks;
+}
+
 export function WhatsAppAutoReplyTab({
   serviceId,
   isDark,
   initialEnabled,
   initialCooldown,
   initialRulesRaw,
+  initialAiEnabled = false,
+  initialAiProvider = "CUSTOM_OPENAI",
+  initialAiBaseUrl = "",
+  initialHasAiApiKey = false,
+  initialAiApiKeyMasked = null,
+  initialAiModel = "gpt-4o-mini",
+  initialAiSystemPrompt = "",
+  initialAiTemperature = 0.4,
+  initialAiMaxTokens = 500,
+  initialAiKnowledge,
+  availableAiModels = [],
   onSaved,
 }: WhatsAppAutoReplyTabProps) {
+  const [subTab, setSubTab] = useState<"rules" | "ai" | "knowledge">("rules");
+
+  // Keyword Auto-Reply State
   const [enabled, setEnabled] = useState(initialEnabled);
   const [cooldown, setCooldown] = useState(Math.max(15, initialCooldown || 60));
   const [rules, setRules] = useState<AutoReplyRule[]>(() => parseRules(initialRulesRaw));
+
+  // AI Auto-Reply State
+  const [aiEnabled, setAiEnabled] = useState(Boolean(initialAiEnabled));
+  const [aiProvider, setAiProvider] = useState<string>(initialAiProvider || "CUSTOM_OPENAI");
+  const [aiBaseUrl, setAiBaseUrl] = useState<string>(initialAiBaseUrl || "");
+  const [aiApiKeyInput, setAiApiKeyInput] = useState<string>("");
+  const [clearAiApiKey, setClearAiApiKey] = useState<boolean>(false);
+  const [aiModel, setAiModel] = useState<string>(initialAiModel || "gpt-4o-mini");
+  const [aiSystemPrompt, setAiSystemPrompt] = useState<string>(initialAiSystemPrompt || "");
+  const [aiTemperature, setAiTemperature] = useState<number>(
+    typeof initialAiTemperature === "number" ? initialAiTemperature : 0.4
+  );
+  const [aiMaxTokens, setAiMaxTokens] = useState<number>(
+    typeof initialAiMaxTokens === "number" ? initialAiMaxTokens : 500
+  );
+
+  // Knowledge Base / Training State
+  const [kb, setKb] = useState<WaKnowledgeBase>(() => ({
+    qaPairs: initialAiKnowledge?.qaPairs || [],
+    products: initialAiKnowledge?.products || [],
+    ragChunks: initialAiKnowledge?.ragChunks || [],
+  }));
+  const [kbSection, setKbSection] = useState<"products" | "qa" | "rag">("products");
+
+  // Simulator State
+  const [simInput, setSimInput] = useState("");
+  const [simHistory, setSimHistory] = useState<Array<{ role: "user" | "assistant"; content: string; meta?: string }>>([]);
+  const [simLoading, setSimLoading] = useState(false);
+
   const [saving, setSaving] = useState(false);
 
   const addRule = () => {
@@ -66,6 +207,103 @@ export function WhatsAppAutoReplyTab({
     setRules((prev) => prev.filter((r) => r.id !== id));
   };
 
+  const addProduct = () => {
+    setKb((prev) => ({
+      ...prev,
+      products: [
+        ...prev.products,
+        { id: `prod-${Date.now()}`, name: "", price: "", stock: "Available", description: "", enabled: true },
+      ],
+    }));
+  };
+
+  const addQaPair = () => {
+    setKb((prev) => ({
+      ...prev,
+      qaPairs: [...prev.qaPairs, { id: `qa-${Date.now()}`, question: "", answer: "", enabled: true }],
+    }));
+  };
+
+  const addRagChunk = () => {
+    setKb((prev) => ({
+      ...prev,
+      ragChunks: [...prev.ragChunks, { id: `rag-${Date.now()}`, title: "", content: "", source: "Manual", enabled: true }],
+    }));
+  };
+
+  const handleUploadRagFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      toast.error("Knowledge file max size is 512 KB.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      const baseTitle = file.name.replace(/\.[^.]+$/, "");
+      const newChunks = chunkDocumentText(baseTitle, text, file.name);
+      if (newChunks.length === 0) {
+        toast.error("File is empty or unreadable.");
+        return;
+      }
+      setKb((prev) => ({
+        ...prev,
+        ragChunks: [...prev.ragChunks, ...newChunks].slice(0, 100),
+      }));
+      toast.success(`Imported ${newChunks.length} RAG chunk(s) from "${file.name}"`);
+    } catch {
+      toast.error("Failed to read knowledge file.");
+    }
+  };
+
+  const loadShopStarter = () => {
+    if (!aiSystemPrompt.trim()) {
+      setAiSystemPrompt(
+        "Kamu adalah asisten Customer Service toko online yang ramah, cepat tanggap, dan informatif. Gunakan bahasa Indonesia yang sopan, jelaskan harga dan stok sesuai Katalog Produk, dan arahkan pembeli untuk konfirmasi order dengan menyebutkan nama produk + jumlah."
+      );
+    }
+    setKb((prev) => ({
+      products:
+        prev.products.length > 0
+          ? prev.products
+          : [
+              {
+                id: `prod-sample-1`,
+                name: "Paket Hosting Cloud Starter",
+                price: "Rp 25.000 / bulan",
+                stock: "Ready",
+                description: "1 vCPU, 1 GB RAM, 20 GB NVMe SSD, Free SSL.",
+                enabled: true,
+              },
+            ],
+      qaPairs:
+        prev.qaPairs.length > 0
+          ? prev.qaPairs
+          : [
+              {
+                id: `qa-sample-1`,
+                question: "Metode pembayaran apa saja yang tersedia?",
+                answer: "Kami menerima QRIS, Virtual Account (BCA, Mandiri, BNI, BRI), dan E-Wallet.",
+                enabled: true,
+              },
+            ],
+      ragChunks:
+        prev.ragChunks.length > 0
+          ? prev.ragChunks
+          : [
+              {
+                id: `rag-sample-1`,
+                title: "Jam Operasional & Pengiriman",
+                content: "Operasional CS aktif setiap hari 08:00 - 22:00 WIB. Pesanan diproses otomatis dalam 1-5 menit setelah pembayaran terkonfirmasi.",
+                source: "Template",
+                enabled: true,
+              },
+            ],
+    }));
+    toast.success("Online Shop starter template loaded! Edit and click Save Changes.");
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -76,186 +314,893 @@ export function WhatsAppAutoReplyTab({
           autoReplyEnabled: enabled,
           autoReplyCooldown: cooldown,
           autoReplyRules: rules.filter((r) => r.replyText.trim().length > 0),
+          aiAutoReplyEnabled: aiEnabled,
+          aiProvider,
+          aiBaseUrl,
+          ...(aiApiKeyInput.trim() ? { aiApiKey: aiApiKeyInput.trim() } : {}),
+          ...(clearAiApiKey ? { clearAiApiKey: true } : {}),
+          aiModel,
+          aiSystemPrompt,
+          aiTemperature,
+          aiMaxTokens,
+          aiKnowledge: kb,
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "Failed to save Auto-Reply settings");
-      toast.success("Auto-Reply rules saved!");
+      if (!res.ok) throw new Error(json.error || "Failed to save Auto-Reply & AI settings");
+      setAiApiKeyInput("");
+      setClearAiApiKey(false);
+      toast.success("Auto-Reply & AI Bot settings saved!");
       onSaved();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to save Auto-Reply settings");
+      toast.error(err?.message || "Failed to save Auto-Reply & AI settings");
     } finally {
       setSaving(false);
     }
   };
 
+  const handleSimulateAi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const msg = simInput.trim();
+    if (!msg) return;
+    setSimInput("");
+    setSimHistory((prev) => [...prev, { role: "user", content: msg }]);
+    setSimLoading(true);
+    try {
+      const res = await fetch(`/api/user/whatsapp/${serviceId}/ai-test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: msg,
+          aiProvider,
+          aiBaseUrl,
+          ...(aiApiKeyInput.trim() ? { aiApiKey: aiApiKeyInput.trim() } : {}),
+          aiModel,
+          aiSystemPrompt,
+          aiTemperature,
+          aiMaxTokens,
+          aiKnowledge: kb,
+          history: simHistory.slice(-6).map((h) => ({ role: h.role, content: h.content })),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "AI test failed");
+      setSimHistory((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: json.replyText,
+          meta: `${json.provider} • ${json.model} • ${json.retrievedCount} KB matched`,
+        },
+      ]);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to test AI reply");
+    } finally {
+      setSimLoading(false);
+    }
+  };
+
+  const cardClass = cn(
+    "rounded-2xl border p-4 sm:p-6 space-y-5",
+    isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
+  );
   const inputClass = cn(
-    "w-full rounded-xl px-3 py-2 text-xs border focus:outline-none focus:border-cyan-400",
+    "w-full rounded-xl px-3 py-2 text-xs border focus:outline-none focus:border-cyan-400 transition-colors",
     isDark
       ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500"
       : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
   );
 
+  const totalKbCount = kb.products.length + kb.qaPairs.length + kb.ragChunks.length;
+
   return (
     <div className="space-y-5">
-      <div
-        className={cn(
-          "rounded-2xl border p-4 sm:p-6 space-y-5",
-          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs"
-        )}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+      {/* Top Overview & Global Cooldown Bar */}
+      <div className={cardClass}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div>
               <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                Smart Auto-Reply (Anti-Loop Protected)
+                Smart Auto-Reply &amp; AI Customer Bot
               </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Automatically reply to incoming personal chats using custom keyword rules. Groups &amp; own messages are ignored to prevent spam loops.
+              <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                Two-layer reply engine: <strong>1) Keyword Rules</strong> handle exact/instant replies for free, and{" "}
+                <strong>2) AI Bot + Knowledge Base (RAG)</strong> answers natural customer questions using your own LLM API (9Router, Gemini, OpenAI, Claude, or Masdika AI).
               </p>
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2.5 cursor-pointer shrink-0">
-            <span className="text-xs font-bold text-cyan-400">
-              {enabled ? "Auto-Reply ON" : "Auto-Reply OFF"}
-            </span>
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(e) => setEnabled(e.target.checked)}
-              className="w-4 h-4 accent-cyan-400 cursor-pointer"
-            />
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Per-Sender Cooldown (Anti-Ban &amp; Anti-Loop)
-            </label>
-            <select
-              value={cooldown}
-              onChange={(e) => setCooldown(Number(e.target.value))}
-              className={inputClass}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div
+              className={cn(
+                "px-3 py-2 rounded-xl border flex items-center gap-2.5",
+                enabled
+                  ? "border-cyan-400/40 bg-cyan-500/10"
+                  : isDark
+                    ? "border-white/[0.08] bg-[#0a0a0c]"
+                    : "border-slate-200 bg-slate-50"
+              )}
             >
-              <option value={15}>15 seconds</option>
-              <option value={30}>30 seconds</option>
-              <option value={60}>60 seconds (Recommended)</option>
-              <option value={180}>3 minutes</option>
-              <option value={300}>5 minutes</option>
-            </select>
-          </div>
-          <div className="flex sm:justify-end">
-            <button
-              type="button"
-              onClick={addRule}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Reply Rule</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          {rules.length === 0 ? (
-            <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
-              No auto-reply rules yet. Click &quot;Add Reply Rule&quot; to create your first custom response.
+              <AdminCheckbox
+                checked={enabled}
+                onChange={setEnabled}
+                label={
+                  <span className={cn("font-bold", enabled ? "text-cyan-400" : "text-zinc-400")}>
+                    Keyword Rules {enabled ? "ON" : "OFF"}
+                  </span>
+                }
+              />
             </div>
-          ) : (
-            rules.map((rule, idx) => (
-              <div
-                key={rule.id}
+
+            <div
+              className={cn(
+                "px-3 py-2 rounded-xl border flex items-center gap-2.5",
+                aiEnabled
+                  ? "border-cyan-400/40 bg-cyan-500/10"
+                  : isDark
+                    ? "border-white/[0.08] bg-[#0a0a0c]"
+                    : "border-slate-200 bg-slate-50"
+              )}
+            >
+              <AdminCheckbox
+                checked={aiEnabled}
+                onChange={setAiEnabled}
+                label={
+                  <span className={cn("font-bold", aiEnabled ? "text-cyan-400" : "text-zinc-400")}>
+                    AI Bot {aiEnabled ? "ON" : "OFF"}
+                  </span>
+                }
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Sub-Navigation + Cooldown */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div
+            className={cn(
+              "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+            )}
+          >
+            {[
+              { id: "rules", label: `1. Keyword Rules (${rules.length})`, Icon: MessageSquareText },
+              { id: "ai", label: "2. AI Engine & API", Icon: Cpu },
+              { id: "knowledge", label: `3. Training & RAG (${totalKbCount})`, Icon: BookOpen },
+            ].map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSubTab(id as any)}
                 className={cn(
-                  "p-3.5 rounded-xl border space-y-3",
-                  isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                  "px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all",
+                  subTab === id
+                    ? "bg-cyan-400 text-slate-950 shadow-sm"
+                    : isDark
+                      ? "text-zinc-400 hover:text-white hover:bg-white/5"
+                      : "text-slate-600 hover:text-slate-900"
                 )}
               >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="w-full md:w-64">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+              Per-Sender Cooldown (Anti-Loop)
+            </label>
+            <Select
+              value={cooldown}
+              onChange={(val) => setCooldown(Number(val))}
+              options={[
+                { value: 15, label: "15 seconds (Fast Chat)" },
+                { value: 30, label: "30 seconds" },
+                { value: 60, label: "60 seconds (Recommended)" },
+                { value: 180, label: "3 minutes" },
+                { value: 300, label: "5 minutes" },
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* SUB-TAB 1: KEYWORD RULES */}
+        {subTab === "rules" && (
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-zinc-400">
+                Best for instant fixed responses (greetings, price list menu, or fallback when AI is off). Checked top-to-bottom.
+              </p>
+              <button
+                type="button"
+                onClick={addRule}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Keyword Rule</span>
+              </button>
+            </div>
+
+            {rules.length === 0 ? (
+              <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                No keyword rules yet. Click &quot;Add Keyword Rule&quot; or switch to <strong>AI Engine &amp; API</strong> for smart AI replies.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {rules.map((rule, idx) => (
+                  <div
+                    key={rule.id}
+                    className={cn(
+                      "p-3.5 rounded-xl border space-y-3",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono font-bold text-cyan-400">
+                        RULE #{idx + 1}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <AdminCheckbox
+                          checked={rule.enabled}
+                          onChange={(checked) => updateRule(rule.id, { enabled: checked })}
+                          label="Active"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeRule(rule.id)}
+                          className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          title="Delete rule"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                      <div className="sm:col-span-4">
+                        <Select
+                          value={rule.matchType}
+                          onChange={(val) =>
+                            updateRule(rule.id, {
+                              matchType: val as AutoReplyRule["matchType"],
+                            })
+                          }
+                          options={[
+                            { value: "CONTAINS", label: "Contains Keyword" },
+                            { value: "EXACT", label: "Exact Match" },
+                            { value: "STARTS_WITH", label: "Starts With" },
+                            { value: "ALL", label: "All Messages (Fallback)" },
+                          ]}
+                        />
+                      </div>
+                      <div className="sm:col-span-8">
+                        <input
+                          type="text"
+                          disabled={rule.matchType === "ALL"}
+                          value={rule.matchType === "ALL" ? "(Matches any incoming message)" : rule.keyword}
+                          onChange={(e) => updateRule(rule.id, { keyword: e.target.value })}
+                          placeholder="Keyword (e.g. halo, harga, info)"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <textarea
+                      rows={2}
+                      value={rule.replyText}
+                      onChange={(e) => updateRule(rule.id, { replyText: e.target.value })}
+                      placeholder="Custom auto-reply message..."
+                      className={inputClass}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SUB-TAB 2: AI ENGINE & PROVIDER */}
+        {subTab === "ai" && (
+          <div className="space-y-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  AI Provider / API Format
+                </label>
+                <Select
+                  value={aiProvider}
+                  onChange={(val) => {
+                    const p = String(val);
+                    setAiProvider(p);
+                    if (p === "GEMINI" && (!aiModel || aiModel.includes("gpt"))) setAiModel("gemini-2.0-flash");
+                    if (p === "ANTHROPIC" && (!aiModel || aiModel.includes("gpt"))) setAiModel("claude-3-5-haiku-latest");
+                    if (p === "MASDIKA_AI" && availableAiModels[0]) setAiModel(availableAiModels[0].modelId);
+                  }}
+                  options={[
+                    { value: "CUSTOM_OPENAI", label: "OpenAI-Compatible (9Router, OpenAI, Groq, DeepSeek)" },
+                    { value: "GEMINI", label: "Google Gemini API" },
+                    { value: "ANTHROPIC", label: "Anthropic Claude API" },
+                    { value: "MASDIKA_AI", label: "Masdika AI Gateway (Uses AI Balance)" },
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Model Name
+                </label>
+                {aiProvider === "MASDIKA_AI" && availableAiModels.length > 0 ? (
+                  <Select
+                    value={aiModel}
+                    onChange={(val) => setAiModel(String(val))}
+                    options={availableAiModels.map((m) => ({
+                      value: m.modelId,
+                      label: `${m.name} (${m.provider})`,
+                    }))}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={aiModel}
+                    onChange={(e) => setAiModel(e.target.value)}
+                    placeholder={
+                      aiProvider === "GEMINI"
+                        ? "e.g. gemini-2.0-flash"
+                        : aiProvider === "ANTHROPIC"
+                          ? "e.g. claude-3-5-haiku-latest"
+                          : "e.g. gpt-4o-mini, deepseek-chat, llama-3.3-70b"
+                    }
+                    className={inputClass}
+                  />
+                )}
+              </div>
+            </div>
+
+            {aiProvider === "CUSTOM_OPENAI" && (
+              <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono font-bold text-cyan-400">
-                    RULE #{idx + 1}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    API Base URL (OpenAI-Compatible)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: "9Router", url: "https://api.9router.com/v1" },
+                      { label: "OpenAI", url: "https://api.openai.com/v1" },
+                      { label: "OpenRouter", url: "https://openrouter.ai/api/v1" },
+                      { label: "Groq", url: "https://api.groq.com/openai/v1" },
+                      { label: "DeepSeek", url: "https://api.deepseek.com/v1" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setAiBaseUrl(preset.url)}
+                        className="px-2 py-0.5 rounded-md text-[10px] font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input
+                  type="url"
+                  value={aiBaseUrl}
+                  onChange={(e) => setAiBaseUrl(e.target.value)}
+                  placeholder="https://api.9router.com/v1"
+                  className={inputClass}
+                />
+              </div>
+            )}
+
+            {aiProvider !== "MASDIKA_AI" && (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>API Secret Key (Encrypted at Rest)</span>
+                  </label>
+                  {initialHasAiApiKey && !clearAiApiKey && (
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <span className="text-cyan-400 font-mono">Saved: {initialAiApiKeyMasked}</span>
+                      <button
+                        type="button"
+                        onClick={() => setClearAiApiKey(true)}
+                        className="text-rose-400 hover:underline cursor-pointer"
+                      >
+                        Remove Key
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  value={aiApiKeyInput}
+                  onChange={(e) => {
+                    setAiApiKeyInput(e.target.value);
+                    setClearAiApiKey(false);
+                  }}
+                  placeholder={
+                    initialHasAiApiKey && !clearAiApiKey
+                      ? "Leave blank to keep existing saved API key..."
+                      : "Paste your API key (sk-..., AIza..., etc.)"
+                  }
+                  className={inputClass}
+                />
+              </div>
+            )}
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  System Persona &amp; Store Instructions
+                </label>
+                <button
+                  type="button"
+                  onClick={loadShopStarter}
+                  className="text-[11px] font-bold text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Wand2 className="w-3 h-3" />
+                  <span>Load Online Shop Starter</span>
+                </button>
+              </div>
+              <textarea
+                rows={4}
+                value={aiSystemPrompt}
+                onChange={(e) => setAiSystemPrompt(e.target.value)}
+                placeholder="Example: Kamu adalah CS ramah Toko Masdika. Jawab pertanyaan pelanggan soal produk, harga, stok, dan cara order dengan singkat dan jelas..."
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Creativity (Temperature)
+                </label>
+                <Select
+                  value={aiTemperature}
+                  onChange={(val) => setAiTemperature(Number(val))}
+                  options={[
+                    { value: 0.2, label: "0.2 — Strictly Factual (Recommended for Shop)" },
+                    { value: 0.4, label: "0.4 — Balanced & Polite" },
+                    { value: 0.7, label: "0.7 — Conversational" },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Max Reply Length (Tokens)
+                </label>
+                <Select
+                  value={aiMaxTokens}
+                  onChange={(val) => setAiMaxTokens(Number(val))}
+                  options={[
+                    { value: 250, label: "250 tokens (Short WhatsApp reply)" },
+                    { value: 500, label: "500 tokens (Recommended)" },
+                    { value: 1000, label: "1000 tokens (Detailed explanation)" },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SUB-TAB 3: TRAINING & KNOWLEDGE BASE (RAG) */}
+        {subTab === "knowledge" && (
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: "products", label: `Product Catalog (${kb.products.length})`, Icon: ShoppingBag },
+                  { id: "qa", label: `FAQ / Q&A (${kb.qaPairs.length})`, Icon: MessageSquareText },
+                  { id: "rag", label: `RAG Docs & Policies (${kb.ragChunks.length})`, Icon: BookOpen },
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setKbSection(id as any)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer transition-colors",
+                      kbSection === id
+                        ? "bg-cyan-500/15 border-cyan-400 text-cyan-400"
+                        : isDark
+                          ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-white"
+                          : "bg-slate-50 border-slate-200 text-slate-600"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={loadShopStarter}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer self-start"
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                <span>Load Shop Starter</span>
+              </button>
+            </div>
+
+            {/* PRODUCTS CATALOG */}
+            {kbSection === "products" && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-400">
+                    Train your bot with products, prices, and stock so customers can ask anytime.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={addProduct}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Product</span>
+                  </button>
+                </div>
+
+                {kb.products.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                    No products added yet. Add your store items so AI knows exact prices &amp; stock.
+                  </div>
+                ) : (
+                  kb.products.map((prod) => (
+                    <div
+                      key={prod.id}
+                      className={cn(
+                        "p-3.5 rounded-xl border space-y-2.5",
+                        isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <AdminCheckbox
+                          checked={prod.enabled}
+                          onChange={(checked) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              products: prev.products.map((p) => (p.id === prod.id ? { ...p, enabled: checked } : p)),
+                            }))
+                          }
+                          label="Include in AI"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setKb((prev) => ({ ...prev, products: prev.products.filter((p) => p.id !== prod.id) }))
+                          }
+                          className="p-1 text-rose-400 hover:bg-rose-500/10 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={prod.name}
+                          onChange={(e) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              products: prev.products.map((p) => (p.id === prod.id ? { ...p, name: e.target.value } : p)),
+                            }))
+                          }
+                          placeholder="Product Name"
+                          className={inputClass}
+                        />
+                        <input
+                          type="text"
+                          value={prod.price}
+                          onChange={(e) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              products: prev.products.map((p) => (p.id === prod.id ? { ...p, price: e.target.value } : p)),
+                            }))
+                          }
+                          placeholder="Price (e.g. Rp 150.000)"
+                          className={inputClass}
+                        />
+                        <input
+                          type="text"
+                          value={prod.stock}
+                          onChange={(e) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              products: prev.products.map((p) => (p.id === prod.id ? { ...p, stock: e.target.value } : p)),
+                            }))
+                          }
+                          placeholder="Stock (e.g. Ready 12 pcs)"
+                          className={inputClass}
+                        />
+                      </div>
                       <input
-                        type="checkbox"
-                        checked={rule.enabled}
-                        onChange={(e) => updateRule(rule.id, { enabled: e.target.checked })}
-                        className="accent-cyan-400"
+                        type="text"
+                        value={prod.description}
+                        onChange={(e) =>
+                          setKb((prev) => ({
+                            ...prev,
+                            products: prev.products.map((p) => (p.id === prod.id ? { ...p, description: e.target.value } : p)),
+                          }))
+                        }
+                        placeholder="Specs, variants, colors, or promo notes..."
+                        className={inputClass}
                       />
-                      <span>Active</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {/* FAQ / Q&A PAIRS */}
+            {kbSection === "qa" && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-400">
+                    Teach the AI exact answers for common customer questions.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={addQaPair}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Q&amp;A</span>
+                  </button>
+                </div>
+
+                {kb.qaPairs.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                    No Q&amp;A pairs yet.
+                  </div>
+                ) : (
+                  kb.qaPairs.map((qa) => (
+                    <div
+                      key={qa.id}
+                      className={cn(
+                        "p-3.5 rounded-xl border space-y-2.5",
+                        isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <AdminCheckbox
+                          checked={qa.enabled}
+                          onChange={(checked) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              qaPairs: prev.qaPairs.map((q) => (q.id === qa.id ? { ...q, enabled: checked } : q)),
+                            }))
+                          }
+                          label="Include in AI"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setKb((prev) => ({ ...prev, qaPairs: prev.qaPairs.filter((q) => q.id !== qa.id) }))
+                          }
+                          className="p-1 text-rose-400 hover:bg-rose-500/10 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={qa.question}
+                        onChange={(e) =>
+                          setKb((prev) => ({
+                            ...prev,
+                            qaPairs: prev.qaPairs.map((q) => (q.id === qa.id ? { ...q, question: e.target.value } : q)),
+                          }))
+                        }
+                        placeholder="Customer Question (e.g. Bisa COD atau bayar di tempat?)"
+                        className={inputClass}
+                      />
+                      <textarea
+                        rows={2}
+                        value={qa.answer}
+                        onChange={(e) =>
+                          setKb((prev) => ({
+                            ...prev,
+                            qaPairs: prev.qaPairs.map((q) => (q.id === qa.id ? { ...q, answer: e.target.value } : q)),
+                          }))
+                        }
+                        placeholder="Trained Answer..."
+                        className={inputClass}
+                      />
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {/* RAG DOCUMENTS */}
+            {kbSection === "rag" && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-400">
+                    Upload <code className="text-cyan-400">.txt / .md / .csv / .json</code> files (auto-chunked for RAG) or add store policies manually.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer">
+                      <FileUp className="w-3.5 h-3.5" />
+                      <span>Upload RAG File</span>
+                      <input
+                        type="file"
+                        accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json"
+                        onChange={handleUploadRagFile}
+                        className="hidden"
+                      />
                     </label>
                     <button
                       type="button"
-                      onClick={() => removeRule(rule.id)}
-                      className="p-1 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                      title="Delete rule"
+                      onClick={addRagChunk}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Snippet</span>
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <div className="sm:col-span-4">
-                    <select
-                      value={rule.matchType}
-                      onChange={(e) =>
-                        updateRule(rule.id, {
-                          matchType: e.target.value as AutoReplyRule["matchType"],
-                        })
-                      }
-                      className={inputClass}
+                {kb.ragChunks.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-zinc-400 border border-dashed border-white/10 rounded-xl">
+                    No RAG documents yet. Upload a product/policy file or add a knowledge snippet.
+                  </div>
+                ) : (
+                  kb.ragChunks.map((chunk) => (
+                    <div
+                      key={chunk.id}
+                      className={cn(
+                        "p-3.5 rounded-xl border space-y-2.5",
+                        isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                      )}
                     >
-                      <option value="CONTAINS">Contains Keyword</option>
-                      <option value="EXACT">Exact Match</option>
-                      <option value="STARTS_WITH">Starts With</option>
-                      <option value="ALL">All Messages (Fallback)</option>
-                    </select>
-                  </div>
-                  <div className="sm:col-span-8">
-                    <input
-                      type="text"
-                      disabled={rule.matchType === "ALL"}
-                      value={rule.matchType === "ALL" ? "(Matches any incoming message)" : rule.keyword}
-                      onChange={(e) => updateRule(rule.id, { keyword: e.target.value })}
-                      placeholder="Keyword (e.g. halo, harga, info)"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <textarea
-                  rows={2}
-                  value={rule.replyText}
-                  onChange={(e) => updateRule(rule.id, { replyText: e.target.value })}
-                  placeholder="Custom auto-reply message..."
-                  className={inputClass}
-                />
+                      <div className="flex items-center justify-between gap-2">
+                        <AdminCheckbox
+                          checked={chunk.enabled}
+                          onChange={(checked) =>
+                            setKb((prev) => ({
+                              ...prev,
+                              ragChunks: prev.ragChunks.map((c) => (c.id === chunk.id ? { ...c, enabled: checked } : c)),
+                            }))
+                          }
+                          label={chunk.source ? `Source: ${chunk.source}` : "Active"}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setKb((prev) => ({ ...prev, ragChunks: prev.ragChunks.filter((c) => c.id !== chunk.id) }))
+                          }
+                          className="p-1 text-rose-400 hover:bg-rose-500/10 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={chunk.title}
+                        onChange={(e) =>
+                          setKb((prev) => ({
+                            ...prev,
+                            ragChunks: prev.ragChunks.map((c) => (c.id === chunk.id ? { ...c, title: e.target.value } : c)),
+                          }))
+                        }
+                        placeholder="Document Title (e.g. Refund & Warranty Policy)"
+                        className={inputClass}
+                      />
+                      <textarea
+                        rows={3}
+                        value={chunk.content}
+                        onChange={(e) =>
+                          setKb((prev) => ({
+                            ...prev,
+                            ragChunks: prev.ragChunks.map((c) => (c.id === chunk.id ? { ...c, content: e.target.value } : c)),
+                          }))
+                        }
+                        placeholder="Knowledge content..."
+                        className={inputClass}
+                      />
+                    </div>
+                  ))
+                )}
               </div>
-            ))
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
+        {/* Save Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center gap-2 text-[11px] text-zinc-400">
             <ShieldAlert className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span>Every auto-reply uses typing simulation and respects your daily quota.</span>
+            <span>Anti-loop protected: ignores groups, broadcasts &amp; own messages. Respects daily quota.</span>
           </div>
           <button
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{saving ? "Saving..." : "Save Auto-Reply"}</span>
+            <span>Save Auto-Reply &amp; AI Settings</span>
           </button>
         </div>
+      </div>
+
+      {/* Live AI Bot Simulator */}
+      <div className={cardClass}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-cyan-400" />
+            <h4 className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-white" : "text-slate-900")}>
+              Live AI &amp; RAG Chat Simulator
+            </h4>
+          </div>
+          {simHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSimHistory([])}
+              className="text-[11px] text-zinc-400 hover:text-cyan-400 cursor-pointer"
+            >
+              Clear Chat
+            </button>
+          )}
+        </div>
+
+        <div
+          className={cn(
+            "rounded-xl border p-3.5 max-h-64 overflow-y-auto space-y-2.5",
+            isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+          )}
+        >
+          {simHistory.length === 0 ? (
+            <p className="text-xs text-zinc-500 text-center py-4">
+              Test your AI Bot here before enabling it live on WhatsApp (e.g. ask &quot;Harga paket hosting berapa?&quot;).
+            </p>
+          ) : (
+            simHistory.map((item, i) => (
+              <div key={i} className={cn("flex flex-col", item.role === "user" ? "items-end" : "items-start")}>
+                <div
+                  className={cn(
+                    "max-w-[85%] rounded-xl px-3 py-2 text-xs whitespace-pre-wrap",
+                    item.role === "user"
+                      ? "bg-cyan-400 text-slate-950 font-medium"
+                      : isDark
+                        ? "bg-white/[0.06] text-zinc-100 border border-white/[0.08]"
+                        : "bg-white text-slate-800 border border-slate-200"
+                  )}
+                >
+                  {item.content}
+                </div>
+                {item.meta && (
+                  <span className="text-[10px] font-mono text-zinc-500 mt-1 inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-2.5 h-2.5 text-cyan-400" />
+                    {item.meta}
+                  </span>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        <form onSubmit={handleSimulateAi} className="flex gap-2">
+          <input
+            type="text"
+            value={simInput}
+            onChange={(e) => setSimInput(e.target.value)}
+            placeholder="Type a simulated customer WhatsApp message..."
+            className={inputClass}
+          />
+          <button
+            type="submit"
+            disabled={simLoading || !simInput.trim()}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            {simLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            <span>Test</span>
+          </button>
+        </form>
       </div>
     </div>
   );

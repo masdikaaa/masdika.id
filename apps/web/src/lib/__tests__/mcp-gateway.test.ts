@@ -262,8 +262,9 @@ describe("Masdika Model Context Protocol (MCP) Gateway", () => {
     expect(toolNames).toContain("masdika_check_whatsapp_numbers");
     expect(toolNames).toContain("masdika_list_whatsapp_groups");
     expect(toolNames).toContain("masdika_get_whatsapp_logs");
+    expect(toolNames).toContain("masdika_configure_whatsapp_autoreply");
 
-    expect(MASDIKA_MCP_TOOLS.length).toBe(63);
+    expect(MASDIKA_MCP_TOOLS.length).toBe(64);
   });
 
   it("2. masdika_get_account correctly formats wallet balance and counts", async () => {

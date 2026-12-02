@@ -4,6 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { reserveWaDailyQuota, sendWaMessageOnNode } from '@/lib/wa-gateway';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
+import {
+  appendWaChatHistory,
+  generateWaAiReply,
+  getWaChatHistory,
+  parseWaKnowledgeBase,
+} from '@/lib/whatsapp-ai';
 
 export interface WaAutoReplyRule {
   id: string;
@@ -127,7 +133,7 @@ export async function POST(
   }
 
   const service = sess.service;
-  if (!service.autoReplyEnabled || service.status !== 'RUNNING') {
+  if ((!service.autoReplyEnabled && !service.aiAutoReplyEnabled) || service.status !== 'RUNNING') {
     return NextResponse.json({ success: true, skipped: 'auto_reply_disabled_or_not_running' });
   }
 
@@ -171,9 +177,9 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'empty_text' });
   }
 
-  const rules = parseAutoReplyRules(service.autoReplyRules);
+  const rules = service.autoReplyEnabled ? parseAutoReplyRules(service.autoReplyRules) : [];
   const matched = matchAutoReplyRule(incomingText, rules);
-  if (!matched) {
+  if (!matched && !service.aiAutoReplyEnabled) {
     return NextResponse.json({ success: true, skipped: 'no_rule_matched' });
   }
 
@@ -189,6 +195,39 @@ export async function POST(
     return NextResponse.json({ success: true, skipped: 'cooldown_active' });
   }
 
+  let replyText = matched?.replyText || '';
+  let replySource: 'RULE' | 'AI' = 'RULE';
+
+  if (!matched && service.aiAutoReplyEnabled) {
+    try {
+      const kb = parseWaKnowledgeBase(service.aiKnowledgeJson);
+      const history = await getWaChatHistory(service.id, senderJid);
+      const aiRes = await generateWaAiReply({
+        userId: service.userId,
+        provider: service.aiProvider,
+        baseUrl: service.aiBaseUrl,
+        encryptedApiKey: service.aiApiKey,
+        model: service.aiModel,
+        systemPrompt: service.aiSystemPrompt,
+        temperature: service.aiTemperature,
+        maxTokens: service.aiMaxTokens,
+        knowledgeBase: kb,
+        history,
+        incomingText,
+      });
+      replyText = aiRes.replyText;
+      replySource = 'AI';
+      await appendWaChatHistory(service.id, senderJid, incomingText, replyText).catch(() => {});
+    } catch (aiErr: any) {
+      console.error('[WA_AI_AUTOREPLY_ERROR]', aiErr?.message || aiErr);
+      return NextResponse.json({ success: true, skipped: 'ai_generation_failed' });
+    }
+  }
+
+  if (!replyText) {
+    return NextResponse.json({ success: true, skipped: 'empty_reply' });
+  }
+
   const recipientPhone = senderJid.replace(/@s\.whatsapp\.net$/i, '');
   const dailyLimit = Math.max(1, Number(service.dailySendLimit) || 300);
 
@@ -200,7 +239,7 @@ export async function POST(
       userId: service.userId,
       recipient: recipientPhone,
       messageType: 'TEXT',
-      preview: `[Auto-Reply] ${matched.replyText}`,
+      preview: `[${replySource === 'AI' ? 'AI Auto-Reply' : 'Auto-Reply'}] ${replyText}`,
       dailyLimit,
       requestedCount: 1,
     });
@@ -211,14 +250,19 @@ export async function POST(
   try {
     const res = await sendWaMessageOnNode(sess.sessionKey, {
       to: recipientPhone,
-      text: matched.replyText,
+      text: replyText,
       simulateTyping: true,
     });
     await prisma.whatsAppDeliveryLog.update({
       where: { id: reservation.logId },
       data: { status: 'SENT', messageId: res.data?.messageId || null },
     });
-    return NextResponse.json({ success: true, replied: true, ruleId: matched.id });
+    return NextResponse.json({
+      success: true,
+      replied: true,
+      source: replySource,
+      ...(matched ? { ruleId: matched.id } : {}),
+    });
   } catch (err: any) {
     await prisma.whatsAppDeliveryLog
       .update({

@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/Select";
+import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 
 interface WaSessionItem {
   id: number;
@@ -229,17 +231,15 @@ export function WhatsAppSendBroadcastTab({
               <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
                 Sender Device
               </label>
-              <select
+              <Select
                 value={selectedSessionId}
-                onChange={(e) => setSelectedSessionId(e.target.value)}
-                className={inputClass}
-              >
-                {connectedSessions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label} {s.phone ? `(+${s.phone})` : ""}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setSelectedSessionId(String(val))}
+                options={connectedSessions.map((s) => ({
+                  value: String(s.id),
+                  label: `${s.label}${s.phone ? ` (+${s.phone})` : ""}`,
+                }))}
+                placeholder="Select connected device..."
+              />
             </div>
           )}
 
@@ -373,7 +373,7 @@ export function WhatsAppSendBroadcastTab({
             </h3>
           </div>
 
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <div className={cn("text-xs font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>
                 Simulate &quot;typing...&quot; presence
@@ -382,28 +382,26 @@ export function WhatsAppSendBroadcastTab({
                 Natural typing indicator before each message.
               </div>
             </div>
-            <input
-              type="checkbox"
+            <AdminCheckbox
               checked={simulateTyping}
-              onChange={(e) => setSimulateTyping(e.target.checked)}
-              className="w-4 h-4 accent-cyan-400 cursor-pointer"
+              onChange={(checked) => setSimulateTyping(checked)}
             />
-          </label>
+          </div>
 
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
               Broadcast Delay Jitter
             </label>
-            <select
+            <Select
               value={delayMs}
-              onChange={(e) => setDelayMs(Number(e.target.value))}
-              className={inputClass}
-            >
-              <option value={1500}>1.5s (Fast)</option>
-              <option value={2500}>2.5s (Recommended)</option>
-              <option value={4000}>4.0s (Safe)</option>
-              <option value={7000}>7.0s (Ultra-Safe)</option>
-            </select>
+              onChange={(val) => setDelayMs(Number(val))}
+              options={[
+                { value: 1500, label: "1.5s (Fast)" },
+                { value: 2500, label: "2.5s (Recommended)" },
+                { value: 4000, label: "4.0s (Safe)" },
+                { value: 7000, label: "7.0s (Ultra-Safe)" },
+              ]}
+            />
           </div>
 
           <div className="text-[11px] font-mono text-zinc-400 flex items-center justify-between pt-2 border-t border-white/[0.06]">
@@ -452,9 +450,17 @@ export function WhatsAppSendBroadcastTab({
           </div>
 
           {hasSavedBanner && (
-            <label
+            <div
+              onClick={() => {
+                const next = !useSavedBanner;
+                setUseSavedBanner(next);
+                if (next) {
+                  setMediaBase64("");
+                  setMediaUrl("");
+                }
+              }}
               className={cn(
-                "flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer",
+                "flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors",
                 useSavedBanner
                   ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
@@ -470,19 +476,19 @@ export function WhatsAppSendBroadcastTab({
                   Include your saved Branded OTP Studio banner with this message.
                 </div>
               </div>
-              <input
-                type="checkbox"
-                checked={useSavedBanner}
-                onChange={(e) => {
-                  setUseSavedBanner(e.target.checked);
-                  if (e.target.checked) {
-                    setMediaBase64("");
-                    setMediaUrl("");
-                  }
-                }}
-                className="w-4 h-4 accent-cyan-400 cursor-pointer"
-              />
-            </label>
+              <div onClick={(e) => e.stopPropagation()}>
+                <AdminCheckbox
+                  checked={useSavedBanner}
+                  onChange={(checked) => {
+                    setUseSavedBanner(checked);
+                    if (checked) {
+                      setMediaBase64("");
+                      setMediaUrl("");
+                    }
+                  }}
+                />
+              </div>
+            </div>
           )}
 
           {msgKind !== "TEXT" && !useSavedBanner && (

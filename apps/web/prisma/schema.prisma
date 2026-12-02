@@ -1737,6 +1737,17 @@ model WhatsAppService {
   autoReplyCooldown   Int       @default(60)
   autoReplyRules      String?   @db.Text
 
+  // AI Auto-Reply & Knowledge Base (RAG / Online Shop / Custom LLM)
+  aiAutoReplyEnabled  Boolean   @default(false)
+  aiProvider          String    @default("CUSTOM_OPENAI") // "MASDIKA_AI" | "CUSTOM_OPENAI" | "GEMINI" | "ANTHROPIC"
+  aiBaseUrl           String?
+  aiApiKey            String?   @db.Text
+  aiModel             String?   @default("gpt-4o-mini")
+  aiSystemPrompt      String?   @db.Text
+  aiTemperature       Float     @default(0.4)
+  aiMaxTokens         Int       @default(500)
+  aiKnowledgeJson     String?   @db.Text
+
   // Physical / Infrastructure Reference
   node            String?   @default("whatsmeow-k3s")
 

@@ -2256,7 +2256,7 @@ export async function executeMcpTool(
                     )
                     .join("\n")
                 : "  - No paired devices yet.";
-            return `- **#${s.id} ${s.name}** (${s.planName}, ${s.billingMode}) — Status: **${s.status}** • Today: ${usedToday}/${s.dailySendLimit} • Devices: ${s.sessions.length}/${s.maxDevices}\n  - Studio Brand: \`${s.defaultBrandName || "Masdika Cloud"}\` • Banner: ${s.defaultBannerUrl ? "Custom/Configured" : "None"}\n${sessLines}`;
+            return `- **#${s.id} ${s.name}** (${s.planName}, ${s.billingMode}) — Status: **${s.status}** • Today: ${usedToday}/${s.dailySendLimit} • Devices: ${s.sessions.length}/${s.maxDevices}\n  - Studio Brand: \`${s.defaultBrandName || "Masdika Cloud"}\` • Banner: ${s.defaultBannerUrl ? "Custom/Configured" : "None"} • Keyword Auto-Reply: ${s.autoReplyEnabled ? "ON" : "OFF"} • AI Bot: ${s.aiAutoReplyEnabled ? `ON (${s.aiProvider}/${s.aiModel || "default"})` : "OFF"}\n${sessLines}`;
           })
         );
 
@@ -2857,6 +2857,102 @@ export async function executeMcpTool(
           .map((l) => `- [${new Date(l.eventTime).toISOString()}] **${l.status}** (${l.messageType}) → ${l.recipient} via ${l.session?.label || "Gateway"}${l.error ? ` (Error: ${l.error})` : ""}`)
           .join("\n");
         return { content: [{ type: "text", text: `### WhatsApp Delivery Logs (${svc.name})\n${formatted}` }] };
+      }
+
+      case "masdika_configure_whatsapp_autoreply": {
+        const serviceId = Number(args.serviceId);
+        const svc = await prisma.whatsAppService.findFirst({
+          where: { id: serviceId, userId: user.id },
+          include: { sessions: true },
+        });
+        if (!svc) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+
+        const { sanitizeWaKnowledgeBase } = await import("@/lib/whatsapp-ai");
+        const { validateClusterOrStorageEndpoint } = await import("@/lib/ssrf");
+
+        let autoReplyRulesJson: string | undefined;
+        if (args.autoReplyRules !== undefined) {
+          if (!Array.isArray(args.autoReplyRules)) {
+            return { content: [{ type: "text", text: "autoReplyRules must be an array." }], isError: true };
+          }
+          const cleanRules = args.autoReplyRules
+            .slice(0, 30)
+            .filter((r: any) => r && typeof r === "object" && String(r.replyText || "").trim().length > 0)
+            .map((r: any, idx: number) => ({
+              id: String(r.id || `rule-${idx + 1}`).slice(0, 40),
+              keyword: String(r.keyword || "").trim().slice(0, 120),
+              matchType: ["EXACT", "CONTAINS", "STARTS_WITH", "ALL"].includes(String(r.matchType)) ? String(r.matchType) : "CONTAINS",
+              replyText: String(r.replyText || "").trim().slice(0, 2000),
+              enabled: r.enabled !== false,
+            }));
+          autoReplyRulesJson = JSON.stringify(cleanRules);
+        }
+
+        let aiBaseUrl: string | null | undefined;
+        if (args.aiBaseUrl !== undefined) {
+          const rawBase = String(args.aiBaseUrl || "").trim().slice(0, 300);
+          if (!rawBase) {
+            aiBaseUrl = null;
+          } else {
+            await validateClusterOrStorageEndpoint(rawBase, "AI API Base URL");
+            aiBaseUrl = rawBase.replace(/\/+$/, "");
+          }
+        }
+
+        let aiApiKeyUpdate: string | null | undefined;
+        if (args.clearAiApiKey === true) {
+          aiApiKeyUpdate = null;
+        } else if (typeof args.aiApiKey === "string" && args.aiApiKey.trim().length > 0) {
+          aiApiKeyUpdate = encryptDeterministic(args.aiApiKey.trim().slice(0, 500));
+        }
+
+        let aiKnowledgeJson: string | undefined;
+        if (args.aiKnowledge !== undefined) {
+          const sanitized = sanitizeWaKnowledgeBase(args.aiKnowledge);
+          const serialized = JSON.stringify(sanitized);
+          if (serialized.length > 200_000) {
+            return { content: [{ type: "text", text: "aiKnowledge exceeds 200 KB limit." }], isError: true };
+          }
+          aiKnowledgeJson = serialized;
+        }
+
+        const updated = await prisma.whatsAppService.update({
+          where: { id: svc.id },
+          data: {
+            ...(args.autoReplyEnabled !== undefined ? { autoReplyEnabled: Boolean(args.autoReplyEnabled) } : {}),
+            ...(args.autoReplyCooldown !== undefined
+              ? { autoReplyCooldown: Math.min(3600, Math.max(15, Number(args.autoReplyCooldown) || 60)) }
+              : {}),
+            ...(autoReplyRulesJson !== undefined ? { autoReplyRules: autoReplyRulesJson } : {}),
+            ...(args.aiAutoReplyEnabled !== undefined ? { aiAutoReplyEnabled: Boolean(args.aiAutoReplyEnabled) } : {}),
+            ...(args.aiProvider !== undefined &&
+            ["MASDIKA_AI", "CUSTOM_OPENAI", "GEMINI", "ANTHROPIC"].includes(String(args.aiProvider))
+              ? { aiProvider: String(args.aiProvider) }
+              : {}),
+            ...(aiBaseUrl !== undefined ? { aiBaseUrl } : {}),
+            ...(aiApiKeyUpdate !== undefined ? { aiApiKey: aiApiKeyUpdate } : {}),
+            ...(args.aiModel !== undefined ? { aiModel: String(args.aiModel || "").trim().slice(0, 120) || "gpt-4o-mini" } : {}),
+            ...(args.aiSystemPrompt !== undefined
+              ? { aiSystemPrompt: String(args.aiSystemPrompt || "").trim().slice(0, 6000) || null }
+              : {}),
+            ...(args.aiTemperature !== undefined
+              ? { aiTemperature: Math.min(1.5, Math.max(0, Number(args.aiTemperature) || 0.4)) }
+              : {}),
+            ...(args.aiMaxTokens !== undefined
+              ? { aiMaxTokens: Math.min(2048, Math.max(64, Math.floor(Number(args.aiMaxTokens) || 500))) }
+              : {}),
+            ...(aiKnowledgeJson !== undefined ? { aiKnowledgeJson } : {}),
+          },
+        });
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Updated Auto-Reply & AI Bot for **${updated.name}** (#${updated.id}):\n- Keyword Auto-Reply: **${updated.autoReplyEnabled ? "ON" : "OFF"}** (Cooldown: ${updated.autoReplyCooldown}s)\n- AI Auto-Reply: **${updated.aiAutoReplyEnabled ? "ON" : "OFF"}** (${updated.aiProvider} / ${updated.aiModel || "default"})`,
+            },
+          ],
+        };
       }
 
       default:

@@ -143,6 +143,7 @@ export default function WhatsAppDetailPage() {
 
   // REST API & Keys
   const [apiKeys, setApiKeys] = useState<any[]>([]);
+  const [availableAiModels, setAvailableAiModels] = useState<any[]>([]);
   const [newKeyName, setNewKeyName] = useState("");
   const [generatingKey, setGeneratingKey] = useState(false);
   const [revealedKeyIds, setRevealedKeyIds] = useState<Record<number, boolean>>({});
@@ -190,6 +191,9 @@ export default function WhatsAppDetailPage() {
       }
       const svc = json.service;
       setService(svc);
+      if (Array.isArray(json.availableAiModels)) {
+        setAvailableAiModels(json.availableAiModels);
+      }
       if (!silent) {
         setBrandName(svc.defaultBrandName || "Masdika Cloud");
         setBannerUrl(svc.defaultBannerUrl || "");
@@ -792,9 +796,9 @@ resp, _ := http.DefaultClient.Do(req)`,
         >
           {[
             { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
+            { id: "studio", label: "OTP & Banner Studio", icon: Sparkles },
             { id: "send", label: "Send & Broadcast", icon: Send },
-            { id: "autoreply", label: "Auto-Reply", icon: Bot },
-            { id: "studio", label: "OTP & Banner Studio (Test Dummy)", icon: Sparkles },
+            { id: "autoreply", label: "Auto-Reply & AI Bot", icon: Bot },
             { id: "api", label: "REST API & Keys", icon: Code2 },
             { id: "tools", label: "Webhooks & Tools", icon: Webhook },
             { id: "logs", label: "Delivery Logs", icon: Activity },
@@ -1054,7 +1058,7 @@ resp, _ := http.DefaultClient.Do(req)`,
         />
       )}
 
-      {/* TAB 1C: AUTO-REPLY */}
+      {/* TAB 1C: AUTO-REPLY & AI BOT */}
       {tab === "autoreply" && (
         <WhatsAppAutoReplyTab
           serviceId={service.id}
@@ -1062,6 +1066,17 @@ resp, _ := http.DefaultClient.Do(req)`,
           initialEnabled={Boolean(service.autoReplyEnabled)}
           initialCooldown={Number(service.autoReplyCooldown) || 60}
           initialRulesRaw={service.autoReplyRules}
+          initialAiEnabled={Boolean(service.aiAutoReplyEnabled)}
+          initialAiProvider={service.aiProvider}
+          initialAiBaseUrl={service.aiBaseUrl}
+          initialHasAiApiKey={Boolean(service.hasAiApiKey)}
+          initialAiApiKeyMasked={service.aiApiKeyMasked}
+          initialAiModel={service.aiModel}
+          initialAiSystemPrompt={service.aiSystemPrompt}
+          initialAiTemperature={service.aiTemperature}
+          initialAiMaxTokens={service.aiMaxTokens}
+          initialAiKnowledge={service.aiKnowledge}
+          availableAiModels={availableAiModels}
           onSaved={() => {
             loadService();
           }}
@@ -1397,6 +1412,36 @@ resp, _ := http.DefaultClient.Do(req)`,
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* REST API Endpoint Reference */}
+          <div className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
+            <h3 className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-white" : "text-slate-900")}>
+              Available REST API v1 Endpoints
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              {[
+                { method: "POST", path: "/api/v1/whatsapp/send", desc: "Send OTP, text, photo, video, document, location, or contact." },
+                { method: "POST", path: "/api/v1/whatsapp/broadcast", desc: "Anti-ban bulk broadcast (up to 250 numbers or group JIDs)." },
+                { method: "GET", path: "/api/v1/whatsapp/groups", desc: "List joined WhatsApp groups & JIDs for broadcast." },
+                { method: "POST", path: "/api/v1/whatsapp/check-number", desc: "Verify active WhatsApp phone numbers before sending." },
+                { method: "GET / PATCH", path: "/api/v1/whatsapp/auto-reply", desc: "Read or update Keyword Rules, AI LLM provider, & RAG knowledge." },
+              ].map((ep) => (
+                <div
+                  key={ep.path}
+                  className={cn(
+                    "p-3 rounded-xl border space-y-1",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                  )}
+                >
+                  <div className="flex items-center gap-2 font-mono text-[11px]">
+                    <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 font-bold">{ep.method}</span>
+                    <span className={cn("font-semibold truncate", isDark ? "text-zinc-200" : "text-slate-800")}>{ep.path}</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-400">{ep.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
 
