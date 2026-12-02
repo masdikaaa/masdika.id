@@ -1938,7 +1938,7 @@ data:
             "y": 0
           },
           "type": "stat",
-          "title": "🚨 Masdika App Critical CVEs",
+          "title": "ðŸš¨ Masdika App Critical CVEs",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -1994,7 +1994,7 @@ data:
             "y": 0
           },
           "type": "stat",
-          "title": "⚠️ Masdika App High CVEs",
+          "title": "âš ï¸ Masdika App High CVEs",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -2050,7 +2050,7 @@ data:
             "y": 0
           },
           "type": "stat",
-          "title": "🔑 Exposed Secrets in Cluster",
+          "title": "ðŸ”‘ Exposed Secrets in Cluster",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -2102,7 +2102,7 @@ data:
             "y": 0
           },
           "type": "stat",
-          "title": "📦 Total Monitored Container Images",
+          "title": "ðŸ“¦ Total Monitored Container Images",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -2366,7 +2366,7 @@ data:
             "y": 8
           },
           "type": "table",
-          "title": "🔍 Detailed CVE Vulnerability Explorer (Per-CVE ID, Package, CVSS & Patch Info)",
+          "title": "ðŸ” Detailed CVE Vulnerability Explorer (Per-CVE ID, Package, CVSS & Patch Info)",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -2594,7 +2594,7 @@ data:
             "y": 22
           },
           "type": "table",
-          "title": "🛡️ Container Image Vulnerability Inventory (Summary by Container)",
+          "title": "ðŸ›¡ï¸ Container Image Vulnerability Inventory (Summary by Container)",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -2893,367 +2893,4 @@ data:
       "title": "Trivy Container Security & Vulnerability Matrix",
       "uid": "masdika-trivy-cve",
       "version": 2
-    }
-  ddos-flood-radar.json: |-
-    {
-      "annotations": {
-        "list": []
-      },
-      "editable": true,
-      "fiscalYearStartMonth": 0,
-      "graphTooltip": 1,
-      "id": null,
-      "links": [],
-      "liveNow": true,
-      "panels": [
-        {
-          "id": 1,
-          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
-          "type": "stat",
-          "title": "Total Ingress RPS",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "reqps",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "#EAB839", "value": 80 },
-                  { "color": "red", "value": 150 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum(rate(traefik_entrypoint_requests_total[1m])) or vector(0)",
-              "legendFormat": "RPS",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
-          "type": "stat",
-          "title": "Blocked Flood RPS (403 + 429)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "reqps",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "#EAB839", "value": 10 },
-                  { "color": "red", "value": 50 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum(rate(traefik_entrypoint_requests_total{code=~\"403|429\"}[1m])) or vector(0)",
-              "legendFormat": "Blocked RPS",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 3,
-          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
-          "type": "stat",
-          "title": "Traefik Open Connections",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "#EAB839", "value": 200 },
-                  { "color": "red", "value": 500 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum(traefik_open_connections) or vector(0)",
-              "legendFormat": "Open Conns",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 4,
-          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
-          "type": "stat",
-          "title": "Active masdika-app Pods",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "#EAB839", "value": 22 },
-                  { "color": "red", "value": 28 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "count(container_memory_working_set_bytes{namespace=\"masdika\", pod=~\"masdika-app-.*\", container=\"app\"}) or vector(0)",
-              "legendFormat": "Pods",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 5,
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
-          "type": "timeseries",
-          "title": "Ingress Traffic by HTTP Method (GET vs POST Flood)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "reqps", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum by (method) (rate(traefik_entrypoint_requests_total[1m]))",
-              "legendFormat": "{{ method }}",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
-          "type": "timeseries",
-          "title": "Ingress Traffic by Status Code (2xx vs 403/429 Blocked vs 5xx)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "reqps", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum by (code) (rate(traefik_entrypoint_requests_total[1m]))",
-              "legendFormat": "HTTP {{ code }}",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 7,
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
-          "type": "timeseries",
-          "title": "Host Network Bandwidth (RX vs TX)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "bps", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cni.*|flannel.*\"}[1m])) * 8",
-              "legendFormat": "Inbound RX",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cni.*|flannel.*\"}[1m])) * 8",
-              "legendFormat": "Outbound TX",
-              "refId": "B"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
-          "type": "timeseries",
-          "title": "TCP Sockets (In-Use, TIME_WAIT, Listen Drops)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "custom": { "fillOpacity": 10, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "node_sockstat_TCP_inuse",
-              "legendFormat": "TCP In-Use",
-              "refId": "A"
-            },
-            {
-              "expr": "node_sockstat_TCP_tw",
-              "legendFormat": "TCP TIME_WAIT",
-              "refId": "B"
-            },
-            {
-              "expr": "rate(node_netstat_TcpExt_ListenDrops[1m])",
-              "legendFormat": "Listen Drops / sec",
-              "refId": "C"
-            }
-          ]
-        },
-        {
-          "id": 9,
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
-          "type": "timeseries",
-          "title": "Traefik vs masdika-app CPU Usage (Cores)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"masdika\", pod=~\"masdika-app-.*\", container=\"app\"}[1m]))",
-              "legendFormat": "masdika-app Total Cores",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"kube-system\", pod=~\"traefik-.*\", container!=\"POD\", container!=\"\"}[1m]))",
-              "legendFormat": "Traefik Ingress Cores",
-              "refId": "B"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
-          "type": "timeseries",
-          "title": "Ingress Payload Throughput (Bytes/s In vs Out)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "Bps", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum(rate(traefik_entrypoint_requests_bytes_total[1m]))",
-              "legendFormat": "Request Bytes/s",
-              "refId": "A"
-            },
-            {
-              "expr": "sum(rate(traefik_entrypoint_responses_bytes_total[1m]))",
-              "legendFormat": "Response Bytes/s",
-              "refId": "B"
-            }
-          ]
-        },
-        {
-          "id": 11,
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
-          "type": "bargauge",
-          "title": "Top Blocked Attacker IPs (Last 15m - HTTP 403 / 429)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "valueMode": "color",
-            "showUnfilled": true,
-            "text": {
-              "titleSize": 13,
-              "valueSize": 14
-            }
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "orange", "value": null },
-                  { "color": "red", "value": 20 }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" [15m])))",
-              "legendFormat": "{{ ClientHost }} (HTTP {{ DownstreamStatus }})",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
-          "type": "timeseries",
-          "title": "CrowdSec Active Banned IPs (by Reason & Origin)",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": []
-          },
-          "targets": [
-            {
-              "expr": "sum by (reason, origin) (cs_active_decisions{action=\"ban\"})",
-              "legendFormat": "{{ origin }}: {{ reason }}",
-              "refId": "A"
-            }
-          ]
-        },
-        {
-          "id": 13,
-          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 36 },
-          "type": "logs",
-          "title": "Live Blocked Requests & Attacker IPs (HTTP 403 / 429 - Traefik & CrowdSec)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "options": {
-            "showTime": true,
-            "showLabels": false,
-            "showCommonLabels": false,
-            "wrapLogMessage": true,
-            "prettifyLogMessage": false,
-            "enableLogDetails": true,
-            "dedupStrategy": "none",
-            "sortOrder": "Descending"
-          },
-          "targets": [
-            {
-              "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | line_format \"HTTP {{.DownstreamStatus}} | IP={{.ClientHost}} | {{.RequestMethod}} {{.RequestPath}} | UA={{.request_User_Agent}}\"",
-              "refId": "A"
-            }
-          ]
-        }
-      ],
-      "refresh": "5s",
-      "schemaVersion": 39,
-      "tags": [
-        "ddos",
-        "flood",
-        "traefik",
-        "security",
-        "masdika"
-      ],
-      "time": {
-        "from": "now-1h",
-        "to": "now"
-      },
-      "timepicker": {
-        "refresh_intervals": [
-          "5s",
-          "10s",
-          "30s",
-          "1m",
-          "5m"
-        ]
-      },
-      "timezone": "browser",
-      "title": "DDoS & HTTP Flood Radar (L4/L7)",
-      "uid": "masdika-ddos-radar",
-      "version": 1
     }
