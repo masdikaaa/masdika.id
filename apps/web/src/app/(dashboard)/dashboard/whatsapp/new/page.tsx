@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, Loader2, MapPin, Rocket, ShieldCheck, Terminal } from "lucide-react";
+import { ChevronLeft, Loader2, MapPin, Rocket, ShieldCheck, Smartphone, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
@@ -93,8 +93,9 @@ export default function NewWhatsAppGatewayPage() {
             <h1 className={cn("text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
               Deploy WhatsApp OTP Gateway
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              Multi-Session Gateway
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 inline-flex items-center gap-1.5">
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Multi-Session Gateway</span>
             </span>
           </div>
           <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
