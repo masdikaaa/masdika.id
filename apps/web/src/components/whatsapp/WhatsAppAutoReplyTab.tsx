@@ -1019,19 +1019,20 @@ export function WhatsAppAutoReplyTab({
         {/* SUB-TAB 3: TRAINING & KNOWLEDGE BASE (RAG) */}
         {subTab === "knowledge" && (
           <div className="space-y-4 pt-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                 {[
-                  { id: "products", label: `Services & Catalog (${kb.products.length})`, Icon: ShoppingBag },
-                  { id: "qa", label: `FAQ / Q&A (${kb.qaPairs.length})`, Icon: MessageSquareText },
-                  { id: "rag", label: `RAG Docs & SOPs (${kb.ragChunks.length})`, Icon: BookOpen },
-                ].map(({ id, label, Icon }) => (
+                  { id: "products", label: `Services & Catalog (${kb.products.length})`, Icon: ShoppingBag, span: "" },
+                  { id: "qa", label: `FAQ / Q&A (${kb.qaPairs.length})`, Icon: MessageSquareText, span: "" },
+                  { id: "rag", label: `RAG Docs & SOPs (${kb.ragChunks.length})`, Icon: BookOpen, span: "col-span-2 sm:col-span-1" },
+                ].map(({ id, label, Icon, span }) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setKbSection(id as any)}
                     className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer transition-colors",
+                      "px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap",
+                      span,
                       kbSection === id
                         ? "bg-cyan-500/15 border-cyan-400 text-cyan-400"
                         : isDark
@@ -1039,7 +1040,7 @@ export function WhatsAppAutoReplyTab({
                           : "bg-slate-50 border-slate-200 text-slate-600"
                     )}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
                     <span>{label}</span>
                   </button>
                 ))}
@@ -1048,9 +1049,9 @@ export function WhatsAppAutoReplyTab({
               <button
                 type="button"
                 onClick={() => applyPresetTemplate("isp")}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer self-start"
+                className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
-                <Wand2 className="w-3.5 h-3.5" />
+                <Wand2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Load Preset Example</span>
               </button>
             </div>
