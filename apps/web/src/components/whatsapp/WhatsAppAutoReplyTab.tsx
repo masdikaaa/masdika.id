@@ -594,45 +594,51 @@ export function WhatsAppAutoReplyTab({
 
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
             <div
+              onClick={() => setEnabled(!enabled)}
               className={cn(
-                "px-3 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0",
+                "px-2.5 sm:px-3.5 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0 cursor-pointer select-none transition-colors",
                 enabled
                   ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
-                    ? "border-white/[0.08] bg-[#0a0a0c]"
-                    : "border-slate-200 bg-slate-50"
+                    ? "border-white/[0.08] bg-[#0a0a0c] hover:border-white/20"
+                    : "border-slate-200 bg-slate-50 hover:border-slate-300"
               )}
             >
-              <AdminCheckbox
-                checked={enabled}
-                onChange={setEnabled}
-                label={
-                  <span className={cn("font-bold text-xs whitespace-nowrap", enabled ? (isDark ? "text-cyan-400" : "text-cyan-700") : "text-zinc-400")}>
-                    Keyword Rules {enabled ? "ON" : "OFF"}
-                  </span>
-                }
-              />
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center min-w-0">
+                <AdminCheckbox
+                  checked={enabled}
+                  onChange={setEnabled}
+                  label={
+                    <span className={cn("font-bold text-[11px] sm:text-xs whitespace-nowrap", enabled ? (isDark ? "text-cyan-400" : "text-cyan-700") : "text-zinc-400")}>
+                      Keyword Rules {enabled ? "ON" : "OFF"}
+                    </span>
+                  }
+                />
+              </div>
             </div>
 
             <div
+              onClick={() => setAiEnabled(!aiEnabled)}
               className={cn(
-                "px-3 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0",
+                "px-2.5 sm:px-3.5 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0 cursor-pointer select-none transition-colors",
                 aiEnabled
                   ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
-                    ? "border-white/[0.08] bg-[#0a0a0c]"
-                    : "border-slate-200 bg-slate-50"
+                    ? "border-white/[0.08] bg-[#0a0a0c] hover:border-white/20"
+                    : "border-slate-200 bg-slate-50 hover:border-slate-300"
               )}
             >
-              <AdminCheckbox
-                checked={aiEnabled}
-                onChange={setAiEnabled}
-                label={
-                  <span className={cn("font-bold text-xs whitespace-nowrap", aiEnabled ? (isDark ? "text-cyan-400" : "text-cyan-700") : "text-zinc-400")}>
-                    AI Bot {aiEnabled ? "ON" : "OFF"}
-                  </span>
-                }
-              />
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center min-w-0">
+                <AdminCheckbox
+                  checked={aiEnabled}
+                  onChange={setAiEnabled}
+                  label={
+                    <span className={cn("font-bold text-[11px] sm:text-xs whitespace-nowrap", aiEnabled ? (isDark ? "text-cyan-400" : "text-cyan-700") : "text-zinc-400")}>
+                      AI Bot {aiEnabled ? "ON" : "OFF"}
+                    </span>
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>
