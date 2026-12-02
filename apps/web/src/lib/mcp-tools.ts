@@ -2867,7 +2867,7 @@ export async function executeMcpTool(
         });
         if (!svc) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
 
-        const { sanitizeWaKnowledgeBase } = await import("@/lib/whatsapp-ai");
+        const { ensureBuiltInAutoReplyWebhooks, sanitizeWaKnowledgeBase } = await import("@/lib/whatsapp-ai");
         const { validateClusterOrStorageEndpoint } = await import("@/lib/ssrf");
 
         let autoReplyRulesJson: string | undefined;
@@ -2944,6 +2944,10 @@ export async function executeMcpTool(
             ...(aiKnowledgeJson !== undefined ? { aiKnowledgeJson } : {}),
           },
         });
+
+        if (updated.autoReplyEnabled || updated.aiAutoReplyEnabled) {
+          await ensureBuiltInAutoReplyWebhooks(updated.id).catch(() => {});
+        }
 
         return {
           content: [

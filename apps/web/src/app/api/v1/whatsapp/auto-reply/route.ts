@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { authenticateWaApiKey, waApiError } from '@/lib/whatsapp-api';
 import { encryptDeterministic } from '@/lib/encryption';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
-import { maskSecretKey, parseWaKnowledgeBase, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
+import { ensureBuiltInAutoReplyWebhooks, maskSecretKey, parseWaKnowledgeBase, sanitizeWaKnowledgeBase } from '@/lib/whatsapp-ai';
 
 export const dynamic = 'force-dynamic';
 
@@ -162,6 +162,10 @@ export async function PATCH(req: NextRequest) {
       ...(aiKnowledgeJson !== undefined ? { aiKnowledgeJson } : {}),
     },
   });
+
+  if (updated.autoReplyEnabled || updated.aiAutoReplyEnabled) {
+    await ensureBuiltInAutoReplyWebhooks(updated.id).catch(() => {});
+  }
 
   return NextResponse.json({
     success: true,

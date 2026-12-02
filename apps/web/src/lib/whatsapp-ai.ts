@@ -3,6 +3,7 @@ import { prisma } from './prisma';
 import { redis } from './redis';
 import { decryptDeterministic } from './encryption';
 import { validateClusterOrStorageEndpoint } from './ssrf';
+import { updateWaWebhookOnNode } from './wa-gateway';
 import {
   calculateTokenCostRp,
   ensureAiModelsExist,
@@ -506,4 +507,26 @@ export async function generateWaAiReply(params: {
   const replyText = String(data.choices?.[0]?.message?.content || '').trim();
   if (!replyText) throw new Error('Empty response from AI provider.');
   return { replyText, provider, model, retrievedCount };
+}
+
+export async function ensureBuiltInAutoReplyWebhooks(serviceId: number): Promise<void> {
+  const sessions = await prisma.whatsAppSession.findMany({
+    where: { serviceId },
+    select: { id: true, sessionKey: true, label: true, webhookUrl: true, webhookSecret: true },
+  });
+  if (sessions.length === 0) return;
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
+  for (const sess of sessions) {
+    if (!sess.webhookUrl) {
+      const builtInWebhook = `${baseUrl}/api/webhooks/whatsapp/${sess.sessionKey}`;
+      await updateWaWebhookOnNode(sess.sessionKey, {
+        label: sess.label,
+        webhookUrl: builtInWebhook,
+        webhookSecret: sess.webhookSecret || '',
+      }).catch(() => {});
+      await prisma.whatsAppSession
+        .update({ where: { id: sess.id }, data: { webhookUrl: builtInWebhook } })
+        .catch(() => {});
+    }
+  }
 }
