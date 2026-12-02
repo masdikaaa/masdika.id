@@ -39,7 +39,7 @@ export function getInvoiceServiceIcon(serviceOrInvoice?: any, className = "w-4 h
       return <Sparkles className={cn(className, "text-cyan-400")} />;
     }
     if (t === 'TOP_UP') {
-      return <Wallet className={cn(className, "text-emerald-400")} />;
+      return <Wallet className={cn(className, "text-cyan-400")} />;
     }
     if (t === 'REWARD' || pm === 'REWARD' || invNum.startsWith('RWD-')) {
       return <Gift className={cn(className, "text-amber-400")} />;
@@ -110,7 +110,7 @@ function getServiceIconByString(s: string, className = "w-4 h-4 shrink-0") {
     return <UploadCloud className={cn(className, "text-cyan-400")} />;
   }
   if (s.includes('TOP_UP') || s.includes('TOPUP') || s.includes('SALDO') || s.includes('WALLET')) {
-    return <Wallet className={cn(className, "text-emerald-400")} />;
+    return <Wallet className={cn(className, "text-cyan-400")} />;
   }
   if (s.includes('REWARD')) {
     return <Gift className={cn(className, "text-amber-400")} />;

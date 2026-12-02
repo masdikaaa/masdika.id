@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CreditCard, ExternalLink, Loader2, X, CheckCircle2 } from 'lucide-react';
+import { CreditCard, ExternalLink, Loader2, X, CheckCircle2, Building2, Wallet, Store, QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { formatRupiah } from '@/lib/billing';
@@ -11,6 +11,8 @@ interface PaymentMethodItem {
   code: string;
   name: string;
   fee: number;
+  type?: string | null;
+  image?: string | null;
   category?: string;
 }
 
@@ -203,10 +205,43 @@ export function ChangePaymentMethodModal({
                         : 'border-slate-200 bg-slate-50 hover:border-slate-300'
                   )}
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">{m.name}</div>
-                    <div className={cn('text-[11px] font-mono', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                      Fee: {m.fee > 0 ? formatRupiah(m.fee) : 'Free'}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={cn(
+                        'w-12 h-10 flex items-center justify-center rounded-xl overflow-hidden shrink-0 bg-white border',
+                        active ? 'border-cyan-400 ring-1 ring-cyan-400/50' : 'border-slate-200'
+                      )}
+                    >
+                      {m.image ? (
+                        <img
+                          referrerPolicy="no-referrer"
+                          src={m.image}
+                          alt={m.name}
+                          className="w-full h-full object-contain p-1.5"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center text-slate-800">
+                          {m.type === 'VIRTUAL_ACCOUNT' ? (
+                            <Building2 className="w-5 h-5" />
+                          ) : m.type === 'EWALLET' ? (
+                            <Wallet className="w-5 h-5" />
+                          ) : m.type === 'RETAIL' ? (
+                            <Store className="w-5 h-5" />
+                          ) : m.type === 'QRIS' ? (
+                            <QrCode className="w-5 h-5" />
+                          ) : (
+                            <CreditCard className="w-5 h-5" />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{m.name}</div>
+                      <div className={cn('text-[11px] font-mono', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                        Fee: {m.fee > 0 ? formatRupiah(m.fee) : 'Free'}
+                      </div>
                     </div>
                   </div>
                   {active && <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />}

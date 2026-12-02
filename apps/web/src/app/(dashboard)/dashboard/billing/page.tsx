@@ -715,14 +715,14 @@ export default function CustomerBillingPage() {
                       {formatRupiah(invoice.amount)}
                     </td>
                     <td className="px-3.5 py-2 whitespace-nowrap">
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-nowrap">
                         <StatusBadge status={invoice.status} reference={invoice.reference} />
                         {invoice.status === 'PENDING' && invoice.paymentUrl && (
                           <a 
                             href={invoice.paymentUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all whitespace-nowrap border hover:bg-cyan-500 hover:text-white", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-700 bg-cyan-50 border-cyan-200")}
+                            className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 border hover:bg-cyan-500 hover:text-white", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-700 bg-cyan-50 border-cyan-200")}
                           >
                             {invoice.type === 'TOP_UP' ? 'Pay TopUp' : 'Pay Now'} <ExternalLink className="w-3 h-3" />
                           </a>
@@ -731,7 +731,7 @@ export default function CustomerBillingPage() {
                           <button
                             type="button"
                             onClick={() => setSwitchMethodInvoice(invoice)}
-                            className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold transition-all whitespace-nowrap border cursor-pointer", isDark ? "text-zinc-300 bg-white/[0.03] border-white/[0.08] hover:border-cyan-500/40 hover:text-cyan-400" : "text-slate-700 bg-white border-slate-200 hover:border-cyan-500/40 hover:text-cyan-700")}
+                            className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 border cursor-pointer", isDark ? "text-zinc-300 bg-white/[0.03] border-white/[0.08] hover:border-cyan-500/40 hover:text-cyan-400" : "text-slate-700 bg-white border-slate-200 hover:border-cyan-500/40 hover:text-cyan-700")}
                           >
                             <CreditCard className="w-3 h-3" />
                             <span>Change Method</span>
