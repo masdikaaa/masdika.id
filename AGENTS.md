@@ -207,6 +207,19 @@ Setiap layanan baru **wajib** menghasilkan dan menampilkan invoice yang 100% kon
 ### D. Standar Bahasa UI (English Only)
 * Seluruh teks UI customer dan admin (judul halaman, modal, tombol CTA, deskripsi invoice, badge status, dan toast/notifikasi UI) **wajib menggunakan Bahasa Inggris** yang profesional dan konsisten dengan keseluruhan antarmuka Masdika Cloud.
 
+### E. Standar Frontend Publik, Edge CDN Caching, Proteksi DDoS & Retensi Log 30 Hari
+* **Konsistensi Jarak Halaman Publik (`apps/web/src/app/(public)/`):**
+  * Seluruh halaman publik **wajib** memakai jarak section `py-10 sm:py-14` (termasuk `FaqSection`).
+  * Wrapper terluar memakai `pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14`, dan `<section>` paling bawah (sebelum Footer) **wajib** memakai `pt-10 sm:pt-14 pb-0` agar jarak ke Footer selalu konsisten (`40px` mobile / `56px` desktop) seperti halaman Home.
+* **Edge CDN Caching (`apps/web/next.config.ts`):**
+  * Halaman publik baru otomatis mendapat `s-maxage=300, stale-while-revalidate=3600` dari aturan wildcard; jangan menonaktifkan cache pada halaman marketing publik. Konten dinamis dari Admin Panel (`/blog`, `/series`, `/events`, `/vacancies`, `/community`, `/portfolio`, `/opportunities`) memakai tier cepat `s-maxage=15, stale-while-revalidate=60`.
+  * Route `/api/*`, `/dashboard/*`, `/admin/*`, `/invoice/*`, dan halaman auth wajib tetap private.
+* **Proteksi Ingress & Middleware (`k8s/app/ingress.yaml` & `apps/web/src/proxy.ts`):**
+  * Halaman publik read-only baru yang tidak menerima `POST`/`PUT`/`DELETE`/`PATCH` sebaiknya didaftarkan ke `IngressRoute` `masdika-block-public-writes` di `k8s/app/ingress.yaml` agar flood method invalid ditolak `403` langsung di Traefik.
+  * Endpoint machine-to-machine / webhook baru wajib masuk ke `isMachineApi` di `apps/web/src/proxy.ts` jika memakai client non-browser (seperti `Go-http-client` / `curl`).
+* **Retensi Log 30 Hari (`apps/web/src/app/api/cron/cleanup/route.ts`):**
+  * Setiap tabel log / telemetri bervolume tinggi baru (setara `EmailDeliveryLog`, `WhatsAppDeliveryLog`, `AiUsageLog`) **wajib** didaftarkan ke cron `/api/cron/cleanup` untuk pembersihan otomatis data `> 30 hari`.
+
 ---
 
 ## 9. Checklist Verifikasi Saat Membuat Fitur/Layanan Baru
@@ -217,6 +230,8 @@ Sebelum menandai pembuatan layanan baru selesai, pastikan checklist ini terpenuh
 - [ ] Deduct saldo di `hourly-billing/route.ts` memanggil `upsertPaygRunningInvoice` dan mengimplementasikan logic grace period 3 hari.
 - [ ] Terdaftar di `invoice-display.ts`, `invoice-enrichment.ts`, dan `InvoiceServiceIcon.tsx` sehingga detail paket tampil jelas di semua halaman invoice.
 - [ ] Seluruh teks UI (termasuk modal, badge, dan deskripsi invoice) menggunakan Bahasa Inggris yang konsisten.
+- [ ] Halaman publik baru memakai jarak section `py-10 sm:py-14` & jarak akhir ke Footer `pt-10 sm:pt-14 pb-0` (+ `pb-10 sm:pb-14` wrapper), serta terdaftar di `masdika-block-public-writes` jika read-only.
+- [ ] Tabel log/telemetri baru sudah memiliki retensi otomatis 30 hari di `api/cron/cleanup/route.ts`.
 - [ ] Auto-unsuspend di `auto-unsuspend.ts` saat saldo cukup.
 - [ ] Masuk ke perhitungan kalkulasi burn rate di `low-balance-alert.ts`.
 - [ ] Masuk ke query dan tampilan `payg-monitor`.
