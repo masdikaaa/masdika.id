@@ -171,7 +171,7 @@ export default function EditOpportunityPage({ params }: { params: Promise<{ id: 
         <button 
           onClick={handleSubmit}
           disabled={saving}
-          className="flex items-center gap-2 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs rounded-lg shadow-sm transition-all disabled:opacity-50"
+          className="h-10 inline-flex items-center justify-center gap-2 px-4 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs sm:text-sm rounded-xl shadow-sm transition-all disabled:opacity-50 whitespace-nowrap cursor-pointer shrink-0"
         >
           {saving ? 'Saving...' : <><Save className="w-3.5 h-3.5" /> Save</>}
         </button>

@@ -922,10 +922,11 @@ export default function CloudflaredPage() {
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => { fetchDomains(); fetchTunnels(); }}
-            className={cn("h-10 w-10 rounded-xl border transition-colors cursor-pointer inline-flex items-center justify-center shrink-0", isDark ? "bg-[#09090b] text-zinc-400 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm")}
+            className={cn("h-10 px-4 rounded-xl border transition-colors cursor-pointer inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold whitespace-nowrap", isDark ? "bg-[#09090b] text-zinc-300 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 shadow-sm")}
             title="Refresh"
           >
-            <RefreshCw className={cn("w-4 h-4", (domainsLoading || tunnelsLoading) && "animate-spin")} />
+            <RefreshCw className={cn("w-4 h-4 shrink-0", (domainsLoading || tunnelsLoading) && "animate-spin")} />
+            <span>Refresh</span>
           </button>
 
           {activeTab === "domains" ? (

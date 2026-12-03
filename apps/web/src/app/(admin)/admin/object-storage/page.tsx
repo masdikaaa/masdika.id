@@ -104,12 +104,15 @@ export default function AdminObjectStoragePage() {
             Monitor customer S3 Object Storage services, bucket quotas, IAM keys &amp; cluster usage ({publicEndpoint || 'No public domain configured'}).
           </p>
         </div>
-        <button
-          onClick={fetchMonitor}
-          className={cn('px-4 py-2 rounded-xl text-xs font-bold border flex items-center gap-2 cursor-pointer', isDark ? 'bg-white/5 border-white/10 text-zinc-200' : 'bg-white border-slate-200 text-slate-700')}
-        >
-          <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} /> Refresh
-        </button>
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
+          <button
+            onClick={fetchMonitor}
+            className={cn('h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap', isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50')}
+          >
+            <RefreshCw className={cn('w-4 h-4 shrink-0', loading && 'animate-spin')} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* Stats */}

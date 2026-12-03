@@ -95,7 +95,7 @@ export default function AppPlatformDocsPage() {
 
         <Link
           href="/dashboard/app-platform/new"
-          className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 self-start sm:self-center inline-flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md"
+          className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 self-end sm:self-center inline-flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Deploy New App</span>

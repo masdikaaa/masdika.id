@@ -669,21 +669,21 @@ export default function VpcDashboardPage() {
             Manage isolated private networks, subnets, NAT gateways, and secure VPC peerings.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
           {activeTab === "vpcs" ? (
             <button
               onClick={() => setShowAddVpcModal(true)}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl whitespace-nowrap text-xs sm:text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               Create VPC
             </button>
           ) : (
             <button
               onClick={() => setShowAddPeeringModal(true)}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl whitespace-nowrap text-xs sm:text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20 cursor-pointer"
             >
-              <Link2 className="w-4 h-4" />
+              <Link2 className="w-4 h-4 shrink-0" />
               Create Peering
             </button>
           )}

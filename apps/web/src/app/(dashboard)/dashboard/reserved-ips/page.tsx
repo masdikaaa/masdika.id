@@ -273,12 +273,12 @@ export default function ElasticIpsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className={cn(unattachedIps.length > 0 ? 'grid grid-cols-2 sm:flex sm:items-center' : 'flex justify-end', 'gap-2.5 w-full sm:w-auto shrink-0')}>
           {unattachedIps.length > 0 && (
             <button
               onClick={() => setIsBulkReleaseOpen(true)}
               className={cn(
-                'inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors whitespace-nowrap',
+                'h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-colors whitespace-nowrap cursor-pointer',
                 isDark
                   ? 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20'
                   : 'bg-red-50 hover:bg-red-100 text-red-600 border-red-200'
@@ -290,7 +290,10 @@ export default function ElasticIpsPage() {
           )}
           {quotaReached ? (
             <span
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-zinc-700 text-zinc-400 cursor-not-allowed whitespace-nowrap"
+              className={cn(
+                'h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap border',
+                isDark ? 'bg-zinc-800 text-zinc-500 border-white/[0.06]' : 'bg-slate-100 text-slate-400 border-slate-200'
+              )}
             >
               <Plus className="w-4 h-4 shrink-0" />
               Quota Reached ({MAX_ELASTIC_IP_QUOTA}/{MAX_ELASTIC_IP_QUOTA})
@@ -298,7 +301,7 @@ export default function ElasticIpsPage() {
           ) : (
             <Link
               href="/dashboard/reserved-ips/new"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-cyan-500/20 whitespace-nowrap"
+              className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-lg bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-cyan-500/20 whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
               Allocate Elastic IP
@@ -504,9 +507,9 @@ export default function ElasticIpsPage() {
           </p>
           <Link
             href="/dashboard/reserved-ips/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-sm transition-all shadow-lg shadow-cyan-500/20"
+            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-xs sm:text-sm transition-all shadow-lg shadow-cyan-500/20 whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             Allocate Your First Elastic IP
           </Link>
         </div>
