@@ -1,0 +1,165 @@
+# ==============================================================================
+# OBSERVABILITY LOG & TELEMETRY RETENTION GUARD (Elasticsearch ILM & Pruner)
+# Ensures NO logs, metrics, or APM traces in Elasticsearch are ever stored
+# permanently: enforces 7-day ILM delete phases across all Beats/APM/Vector
+# policies and prunes expired observability backing indices (> 7 days).
+# Never touches business indices (masdika-public-images, masdika-invoices, etc.).
+# ==============================================================================
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: masdika-observability-retention
+  namespace: masdika
+  labels:
+    app: masdika-observability-retention
+    app.kubernetes.io/part-of: masdika
+spec:
+  schedule: "15 3 * * *" # Daily at 03:15 AM UTC (10:15 WIB)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: masdika-observability-retention
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          containers:
+            - name: es-retention
+              image: python:3.12-alpine
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: ES_URL
+                  value: "http://masdika-elasticsearch:9200"
+                - name: ELASTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: masdika-credentials
+                      key: ELASTIC_PASSWORD
+                      optional: true
+              command:
+                - python3
+                - -c
+                - |
+                  import urllib.request, urllib.error, urllib.parse, json, base64, os, time
+
+                  es_url = os.environ.get("ES_URL", "http://masdika-elasticsearch:9200")
+                  es_pass = os.environ.get("ELASTIC_PASSWORD", "")
+                  auth = base64.b64encode(f"elastic:{es_pass}".encode()).decode()
+                  headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
+
+                  def es_req(method, path, body=None):
+                      data = json.dumps(body).encode() if body is not None else None
+                      req = urllib.request.Request(f"{es_url}{path}", data=data, headers=headers, method=method)
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          raw = resp.read().decode()
+                          return json.loads(raw) if raw else {}
+
+                  # 1. Enforce 7-day delete phase on all observability ILM policies
+                  ilm_all = es_req("GET", "/_ilm/policy")
+                  target_prefixes = (
+                      "filebeat", "metricbeat", "heartbeat",
+                      "logs", "metrics", "traces",
+                      "ilm-history-ilm-policy", ".fleet-file-tohost-meta-ilm-policy"
+                  )
+                  policy_body = {
+                      "policy": {
+                          "phases": {
+                              "hot": {
+                                  "min_age": "0ms",
+                                  "actions": {
+                                      "rollover": {
+                                          "max_age": "1d",
+                                          "max_primary_shard_size": "2gb"
+                                      }
+                                  }
+                              },
+                              "delete": {
+                                  "min_age": "7d",
+                                  "actions": {
+                                      "delete": {"delete_searchable_snapshot": True}
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  updated_policies = 0
+                  for name in ilm_all.keys():
+                      if name.startswith(target_prefixes):
+                          try:
+                              es_req("PUT", f"/_ilm/policy/{urllib.parse.quote(name, safe='')}", policy_body)
+                              updated_policies += 1
+                          except Exception as e:
+                              print(f"WARN updating ILM {name}: {e}")
+                  print(f"Updated {updated_policies} ILM policies to 1d rollover + 7d delete.")
+
+                  # 2. Roll over stale active write indices (>2d old) on observability streams, then record active write indices
+                  idx_meta = es_req("GET", "/*,.ds-*/_settings?flat_settings=true")
+                  two_days_ago_ms = int((time.time() - 2 * 86400) * 1000)
+                  ds_resp = es_req("GET", "/_data_stream")
+                  obs_prefixes = (
+                      ".ds-filebeat-", ".ds-metricbeat-", ".ds-heartbeat-",
+                      ".ds-logs-masdika.app-", ".ds-logs-apm.", ".ds-metrics-apm.", ".ds-traces-apm-"
+                  )
+                  for ds in ds_resp.get("data_streams", []):
+                      ds_name = ds.get("name", "")
+                      indices = ds.get("indices", [])
+                      if indices:
+                          w_idx = indices[-1]["index_name"]
+                          if w_idx.startswith(obs_prefixes):
+                              w_created = int(idx_meta.get(w_idx, {}).get("settings", {}).get("index.creation_date", "0"))
+                              if 0 < w_created < two_days_ago_ms:
+                                  try:
+                                      es_req("POST", f"/{urllib.parse.quote(ds_name, safe='')}/_rollover")
+                                      print(f"Rolled over >2d data stream: {ds_name}")
+                                  except Exception as e:
+                                      print(f"WARN rollover {ds_name}: {e}")
+
+                  ds_resp = es_req("GET", "/_data_stream")
+                  write_indices = set()
+                  for ds in ds_resp.get("data_streams", []):
+                      indices = ds.get("indices", [])
+                      if indices:
+                          write_indices.add(indices[-1]["index_name"])
+
+                  # 3. Set replicas=0 on single-node observability backing indices & delete expired (> 7d) or legacy logstash-*
+                  cutoff_ms = int((time.time() - 7 * 86400) * 1000)
+                  idx_meta = es_req("GET", "/*,.ds-*/_settings?flat_settings=true")
+                  deleted = 0
+                  for idx_name, info in idx_meta.items():
+                      settings = info.get("settings", {})
+                      created_ms = int(settings.get("index.creation_date", "0"))
+                      if idx_name.startswith("logstash-"):
+                          try:
+                              es_req("DELETE", f"/{urllib.parse.quote(idx_name, safe='')}")
+                              deleted += 1
+                              print(f"Deleted legacy index: {idx_name}")
+                          except Exception as e:
+                              print(f"WARN deleting {idx_name}: {e}")
+                          continue
+                      if idx_name.startswith(obs_prefixes):
+                          if settings.get("index.number_of_replicas") != "0":
+                              try:
+                                  es_req("PUT", f"/{urllib.parse.quote(idx_name, safe='')}/_settings", {"index": {"number_of_replicas": 0}})
+                              except Exception:
+                                  pass
+                          if idx_name not in write_indices and 0 < created_ms < cutoff_ms:
+                              try:
+                                  es_req("DELETE", f"/{urllib.parse.quote(idx_name, safe='')}")
+                                  deleted += 1
+                                  print(f"Deleted expired >7d backing index: {idx_name}")
+                              except Exception as e:
+                                  print(f"WARN deleting {idx_name}: {e}")
+
+                  print(f"Retention run complete. Pruned {deleted} expired/legacy indices.")
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 300m
+                  memory: 128Mi

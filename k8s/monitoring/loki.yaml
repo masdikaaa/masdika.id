@@ -34,7 +34,11 @@ data:
             period: 24h
 
     limits_config:
-      retention_period: 336h
+      retention_period: 168h
+      retention_stream:
+        - selector: '{container="traefik"}'
+          priority: 1
+          period: 72h
       max_query_series: 50000
       max_query_parallelism: 32
       split_queries_by_interval: 15m
@@ -52,7 +56,7 @@ data:
       working_directory: /loki/compactor
       compaction_interval: 10m
       retention_enabled: true
-      retention_delete_delay: 2h
+      retention_delete_delay: 1h
       retention_delete_worker_count: 150
       delete_request_store: filesystem
 

@@ -107,6 +107,12 @@ spec:
                   optional: true
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
+            - name: GF_DASHBOARDS_VERSIONS_TO_KEEP
+              value: "5"
+            - name: GF_ANNOTATIONS_DASHBOARD_MAX_AGE
+              value: "14d"
+            - name: GF_ANNOTATIONS_API_MAX_AGE
+              value: "14d"
             - name: GF_SERVER_ROOT_URL
               value: "https://grafana.masdika.id/"
             - name: ELASTIC_PASSWORD

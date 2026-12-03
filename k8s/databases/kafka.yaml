@@ -90,8 +90,12 @@ spec:
               value: "true"
             - name: KAFKA_LOG_RETENTION_HOURS
               value: "168"
+            - name: KAFKA_LOG_RETENTION_BYTES
+              value: "536870912"
             - name: KAFKA_LOG_SEGMENT_BYTES
-              value: "1073741824"
+              value: "134217728"
+            - name: KAFKA_LOG_ROLL_HOURS
+              value: "24"
             - name: KAFKA_HEAP_OPTS
               value: "-Xms512m -Xmx768m"
             - name: KAFKA_JMX_HOSTNAME
