@@ -4,7 +4,7 @@ import { decryptDeterministic } from "@/lib/encryption";
 import { getCachedData } from "@/lib/cache";
 import { SeriesDetailClient } from "./SeriesDetailClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 15;
 
 const fetchSeriesDetails = async (slug: string) => {
   const series = await prisma.series.findUnique({

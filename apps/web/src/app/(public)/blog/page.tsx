@@ -4,7 +4,7 @@ import { BlogContent, BlogPostItem } from "./BlogContent";
 import { getCachedData } from "@/lib/cache";
 import { PremiumLoader } from "@/components/ui/PremiumLoader";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 15;
 
 async function fetchPosts(): Promise<BlogPostItem[]> {
   try {

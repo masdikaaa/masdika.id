@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { ResumeContent } from "./ResumeContent";
 import { ensureResumeDataSyncedToDb } from "@/lib/resume-data-sync";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function ResumePage() {
   await ensureResumeDataSyncedToDb();

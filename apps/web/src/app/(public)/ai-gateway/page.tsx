@@ -5,7 +5,7 @@ import { getCachedData } from "@/lib/cache";
 import { DEFAULT_AI_IMAGE_MODELS, DEFAULT_AI_MODELS, ensureAiModelsExist, getAiGatewayConfig } from "@/lib/ai-gateway";
 import AiGatewayClient from "./AiGatewayClient";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

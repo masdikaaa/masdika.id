@@ -22,9 +22,15 @@ data:
     const API_KEY = process.env.CROWDSEC_BOUNCER_API_KEY || '';
     const POLL_INTERVAL_MS = 3000;
     const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
+    const FLOOD_WINDOW_MS = 10000; // 10-second sliding window
+    const FLOOD_MAX_REQ = 60; // >60 non-asset requests in 10s (6 req/s sustained) -> auto-ban
+    const AUTO_BAN_MS = 30 * 60 * 1000; // 30-minute automatic ban
+    const MAX_TRACKED_IPS = 25000;
 
     let bannedIps = new Set();
     let bannedCidrs = new Map(); // cidr -> { version, addrBigInt, maskBigInt }
+    const autoBannedIps = new Map(); // ip -> expiresAt
+    const floodTracker = new Map(); // ip -> { count, windowStart }
     const whitelistIps = new Set(
       (process.env.INITIAL_WHITELIST_IPS || '')
         .split(',')
@@ -111,6 +117,64 @@ data:
     function isWhitelisted(ip) {
       if (!ip) return true;
       return whitelistIps.has(ip) || isPrivateOrLoopback(ip);
+    }
+
+    function isAutoBanned(ip, now) {
+      const exp = autoBannedIps.get(ip);
+      if (!exp) return false;
+      if (now >= exp) {
+        autoBannedIps.delete(ip);
+        return false;
+      }
+      return true;
+    }
+
+    function isStaticOrExemptPath(rawUri) {
+      if (!rawUri) return false;
+      const clean = String(rawUri).split('?')[0].toLowerCase();
+      if (
+        clean.startsWith('/_next/') ||
+        clean.startsWith('/api/webhooks/') ||
+        clean === '/api/health' ||
+        clean === '/favicon.ico' ||
+        clean === '/site.webmanifest'
+      ) {
+        return true;
+      }
+      return /\.(js|css|png|jpe?g|webp|avif|svg|ico|woff2?|map)$/.test(clean);
+    }
+
+    function trackAndCheckFlood(ip, rawUri, now) {
+      if (isStaticOrExemptPath(rawUri)) return false;
+      let rec = floodTracker.get(ip);
+      if (!rec || now - rec.windowStart >= FLOOD_WINDOW_MS) {
+        if (!rec && floodTracker.size >= MAX_TRACKED_IPS) {
+          const oldest = floodTracker.keys().next().value;
+          if (oldest) floodTracker.delete(oldest);
+        }
+        floodTracker.set(ip, { count: 1, windowStart: now });
+        return false;
+      }
+      rec.count += 1;
+      if (rec.count > FLOOD_MAX_REQ) {
+        if (autoBannedIps.size >= MAX_TRACKED_IPS) {
+          const oldest = autoBannedIps.keys().next().value;
+          if (oldest) autoBannedIps.delete(oldest);
+        }
+        autoBannedIps.set(ip, now + AUTO_BAN_MS);
+        floodTracker.delete(ip);
+        console.log(JSON.stringify({
+          level: 'warn',
+          status: 403,
+          action: 'auto-ban-flood',
+          ip,
+          uri: String(rawUri || '').slice(0, 120),
+          banMinutes: 30,
+          time: new Date(now).toISOString(),
+        }));
+        return true;
+      }
+      return false;
     }
 
     function isBanned(ip) {
@@ -262,19 +326,20 @@ data:
         req.socket.remoteAddress
       );
 
+      const now = Date.now();
+      const fwdUri = req.headers['x-forwarded-uri'] || '';
+
       if (isWhitelisted(clientIp)) {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('OK');
       }
 
-      if (isBanned(clientIp)) {
-        console.log(JSON.stringify({
-          level: 'info',
-          status: 403,
-          action: 'ban',
-          ip: clientIp,
-          time: new Date().toISOString(),
-        }));
+      if (isAutoBanned(clientIp, now) || isBanned(clientIp)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        return res.end('Forbidden');
+      }
+
+      if (trackAndCheckFlood(clientIp, fwdUri, now)) {
         res.writeHead(403, { 'Content-Type': 'text/plain' });
         return res.end('Forbidden');
       }

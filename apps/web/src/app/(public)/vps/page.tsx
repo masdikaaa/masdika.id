@@ -4,7 +4,7 @@ import { Metadata } from "next";
 import VpsClient from "./VpsClient";
 import { getCachedData } from "@/lib/cache";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

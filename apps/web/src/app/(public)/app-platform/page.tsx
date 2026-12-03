@@ -4,7 +4,7 @@ import AppPlatformClient from "./AppPlatformClient";
 import { getDynamicAppPlatformPlans } from "@/lib/app-platform-plans-server";
 import { isServiceEnabled } from "@/lib/service-availability";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { PortfolioDetailContent } from "./PortfolioDetailContent";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 15;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

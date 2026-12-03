@@ -10,7 +10,7 @@ import { decryptDeterministic } from "@/lib/encryption";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 15;
 
 function MarkdownContent({ content }: { content: string }) {
   const parts = content.split(/```/);

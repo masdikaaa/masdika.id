@@ -5,7 +5,7 @@ import SeriesClient, { SeriesItem } from "./SeriesClient";
 import { getCachedData } from "@/lib/cache";
 import { PremiumLoader } from "@/components/ui/PremiumLoader";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 15;
 
 export const metadata: Metadata = {
   title: "Learning Series",

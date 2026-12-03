@@ -3,7 +3,7 @@ import { OG_IMAGE_PATH } from "@/lib/og-image";
 import { type DnsStatsSnapshot, getDnsdistStats, getPdnsPublicInfo } from "@/lib/powerdns";
 import DnsPublicClient from "./DnsPublicClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const DNS_TITLE = "DNS Services - SafeDNS Public Resolver, DoH & Authoritative DNS";
 const DNS_DESCRIPTION =

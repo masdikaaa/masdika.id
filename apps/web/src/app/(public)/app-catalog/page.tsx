@@ -5,7 +5,7 @@ import { getCachedData } from "@/lib/cache";
 import AppCatalogClient from "./AppCatalogClient";
 import { VPS_APPS } from "@/lib/vps-apps";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

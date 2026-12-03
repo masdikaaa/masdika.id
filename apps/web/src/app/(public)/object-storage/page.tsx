@@ -4,7 +4,7 @@ import ObjectStorageClient from './ObjectStorageClient';
 import { prisma } from '@/lib/prisma';
 import { ensureObjectStoragePlansExist } from '@/lib/object-storage-plans-server';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

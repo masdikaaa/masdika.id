@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import EmailPublicClient from "./EmailPublicClient";
 import { OFFICIAL_EMAIL_SERVICE_PLANS } from "@/lib/email-service-plans";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

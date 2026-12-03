@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import FileCdnClient from './FileCdnClient';
 import { prisma } from '@/lib/prisma';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

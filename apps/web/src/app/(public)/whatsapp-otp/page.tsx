@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import WhatsAppOtpPublicClient from "./WhatsAppOtpPublicClient";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {

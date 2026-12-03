@@ -5,7 +5,7 @@ import { MANAGED_APPS_CATALOG } from "@/lib/app-catalog";
 import { getDynamicAppPlans } from "@/lib/app-plans-server";
 import { isServiceEnabled } from "@/lib/service-availability";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
