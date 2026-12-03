@@ -291,41 +291,41 @@ export function AiTokenUsageChart({ data }: AiTokenUsageChartProps) {
                         </span>
                       </div>
                       <div className="space-y-1 font-mono text-[11px]">
-                        <div className="flex items-center justify-between text-cyan-400">
+                        <div className={cn('flex items-center justify-between', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                           <span className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                            <span className="w-2 h-2 rounded-full bg-cyan-500" />
                             Total Tokens:
                           </span>
                           <span className="font-bold">
                             {entry.totalTokens.toLocaleString('id-ID')}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-cyan-300">
+                        <div className={cn('flex items-center justify-between', isDark ? 'text-cyan-300' : 'text-sky-700')}>
                           <span className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-cyan-300" />
+                            <span className="w-2 h-2 rounded-full bg-sky-500" />
                             Input:
                           </span>
                           <span>{entry.inputTokens.toLocaleString('id-ID')}</span>
                         </div>
-                        <div className="flex items-center justify-between text-cyan-500">
+                        <div className={cn('flex items-center justify-between', isDark ? 'text-cyan-500' : 'text-teal-700')}>
                           <span className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-cyan-500" />
+                            <span className="w-2 h-2 rounded-full bg-teal-500" />
                             Output:
                           </span>
                           <span>{entry.outputTokens.toLocaleString('id-ID')}</span>
                         </div>
                         {entry.cachedTokens > 0 && (
-                          <div className="flex items-center justify-between text-cyan-200">
+                          <div className={cn('flex items-center justify-between', isDark ? 'text-cyan-200' : 'text-slate-700')}>
                             <span className="flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-cyan-200" />
+                              <span className={cn('w-2 h-2 rounded-full', isDark ? 'bg-cyan-200' : 'bg-cyan-600')} />
                               Cached:
                             </span>
-                            <span>{entry.cachedTokens.toLocaleString('id-ID')}</span>
+                            <span className="font-semibold">{entry.cachedTokens.toLocaleString('id-ID')}</span>
                           </div>
                         )}
-                        <div className="flex items-center justify-between pt-1 border-t border-inherit text-zinc-400 text-[10px]">
+                        <div className={cn('flex items-center justify-between pt-1 border-t border-inherit text-[10px]', isDark ? 'text-zinc-400' : 'text-slate-600')}>
                           <span>Billed:</span>
-                          <span className="font-bold text-cyan-400">
+                          <span className={cn('font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                             Rp {(entry.costRp || 0).toLocaleString('id-ID')}
                           </span>
                         </div>

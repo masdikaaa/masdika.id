@@ -178,19 +178,19 @@ export function AiTopModelsRanking({
               </div>
 
               <div className="mt-4 pt-3 border-t border-inherit grid grid-cols-3 gap-2 text-center">
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Requests</span>
                   <span className={cn('text-xs font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                     {topThree[0].requests.toLocaleString('id-ID')}
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Tokens</span>
                   <span className="text-xs font-black font-mono text-cyan-400">
                     {formatTokenNumber(topThree[0].totalTokens)}
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Revenue</span>
                   <span className="text-xs font-black font-mono text-cyan-300">
                     {formatRp(topThree[0].revenueRp)}
@@ -251,19 +251,19 @@ export function AiTopModelsRanking({
               </div>
 
               <div className="mt-4 pt-3 border-t border-inherit grid grid-cols-3 gap-2 text-center">
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Requests</span>
                   <span className={cn('text-xs font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                     {topThree[1].requests.toLocaleString('id-ID')}
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Tokens</span>
                   <span className="text-xs font-black font-mono text-cyan-400">
                     {formatTokenNumber(topThree[1].totalTokens)}
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Revenue</span>
                   <span className="text-xs font-black font-mono text-cyan-300">
                     {formatRp(topThree[1].revenueRp)}
@@ -324,19 +324,19 @@ export function AiTopModelsRanking({
               </div>
 
               <div className="mt-4 pt-3 border-t border-inherit grid grid-cols-3 gap-2 text-center">
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Requests</span>
                   <span className={cn('text-xs font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                     {topThree[2].requests.toLocaleString('id-ID')}
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Tokens</span>
                   <span className="text-xs font-black font-mono text-cyan-400">
                     {formatTokenNumber(topThree[2].totalTokens)}
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-black/10 dark:bg-white/[0.03]">
+                <div className={cn('p-2 rounded-xl', isDark ? 'bg-white/[0.04]' : 'bg-slate-50 border border-slate-100')}>
                   <span className="text-[10px] text-zinc-400 block">Revenue</span>
                   <span className="text-xs font-black font-mono text-cyan-300">
                     {formatRp(topThree[2].revenueRp)}
