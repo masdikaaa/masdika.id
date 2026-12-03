@@ -596,7 +596,7 @@ export function WhatsAppAutoReplyTab({
             <div
               onClick={() => setEnabled(!enabled)}
               className={cn(
-                "px-2.5 sm:px-3.5 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0 cursor-pointer select-none transition-colors",
+                "px-2.5 sm:px-3.5 py-2 rounded-xl border flex items-center justify-start gap-2 min-w-0 cursor-pointer select-none transition-colors",
                 enabled
                   ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
@@ -620,7 +620,7 @@ export function WhatsAppAutoReplyTab({
             <div
               onClick={() => setAiEnabled(!aiEnabled)}
               className={cn(
-                "px-2.5 sm:px-3.5 py-2 rounded-xl border flex items-center justify-center sm:justify-start gap-2 min-w-0 cursor-pointer select-none transition-colors",
+                "px-2.5 sm:px-3.5 py-2 rounded-xl border flex items-center justify-start gap-2 min-w-0 cursor-pointer select-none transition-colors",
                 aiEnabled
                   ? "border-cyan-400/50 bg-cyan-500/10"
                   : isDark
