@@ -671,7 +671,7 @@ export function WhatsAppAutoReplyTab({
                   }
                 }}
                 className={cn(
-                  "px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap cursor-pointer transition-all",
+                  "px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-all",
                   subTab === id
                     ? "bg-cyan-400 text-slate-950 shadow-sm"
                     : isDark
