@@ -99,22 +99,22 @@ export default function AdminAffiliatePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-          <div className={cn("px-3.5 py-2 rounded-lg border font-semibold text-xs flex items-center gap-1.5", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0 w-full sm:w-auto">
+          <div className={cn("h-10 px-3.5 rounded-xl border font-semibold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
             <span>Total Requests:</span>
-            <span className="font-bold text-white">{totalRequests}</span>
+            <span className="font-bold">{totalRequests}</span>
           </div>
           <button
             onClick={() => fetchWithdrawals()}
             disabled={isRefreshing || loading}
             className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer",
+              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900"
             )}
           >
-            <RefreshCw className={cn("w-3.5 h-3.5", (isRefreshing || loading) && "animate-spin text-cyan-400")} />
+            <RefreshCw className={cn("w-4 h-4 shrink-0", (isRefreshing || loading) && "animate-spin text-cyan-400")} />
             <span>Refresh</span>
           </button>
         </div>

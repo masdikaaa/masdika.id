@@ -164,10 +164,10 @@ export default function AdminLiveChat() {
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-2 tracking-tight", isDark ? "text-white" : "text-slate-900")}>Live Chat</h1>
           <p className={cn("text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>Manage active chat sessions and manually reply to users.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
           <button
             onClick={toggleStatus}
-            className={cn("flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border", status === "ONLINE" ? (isDark ? "bg-gradient-to-r from-cyan-500/20 to-cyan-500/20 text-cyan-400 border-cyan-500/50" : "bg-cyan-50 text-cyan-700 border-cyan-200") : (isDark ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200"))}
+            className={cn("h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all border whitespace-nowrap cursor-pointer", status === "ONLINE" ? (isDark ? "bg-gradient-to-r from-cyan-500/20 to-cyan-500/20 text-cyan-400 border-cyan-500/50" : "bg-cyan-50 text-cyan-700 border-cyan-200") : (isDark ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200"))}
           >
             <Power size={16} />
             {status === 'ONLINE' ? 'Admin is ONLINE' : 'Admin is OFFLINE'}

@@ -342,66 +342,67 @@ export default function MyVpsPage() {
         </div>
 
         {/* Search, Refresh & Deploy Controls */}
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-          <div className="relative flex-1 lg:w-64">
-            <Search
-              className={cn(
-                "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-                isDark ? "text-zinc-500" : "text-slate-400"
-              )}
-            />
-            <input
-              type="text"
-              placeholder="Filter by ID, hostname, or IP..."
-              value={searchFilter}
-              onChange={(e) => {
-                setSearchFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className={cn(
-                "w-full border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm focus:outline-none transition-all",
-                isDark
-                  ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500/40"
-                  : "bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 shadow-2xs"
-              )}
-            />
-            {searchFilter && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchFilter("");
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-64">
+              <Search
+                className={cn(
+                  "w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+                  isDark ? "text-zinc-500" : "text-slate-400"
+                )}
+              />
+              <input
+                type="text"
+                placeholder="Filter by ID, hostname, or IP..."
+                value={searchFilter}
+                onChange={(e) => {
+                  setSearchFilter(e.target.value);
                   setCurrentPage(1);
                 }}
                 className={cn(
-                  "absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-white/10",
-                  isDark ? "text-zinc-500 hover:text-zinc-300" : "text-slate-400 hover:text-slate-600"
+                  "w-full h-10 border rounded-xl pl-9 pr-8 text-xs sm:text-sm focus:outline-none transition-all",
+                  isDark
+                    ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500/40"
+                    : "bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 shadow-2xs"
                 )}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+              />
+              {searchFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchFilter("");
+                    setCurrentPage(1);
+                  }}
+                  className={cn(
+                    "absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-white/10",
+                    isDark ? "text-zinc-500 hover:text-zinc-300" : "text-slate-400 hover:text-slate-600"
+                  )}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
 
-          <button
-            onClick={() => fetchVps(true)}
-            className={cn(
-              "w-9 h-9 rounded-xl border flex items-center justify-center transition-all shrink-0",
-              isDark
-                ? "bg-[#0a0a0c] text-zinc-300 hover:text-white border-white/[0.08] hover:bg-white/[0.04]"
-                : "bg-white text-slate-700 hover:text-slate-900 border-slate-200/90 hover:bg-slate-50 shadow-2xs"
-            )}
-            title="Refresh Status"
-          >
-            <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin text-cyan-400")} />
-          </button>
+            <button
+              onClick={() => fetchVps(true)}
+              className={cn(
+                "w-10 h-10 rounded-xl border flex items-center justify-center transition-all shrink-0 cursor-pointer",
+                isDark
+                  ? "bg-[#0a0a0c] text-zinc-300 hover:text-white border-white/[0.08] hover:bg-white/[0.04]"
+                  : "bg-white text-slate-700 hover:text-slate-900 border-slate-200/90 hover:bg-slate-50 shadow-2xs"
+              )}
+              title="Refresh Status"
+            >
+              <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin text-cyan-400")} />
+            </button>
+          </div>
 
           <Link
             href="/dashboard/vps/new"
-            className="col-span-2 sm:col-span-1 inline-flex items-center gap-1.5 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-xs sm:text-xs font-bold rounded-xl transition-all shadow-2xs shrink-0 text-slate-950"
+            className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-2xs shrink-0 text-slate-950 whitespace-nowrap"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span className="hidden sm:inline">Deploy Instance</span>
-            <span className="sm:hidden">Deploy</span>
+            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+            <span>Deploy Instance</span>
           </Link>
         </div>
       </div>
