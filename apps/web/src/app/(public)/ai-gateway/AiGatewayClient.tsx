@@ -28,6 +28,9 @@ import {
   Gauge,
   ChevronLeft,
   ChevronRight,
+  MessageSquare,
+  Code2,
+  FileText,
   Rocket,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -1402,6 +1405,72 @@ export default function AiGatewayClient({
                   </div>
                 </div>
               </FadeIn>
+            ))}
+          </div>
+        </section>
+
+        {/* ── 6B. USE CASES SECTION ───────────────────────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10 w-full">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2">
+              USE CASES
+            </span>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+              Built for <span className="text-cyan-600 dark:text-cyan-400">Every AI Workload</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            {[
+              {
+                Icon: MessageSquare,
+                title: "WhatsApp & Customer Support Bots",
+                desc: "Power high-volume WhatsApp auto-replies, live chat, or internal assistants. Route routine queries to fast mini models and complex escalations to flagship models.",
+                tags: ["GPT Mini", "Gemini Flash", "Claude Haiku"],
+              },
+              {
+                Icon: Code2,
+                title: "AI Coding & IDE Agents",
+                desc: "Run Claude Code, Cursor, or custom coding agents with transparent Rupiah billing. Point your base URL to Masdika and use a single API key.",
+                tags: ["Claude Code", "Claude Sonnet", "DeepSeek"],
+              },
+              {
+                Icon: FileText,
+                title: "RAG & Long-Document Pipelines",
+                desc: "Summarize contracts, extract invoice line items, or query large knowledge bases with up to 1M token context windows and automatic prompt caching.",
+                tags: ["1M Context", "Prompt Cache", "Vision"],
+              },
+              {
+                Icon: Workflow,
+                title: "Workflow Automation & Tool Calling",
+                desc: "Connect n8n, LangChain, or your own autonomous agents through drop-in OpenAI and Anthropic compatible endpoints with structured JSON outputs.",
+                tags: ["n8n", "LangChain", "Tool Calling"],
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="group rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface)] dark:bg-[#0c0d12] p-5 sm:p-6 hover:border-cyan-500/40 transition-colors"
+              >
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mb-4 group-hover:scale-105 transition-transform">
+                  <item.Icon className="w-5 h-5" />
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mb-4">
+                  {item.desc}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {item.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface-secondary)] dark:bg-white/[0.03] text-[var(--text-secondary)]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </section>
