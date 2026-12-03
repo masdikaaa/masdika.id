@@ -626,7 +626,7 @@ export default function AiGatewayClient({
                 </p>
               </div>
               <span className="inline-flex items-center self-start md:self-auto px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                Failed requests = Rp 0
+                Pay Per Token · No Minimums
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
