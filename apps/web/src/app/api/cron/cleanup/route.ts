@@ -257,6 +257,23 @@ export async function GET(req: Request) {
       console.error('Failed to prune expired AiUsageLog entries:', aiPruneErr);
     }
 
+    // --- 30-Day Auth, System Email & Client Activity Log Retention ---
+    let deletedLoginLogsCount = 0;
+    let deletedSystemEmailLogsCount = 0;
+    let deletedActivityLogsCount = 0;
+    try {
+      const [prunedLogin, prunedSysEmail, prunedActivity] = await Promise.all([
+        prisma.loginLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
+        prisma.emailLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
+        prisma.clientActivityLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
+      ]);
+      deletedLoginLogsCount = prunedLogin.count;
+      deletedSystemEmailLogsCount = prunedSysEmail.count;
+      deletedActivityLogsCount = prunedActivity.count;
+    } catch (miscPruneErr) {
+      console.error('Failed to prune expired LoginLog/EmailLog/ClientActivityLog entries:', miscPruneErr);
+    }
+
     return NextResponse.json({
       success: true,
       deletedMediaCount: deletedCount,
@@ -266,6 +283,9 @@ export async function GET(req: Request) {
       deletedEmailLogsCount,
       deletedWaLogsCount,
       deletedAiLogsCount,
+      deletedLoginLogsCount,
+      deletedSystemEmailLogsCount,
+      deletedActivityLogsCount,
     });
   } catch (error: any) {
     console.error('Cron cleanup error:', error);
