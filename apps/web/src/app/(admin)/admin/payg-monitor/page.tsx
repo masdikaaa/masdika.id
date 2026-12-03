@@ -204,7 +204,7 @@ export default function PaygMonitorPage() {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-2">
+      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-4 sm:gap-6">
         <div>
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-1 tracking-tight", isDark ? "text-white" : "text-slate-900")}>
             PAYG Billing Monitor

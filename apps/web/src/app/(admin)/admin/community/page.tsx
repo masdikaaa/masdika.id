@@ -241,7 +241,7 @@ export default function AdminCommunityPage() {
   return (
     <div className="space-y-6 relative z-10 w-full">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-6 mb-2">
+      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-1 tracking-tight", isDark ? "text-white" : "text-slate-900")}>Community Groups</h1>
           <p className={cn("text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>Manage WhatsApp and Telegram community groups, member links, and public directory status.</p>

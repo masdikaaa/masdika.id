@@ -217,7 +217,7 @@ export default function AdminTestimonialsPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 pb-10 relative z-10">
       {/* Top Header */}
-      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row md:items-end justify-between gap-6 mb-2">
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-1 tracking-tight", isDark ? "text-white" : "text-slate-900")}>Testimonials Management</h1>
           <p className={cn("text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>Manage verified client reviews, star ratings, and feedback display.</p>

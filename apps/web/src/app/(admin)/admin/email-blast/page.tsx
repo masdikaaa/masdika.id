@@ -1075,7 +1075,7 @@ export default function EmailBlastPage() {
   return (
     <div className="w-full space-y-6 pb-12">
       {/* Top Header matching Gambar 1 */}
-      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-2">
+      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-4 sm:gap-6">
         <div className="min-w-0">
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-1 tracking-tight", isDark ? "text-white" : "text-slate-900")}>
             Newsletter & Email Blast

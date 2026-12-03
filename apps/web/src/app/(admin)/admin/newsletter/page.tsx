@@ -126,7 +126,7 @@ export default function NewsletterPage() {
   return (
     <div className="w-full space-y-6 md:space-y-8 pb-10 relative z-10">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-6 mb-2">
+      <div className="flex flex-col sm:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-1 tracking-tight", isDark ? "text-white" : "text-slate-900")}>Newsletter Subscribers</h1>
           <p className={cn("text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>Manage registered audience email subscriptions and outbound campaign deliverability.</p>
