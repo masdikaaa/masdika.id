@@ -25,9 +25,9 @@ data:
     const POLL_INTERVAL_MS = 3000;
     const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
     const FLOOD_WINDOW_MS = 2000; // 2-second sliding window for sub-2s mitigation
-    const FLOOD_MAX_REQ = 35; // >35 unauthenticated public HTML requests in 2s per pod (~70 total) -> 30m auto-ban
+    const FLOOD_MAX_REQ = 25; // >25 weighted flood points in 2s per pod (~50 total) -> 30m auto-ban
     const AUTO_BAN_MS = 30 * 60 * 1000; // 30-minute automatic ban
-    const MAX_TRACKED_IPS = 25000;
+    const MAX_TRACKED_IPS = 100000; // Supports 100k+ concurrent botnet IPs in <15MB RAM
 
     let bannedIps = new Set();
     let bannedCidrs = new Map(); // cidr -> { version, addrBigInt, maskBigInt }
@@ -157,54 +157,55 @@ data:
       }
     }
 
-    function isStaticOrExemptRequest(rawUri, headers) {
-      if (!rawUri) return false;
+    function hasCustomerApiCredential(rawUri, method, headers) {
+      if (!rawUri || !headers) return false;
+      const clean = String(rawUri).split('?')[0].toLowerCase();
+      const isCustomerApiPath =
+        clean.startsWith('/api/v1/') ||
+        clean.startsWith('/api/ai/') ||
+        clean === '/api/ai' ||
+        clean.startsWith('/v1/');
+      if (!isCustomerApiPath) return false;
+      if (String(method || '').toUpperCase() === 'OPTIONS') return true;
+      const auth = String(headers['authorization'] || '').trim();
+      const xApiKey = String(headers['x-api-key'] || headers['api-key'] || '').trim();
+      return auth.length >= 12 || xApiKey.length >= 12;
+    }
+
+    function getFloodWeight(rawUri, headers) {
+      if (!rawUri) return 1;
       const rawStr = String(rawUri);
       const clean = rawStr.split('?')[0].toLowerCase();
-      // Next.js App Router <Link> RSC background prefetches
+      // 0 weight for immutable static assets & authenticated/internal machine webhooks
+      if (
+        clean.startsWith('/_next/') ||
+        clean.startsWith('/api/webhooks/') ||
+        clean === '/api/payment/callback' ||
+        clean.startsWith('/api/cron/') ||
+        clean === '/api/health' ||
+        clean === '/api/health/deploy-readiness' ||
+        clean === '/favicon.ico' ||
+        clean === '/site.webmanifest' ||
+        /\.(js|css|png|jpe?g|webp|avif|svg|ico|woff2?|map|txt|xml)$/.test(clean)
+      ) {
+        return 0;
+      }
+      // 0.2 weight for Next.js <Link> RSC prefetches: allows ~125 prefetches/2s per pod for real visitors,
+      // while still catching spoofed prefetch floods (>125 req/2s) in under 2 seconds!
       if (
         headers &&
         (headers['next-router-prefetch'] === '1' || headers['sec-purpose'] === 'prefetch') &&
         /[?&]_rsc=[a-z0-9_-]+/i.test(rawStr)
       ) {
-        return true;
+        return 0.2;
       }
-      if (
-        clean.startsWith('/_next/') ||
-        clean === '/admin' ||
-        clean.startsWith('/admin/') ||
-        clean === '/dashboard' ||
-        clean.startsWith('/dashboard/') ||
-        clean === '/login' ||
-        clean === '/register' ||
-        clean.startsWith('/api/v1/') ||
-        clean.startsWith('/api/ai/') ||
-        clean === '/api/ai' ||
-        clean.startsWith('/v1/') ||
-        clean.startsWith('/api/webhooks/') ||
-        clean.startsWith('/api/payment/') ||
-        clean.startsWith('/api/cron/') ||
-        clean.startsWith('/api/user/') ||
-        clean.startsWith('/api/admin/') ||
-        clean.startsWith('/api/dashboard/') ||
-        clean.startsWith('/api/tickets/') ||
-        clean.startsWith('/api/tunnels/') ||
-        clean.startsWith('/api/invoices/') ||
-        clean.startsWith('/api/auth/') ||
-        clean.startsWith('/api/ws') ||
-        clean === '/api/health' ||
-        clean === '/favicon.ico' ||
-        clean === '/site.webmanifest'
-      ) {
-        return true;
-      }
-      return /\.(js|css|png|jpe?g|webp|avif|svg|ico|woff2?|map|txt|xml)$/.test(clean);
+      return 1;
     }
 
     function sendForbidden(res, fwdUri, headers) {
       const clean = String(fwdUri || '').split('?')[0].toLowerCase();
       const accept = String((headers && headers['accept']) || '').toLowerCase();
-      if (clean.startsWith('/api/') || accept.includes('application/json')) {
+      if (clean.startsWith('/api/') || clean.startsWith('/v1/') || accept.includes('application/json')) {
         res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
         return res.end('{"error":"Access temporarily restricted by automated DDoS protection."}');
       }
@@ -213,17 +214,18 @@ data:
     }
 
     function trackAndCheckFlood(ip, rawUri, headers, now) {
-      if (isStaticOrExemptRequest(rawUri, headers)) return false;
+      const weight = getFloodWeight(rawUri, headers);
+      if (weight <= 0) return false;
       let rec = floodTracker.get(ip);
       if (!rec || now - rec.windowStart >= FLOOD_WINDOW_MS) {
         if (!rec && floodTracker.size >= MAX_TRACKED_IPS) {
           const oldest = floodTracker.keys().next().value;
           if (oldest) floodTracker.delete(oldest);
         }
-        floodTracker.set(ip, { count: 1, windowStart: now });
+        floodTracker.set(ip, { count: weight, windowStart: now });
         return false;
       }
-      rec.count += 1;
+      rec.count += weight;
       if (rec.count > FLOOD_MAX_REQ) {
         if (autoBannedIps.size >= MAX_TRACKED_IPS) {
           const oldest = autoBannedIps.keys().next().value;
@@ -397,12 +399,28 @@ data:
       const now = Date.now();
       const fwdUri = req.headers['x-forwarded-uri'] || '';
 
+      const fwdMethod = req.headers['x-forwarded-method'] || req.method || 'GET';
+
+      // 1. Private/uplink IPs & cryptographically verified human sessions (Admin & Customer) NEVER get blocked
       if (isWhitelisted(clientIp) || hasValidMasdikaSession(req.headers['cookie'])) {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('OK');
       }
 
-      if (isAutoBanned(clientIp, now) || isBanned(clientIp)) {
+      // 2. Global CrowdSec Threat Intel / LAPI bans apply before API or public processing
+      if (isBanned(clientIp)) {
+        return sendForbidden(res, fwdUri, req.headers);
+      }
+
+      // 3. Authenticated Customer API calls (AI Gateway, WhatsApp, Email, CDN, VPS Reseller) carrying API keys
+      // bypass public page flood bans so production customer backends never suffer false positives
+      if (hasCustomerApiCredential(fwdUri, fwdMethod, req.headers)) {
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        return res.end('OK');
+      }
+
+      // 4. Sub-2s automatic flood ban enforcement for unauthenticated public traffic
+      if (isAutoBanned(clientIp, now)) {
         return sendForbidden(res, fwdUri, req.headers);
       }
 

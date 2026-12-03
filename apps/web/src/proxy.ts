@@ -205,11 +205,20 @@ export default function proxy(request: NextRequest) {
     }
   }
 
-  // 2. IP Rate Limiting
+  // 2. IP Rate Limiting (exempt static assets, internal cron/metrics, webhooks, and authenticated machine APIs)
   const now = Date.now();
-  if (ip !== 'unknown-ip' && !pathname.startsWith('/_next') && !pathname.startsWith('/favicon.ico') && !pathname.startsWith('/api/cron/') && !pathname.startsWith('/api/webhooks/') && pathname !== '/api/metrics') {
-    const isCriticalRoute = 
-      pathname.startsWith('/api/auth') || 
+  if (
+    ip !== 'unknown-ip' &&
+    !pathname.startsWith('/_next') &&
+    !pathname.startsWith('/favicon.ico') &&
+    !isMachineApi
+  ) {
+    const isCriticalRoute =
+      pathname === '/api/auth/login' ||
+      pathname === '/api/auth/register' ||
+      pathname === '/api/auth/forgot-password' ||
+      pathname === '/api/auth/reset-password' ||
+      pathname === '/api/auth/verify-register' ||
       pathname.startsWith('/api/user/topup') ||
       pathname.startsWith('/api/user/checkout');
 

@@ -67,6 +67,9 @@ spec:
       - X-Forwarded-For
       - CF-Connecting-IP
       - Cookie
+      - Authorization
+      - X-Api-Key
+      - Api-Key
       - RSC
       - Next-Router-Prefetch
       - Sec-Purpose
