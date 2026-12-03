@@ -155,6 +155,9 @@ spec:
         - podSelector:
             matchLabels:
               app: masdika-metricbeat
+        - podSelector:
+            matchLabels:
+              app: masdika-observability-retention
       ports:
         - protocol: TCP
           port: 9200
