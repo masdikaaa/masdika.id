@@ -609,12 +609,48 @@ export default function AiGatewayClient({
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
               Transparent Token Pricing in Rupiah
             </h2>
-            <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed mb-4">
+            <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed">
               No hidden foreign exchange markups or minimum billing brackets. Filter through 70+ text and image models.
             </p>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 text-xs font-medium shadow-xs">
-              <Rocket className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-              <span>Pay-as-you-go per token in Rupiah – no token bundles required. Failed requests cost Rp 0.</span>
+          </div>
+
+          {/* Distinct Usage & Token Billing Explainer */}
+          <div className="mb-8 rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface-secondary)]/60 dark:bg-[#0c0d12] p-5 sm:p-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4 pb-3 border-b border-[var(--border-primary)] dark:border-white/10">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-[var(--text-primary)]">
+                  How Token Billing Works (Why Rp 5.000 Goes a Long Way)
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Prices in the table below are per <strong className="text-[var(--text-primary)]">1,000,000 (1M) tokens</strong> — not per request.
+                </p>
+              </div>
+              <span className="inline-flex items-center self-start md:self-auto px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                Failed requests = Rp 0
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">01 · Scale</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">1M Tokens ≈ 750,000 Words</div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500–2,500 tokens.
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">02 · Real Cost</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Rp 5.000 ≈ 571 Chat Requests</div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  On DeepSeek V4.1 Flash, one standard 2,500-token chat costs only <span className="font-mono font-semibold text-[var(--text-primary)]">~Rp 8,75</span>.
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">03 · Smart Caching</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Up to 90% Off Repeated Context</div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37–57 / 1M).
+                </p>
+              </div>
             </div>
           </div>
 
