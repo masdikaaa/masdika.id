@@ -145,17 +145,19 @@ export default function TicketsNewClient() {
           </p>
         </div>
 
-        <Link 
-          href="/dashboard/tickets" 
-          className={cn(
-            "w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition-all border shrink-0",
-            isDark 
-              ? "text-zinc-300 hover:text-white bg-white/[0.02] hover:bg-white/[0.06] border-white/[0.08]" 
-              : "text-slate-700 hover:text-slate-900 bg-slate-50/80 hover:bg-slate-100 border-slate-200/90"
-          )}
-        >
-          <ChevronLeft className="w-4 h-4" /> Back to Tickets
-        </Link>
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
+          <Link 
+            href="/dashboard/tickets" 
+            className={cn(
+              "h-10 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold px-4 rounded-xl transition-all border shrink-0 whitespace-nowrap",
+              isDark 
+                ? "text-zinc-300 hover:text-white bg-white/[0.02] hover:bg-white/[0.06] border-white/[0.08]" 
+                : "text-slate-700 hover:text-slate-900 bg-slate-50/80 hover:bg-slate-100 border-slate-200/90"
+            )}
+          >
+            <ChevronLeft className="w-4 h-4 shrink-0" /> Back to Tickets
+          </Link>
+        </div>
       </motion.div>
 
       <motion.form

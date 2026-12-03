@@ -90,16 +90,18 @@ export default function TicketsClient() {
               placeholder="Search tickets..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={cn("w-full rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm transition-all focus:outline-none focus:ring-2", isDark ? "bg-[#111115] border border-white/[0.08] text-white placeholder-zinc-500 focus:border-cyan-500 focus:ring-cyan-500/20" : "bg-slate-50/80 border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20")}
+              className={cn("w-full h-10 rounded-xl pl-10 pr-4 text-xs sm:text-sm transition-all focus:outline-none focus:ring-2", isDark ? "bg-[#111115] border border-white/[0.08] text-white placeholder-zinc-500 focus:border-cyan-500 focus:ring-cyan-500/20" : "bg-slate-50/80 border border-slate-200/90 text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20")}
             />
           </div>
-          <Link
-            href="/dashboard/tickets/new"
-            className="w-full sm:w-auto px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 text-slate-950"
-          >
-            <Plus className="w-4 h-4" />
-            New Ticket
-          </Link>
+          <div className="flex justify-end sm:block">
+            <Link
+              href="/dashboard/tickets/new"
+              className="h-10 px-4 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 text-slate-950 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              New Ticket
+            </Link>
+          </div>
         </div>
       </motion.div>
 

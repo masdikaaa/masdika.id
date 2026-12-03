@@ -778,30 +778,29 @@ export default function AppPlatformDetailPage({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto shrink-0">
             {/* Live Web Link Button */}
             <a
               href={app.httpsUrl}
               target="_blank"
               rel="noreferrer"
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               <span>Visit Web</span>
             </a>
 
-            {/* Rebuild Trigger */}
             {/* Scale Compute Button (Managed App Style) */}
             <button
               type="button"
               onClick={() => setShowScaleModal(true)}
               className={cn(
-                "px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer",
+                "h-9 px-3.5 rounded-xl text-xs font-bold border transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
                 isDark ? "border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10" : "border-cyan-300 text-cyan-700 hover:bg-cyan-50"
               )}
               title="Scale Compute (Zero Data Loss)"
             >
-              <TrendingUp className="w-3.5 h-3.5" />
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
               <span>Scale</span>
             </button>
 
@@ -809,11 +808,11 @@ export default function AppPlatformDetailPage({
               onClick={() => setConfirmModal({ action: "rebuild" })}
               disabled={actionLoading}
               className={cn(
-                "px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer",
+                "h-9 px-3.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
                 isDark ? "bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10 hover:text-white" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
               )}
             >
-              <RefreshCw className={cn("w-3.5 h-3.5 text-cyan-400", actionLoading && "animate-spin")} />
+              <RefreshCw className={cn("w-3.5 h-3.5 text-cyan-400 shrink-0", actionLoading && "animate-spin")} />
               <span>Rebuild</span>
             </button>
 
@@ -824,11 +823,11 @@ export default function AppPlatformDetailPage({
                   onClick={() => setConfirmModal({ action: "restart" })}
                   disabled={actionLoading}
                   className={cn(
-                    "px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer",
+                    "h-9 px-3.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
                     isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300 hover:bg-amber-500/20" : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
                   )}
                 >
-                  <RotateCw className="w-3.5 h-3.5" />
+                  <RotateCw className="w-3.5 h-3.5 shrink-0" />
                   <span>Restart</span>
                 </button>
                 <button

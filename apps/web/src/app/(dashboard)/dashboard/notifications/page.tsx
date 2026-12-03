@@ -119,20 +119,20 @@ export default function NotificationsPage() {
           <p className={cn("text-xs sm:text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>View your recent updates, billing alerts, and support responses.</p>
         </div>
         
-        <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto shrink-0">
+        <div className={cn(unreadCount > 0 ? "grid grid-cols-2 sm:flex sm:items-center" : "flex justify-end", "gap-2.5 w-full sm:w-auto shrink-0")}>
           <Link 
             href="/dashboard"
-            className={cn("w-full sm:w-auto px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs flex items-center justify-center gap-2 border transition-all", isDark ? "bg-[#09090b] hover:bg-white/[0.04] text-zinc-300 hover:text-white border-white/[0.08]" : "bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs")}
+            className={cn("h-10 px-4 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 border transition-all whitespace-nowrap", isDark ? "bg-[#09090b] hover:bg-white/[0.04] text-zinc-300 hover:text-white border-white/[0.08]" : "bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/90 shadow-2xs")}
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 shrink-0" />
             Back to Dashboard
           </Link>
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
-              className="w-full sm:w-auto px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
+              className="h-10 px-4 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs whitespace-nowrap cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               Mark all as read
             </button>
           )}

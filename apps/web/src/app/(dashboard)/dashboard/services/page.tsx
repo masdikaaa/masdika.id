@@ -233,12 +233,12 @@ export default function MyServicesPage() {
           <p className={cn("text-xs sm:text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>View and manage all your active and past subscriptions.</p>
         </div>
 
-        <div className="w-full sm:w-auto shrink-0">
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
           <Link
             href="/dashboard/checkout"
-            className="w-full sm:w-auto bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-all shadow-2xs flex items-center justify-center gap-2 text-slate-950"
+            className="h-10 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-2xs inline-flex items-center justify-center gap-2 text-slate-950 whitespace-nowrap"
           >
-            <Box className="w-4 h-4" />
+            <Box className="w-4 h-4 shrink-0" />
             Order New Service
           </Link>
         </div>
