@@ -2896,7 +2896,9 @@ data:
     }
   ip-traffic-radar.json: |-
     {
-      "annotations": { "list": [] },
+      "annotations": {
+        "list": []
+      },
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 1,
@@ -2906,363 +2908,626 @@ data:
       "panels": [
         {
           "id": 1,
-          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 0,
+            "y": 0
+          },
           "type": "stat",
-          "title": "Blocked Requests (15m)",
-          "description": "Requests stopped at Traefik before reaching the app (CrowdSec ban, Flood Shield, or rate limit). App-level 403/401 responses are excluded.",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
+          "title": "Blocked Attack Requests",
+          "description": "Requests stopped at Traefik or WAF (CrowdSec ban, Flood Shield, rate limit, or .env/scanner probes). Normal auth 401/403 checks are excluded.",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
           "fieldConfig": {
             "defaults": {
               "unit": "none",
               "noValue": "0",
-              "color": { "mode": "thresholds" },
-              "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "#EAB839", "value": 50 }, { "color": "red", "value": 500 } ] }
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#10b981",
+                    "value": null
+                  },
+                  {
+                    "color": "#f59e0b",
+                    "value": 10
+                  },
+                  {
+                    "color": "#ef4444",
+                    "value": 100
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
           "targets": [
-            { "refId": "A", "queryType": "range", "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [15m]))" }
+            {
+              "refId": "A",
+              "queryType": "instant",
+              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range]))"
+            }
           ]
         },
         {
           "id": 2,
-          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 6,
+            "y": 0
+          },
           "type": "stat",
-          "title": "Unique Blocked IPs (15m)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
+          "title": "Unique Blocked IPs",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
           "fieldConfig": {
             "defaults": {
               "unit": "none",
               "noValue": "0",
-              "color": { "mode": "thresholds" },
-              "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "#EAB839", "value": 5 }, { "color": "red", "value": 25 } ] }
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#10b981",
+                    "value": null
+                  },
+                  {
+                    "color": "#f59e0b",
+                    "value": 3
+                  },
+                  {
+                    "color": "#ef4444",
+                    "value": 15
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
           "targets": [
-            { "refId": "A", "queryType": "range", "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [15m])))" }
+            {
+              "refId": "A",
+              "queryType": "instant",
+              "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range])))"
+            }
           ]
         },
         {
           "id": 3,
-          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 12,
+            "y": 0
+          },
           "type": "stat",
-          "title": "Unique Visitor IPs (15m)",
-          "description": "Distinct public IPs that received a successful (2xx/3xx) response. Internal cluster and private network IPs are excluded.",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
+          "title": "Unique Normal Visitor IPs",
+          "description": "Distinct public visitor IPs (2xx/3xx), excluding internal webhooks, health probes, and private IPs.",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
           "fieldConfig": {
             "defaults": {
               "unit": "none",
               "noValue": "0",
-              "color": { "mode": "fixed", "fixedColor": "#22d3ee" }
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#22d3ee"
+              }
             },
             "overrides": []
           },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
           "targets": [
-            { "refId": "A", "queryType": "range", "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` [15m])))" }
+            {
+              "refId": "A",
+              "queryType": "instant",
+              "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [$__range])))"
+            }
           ]
         },
         {
           "id": 4,
-          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+          "gridPos": {
+            "h": 4,
+            "w": 6,
+            "x": 18,
+            "y": 0
+          },
           "type": "stat",
-          "title": "CrowdSec Global Blocklist (IPs)",
-          "description": "Known malicious IPs from the CrowdSec community blocklist that are blocked automatically.",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "noValue": "0", "color": { "mode": "fixed", "fixedColor": "#a1a1aa" } },
-            "overrides": []
+          "title": "CrowdSec Global Threat List",
+          "description": "Known malicious IPs from CrowdSec community blocklist enforced at ingress.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
           },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
-          "targets": [
-            { "refId": "A", "expr": "sum(cs_active_decisions{action=\"ban\"})" }
-          ]
-        },
-        {
-          "id": 5,
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
-          "type": "timeseries",
-          "title": "Normal Visitor Traffic vs Blocked Traffic (requests / min)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": [
-              { "matcher": { "id": "byName", "options": "Normal visitors" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#22d3ee" } } ] },
-              { "matcher": { "id": "byName", "options": "Blocked (403/429)" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#f87171" } } ] }
-            ]
-          },
-          "targets": [
-            { "refId": "A", "legendFormat": "Normal visitors", "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` [1m]))" },
-            { "refId": "B", "legendFormat": "Blocked (403/429)", "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [1m]))" }
-          ]
-        },
-        {
-          "id": 6,
-          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 12 },
-          "type": "bargauge",
-          "title": "Top Blocked IPs (15m) - DDoS / Flood / Banned",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
           "fieldConfig": {
             "defaults": {
               "unit": "none",
-              "color": { "mode": "thresholds" },
-              "thresholds": { "mode": "absolute", "steps": [ { "color": "orange", "value": null }, { "color": "red", "value": 50 } ] }
+              "noValue": "0",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#a78bfa"
+              }
             },
             "overrides": []
           },
           "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "valueMode": "color",
-            "showUnfilled": true,
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-            "text": { "titleSize": 13, "valueSize": 14 }
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
           },
           "targets": [
-            { "refId": "A", "queryType": "instant", "legendFormat": "{{ ClientHost }} (HTTP {{ DownstreamStatus }})", "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [15m])))" }
+            {
+              "refId": "A",
+              "expr": "sum(cs_active_decisions{action=\"ban\"})"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 4
+          },
+          "type": "timeseries",
+          "title": "Traffic Timeline (Normal Visitors vs Blocked Attacks / min)",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 18,
+                "gradientMode": "opacity",
+                "spanNulls": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Normal Visitors"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#22d3ee"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Blocked Attacks (403/429)"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#f43f5e"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "legendFormat": "Normal Visitors",
+              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [1m]))"
+            },
+            {
+              "refId": "B",
+              "legendFormat": "Blocked Attacks (403/429)",
+              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [1m]))"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "gridPos": {
+            "h": 10,
+            "w": 12,
+            "x": 0,
+            "y": 12
+          },
+          "type": "table",
+          "title": "Top Blocked Attacker IPs (DDoS / Flood / Banned)",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "noValue": "0 blocked IPs in selected time range",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#f59e0b",
+                    "value": null
+                  },
+                  {
+                    "color": "#ef4444",
+                    "value": 20
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Attacker IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 190
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Action"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 140
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "403": {
+                            "text": "403 BLOCKED",
+                            "color": "#f43f5e"
+                          },
+                          "429": {
+                            "text": "429 RATE-LIMIT",
+                            "color": "#f59e0b"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Blocked Hits"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "gradient",
+                      "valueDisplayMode": "color"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Blocked Hits",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "instant",
+              "legendFormat": "{{ClientHost}}",
+              "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range])))"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "reduce",
+              "options": {
+                "includeTimeField": false,
+                "labelsToFields": true,
+                "mode": "seriesToRows",
+                "reducers": [
+                  "lastNotNull"
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Field": true
+                },
+                "indexByName": {
+                  "ClientHost": 0,
+                  "DownstreamStatus": 1,
+                  "Last *": 2
+                },
+                "renameByName": {
+                  "ClientHost": "Attacker IP",
+                  "DownstreamStatus": "Action",
+                  "Last *": "Blocked Hits"
+                }
+              }
+            }
           ]
         },
         {
           "id": 7,
-          "gridPos": { "h": 10, "w": 12, "x": 12, "y": 12 },
-          "type": "bargauge",
-          "title": "Top Visitor IPs (15m) - Normal Traffic",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
+          "gridPos": {
+            "h": 10,
+            "w": 12,
+            "x": 12,
+            "y": 12
+          },
+          "type": "table",
+          "title": "Top Normal Visitor IPs",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
           "fieldConfig": {
-            "defaults": { "unit": "none", "color": { "mode": "fixed", "fixedColor": "#22d3ee" } },
-            "overrides": []
+            "defaults": {
+              "unit": "none",
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#22d3ee"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Visitor IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 210
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Requests"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "gradient",
+                      "valueDisplayMode": "color"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "valueMode": "color",
-            "showUnfilled": true,
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-            "text": { "titleSize": 13, "valueSize": 14 }
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Requests",
+                "desc": true
+              }
+            ]
           },
           "targets": [
-            { "refId": "A", "queryType": "instant", "legendFormat": "{{ ClientHost }}", "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` [15m])))" }
+            {
+              "refId": "A",
+              "queryType": "instant",
+              "legendFormat": "{{ClientHost}}",
+              "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [$__range])))"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "reduce",
+              "options": {
+                "includeTimeField": false,
+                "labelsToFields": true,
+                "mode": "seriesToRows",
+                "reducers": [
+                  "lastNotNull"
+                ]
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Field": true
+                },
+                "indexByName": {
+                  "ClientHost": 0,
+                  "Last *": 1
+                },
+                "renameByName": {
+                  "ClientHost": "Visitor IP",
+                  "Last *": "Requests"
+                }
+              }
+            }
           ]
         },
         {
           "id": 8,
-          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 22 },
+          "gridPos": {
+            "h": 11,
+            "w": 12,
+            "x": 0,
+            "y": 22
+          },
           "type": "logs",
-          "title": "Live Blocked Requests (reason, IP, path, user agent)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "options": { "showTime": true, "showLabels": false, "showCommonLabels": false, "wrapLogMessage": true, "prettifyLogMessage": false, "enableLogDetails": true, "dedupStrategy": "none", "sortOrder": "Descending" },
+          "title": "Live Blocked Attacks (Reason · IP · Target)",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "options": {
+            "showTime": true,
+            "showLabels": false,
+            "showCommonLabels": false,
+            "wrapLogMessage": true,
+            "prettifyLogMessage": false,
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "sortOrder": "Descending"
+          },
           "targets": [
-            { "refId": "A", "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" | line_format `{{ if eq .DownstreamStatus \"429\" }}RATE-LIMIT{{ else if contains \"block-public-writes\" .RouterName }}FLOOD-SHIELD{{ else }}CROWDSEC-BAN{{ end }} | IP={{.ClientHost}} | {{.RequestMethod}} {{.RequestPath}} | UA={{.request_User_Agent}}`" }
+            {
+              "refId": "A",
+              "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" | line_format \"{{ if eq .DownstreamStatus \\\"429\\\" }}[RATE-LIMIT]{{ else if eq .OriginStatus \\\"0\\\" }}[CROWDSEC/SHIELD]{{ else }}[WAF-BLOCK]{{ end }} {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}} ({{.request_User_Agent}})\""
+            }
           ]
         },
         {
           "id": 9,
-          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 32 },
+          "gridPos": {
+            "h": 11,
+            "w": 12,
+            "x": 12,
+            "y": 22
+          },
           "type": "logs",
-          "title": "Live Visitor Requests (pages and API, static assets hidden)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "options": { "showTime": true, "showLabels": false, "showCommonLabels": false, "wrapLogMessage": true, "prettifyLogMessage": false, "enableLogDetails": true, "dedupStrategy": "none", "sortOrder": "Descending" },
+          "title": "Live Normal Visitor Requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "options": {
+            "showTime": true,
+            "showLabels": false,
+            "showCommonLabels": false,
+            "wrapLogMessage": true,
+            "prettifyLogMessage": false,
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "sortOrder": "Descending"
+          },
           "targets": [
-            { "refId": "A", "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` | RequestPath!~`/_next/.*|/favicon.*|.*\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$` | line_format `HTTP {{.DownstreamStatus}} | IP={{.ClientHost}} | {{.RequestMethod}} {{.RequestPath}} | UA={{.request_User_Agent}}`" }
+            {
+              "refId": "A",
+              "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | RequestPath!~\"/_next/.*|/favicon.*|/api/(webhooks|health|cron|metrics).*|.*\\\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$\" | line_format \"[{{.DownstreamStatus}}] {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}}\""
+            }
           ]
         }
       ],
       "refresh": "10s",
       "schemaVersion": 39,
-      "tags": ["traffic", "visitors", "ddos", "security", "masdika"],
-      "time": { "from": "now-1h", "to": "now" },
-      "timepicker": { "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"] },
-      "timezone": "browser",
-      "title": "IP Traffic Radar (Visitors vs Blocked)",
-      "uid": "masdika-ip-traffic",
-      "version": 1
-    }
-  ip-traffic-radar.json: |-
-    {
-      "annotations": { "list": [] },
-      "editable": true,
-      "fiscalYearStartMonth": 0,
-      "graphTooltip": 1,
-      "id": null,
-      "links": [],
-      "liveNow": false,
-      "panels": [
-        {
-          "id": 1,
-          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
-          "type": "stat",
-          "title": "Blocked Requests (15m)",
-          "description": "Requests stopped at Traefik before reaching the app (CrowdSec ban, Flood Shield, or rate limit). App-level 403/401 responses are excluded.",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "noValue": "0",
-              "color": { "mode": "thresholds" },
-              "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "#EAB839", "value": 50 }, { "color": "red", "value": 500 } ] }
-            },
-            "overrides": []
-          },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
-          "targets": [
-            { "refId": "A", "queryType": "range", "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [15m]))" }
-          ]
-        },
-        {
-          "id": 2,
-          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
-          "type": "stat",
-          "title": "Unique Blocked IPs (15m)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "noValue": "0",
-              "color": { "mode": "thresholds" },
-              "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "#EAB839", "value": 5 }, { "color": "red", "value": 25 } ] }
-            },
-            "overrides": []
-          },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
-          "targets": [
-            { "refId": "A", "queryType": "range", "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [15m])))" }
-          ]
-        },
-        {
-          "id": 3,
-          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
-          "type": "stat",
-          "title": "Unique Visitor IPs (15m)",
-          "description": "Distinct public IPs that received a successful (2xx/3xx) response. Internal cluster and private network IPs are excluded.",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "noValue": "0",
-              "color": { "mode": "fixed", "fixedColor": "#22d3ee" }
-            },
-            "overrides": []
-          },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
-          "targets": [
-            { "refId": "A", "queryType": "range", "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` [15m])))" }
-          ]
-        },
-        {
-          "id": 4,
-          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
-          "type": "stat",
-          "title": "CrowdSec Global Blocklist (IPs)",
-          "description": "Known malicious IPs from the CrowdSec community blocklist that are blocked automatically.",
-          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "noValue": "0", "color": { "mode": "fixed", "fixedColor": "#a1a1aa" } },
-            "overrides": []
-          },
-          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
-          "targets": [
-            { "refId": "A", "expr": "sum(cs_active_decisions{action=\"ban\"})" }
-          ]
-        },
-        {
-          "id": 5,
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
-          "type": "timeseries",
-          "title": "Normal Visitor Traffic vs Blocked Traffic (requests / min)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
-            "overrides": [
-              { "matcher": { "id": "byName", "options": "Normal visitors" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#22d3ee" } } ] },
-              { "matcher": { "id": "byName", "options": "Blocked (403/429)" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#f87171" } } ] }
-            ]
-          },
-          "targets": [
-            { "refId": "A", "legendFormat": "Normal visitors", "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` [1m]))" },
-            { "refId": "B", "legendFormat": "Blocked (403/429)", "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [1m]))" }
-          ]
-        },
-        {
-          "id": 6,
-          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 12 },
-          "type": "bargauge",
-          "title": "Top Blocked IPs (15m) - DDoS / Flood / Banned",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "color": { "mode": "thresholds" },
-              "thresholds": { "mode": "absolute", "steps": [ { "color": "orange", "value": null }, { "color": "red", "value": 50 } ] }
-            },
-            "overrides": []
-          },
-          "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "valueMode": "color",
-            "showUnfilled": true,
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-            "text": { "titleSize": 13, "valueSize": 14 }
-          },
-          "targets": [
-            { "refId": "A", "queryType": "instant", "legendFormat": "{{ ClientHost }} (HTTP {{ DownstreamStatus }})", "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" [15m])))" }
-          ]
-        },
-        {
-          "id": 7,
-          "gridPos": { "h": 10, "w": 12, "x": 12, "y": 12 },
-          "type": "bargauge",
-          "title": "Top Visitor IPs (15m) - Normal Traffic",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "fieldConfig": {
-            "defaults": { "unit": "none", "color": { "mode": "fixed", "fixedColor": "#22d3ee" } },
-            "overrides": []
-          },
-          "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "valueMode": "color",
-            "showUnfilled": true,
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-            "text": { "titleSize": 13, "valueSize": 14 }
-          },
-          "targets": [
-            { "refId": "A", "queryType": "instant", "legendFormat": "{{ ClientHost }}", "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` [15m])))" }
-          ]
-        },
-        {
-          "id": 8,
-          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 22 },
-          "type": "logs",
-          "title": "Live Blocked Requests (reason, IP, path, user agent)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "options": { "showTime": true, "showLabels": false, "showCommonLabels": false, "wrapLogMessage": true, "prettifyLogMessage": false, "enableLogDetails": true, "dedupStrategy": "none", "sortOrder": "Descending" },
-          "targets": [
-            { "refId": "A", "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus=\"0\" | line_format `{{ if eq .DownstreamStatus \"429\" }}RATE-LIMIT{{ else if contains \"block-public-writes\" .RouterName }}FLOOD-SHIELD{{ else }}CROWDSEC-BAN{{ end }} | IP={{.ClientHost}} | {{.RequestMethod}} {{.RequestPath}} | UA={{.request_User_Agent}}`" }
-          ]
-        },
-        {
-          "id": 9,
-          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 32 },
-          "type": "logs",
-          "title": "Live Visitor Requests (pages and API, static assets hidden)",
-          "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "options": { "showTime": true, "showLabels": false, "showCommonLabels": false, "wrapLogMessage": true, "prettifyLogMessage": false, "enableLogDetails": true, "dedupStrategy": "none", "sortOrder": "Descending" },
-          "targets": [
-            { "refId": "A", "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` | RequestPath!~`/_next/.*|/favicon.*|.*\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$` | line_format `HTTP {{.DownstreamStatus}} | IP={{.ClientHost}} | {{.RequestMethod}} {{.RequestPath}} | UA={{.request_User_Agent}}`" }
-          ]
-        }
+      "tags": [
+        "traffic",
+        "visitors",
+        "ddos",
+        "security",
+        "masdika"
       ],
-      "refresh": "10s",
-      "schemaVersion": 39,
-      "tags": ["traffic", "visitors", "ddos", "security", "masdika"],
-      "time": { "from": "now-1h", "to": "now" },
-      "timepicker": { "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"] },
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "timepicker": {
+        "refresh_intervals": [
+          "5s",
+          "10s",
+          "30s",
+          "1m",
+          "5m"
+        ]
+      },
       "timezone": "browser",
       "title": "IP Traffic Radar (Visitors vs Blocked)",
       "uid": "masdika-ip-traffic",
-      "version": 1
+      "version": 2
     }
