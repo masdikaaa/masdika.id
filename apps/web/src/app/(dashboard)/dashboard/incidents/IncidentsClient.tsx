@@ -429,12 +429,12 @@ export default function IncidentsClient() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => fetchIncidents(true)}
             disabled={refreshing}
             className={cn(
-              "p-2.5 rounded-xl border text-sm transition-all",
+              "h-10 w-10 rounded-xl border text-sm transition-all inline-flex items-center justify-center shrink-0 cursor-pointer",
               isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-sm"
             )}
             title="Refresh live data"
@@ -446,13 +446,17 @@ export default function IncidentsClient() {
             onClick={handleExportCsv}
             disabled={loading || !data?.incidents?.length}
             className={cn(
-              "px-3.5 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center justify-center gap-2 whitespace-nowrap",
-              isDark
-                ? "bg-[#09090b] border-white/[0.08] text-zinc-200 hover:bg-white/[0.04]"
-                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm"
+              "h-10 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
+              loading || !data?.incidents?.length
+                ? isDark
+                  ? "bg-zinc-900/60 border-white/[0.06] text-zinc-500 cursor-not-allowed"
+                  : "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
+                : isDark
+                  ? "bg-[#09090b] border-white/[0.08] text-zinc-200 hover:bg-white/[0.04] cursor-pointer"
+                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm cursor-pointer"
             )}
           >
-            <Download className="w-4 h-4 text-cyan-400" />
+            <Download className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>Export CSV</span>
           </button>
 
@@ -462,9 +466,16 @@ export default function IncidentsClient() {
               setReportModalItem(null);
             }}
             disabled={loading || !data?.incidents?.length}
-            className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-zinc-950 text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 whitespace-nowrap"
+            className={cn(
+              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
+              loading || !data?.incidents?.length
+                ? isDark
+                  ? "bg-zinc-800 text-zinc-500 border border-white/[0.06] cursor-not-allowed shadow-none"
+                  : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shadow-none"
+                : "bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-lg shadow-cyan-500/20 cursor-pointer"
+            )}
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-4 h-4 shrink-0" />
             <span>Official Report</span>
           </button>
         </div>
@@ -588,7 +599,7 @@ export default function IncidentsClient() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "ALL", label: `All (${data?.incidents?.length ?? 0})` },
             { id: "INCIDENTS", label: `Incidents (${data?.summary?.incidentCount ?? 0})` },

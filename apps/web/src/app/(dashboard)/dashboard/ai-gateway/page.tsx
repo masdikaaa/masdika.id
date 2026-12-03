@@ -3299,7 +3299,143 @@ aider --model openai/glm-5.3
               </div>
             </div>
 
-            <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {/* Mobile Card View (< md) — prevents horizontal overflow & cut-off prices */}
+            <div className="md:hidden divide-y divide-white/[0.06]">
+              {filteredModels.length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs space-y-3">
+                  <div className="text-zinc-400">
+                    No models found matching &quot;<span className="text-cyan-400 font-semibold">{modelSearch}</span>&quot;
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModelSearch('');
+                      setProviderFilter('ALL');
+                      setSelectedCapability(null);
+                      setModelSortBy('recommended');
+                      setModelCatalogPage(1);
+                    }}
+                    className="h-9 px-4 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition-colors cursor-pointer"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              ) : (
+                paginatedModels.map((m) => {
+                  const discountPct =
+                    m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M
+                      ? Math.round(((m.originalOutputPricePer1M - m.outputPricePer1M) / m.originalOutputPricePer1M) * 100)
+                      : m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M
+                      ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
+                      : 0;
+                  const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                  const isExpanded = expandedModelId === m.id;
+
+                  return (
+                    <div
+                      key={`mob-${m.id}`}
+                      onClick={() => setExpandedModelId(isExpanded ? null : m.id)}
+                      className={cn(
+                        'p-4 space-y-3 cursor-pointer transition-colors',
+                        isDark ? 'border-white/[0.06]' : 'border-slate-100',
+                        isExpanded && (isDark ? 'bg-cyan-500/[0.04]' : 'bg-cyan-50/60')
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>{m.name}</span>
+                            <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold border', isDark ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' : 'bg-cyan-50 text-cyan-700 border-cyan-200')}>
+                              {m.provider}
+                            </span>
+                            {badgeText && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400/15 text-cyan-400 border border-cyan-400/30">
+                                {badgeText}
+                              </span>
+                            )}
+                            {m.hasPeakPricing && (
+                              <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold border', isDark ? 'bg-zinc-800 text-zinc-300 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200')}>
+                                {isPeakNow ? 'Peak (now)' : 'Off-Peak Price'}
+                              </span>
+                            )}
+                          </div>
+                          <div className={cn('font-mono text-[11px] flex items-center gap-1.5 flex-wrap', isDark ? 'text-zinc-500' : 'text-slate-500')}>
+                            <span className="truncate max-w-[200px]">{m.modelId}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopy(m.modelId, `mob-model-${m.id}`, `Copied ${m.modelId}`);
+                              }}
+                              className="hover:text-cyan-400 transition-colors cursor-pointer"
+                              title={`Copy ${m.modelId}`}
+                            >
+                              {copiedId === `mob-model-${m.id}` ? <Check className="w-3 h-3 text-cyan-400" /> : <Copy className="w-3 h-3" />}
+                            </button>
+                            <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-mono', isDark ? 'bg-zinc-800/80 text-zinc-300' : 'bg-slate-100 text-slate-700')}>
+                              {m.contextWindow}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="pt-0.5 text-zinc-500 shrink-0">
+                          {isExpanded ? <ChevronUp className="w-4 h-4 text-cyan-400" /> : <ChevronDown className="w-4 h-4" />}
+                        </div>
+                      </div>
+
+                      {getModelCapabilities(m.modelId).length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {getModelCapabilities(m.modelId).map((cap) => (
+                            <span
+                              key={cap}
+                              className={cn(
+                                'px-1.5 py-0.5 rounded text-[10px] font-medium',
+                                isDark ? 'bg-zinc-800/80 text-zinc-400 border border-zinc-700/50' : 'bg-slate-100 text-slate-600 border border-slate-200'
+                              )}
+                            >
+                              {cap}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className={cn('grid grid-cols-3 gap-2 pt-2 border-t text-[11px]', isDark ? 'border-white/[0.06]' : 'border-slate-100')}>
+                        <div>
+                          <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Input / 1M</div>
+                          <div className={cn('font-mono font-bold mt-0.5', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                            {formatRupiah(m.inputPricePer1M)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Cache / 1M</div>
+                          <div className={cn('font-mono font-semibold mt-0.5', isDark ? 'text-zinc-300' : 'text-slate-600')}>
+                            {formatRupiah(m.cachePricePer1M)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Output / 1M</div>
+                          <div className={cn('font-mono font-bold mt-0.5', isDark ? 'text-white' : 'text-slate-900')}>
+                            {formatRupiah(m.outputPricePer1M)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className={cn('mt-2 pt-3 border-t space-y-2 text-xs', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={isDark ? 'text-zinc-500' : 'text-slate-500'}>API Format</span>
+                            <span className={cn('text-right', isDark ? 'text-zinc-200' : 'text-slate-800')}>
+                              {m.openaiOnly ? 'OpenAI Only' : 'OpenAI & Anthropic'}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <table className="w-full min-w-[640px] text-left border-collapse">
                 <thead>
                   <tr className={cn('text-[11px] font-bold uppercase tracking-wider border-b', isDark ? 'text-zinc-400 border-white/[0.08] bg-[#0a0a0c]' : 'text-slate-500 border-slate-200 bg-slate-50')}>

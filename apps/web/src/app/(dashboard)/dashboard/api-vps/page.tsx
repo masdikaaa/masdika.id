@@ -217,18 +217,18 @@ export default function ApiVpsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/dashboard/api-vps/docs"
             className={cn(
-              'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors',
+              'h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap',
               isDark
                 ? 'bg-[#09090b] hover:bg-white/[0.04] text-zinc-200 border-white/[0.08]'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-sm'
             )}
           >
-            <BookOpen className="w-4 h-4 text-cyan-400" />
-            Documentation
+            <BookOpen className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span>Documentation</span>
           </Link>
 
           <button
@@ -236,14 +236,16 @@ export default function ApiVpsPage() {
             disabled={!canGenerateKey}
             title={activeVpsCount === 0 ? 'Order a Cloud VPS first to generate an API key' : undefined}
             className={cn(
-              'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg',
+              'h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap',
               !canGenerateKey
-                ? 'bg-zinc-700 text-zinc-400 cursor-not-allowed shadow-none'
-                : 'bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-cyan-500/20'
+                ? isDark
+                  ? 'bg-zinc-800 text-zinc-500 border border-white/[0.06] cursor-not-allowed shadow-none'
+                  : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shadow-none'
+                : 'bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-lg shadow-cyan-500/20 cursor-pointer'
             )}
           >
-            <Plus className="w-4 h-4" />
-            Generate API Key
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Generate API Key</span>
           </button>
         </div>
       </div>

@@ -919,10 +919,10 @@ export default function CloudflaredPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => { fetchDomains(); fetchTunnels(); }}
-            className={cn("p-2.5 rounded-xl border transition-colors cursor-pointer", isDark ? "bg-[#09090b] text-zinc-400 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm")}
+            className={cn("h-10 w-10 rounded-xl border transition-colors cursor-pointer inline-flex items-center justify-center shrink-0", isDark ? "bg-[#09090b] text-zinc-400 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm")}
             title="Refresh"
           >
             <RefreshCw className={cn("w-4 h-4", (domainsLoading || tunnelsLoading) && "animate-spin")} />
@@ -939,13 +939,15 @@ export default function CloudflaredPage() {
                   setShowAddDomain(!showAddDomain);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg",
+                  "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
                   userVpsCount === 0
-                    ? "bg-zinc-700 text-zinc-400 cursor-not-allowed shadow-none"
-                    : "bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-cyan-500/20"
+                    ? isDark
+                      ? "bg-zinc-800 text-zinc-500 border border-white/[0.06] cursor-not-allowed shadow-none"
+                      : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shadow-none"
+                    : "bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-lg shadow-cyan-500/20 cursor-pointer"
                 )}
               >
-                <Plus className="w-4 h-4" /> Add Domain
+                <Plus className="w-4 h-4 shrink-0" /> <span>Add Domain</span>
               </button>
             )
           ) : (
@@ -960,13 +962,15 @@ export default function CloudflaredPage() {
                   setShowCreateTunnel(true);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg",
+                  "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
                   userVpsCount === 0
-                    ? "bg-zinc-700 text-zinc-400 cursor-not-allowed shadow-none"
-                    : "bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-cyan-500/20"
+                    ? isDark
+                      ? "bg-zinc-800 text-zinc-500 border border-white/[0.06] cursor-not-allowed shadow-none"
+                      : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shadow-none"
+                    : "bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shadow-lg shadow-cyan-500/20 cursor-pointer"
                 )}
               >
-                <Plus className="w-4 h-4" /> Create Tunnel
+                <Plus className="w-4 h-4 shrink-0" /> <span>Create Tunnel</span>
               </button>
             )
           )}
