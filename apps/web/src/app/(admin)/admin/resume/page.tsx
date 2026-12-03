@@ -279,7 +279,7 @@ export default function AdminResumePage() {
           isDark ? "border-white/10" : "border-slate-200"
         )}
       >
-        <div className="flex gap-2 sm:gap-4 overflow-x-auto scrollbar-none scrollbar-hide w-full sm:w-auto pb-1">
+        <div className="flex gap-2 sm:gap-4 overflow-x-auto scrollbar-none scrollbar-hide w-full sm:w-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setActiveTab("experience")}
             className={cn(

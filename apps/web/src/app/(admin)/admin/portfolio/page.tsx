@@ -131,15 +131,15 @@ export default function AdminPortfolioPage() {
             Manage your showcase projects, categories, and technical case studies.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3.5 py-2 rounded-lg font-semibold text-xs flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 h-10 px-3.5 rounded-xl justify-center font-semibold text-xs flex items-center gap-2">
             <span>Total Projects:</span>
             <span className="font-bold text-white">{totalCount}</span>
           </div>
           <button
             onClick={() => { setLoading(true); fetchProjects(); }}
             className={cn(
-              "px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 border",
+              "h-10 px-3.5 rounded-xl justify-center text-sm font-medium transition-all flex items-center gap-2 border",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >
@@ -148,14 +148,14 @@ export default function AdminPortfolioPage() {
           </button>
           <Link 
             href="/admin/portfolio/categories" 
-            className={cn("px-3.5 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-2 border", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
+            className={cn("h-10 px-3.5 rounded-xl justify-center text-xs font-medium transition-all flex items-center gap-2 border", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
           >
             <Tag className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />
             <span>Categories</span>
           </Link>
           <Link 
             href="/admin/portfolio/edit/new" 
-            className="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors shrink-0 flex items-center justify-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+            className="h-10 px-3.5 rounded-xl justify-center text-xs font-semibold transition-colors shrink-0 flex items-center justify-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Project</span>
@@ -220,7 +220,7 @@ export default function AdminPortfolioPage() {
 
       {/* Filter and Control Bar (GAMBAR 1 Style) */}
       <div className={cn("p-4 rounded-2xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
           {[
             { key: 'all', label: 'All Projects', count: totalCount },
             ...uniqueCategories.map(cat => ({

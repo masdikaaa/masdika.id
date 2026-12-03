@@ -157,11 +157,11 @@ export default function AdminWhatsAppOtpPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/admin/settings"
             className={cn(
-              'px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-1.5',
+              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border transition-colors inline-flex items-center gap-1.5',
               isDark ? 'border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             )}
           >
@@ -172,7 +172,7 @@ export default function AdminWhatsAppOtpPage() {
             type="button"
             onClick={fetchMonitor}
             className={cn(
-              'px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-1.5 cursor-pointer',
+              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border transition-colors inline-flex items-center gap-1.5 cursor-pointer',
               isDark ? 'border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             )}
           >

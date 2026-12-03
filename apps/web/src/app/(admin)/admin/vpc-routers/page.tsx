@@ -172,27 +172,27 @@ export default function VpcRoutersPage() {
           </p>
         </div>
         
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3.5 py-2 rounded-xl font-medium text-xs flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="h-10 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3.5 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Total Routers:</span>
-            <span className="font-bold text-white">{routers.length}</span>
+            <span className="font-bold">{routers.length}</span>
           </div>
           <button
             onClick={() => { setLoading(true); fetchRouters(); }}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 border",
+              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 border whitespace-nowrap cursor-pointer",
               isDark ? "border-white/[0.08] bg-[#0c0c0e] hover:bg-white/5 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >
-            <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+            <RefreshCw className={cn("w-4 h-4 shrink-0", loading && "animate-spin")} />
             <span>Refresh</span>
           </button>
           <button
             onClick={openAddModal}
-            className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+            className="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm whitespace-nowrap cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Add Router
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Router</span>
           </button>
         </div>
       </div>

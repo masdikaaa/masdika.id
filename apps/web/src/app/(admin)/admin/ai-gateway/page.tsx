@@ -485,15 +485,15 @@ export default function AdminAiGatewayPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={handleSyncUpstream}
             disabled={syncing}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-500/10"
+            className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-500/10 whitespace-nowrap"
           >
-            <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? 'Syncing Upstream...' : 'Sync Upstream Models & Promo'}
+            <RefreshCw className={`w-4 h-4 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
+            <span>{syncing ? 'Syncing Upstream...' : 'Sync Upstream Models & Promo'}</span>
           </button>
         </div>
       </div>

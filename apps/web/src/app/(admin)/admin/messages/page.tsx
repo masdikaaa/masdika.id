@@ -212,15 +212,15 @@ export default function AdminMessagesPage() {
             Manage incoming contact inquiries and automated system notifications.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3.5 py-2 rounded-lg font-semibold text-xs flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 h-10 px-3.5 rounded-xl justify-center font-semibold text-xs flex items-center gap-2">
             <span>Total Messages:</span>
             <span className="font-bold text-white">{totalCount}</span>
           </div>
           <button
             onClick={() => { setLoading(true); fetchMessages(); }}
             className={cn(
-              "px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 border",
+              "h-10 px-3.5 rounded-xl justify-center text-sm font-medium transition-all flex items-center gap-2 border",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >
@@ -230,7 +230,7 @@ export default function AdminMessagesPage() {
           {unreadCount > 0 && (
             <button 
               onClick={handleMarkAllAsRead}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors shrink-0 flex items-center justify-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+              className="col-span-2 sm:col-span-1 justify-center h-10 px-3.5 rounded-xl justify-center text-xs font-semibold transition-colors shrink-0 flex items-center justify-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Mark All Read</span>
@@ -296,7 +296,7 @@ export default function AdminMessagesPage() {
 
       {/* Filter and Controls Bar (GAMBAR 1 Style) */}
       <div className={cn("p-3 rounded-xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-lg border max-w-full overflow-x-auto scrollbar-none self-start", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        <div className={cn("inline-flex items-center gap-1 p-1 rounded-lg border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
           {[
             { key: 'all', label: 'All Messages', count: totalCount },
             { key: 'unread', label: 'Unread', count: unreadCount },

@@ -233,11 +233,11 @@ export default function AdminDnsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/admin/settings?tab=powerdns"
             className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors",
+              "inline-flex items-center gap-2 h-10 px-3.5 rounded-xl justify-center text-xs font-semibold border transition-colors",
               isDark
                 ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-200"
                 : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
@@ -249,7 +249,7 @@ export default function AdminDnsPage() {
           <button
             onClick={fetchZones}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl justify-center text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
             Refresh

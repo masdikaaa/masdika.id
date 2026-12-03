@@ -111,15 +111,15 @@ export default function AdminNotificationsPage() {
             Monitor all platform activities, new messages, and system alerts.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3.5 py-2 rounded-xl font-medium text-xs flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 h-10 px-3.5 rounded-xl justify-center font-medium text-xs flex items-center gap-2">
             <span>Total Alerts:</span>
             <span className="font-bold text-white">{notifications.length}</span>
           </div>
           <button
             onClick={() => { setLoading(true); fetchNotifications(); }}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 border",
+              "h-10 px-3.5 rounded-xl justify-center text-xs font-semibold transition-all flex items-center gap-2 border",
               isDark ? "border-white/[0.08] bg-[#0c0c0e] hover:bg-white/5 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >
@@ -129,7 +129,7 @@ export default function AdminNotificationsPage() {
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs shadow-sm transition-all"
+              className="col-span-2 sm:col-span-1 justify-center flex items-center gap-2 h-10 px-3.5 rounded-xl justify-center bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs shadow-sm transition-all"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Mark all as read</span>

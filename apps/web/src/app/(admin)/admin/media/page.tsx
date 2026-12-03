@@ -718,7 +718,7 @@ export default function AdminMediaLibrary() {
       </div>
 
       {/* Breadcrumbs */}
-      <motion.div variants={itemVariants} className={cn("flex items-center justify-between gap-3 mb-6 p-3.5 rounded-xl border overflow-x-auto whitespace-nowrap", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
+      <motion.div variants={itemVariants} className={cn("flex items-center justify-between gap-3 mb-6 p-3.5 rounded-xl border overflow-x-auto whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
         <div className="flex items-center gap-2">
           {getBreadcrumbs().map((crumb, idx) => (
             <div key={crumb.path} className="flex items-center gap-2">

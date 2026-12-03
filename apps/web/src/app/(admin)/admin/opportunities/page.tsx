@@ -118,18 +118,18 @@ export default function AdminOpportunitiesPage() {
           <h1 className={cn("text-xl sm:text-2xl font-bold mb-1 tracking-tight", isDark ? "text-white" : "text-slate-900")}>Events & Jobs</h1>
           <p className={cn("text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>Manage events, webinars, job vacancies, and community opportunities.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className={cn("px-3.5 py-2 rounded-lg font-semibold text-xs border", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className={cn("h-10 px-3.5 rounded-xl justify-center font-semibold text-xs border", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
             Total Items: {opportunities.length}
           </div>
           <button
             onClick={() => { setLoading(true); fetchOpportunities(); }}
-            className={cn("px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 border", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
+            className={cn("h-10 px-3.5 rounded-xl justify-center text-sm font-medium transition-all flex items-center gap-2 border", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
           >
             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
             Refresh
           </button>
-          <Link href="/admin/opportunities/edit/new" className="inline-flex items-center gap-2 px-4 py-2 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all">
+          <Link href="/admin/opportunities/edit/new" className="col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-2 px-4 py-2 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all">
             <Plus className="w-3.5 h-3.5" /> New Item
           </Link>
         </div>

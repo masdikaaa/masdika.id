@@ -194,26 +194,26 @@ export default function AdminDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/admin/payg-monitor"
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5",
+              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             )}
           >
-            <Activity className="w-3.5 h-3.5 text-cyan-400" />
+            <Activity className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>PAYG Monitor</span>
           </Link>
           <button
             type="button"
             onClick={loadDashboard}
             disabled={refreshing}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-sm disabled:opacity-50"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
+            <RefreshCw className={cn("w-4 h-4 shrink-0", refreshing && "animate-spin")} />
             <span>Refresh</span>
           </button>
         </div>

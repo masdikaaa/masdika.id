@@ -152,11 +152,11 @@ export default function AdminEmailSmtpPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/admin/settings?tab=smtp"
             className={cn(
-              'px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors',
+              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border flex items-center gap-1.5 transition-colors',
               isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             )}
           >
@@ -166,7 +166,7 @@ export default function AdminEmailSmtpPage() {
             type="button"
             onClick={fetchMonitor}
             className={cn(
-              'px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors',
+              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors',
               isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             )}
           >
@@ -234,8 +234,7 @@ export default function AdminEmailSmtpPage() {
         )}
       >
         <div
-          className={cn(
-            'inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start',
+          className={cn('inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
             isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
         >

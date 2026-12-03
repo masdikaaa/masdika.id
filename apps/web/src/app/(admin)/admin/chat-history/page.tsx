@@ -253,14 +253,14 @@ export default function AdminChatHistoryPage() {
             Monitor and inspect all AI Assistant conversation sessions and injection attempts.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3.5 py-2 rounded-lg font-semibold text-xs">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 h-10 px-3.5 rounded-xl justify-center font-semibold text-xs">
             Total Sessions: {total}
           </div>
           <button
             onClick={() => fetchSessions()}
             disabled={loading}
-            className="px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
+            className="h-10 px-3.5 rounded-xl justify-center text-sm font-medium transition-all flex items-center gap-2 border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
           >
             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
             Refresh
@@ -268,7 +268,7 @@ export default function AdminChatHistoryPage() {
           {selectedIds.length > 0 && (
             <button
               onClick={() => setShowBulkDelete(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 font-bold rounded-lg transition-all border border-red-500/20 text-red-400 text-sm"
+              className="col-span-2 sm:col-span-1 justify-center flex items-center gap-2 px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 font-bold rounded-lg transition-all border border-red-500/20 text-red-400 text-sm"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete ({selectedIds.length})</span>

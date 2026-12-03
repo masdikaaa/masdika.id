@@ -551,12 +551,12 @@ export default function AdminCustomerVpcsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => fetchData(true)}
             disabled={refreshing || loading}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 border cursor-pointer",
+              "h-10 px-3.5 rounded-xl justify-center text-xs font-semibold transition-all flex items-center gap-2 border cursor-pointer",
               isDark
                 ? "border-white/[0.08] bg-[#0c0c0e] hover:bg-white/5 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm"
@@ -577,7 +577,7 @@ export default function AdminCustomerVpcsPage() {
                   forceDbOnly: false,
                 });
               }}
-              className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer"
+              className="h-10 px-4 rounded-xl justify-center text-xs font-semibold flex items-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>Create Customer Peering</span>
@@ -784,7 +784,7 @@ export default function AdminCustomerVpcsPage() {
       </div>
 
       {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 overflow-x-auto scrollbar-none">
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 overflow-x-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <button
           onClick={() => setActiveTab("vpcs")}
           className={cn(
