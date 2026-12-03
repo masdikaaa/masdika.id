@@ -181,18 +181,6 @@ export default function AdminAiGatewayPage() {
     topupFeeRp: 5000,
     lastSyncAt: null as string | null,
     lastSyncStatus: null as string | null,
-    upstreamAlertThresholdRp: 2000,
-  });
-  const [upstreamCredit, setUpstreamCredit] = useState<{
-    balanceRp: number | null;
-    source: string;
-    error: string | null;
-    thresholdRp: number;
-  }>({
-    balanceRp: null,
-    source: 'unconfigured',
-    error: null,
-    thresholdRp: 2000,
   });
 
   const [showApiKeyInput, setShowApiKeyInput] = useState(false);
@@ -270,9 +258,6 @@ export default function AdminAiGatewayPage() {
       setTokenUsageTimeline(data.tokenUsageTimeline || []);
       setTopModelRankings(data.topModelRankings || []);
       setRecentLogs(data.recentLogs || []);
-      if (data.upstreamCredit) {
-        setUpstreamCredit(data.upstreamCredit);
-      }
     } catch (err: any) {
       showToast('error', err.message);
     } finally {
@@ -298,7 +283,6 @@ export default function AdminAiGatewayPage() {
           managementKey: config.managementKey,
           markupPercent: config.markupPercent,
           topupFeeRp: config.topupFeeRp,
-          upstreamAlertThresholdRp: config.upstreamAlertThresholdRp,
         }),
       });
       const data = await res.json();
@@ -516,8 +500,8 @@ export default function AdminAiGatewayPage() {
         </div>
       )}
 
-      {/* 6 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      {/* 5 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
             <span>Customer Revenue</span>
@@ -578,28 +562,6 @@ export default function AdminAiGatewayPage() {
           <div className={cn(isDark ? 'text-xl font-black text-white' : 'text-xl font-black text-slate-900')}>{stats.activeKeys}</div>
           <div className={cn("text-[11px] mt-1", isDark ? "text-zinc-500" : "text-slate-500")}>
             Status: {config.enabled ? 'Gateway Online' : 'Maintenance'}
-          </div>
-        </div>
-
-        <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
-          <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
-            <span>Upstream AI Credit</span>
-            <Wallet className={cn("w-4 h-4", upstreamCredit.balanceRp !== null && upstreamCredit.balanceRp <= config.upstreamAlertThresholdRp ? "text-rose-400" : "text-cyan-400")} />
-          </div>
-          <div className={cn(
-            "text-xl font-black",
-            upstreamCredit.balanceRp === null
-              ? (isDark ? "text-zinc-400" : "text-slate-500")
-              : upstreamCredit.balanceRp <= config.upstreamAlertThresholdRp
-                ? "text-rose-400"
-                : "text-cyan-400"
-          )}>
-            {upstreamCredit.balanceRp !== null ? `Rp ${upstreamCredit.balanceRp.toLocaleString('id-ID')}` : '--'}
-          </div>
-          <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-500" : "text-slate-500")} title={upstreamCredit.error || undefined}>
-            {upstreamCredit.balanceRp !== null
-              ? `Alert <= Rp ${config.upstreamAlertThresholdRp.toLocaleString('id-ID')}`
-              : (upstreamCredit.error || 'Set Management Key (hel_...)')}
           </div>
         </div>
       </div>
@@ -734,7 +696,7 @@ export default function AdminAiGatewayPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={cn(isDark ? 'block text-xs font-semibold text-zinc-400 mb-1.5' : 'block text-xs font-semibold text-slate-600 mb-1.5')}>
                   Markup (%)
@@ -763,22 +725,8 @@ export default function AdminAiGatewayPage() {
                   className={cn(isDark ? 'w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-sm text-white font-mono focus:border-cyan-400 focus:outline-none' : 'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 font-mono focus:border-cyan-400 focus:outline-none')}
                 />
               </div>
-              <div>
-                <label className={cn(isDark ? 'block text-xs font-semibold text-zinc-400 mb-1.5' : 'block text-xs font-semibold text-slate-600 mb-1.5')}>
-                  Low Credit Alert (Rp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100000000}
-                  step={500}
-                  value={config.upstreamAlertThresholdRp}
-                  onChange={(e) => setConfig({ ...config, upstreamAlertThresholdRp: Number(e.target.value) })}
-                  className={cn(isDark ? 'w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-sm text-white font-mono focus:border-cyan-400 focus:outline-none' : 'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 font-mono focus:border-cyan-400 focus:outline-none')}
-                />
-              </div>
-              <p className="sm:col-span-3 text-[11px] text-zinc-500">
-                Token/image markup (%), flat top-up profit fee (Rp), and email alert threshold (Rp) when upstream Helipod credit runs low (0 = off).
+              <p className="col-span-2 text-[11px] text-zinc-500">
+                Token/image markup (%) + flat profit fee (Rp) per AI Balance top-up.
               </p>
             </div>
           </div>

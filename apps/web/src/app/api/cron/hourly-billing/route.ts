@@ -1436,14 +1436,6 @@ export async function GET(req: Request) {
       console.error("Hourly billing low balance alert error:", lowBalanceErr);
     }
 
-    let aiUpstreamAlertSummary: any = null;
-    try {
-      const { checkAndNotifyUpstreamAiLowBalance } = await import('@/lib/ai-gateway');
-      aiUpstreamAlertSummary = await checkAndNotifyUpstreamAiLowBalance();
-    } catch (aiUpstreamErr) {
-      console.error("Hourly billing AI upstream credit alert error:", aiUpstreamErr);
-    }
-
     const billingSummary = {
       subscriptions: {
         processed: processedCount,

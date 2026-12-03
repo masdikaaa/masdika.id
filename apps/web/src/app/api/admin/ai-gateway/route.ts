@@ -6,7 +6,6 @@ import {
   DEFAULT_AI_IMAGE_MODELS,
   applyMarkupPrice,
   ensureAiModelsExist,
-  fetchUpstreamAiCreditBalance,
   getAiGatewayConfig,
   invalidateAiGatewayConfigCache,
   invalidateAiKeyAuthCacheForUser,
@@ -26,7 +25,7 @@ export async function GET() {
     const config = await getAiGatewayConfig();
 
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
-    const [models, totalKeys, usageStats, recentLogs, rawCustomers, timelineLogs, modelRankingsRaw, upstreamCredit] = await Promise.all([
+    const [models, totalKeys, usageStats, recentLogs, rawCustomers, timelineLogs, modelRankingsRaw] = await Promise.all([
       prisma.aiModel.findMany({
         orderBy: [{ sortOrder: 'asc' }, { inputPricePer1M: 'asc' }],
       }),
@@ -99,11 +98,6 @@ export async function GET() {
         },
         take: 20,
       }),
-      fetchUpstreamAiCreditBalance().catch((e: any) => ({
-        balanceRp: null,
-        source: 'unavailable' as const,
-        error: e?.message || 'Fetch error',
-      })),
     ]);
 
     const totalRevenueIdr = usageStats._sum.costRp ?? 0;
@@ -261,11 +255,6 @@ export async function GET() {
         topupFeeRp: config.topupFeeRp,
         lastSyncAt: config.lastSyncAt,
         lastSyncStatus: config.lastSyncStatus,
-        upstreamAlertThresholdRp: config.upstreamAlertThresholdRp,
-      },
-      upstreamCredit: {
-        ...upstreamCredit,
-        thresholdRp: config.upstreamAlertThresholdRp,
       },
       models,
       imageModels,
@@ -420,7 +409,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // 4. Update gateway settings in prisma.setting
-    const { enabled, upstreamUrl, upstreamKey, managementKey, markupPercent, topupFeeRp, upstreamAlertThresholdRp } = body;
+    const { enabled, upstreamUrl, upstreamKey, managementKey, markupPercent, topupFeeRp } = body;
     const ops: Promise<any>[] = [];
 
     if (typeof enabled === 'boolean') {
@@ -491,17 +480,6 @@ export async function PUT(req: NextRequest) {
           where: { key: AI_GATEWAY_SETTING_KEYS.TOPUP_FEE_RP },
           update: { value: String(safeFee) },
           create: { key: AI_GATEWAY_SETTING_KEYS.TOPUP_FEE_RP, value: String(safeFee) },
-        }),
-      );
-    }
-
-    if (upstreamAlertThresholdRp !== undefined) {
-      const safeThreshold = Math.max(0, Math.min(100000000, Math.round(Number(upstreamAlertThresholdRp) || 0)));
-      ops.push(
-        prisma.setting.upsert({
-          where: { key: AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_THRESHOLD_RP },
-          update: { value: String(safeThreshold) },
-          create: { key: AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_THRESHOLD_RP, value: String(safeThreshold) },
         }),
       );
     }

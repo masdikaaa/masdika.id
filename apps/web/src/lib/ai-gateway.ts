@@ -5,7 +5,7 @@ import { decryptDeterministic } from './encryption';
 import { checkRateLimit } from './rate-limit';
 import { getUserServicesCommitment } from './billing-commitment';
 import { redis } from './redis';
-import { sendAiInsufficientBalanceEmail, sendAiBalanceTopupEmail, sendAdminNotificationEmail } from './email';
+import { sendAiInsufficientBalanceEmail, sendAiBalanceTopupEmail } from './email';
 import { circuitBreakerRegistry } from './circuit-breaker';
 
 // Enterprise Circuit Breaker for Upstream AI Provider (protects our gateway during upstream outages)
@@ -86,8 +86,6 @@ export const AI_GATEWAY_SETTING_KEYS = {
   TOPUP_FEE_RP: 'ai_gateway_topup_fee_rp',
   LAST_SYNC_AT: 'ai_gateway_last_sync_at',
   LAST_SYNC_STATUS: 'ai_gateway_last_sync_status',
-  UPSTREAM_ALERT_THRESHOLD_RP: 'ai_gateway_upstream_alert_threshold_rp',
-  UPSTREAM_ALERT_NOTIFIED_AT: 'ai_gateway_upstream_alert_notified_at',
 } as const;
 
 export const AI_CORS_HEADERS: Record<string, string> = {
@@ -417,7 +415,6 @@ export interface AiGatewayConfig {
   topupFeeRp: number;
   lastSyncAt: string | null;
   lastSyncStatus: string | null;
-  upstreamAlertThresholdRp: number;
 }
 
 let cachedAiConfig: { config: AiGatewayConfig; cachedAt: number } | null = null;
@@ -444,7 +441,6 @@ export async function getAiGatewayConfig(): Promise<AiGatewayConfig> {
           AI_GATEWAY_SETTING_KEYS.TOPUP_FEE_RP,
           AI_GATEWAY_SETTING_KEYS.LAST_SYNC_AT,
           AI_GATEWAY_SETTING_KEYS.LAST_SYNC_STATUS,
-          AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_THRESHOLD_RP,
         ],
       },
     },
@@ -465,8 +461,6 @@ export async function getAiGatewayConfig(): Promise<AiGatewayConfig> {
   const topupFeeRp = Number.isFinite(topupFeeRaw) && topupFeeRaw >= 0 ? Math.round(topupFeeRaw) : 5000;
   const lastSyncAt = map.get(AI_GATEWAY_SETTING_KEYS.LAST_SYNC_AT) || null;
   const lastSyncStatus = map.get(AI_GATEWAY_SETTING_KEYS.LAST_SYNC_STATUS) || null;
-  const thresholdRaw = Number(map.get(AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_THRESHOLD_RP) ?? '2000');
-  const upstreamAlertThresholdRp = Number.isFinite(thresholdRaw) && thresholdRaw >= 0 ? Math.round(thresholdRaw) : 2000;
 
   const result: AiGatewayConfig = {
     enabled,
@@ -477,7 +471,6 @@ export async function getAiGatewayConfig(): Promise<AiGatewayConfig> {
     topupFeeRp,
     lastSyncAt,
     lastSyncStatus,
-    upstreamAlertThresholdRp,
   };
   cachedAiConfig = { config: result, cachedAt: Date.now() };
   return result;
@@ -497,109 +490,6 @@ function inferProviderFromModelId(modelId: string): string {
   if (id.includes('minimax')) return 'MiniMax';
   if (id.includes('hy3') || id.includes('hunyuan')) return 'Hunyuan';
   return 'Other';
-}
-
-export async function fetchUpstreamAiCreditBalance(): Promise<{
-  balanceRp: number | null;
-  source: 'helipod_api' | 'unconfigured' | 'unavailable';
-  error: string | null;
-}> {
-  const config = await getAiGatewayConfig();
-  const mgmtToken = config.managementKey;
-  if (!mgmtToken) {
-    return {
-      balanceRp: null,
-      source: 'unconfigured',
-      error: 'Set Helipod Management Key (hel_...) in Settings',
-    };
-  }
-
-  const endpoints = [
-    'https://api.helipod.io/api/ai/usage',
-  ];
-
-  let lastErr = 'Unable to reach Helipod AI Credit endpoint';
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        headers: { authorization: `Bearer ${mgmtToken}` },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!res.ok) {
-        lastErr = `HTTP ${res.status} from ${new URL(url).pathname}`;
-        continue;
-      }
-      const json: any = await res.json().catch(() => null);
-      const data = json?.data ?? json;
-      const candidate =
-        data?.aiBalance ??
-        data?.aiCredit ??
-        data?.ai_balance ??
-        data?.ai_credit ??
-        data?.credit ??
-        data?.credits ??
-        data?.remainingBalance ??
-        data?.balance;
-      const numeric = Number(candidate);
-      if (Number.isFinite(numeric)) {
-        return { balanceRp: Math.round(numeric), source: 'helipod_api', error: null };
-      }
-      lastErr = 'Balance field not found in Helipod response';
-    } catch (err: any) {
-      lastErr = err?.message || 'Fetch error';
-    }
-  }
-
-  return { balanceRp: null, source: 'unavailable', error: lastErr };
-}
-
-export async function checkAndNotifyUpstreamAiLowBalance(): Promise<{
-  checked: boolean;
-  balanceRp: number | null;
-  thresholdRp: number;
-  notified: boolean;
-}> {
-  const config = await getAiGatewayConfig();
-  const thresholdRp = config.upstreamAlertThresholdRp;
-  if (thresholdRp <= 0) {
-    return { checked: false, balanceRp: null, thresholdRp, notified: false };
-  }
-
-  const res = await fetchUpstreamAiCreditBalance();
-  if (res.balanceRp === null) {
-    return { checked: false, balanceRp: null, thresholdRp, notified: false };
-  }
-
-  if (res.balanceRp > thresholdRp) {
-    await prisma.setting
-      .deleteMany({ where: { key: AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_NOTIFIED_AT } })
-      .catch(() => {});
-    return { checked: true, balanceRp: res.balanceRp, thresholdRp, notified: false };
-  }
-
-  const lastRow = await prisma.setting.findUnique({
-    where: { key: AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_NOTIFIED_AT },
-  });
-  const lastAt = lastRow ? Number(lastRow.value) : 0;
-  const COOLDOWN_MS = 12 * 60 * 60 * 1000;
-  if (Number.isFinite(lastAt) && Date.now() - lastAt < COOLDOWN_MS) {
-    return { checked: true, balanceRp: res.balanceRp, thresholdRp, notified: false };
-  }
-
-  await sendAdminNotificationEmail(
-    `AI Gateway Upstream Credit Low (Rp ${res.balanceRp.toLocaleString('id-ID')})`,
-    `Your upstream Helipod AI Credit balance has dropped to Rp ${res.balanceRp.toLocaleString('id-ID')}, which is at or below your alert threshold of Rp ${thresholdRp.toLocaleString('id-ID')}. Please top up your upstream wallet soon so customer AI Gateway requests continue uninterrupted.`,
-    '/admin/ai-gateway',
-  );
-
-  await prisma.setting.upsert({
-    where: { key: AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_NOTIFIED_AT },
-    update: { value: String(Date.now()) },
-    create: { key: AI_GATEWAY_SETTING_KEYS.UPSTREAM_ALERT_NOTIFIED_AT, value: String(Date.now()) },
-  });
-
-  return { checked: true, balanceRp: res.balanceRp, thresholdRp, notified: true };
 }
 
 function formatContextTokens(tokens?: number): string | undefined {
