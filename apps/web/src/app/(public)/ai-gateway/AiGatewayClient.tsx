@@ -362,7 +362,7 @@ export default function AiGatewayClient({
   const calcModelOptions = useMemo(() => {
     return allChatModels.map((m) => ({
       value: m.modelId,
-      label: `${m.name} (${m.provider}) • Input ${formatRupiah(m.inputPricePer1M)}/1M, Output ${formatRupiah(m.outputPricePer1M)}/1M`,
+      label: `${m.name} (${m.provider}) â€¢ Input ${formatRupiah(m.inputPricePer1M)}/1M, Output ${formatRupiah(m.outputPricePer1M)}/1M`,
     }));
   }, [allChatModels]);
 
@@ -396,11 +396,11 @@ export default function AiGatewayClient({
     <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
 
-        {/* ── 0. HERO (Identical to Managed Apps & Managed DB Page Pattern) ───── */}
+        {/* â”€â”€ 0. HERO (Identical to Managed Apps & Managed DB Page Pattern) â”€â”€â”€â”€â”€ */}
         <section className="relative pt-0 pb-8 sm:pb-12 flex items-center">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-start w-full">
 
-            {/* Left – Text & Actions */}
+            {/* Left â€“ Text & Actions */}
             <div className="max-w-2xl relative z-30 lg:pt-20">
               <div className="mb-8">
                 <Badge variant="brand" dot dotColor="bg-cyan-400" size="md" className="font-mono uppercase whitespace-nowrap">
@@ -439,11 +439,11 @@ export default function AiGatewayClient({
               </div>
             </div>
 
-            {/* Right – Hero Avatar (ai-token-gateway.webp) with 4 Floating Badges */}
+            {/* Right â€“ Hero Avatar (ai-token-gateway.webp) with 4 Floating Badges */}
             <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
                 imageSrc="/images/mascots/ai-token-gateway.webp"
-                imageAlt="Masdika AI Gateway – Unified Multi-Model AI Router"
+                imageAlt="Masdika AI Gateway â€“ Unified Multi-Model AI Router"
                 imageWidth={1536}
                 imageHeight={1024}
                 badges={[
@@ -458,7 +458,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* ── 1. VALUE PILLARS (4 Trust Highlights) ───────────────────────── */}
+        {/* â”€â”€ 1. VALUE PILLARS (4 Trust Highlights) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <section className="py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -513,7 +513,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* ── 2. CODE INTEGRATION SHOWCASE (Matching Managed Apps Section 3) ── */}
+        {/* â”€â”€ 2. CODE INTEGRATION SHOWCASE (Matching Managed Apps Section 3) â”€â”€ */}
         <section id="integration" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
           <div className="relative rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 sm:p-12 shadow-xl overflow-hidden">
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -603,7 +603,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* ── 3. FRONTIER MODEL DIRECTORY & PRICING TABLE ─────────────────── */}
+        {/* â”€â”€ 3. FRONTIER MODEL DIRECTORY & PRICING TABLE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <section id="models" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -629,29 +629,29 @@ export default function AiGatewayClient({
                 </p>
               </div>
               <span className="inline-flex items-center self-start md:self-auto px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                Pay Per Token · No Minimums
+                Pay Per Token Â· No Minimums
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">01 · Scale</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">1M Tokens ≈ 750,000 Words</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">01 Â· Scale</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">1M Tokens â‰ˆ 750,000 Words</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500–2,500 tokens.
+                  That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500â€“2,500 tokens.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">02 · Real Cost</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Rp 5.000 ≈ 571 Chat Requests</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">02 Â· Real Cost</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Rp 5.000 â‰ˆ 571 Chat Requests</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   On DeepSeek V4.1 Flash, one standard 2,500-token chat costs only <span className="font-mono font-semibold text-[var(--text-primary)]">~Rp 8,75</span>.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">03 · Smart Caching</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">03 Â· Smart Caching</div>
                 <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Up to 90% Off Repeated Context</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37–57 / 1M).
+                  Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37â€“57 / 1M).
                 </p>
               </div>
             </div>
@@ -746,7 +746,7 @@ export default function AiGatewayClient({
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white cursor-pointer"
                     title="Clear search"
                   >
-                    ✕
+                    âœ•
                   </button>
                 )}
               </div>
@@ -1168,7 +1168,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* ── 4. INTERACTIVE TOKEN COST ESTIMATOR ──────────────────────────── */}
+        {/* â”€â”€ 4. INTERACTIVE TOKEN COST ESTIMATOR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <section id="calculator" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -1312,7 +1312,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* ── 5. ENTERPRISE CAPABILITIES GRID ─────────────────────────────── */}
+        {/* â”€â”€ 5. ENTERPRISE CAPABILITIES GRID â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <section className="py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -1350,66 +1350,7 @@ export default function AiGatewayClient({
                 </div>
               </FadeIn>
             ))}
-          </div>
-        </section>
-
-        {/* ── 6. HOW IT WORKS SECTION (Provisioning Workflow 3 Steps) ─────── */}
-        <section className="py-10 sm:py-14 relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
-              GETTING STARTED
-            </span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
-              Start Querying 70+ Models in 3 Steps
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative items-stretch">
-            <div className="hidden md:block absolute top-12 left-[15%] right-[15%] h-[2px] bg-slate-200 dark:bg-white/10 overflow-hidden rounded-full">
-              <AnimatedBeam />
-            </div>
-
-            {[
-              {
-                step: "01",
-                title: "Generate API Key",
-                desc: "Create a universal Masdika AI Bearer token and optionally scope it to specific models.",
-              },
-              {
-                step: "02",
-                title: "Top Up Balance",
-                desc: "Deposit starting from Rp 10.000 via QRIS or automated gateway. No expiring token bundles.",
-              },
-              {
-                step: "03",
-                title: "Point baseURL & Stream",
-                desc: "Set baseURL to https://www.masdika.id/api/ai/openai/v1 in Cursor, Aider, Python, or Node.js.",
-              },
-            ].map((st, i) => (
-              <FadeIn key={i} delay={i * 0.15} direction="up" className="h-full">
-                <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 text-center shadow-sm hover:border-cyan-500/40 transition-all duration-300 h-full flex flex-col justify-between relative z-10 group">
-                  <div>
-                    <div className="w-20 h-20 mx-auto rounded-full bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-center mb-6 relative group-hover:scale-110 transition-transform duration-300">
-                      <OrbitalRings />
-                      <span className="relative z-10 text-3xl font-black bg-gradient-to-br from-cyan-600 to-cyan-400 bg-clip-text text-transparent">
-                        {st.step}
-                      </span>
-                    </div>
-
-                    <h3 className="text-xl font-bold text-[var(--text-primary)] mb-3">
-                      {st.title}
-                    </h3>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                      {st.desc}
-                    </p>
-                  </div>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-        </section>
-
-        {/* ── 6B. USE CASES SECTION ───────────────────────────────────────── */}
+        {/* â”€â”€ 6B. USE CASES SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <section className="py-10 sm:py-14 relative z-10 w-full">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2">
@@ -1475,7 +1416,66 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* ── 7. PROVISIONING SECTION (Live Inference Pipeline Visualizer) ── */}
+          </div>
+        </section>
+
+        {/* â”€â”€ 6. HOW IT WORKS SECTION (Provisioning Workflow 3 Steps) â”€â”€â”€â”€â”€â”€â”€ */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              GETTING STARTED
+            </span>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
+              Start Querying 70+ Models in 3 Steps
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative items-stretch">
+            <div className="hidden md:block absolute top-12 left-[15%] right-[15%] h-[2px] bg-slate-200 dark:bg-white/10 overflow-hidden rounded-full">
+              <AnimatedBeam />
+            </div>
+
+            {[
+              {
+                step: "01",
+                title: "Generate API Key",
+                desc: "Create a universal Masdika AI Bearer token and optionally scope it to specific models.",
+              },
+              {
+                step: "02",
+                title: "Top Up Balance",
+                desc: "Deposit starting from Rp 10.000 via QRIS or automated gateway. No expiring token bundles.",
+              },
+              {
+                step: "03",
+                title: "Point baseURL & Stream",
+                desc: "Set baseURL to https://www.masdika.id/api/ai/openai/v1 in Cursor, Aider, Python, or Node.js.",
+              },
+            ].map((st, i) => (
+              <FadeIn key={i} delay={i * 0.15} direction="up" className="h-full">
+                <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 text-center shadow-sm hover:border-cyan-500/40 transition-all duration-300 h-full flex flex-col justify-between relative z-10 group">
+                  <div>
+                    <div className="w-20 h-20 mx-auto rounded-full bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-center mb-6 relative group-hover:scale-110 transition-transform duration-300">
+                      <OrbitalRings />
+                      <span className="relative z-10 text-3xl font-black bg-gradient-to-br from-cyan-600 to-cyan-400 bg-clip-text text-transparent">
+                        {st.step}
+                      </span>
+                    </div>
+
+                    <h3 className="text-xl font-bold text-[var(--text-primary)] mb-3">
+                      {st.title}
+                    </h3>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                      {st.desc}
+                    </p>
+                  </div>
+                </div>
+              </FadeIn>
+            ))}
+          </div>
+        </section>
+
+        {/* â”€â”€ 7. PROVISIONING SECTION (Live Inference Pipeline Visualizer) â”€â”€ */}
         <ProvisioningSection
           subtitle="REAL-TIME INFERENCE PIPELINE"
           title="Edge Routing With Sub-Millisecond Overhead"
@@ -1486,14 +1486,14 @@ export default function AiGatewayClient({
           stats={AI_TERMINAL_STATS}
           terminalTitle="MASDIKA AI STREAM ROUTER"
           iconType="api-hub"
-          targetServer="Masdika Edge Gateway • Sidoarjo Cluster"
+          targetServer="Masdika Edge Gateway â€¢ Sidoarjo Cluster"
           provisionEstimate="Latency: Sub-ms Proxy + Instant TTFT"
         />
 
-        {/* ── 8. FAQ SECTION ──────────────────────────────────────────────── */}
+        {/* â”€â”€ 8. FAQ SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <FaqSection faqs={AI_FAQS} />
 
-        {/* ── 9. FINAL CTA SECTION ────────────────────────────────────────── */}
+        {/* â”€â”€ 9. FINAL CTA SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <section className="pt-10 sm:pt-14 pb-0 relative z-10 w-full">
           <GlowCtaCard>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
