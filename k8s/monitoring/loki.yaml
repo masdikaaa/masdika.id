@@ -35,6 +35,18 @@ data:
 
     limits_config:
       retention_period: 336h
+      max_query_series: 50000
+      max_query_parallelism: 32
+      split_queries_by_interval: 15m
+
+    query_range:
+      parallelise_shardable_queries: true
+      cache_results: true
+      results_cache:
+        cache:
+          embedded_cache:
+            enabled: true
+            max_size_mb: 256
 
     compactor:
       working_directory: /loki/compactor
@@ -92,11 +104,11 @@ spec:
               mountPath: /loki
           resources:
             requests:
-              cpu: "200m"
-              memory: "256Mi"
+              cpu: "250m"
+              memory: "512Mi"
             limits:
-              cpu: "1500m"
-              memory: "1536Mi"
+              cpu: "4000m"
+              memory: "2Gi"
       volumes:
         - name: config
           configMap:
