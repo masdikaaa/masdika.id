@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { invalidateSecurityBlockCache } from '@/lib/ip-check';
+import { decryptDeterministic } from '@/lib/encryption';
 
 export async function GET(req: Request) {
   try {
@@ -21,7 +22,12 @@ export async function GET(req: Request) {
       take: limit,
     });
 
-    return NextResponse.json(logs);
+    const decryptedLogs = logs.map((log) => ({
+      ...log,
+      emailAttempt: log.emailAttempt ? decryptDeterministic(log.emailAttempt) : log.emailAttempt,
+    }));
+
+    return NextResponse.json(decryptedLogs);
   } catch (error) {
     console.error('Error fetching login logs:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
