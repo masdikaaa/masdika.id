@@ -22,8 +22,8 @@ data:
     const API_KEY = process.env.CROWDSEC_BOUNCER_API_KEY || '';
     const POLL_INTERVAL_MS = 3000;
     const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
-    const FLOOD_WINDOW_MS = 5000; // 5-second sliding window for sub-5s mitigation
-    const FLOOD_MAX_REQ = 25; // >25 non-asset requests in 5s per pod (~5 req/s sustained) -> instant 30m auto-ban
+    const FLOOD_WINDOW_MS = 2000; // 2-second sliding window for sub-2s mitigation
+    const FLOOD_MAX_REQ = 15; // >15 non-asset requests in 2s per pod (~15 req/s total) -> instant 30m auto-ban
     const AUTO_BAN_MS = 30 * 60 * 1000; // 30-minute automatic ban
     const MAX_TRACKED_IPS = 25000;
 
