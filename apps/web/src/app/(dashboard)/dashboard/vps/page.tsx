@@ -342,7 +342,7 @@ export default function MyVpsPage() {
         </div>
 
         {/* Search, Refresh & Deploy Controls */}
-        <div className="flex items-center gap-2.5 w-full lg:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <div className="relative flex-1 lg:w-64">
             <Search
               className={cn(
@@ -397,7 +397,7 @@ export default function MyVpsPage() {
 
           <Link
             href="/dashboard/vps/new"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-xs sm:text-xs font-bold rounded-xl transition-all shadow-2xs shrink-0 text-slate-950"
+            className="col-span-2 sm:col-span-1 inline-flex items-center gap-1.5 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-xs sm:text-xs font-bold rounded-xl transition-all shadow-2xs shrink-0 text-slate-950"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span className="hidden sm:inline">Deploy Instance</span>

@@ -87,14 +87,14 @@ export default function ApiStatsPage() {
             Monitor your API usage, performance, and key metrics across all projects in real-time.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          <div className={cn("w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-xs font-medium", isDark ? "bg-white/[0.02] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-700")}>
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
+          <div className={cn("w-full sm:w-auto flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap border text-xs sm:text-xs font-medium", isDark ? "bg-white/[0.02] border-white/[0.08] text-cyan-400" : "bg-slate-50/80 border-slate-200/90 text-cyan-700")}>
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
             Live Metrics Active
           </div>
           <button
             onClick={() => { setLoading(true); fetchStats(); }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh

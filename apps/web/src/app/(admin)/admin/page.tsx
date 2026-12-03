@@ -231,11 +231,11 @@ export default function AdminDashboard() {
               : "bg-white border-slate-200 hover:border-cyan-400"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               TOTAL CUSTOMERS
             </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+            <div className={cn("w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
               <Users className="w-4 h-4" />
             </div>
           </div>
@@ -259,11 +259,11 @@ export default function AdminDashboard() {
               : "bg-white border-slate-200 hover:border-cyan-400"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               ACTIVE SERVICES
             </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+            <div className={cn("w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
               <Server className="w-4 h-4" />
             </div>
           </div>
@@ -287,11 +287,11 @@ export default function AdminDashboard() {
               : "bg-white border-slate-200 hover:border-cyan-400"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               THIS MONTH REVENUE
             </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+            <div className={cn("w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
@@ -315,11 +315,11 @@ export default function AdminDashboard() {
               : "bg-white border-slate-200 hover:border-cyan-400"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               TICKETS &amp; MESSAGES
             </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+            <div className={cn("w-8 h-8 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
               <Ticket className="w-4 h-4" />
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function AdminDashboard() {
         {/* Left Column (8 cols) */}
         <div className="xl:col-span-8 flex flex-col gap-5">
           {/* Traffic / Reach Chart */}
-          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-5 relative overflow-hidden group", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
+          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-3.5 sm:p-5 relative overflow-hidden group", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
             <div className={cn("absolute top-0 right-0 w-56 h-56 rounded-full blur-[80px] pointer-events-none group-hover:bg-cyan-500/15 transition-all duration-700", isDark ? "bg-cyan-500/10" : "bg-cyan-50")} />
             <div className="relative z-10 h-[290px] sm:h-[320px] w-full">
               <VisitorChart />
@@ -347,7 +347,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Cloud Infrastructure Breakdown */}
-          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-5 space-y-4 shadow-sm", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-3.5 sm:p-5 space-y-4 shadow-sm", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className={cn("text-sm sm:text-base font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
@@ -406,7 +406,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Quick Management Shortcuts */}
-          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-5 space-y-4 shadow-sm", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-3.5 sm:p-5 space-y-4 shadow-sm", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
             <div className="flex items-center justify-between">
               <h2 className={cn("text-sm sm:text-base font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
                 Quick Management Shortcuts
@@ -455,7 +455,7 @@ export default function AdminDashboard() {
           <OnlineUsersWidget />
 
           {/* Recent Messages & System Notifications */}
-          <div className={cn("backdrop-blur-xl rounded-2xl border p-4 sm:p-5 flex flex-col", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
+          <div className={cn("backdrop-blur-xl rounded-2xl border p-4 sm:p-3.5 sm:p-5 flex flex-col", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm")}>
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className={cn("text-sm font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
@@ -542,9 +542,9 @@ export default function AdminDashboard() {
           </div>
 
           {/* Content & Organic Reach Compact Summary */}
-          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-5 space-y-3 shadow-sm", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className={cn("backdrop-blur-md rounded-2xl border p-4 sm:p-3.5 sm:p-5 space-y-3 shadow-sm", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
             <div className="flex items-center justify-between">
-              <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+              <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
                 CONTENT &amp; ORGANIC REACH
               </span>
               <span className={cn("text-xs font-bold font-mono", isDark ? "text-cyan-400" : "text-cyan-700")}>

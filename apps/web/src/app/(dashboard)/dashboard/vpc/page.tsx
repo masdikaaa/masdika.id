@@ -669,11 +669,11 @@ export default function VpcDashboardPage() {
             Manage isolated private networks, subnets, NAT gateways, and secure VPC peerings.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           {activeTab === "vpcs" ? (
             <button
               onClick={() => setShowAddVpcModal(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20"
             >
               <Plus className="w-4 h-4" />
               Create VPC
@@ -681,7 +681,7 @@ export default function VpcDashboardPage() {
           ) : (
             <button
               onClick={() => setShowAddPeeringModal(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-all shadow-lg shadow-cyan-500/20"
             >
               <Link2 className="w-4 h-4" />
               Create Peering

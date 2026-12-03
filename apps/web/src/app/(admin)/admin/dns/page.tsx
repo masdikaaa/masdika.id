@@ -267,7 +267,7 @@ export default function AdminDnsPage() {
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
             <span
               className={cn(
                 "text-xs font-medium uppercase tracking-wider",
@@ -306,7 +306,7 @@ export default function AdminDnsPage() {
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
             <span
               className={cn(
                 "text-xs font-medium uppercase tracking-wider",
@@ -337,7 +337,7 @@ export default function AdminDnsPage() {
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
             <span
               className={cn(
                 "text-xs font-medium uppercase tracking-wider",

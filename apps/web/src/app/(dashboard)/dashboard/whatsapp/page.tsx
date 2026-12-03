@@ -68,11 +68,11 @@ export default function WhatsAppListPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/dashboard/whatsapp/docs"
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -85,7 +85,7 @@ export default function WhatsAppListPage() {
             type="button"
             onClick={loadServices}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -96,9 +96,9 @@ export default function WhatsAppListPage() {
           </button>
           <Link
             href="/dashboard/whatsapp/new"
-            className="col-span-2 sm:col-span-1 px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
+            className="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
           >
-            <Plus className="w-4 h-4 shrink-0" />
+            <Plus className="col-span-2 sm:col-span-1 w-4 h-4 shrink-0" />
             <span>Deploy WA Gateway</span>
           </Link>
         </div>

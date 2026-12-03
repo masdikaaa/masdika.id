@@ -915,7 +915,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
           </div>
           
           <div className="min-w-0 flex-1">
-            <h1 className={cn("text-base sm:text-xl md:text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+            <h1 className={cn("text-lg sm:text-2xl font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
               <span className="truncate">{user.name}</span>
               {user.isSuspended && <span className={cn("text-[10px] bg-red-500/20 px-2 py-0.5 rounded-md border border-red-500/20 font-bold shrink-0", isDark ? "text-red-400" : "text-red-700")}>BLOCKED</span>}
             </h1>

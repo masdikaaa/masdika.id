@@ -342,9 +342,9 @@ export default function AdminResumePage() {
                 });
                 setShowExpForm(true);
               }}
-              className="font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+              className="h-10 font-semibold px-4 rounded-xl text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Experience
+              <Plus className="w-4 h-4 shrink-0" /> Add Experience
             </button>
           )}
           {activeTab === "education" && (
@@ -361,9 +361,9 @@ export default function AdminResumePage() {
                 });
                 setShowEduForm(true);
               }}
-              className="font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+              className="h-10 font-semibold px-4 rounded-xl text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Education
+              <Plus className="w-4 h-4 shrink-0" /> Add Education
             </button>
           )}
           {activeTab === "certification" && (
@@ -381,9 +381,9 @@ export default function AdminResumePage() {
                 });
                 setShowCertForm(true);
               }}
-              className="font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+              className="h-10 font-semibold px-4 rounded-xl text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Certification
+              <Plus className="w-4 h-4 shrink-0" /> Add Certification
             </button>
           )}
         </div>

@@ -197,7 +197,7 @@ export default function DashboardOverview() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link
             href="/dashboard/topup"
             className={cn(

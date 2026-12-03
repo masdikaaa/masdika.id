@@ -188,7 +188,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ id: strin
       </div>
 
       {/* Series Form */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className={cn("rounded-2xl p-4 sm:p-5 space-y-6 border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className={cn("rounded-2xl p-4 sm:p-3.5 sm:p-5 space-y-6 border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
         <h2 className={cn("text-sm sm:text-base font-bold border-b pb-4 flex items-center gap-2", isDark ? "text-white border-white/[0.08]" : "text-slate-900 border-slate-200")}><BookOpen className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} /> Series Information</h2>
 
         <div className="space-y-3">
@@ -281,7 +281,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ id: strin
 
       {/* Episodes Section */}
       {!isNew && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className={cn("rounded-2xl p-4 sm:p-5 space-y-6 border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className={cn("rounded-2xl p-4 sm:p-3.5 sm:p-5 space-y-6 border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn("flex flex-row items-center justify-between gap-3 border-b pb-4", isDark ? "border-white/[0.08]" : "border-slate-200")}>
             <h2 className={cn("text-sm sm:text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}><Play className={cn("w-4 h-4 shrink-0", isDark ? "text-cyan-400" : "text-cyan-700")} /> Episodes ({epTotal})</h2>
             <button onClick={openNewEpisode}

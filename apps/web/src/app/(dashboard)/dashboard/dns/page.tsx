@@ -534,12 +534,12 @@ export default function DnsDashboardPage() {
             Point your custom domains to Masdika Cloud and manage A, AAAA, CNAME, MX, and TXT records in real time.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => fetchZones(true)}
             disabled={loadingZones}
             className={cn(
-              "inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors",
+              "inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-sm font-medium border transition-colors",
               isDark
                 ? "bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.08] text-zinc-300"
                 : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
@@ -551,7 +551,7 @@ export default function DnsDashboardPage() {
           <button
             onClick={() => setShowAddDomainModal(true)}
             disabled={dnsInfo.configured === false || dnsInfo.enabled === false}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" /> Add Domain
           </button>

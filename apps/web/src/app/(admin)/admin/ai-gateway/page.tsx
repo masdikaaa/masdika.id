@@ -485,12 +485,12 @@ export default function AdminAiGatewayPage() {
           </p>
         </div>
 
-        <div className="w-full sm:w-auto shrink-0">
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={handleSyncUpstream}
             disabled={syncing}
-            className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-500/10 whitespace-nowrap"
+            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-500/10 whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
             <span>{syncing ? 'Syncing Upstream...' : 'Sync Upstream Models & Promo'}</span>
@@ -517,7 +517,7 @@ export default function AdminAiGatewayPage() {
 
       {/* 5 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl p-3.5 sm:p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
             <span>Customer Revenue</span>
             <DollarSign className="w-4 h-4 text-cyan-400" />
@@ -530,7 +530,7 @@ export default function AdminAiGatewayPage() {
           </div>
         </div>
 
-        <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl p-3.5 sm:p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
             <span>Net Margin Profit</span>
             <TrendingUp className="w-4 h-4 text-emerald-400" />
@@ -543,7 +543,7 @@ export default function AdminAiGatewayPage() {
           </div>
         </div>
 
-        <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl p-3.5 sm:p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
             <span>Total AI Balances</span>
             <Wallet className="w-4 h-4 text-cyan-400" />
@@ -556,7 +556,7 @@ export default function AdminAiGatewayPage() {
           </div>
         </div>
 
-        <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl p-3.5 sm:p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
             <span>Total Requests</span>
             <Activity className="w-4 h-4 text-cyan-400" />
@@ -569,7 +569,7 @@ export default function AdminAiGatewayPage() {
           </div>
         </div>
 
-        <div className={cn("rounded-2xl p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("rounded-2xl p-3.5 sm:p-5 border transition-all", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
           <div className={cn(isDark ? 'flex items-center justify-between text-zinc-400 text-[11px] font-bold uppercase tracking-wider mb-2' : 'flex items-center justify-between text-slate-600 text-[11px] font-bold uppercase tracking-wider mb-2')}>
             <span>Active Customer Keys</span>
             <Key className="w-4 h-4 text-amber-400" />

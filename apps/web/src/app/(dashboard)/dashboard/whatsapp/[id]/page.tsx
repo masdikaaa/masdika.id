@@ -739,7 +739,7 @@ resp, _ := http.DefaultClient.Do(req)`,
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -747,7 +747,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 setSelectedUpgradePlanId(nextHigher?.id || WA_GATEWAY_PLANS[WA_GATEWAY_PLANS.length - 1].id);
                 setShowUpgradeModal(true);
               }}
-              className="col-span-2 sm:col-span-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm"
+              className="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm"
             >
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Upgrade Plan</span>
@@ -755,7 +755,7 @@ resp, _ := http.DefaultClient.Do(req)`,
             <Link
               href="/dashboard/whatsapp/docs"
               className={cn(
-                "px-3.5 py-2 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1.5",
+                "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold border inline-flex items-center justify-center gap-1.5",
                 isDark ? "border-white/10 bg-white/[0.04] text-cyan-400 hover:bg-white/[0.08]" : "border-slate-200 bg-slate-50 text-cyan-700 hover:bg-slate-100"
               )}
             >
@@ -765,7 +765,7 @@ resp, _ := http.DefaultClient.Do(req)`,
             <button
               type="button"
               onClick={() => setShowTerminateModal(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-500/25 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer inline-flex items-center justify-center gap-1.5"
+              className="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold border border-rose-500/25 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Terminate</span>

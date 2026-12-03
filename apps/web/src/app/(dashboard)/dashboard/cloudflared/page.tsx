@@ -919,7 +919,7 @@ export default function CloudflaredPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => { fetchDomains(); fetchTunnels(); }}
             className={cn("h-10 w-10 rounded-xl border transition-colors cursor-pointer inline-flex items-center justify-center shrink-0", isDark ? "bg-[#09090b] text-zinc-400 hover:text-white border-white/[0.08] hover:bg-white/[0.04]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm")}
@@ -962,7 +962,7 @@ export default function CloudflaredPage() {
                   setShowCreateTunnel(true);
                 }}
                 className={cn(
-                  "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
+                  "col-span-2 sm:col-span-1 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
                   userVpsCount === 0
                     ? isDark
                       ? "bg-zinc-800 text-zinc-500 border border-white/[0.06] cursor-not-allowed shadow-none"

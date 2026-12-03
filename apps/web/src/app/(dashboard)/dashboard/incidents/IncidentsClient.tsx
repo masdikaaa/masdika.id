@@ -429,7 +429,7 @@ export default function IncidentsClient() {
           </p>
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={() => fetchIncidents(true)}
             disabled={refreshing}
@@ -467,7 +467,7 @@ export default function IncidentsClient() {
             }}
             disabled={loading || !data?.incidents?.length}
             className={cn(
-              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
+              "col-span-2 sm:col-span-1 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
               loading || !data?.incidents?.length
                 ? isDark
                   ? "bg-zinc-800 text-zinc-500 border border-white/[0.06] cursor-not-allowed shadow-none"

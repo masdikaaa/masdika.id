@@ -302,7 +302,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
       {/* Editor Card */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-        className={cn("rounded-2xl p-4 sm:p-5 space-y-8 border min-w-0 max-w-full", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}
+        className={cn("rounded-2xl p-4 sm:p-3.5 sm:p-5 space-y-8 border min-w-0 max-w-full", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}
       >
         {/* Featured Image */}
         <div className="space-y-3">

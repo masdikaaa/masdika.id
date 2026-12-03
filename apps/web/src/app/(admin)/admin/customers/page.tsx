@@ -346,27 +346,27 @@ export default function AdminCustomersPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
-          <div className={cn("px-3.5 py-2 rounded-lg border font-semibold text-xs flex items-center gap-2", isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0 w-full sm:w-auto">
+          <div className={cn("h-10 px-3.5 rounded-xl border font-semibold text-xs inline-flex items-center justify-center gap-2 whitespace-nowrap", isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <span>{onlineCount} Online</span>
             <span className="text-[10px] opacity-75 font-mono">LIVE</span>
           </div>
-          <div className={cn("px-3.5 py-2 rounded-lg border font-semibold text-xs flex items-center gap-1.5", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+          <div className={cn("h-10 px-3.5 rounded-xl border font-semibold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
             <span>Total Customers:</span>
-            <span className="font-bold text-white">{users.length}</span>
+            <span className="font-bold">{users.length}</span>
           </div>
           <button
             onClick={() => fetchUsers(searchQuery)}
             disabled={isRefreshing || loading}
             className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer",
+              "col-span-2 sm:col-span-1 h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900"
             )}
           >
-            <RefreshCw className={cn("w-3.5 h-3.5", (isRefreshing || loading) && "animate-spin text-cyan-400")} />
+            <RefreshCw className={cn("w-4 h-4 shrink-0", (isRefreshing || loading) && "animate-spin text-cyan-400")} />
             <span>Refresh</span>
           </button>
         </div>
@@ -380,7 +380,7 @@ export default function AdminCustomersPage() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Total Customers
             </span>
             <div className={cn(
@@ -404,7 +404,7 @@ export default function AdminCustomersPage() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Active Status
             </span>
             <div className={cn(
@@ -428,7 +428,7 @@ export default function AdminCustomersPage() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Blocked
             </span>
             <div className={cn(
@@ -452,7 +452,7 @@ export default function AdminCustomersPage() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Customer Balance
             </span>
             <div className={cn(

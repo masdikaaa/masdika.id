@@ -231,7 +231,7 @@ export default function AdminMediaReviewsPage() {
             : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Total Comments
             </span>
             <div className={cn(
@@ -257,7 +257,7 @@ export default function AdminMediaReviewsPage() {
             : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Total Ratings
             </span>
             <div className={cn(
@@ -283,7 +283,7 @@ export default function AdminMediaReviewsPage() {
             : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Platform Average
             </span>
             <div className={cn(
@@ -309,7 +309,7 @@ export default function AdminMediaReviewsPage() {
             : "bg-white border-slate-200 shadow-sm"
         )}>
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               Files Reviewed
             </span>
             <div className={cn(

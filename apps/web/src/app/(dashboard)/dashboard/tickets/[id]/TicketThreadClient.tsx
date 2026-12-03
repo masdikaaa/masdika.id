@@ -215,11 +215,11 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
           </div>
         </div>
         
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Link 
             href="/dashboard/tickets" 
             className={cn(
-              "w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition-all border shrink-0",
+              "w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium h-10 px-4 rounded-xl justify-center whitespace-nowrap transition-all border shrink-0",
               isDark ? "bg-white/[0.02] hover:bg-white/[0.06] border-white/[0.08] text-zinc-300 hover:text-white" : "bg-slate-50/80 hover:bg-slate-100 border-slate-200/90 text-slate-700 hover:text-slate-900"
             )}
           >
@@ -241,7 +241,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
                 }
               }}
               className={cn(
-                "w-full sm:w-auto px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center justify-center gap-2 whitespace-nowrap",
+                "w-full sm:w-auto h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center justify-center gap-2 whitespace-nowrap",
                 isClosed 
                   ? "bg-cyan-400 hover:bg-cyan-300 text-slate-950" 
                   : isDark ? "bg-white/[0.02] hover:bg-red-500/10 border border-white/[0.08] hover:border-red-500/30 text-zinc-300 hover:text-red-400" : "bg-slate-50/80 hover:bg-red-50 border border-slate-200/90 hover:border-red-200 text-slate-700 hover:text-red-600"

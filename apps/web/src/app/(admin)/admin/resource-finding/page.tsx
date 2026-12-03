@@ -513,13 +513,13 @@ export default function AdminResourceFindingPage() {
         </div>
 
         {/* Action Controls & Auto-refresh (Mobile Friendly Wrap) */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="w-36 shrink-0 relative z-30">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="w-full sm:w-36 shrink-0 relative z-30">
             <Select
               value={autoRefreshInterval}
               onChange={(val) => setAutoRefreshInterval(Number(val))}
               options={refreshOptions}
-              className="py-2 px-3 text-xs font-semibold rounded-xl"
+              className="h-10 py-2 px-3 text-xs font-semibold rounded-xl"
             />
           </div>
 
@@ -527,14 +527,14 @@ export default function AdminResourceFindingPage() {
             onClick={() => fetchData(true)}
             disabled={refreshing}
             className={cn(
-              "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-95 disabled:opacity-50",
+              "h-10 flex items-center justify-center gap-2 px-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap cursor-pointer",
               isDark
                 ? "bg-[#0c0c0e] hover:bg-white/5 border-white/10 text-white"
                 : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
             )}
             title="Refresh now"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin text-cyan-500")} />
+            <RefreshCw className={cn("w-4 h-4 shrink-0", refreshing && "animate-spin text-cyan-500")} />
             <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
             {lastUpdated && <span className="text-[11px] font-normal hidden md:inline opacity-60">({lastUpdated})</span>}
           </button>
@@ -542,7 +542,7 @@ export default function AdminResourceFindingPage() {
           <Link
             href={resourceSource === "database" ? "/admin/database" : resourceSource === "apps" ? "/admin/apps" : "/admin/vps"}
             className={cn(
-              "flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-xs font-semibold transition-all whitespace-nowrap",
+              "col-span-2 sm:col-span-1 h-10 flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap",
               isDark
                 ? "bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-400 border border-cyan-500/20"
                 : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200"
@@ -665,7 +665,7 @@ export default function AdminResourceFindingPage() {
           )}
         >
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-600")}>
               Critical Alerts
             </span>
             <div
@@ -714,7 +714,7 @@ export default function AdminResourceFindingPage() {
           )}
         >
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-600")}>
               High CPU Load
             </span>
             <div
@@ -752,7 +752,7 @@ export default function AdminResourceFindingPage() {
           )}
         >
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-600")}>
               High RAM Usage
             </span>
             <div
@@ -790,7 +790,7 @@ export default function AdminResourceFindingPage() {
           )}
         >
           <div className="flex items-center justify-between">
-            <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+            <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-600")}>
               Total Network I/O
             </span>
             <div

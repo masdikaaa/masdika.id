@@ -95,11 +95,11 @@ export default function EmailServicesPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             onClick={fetchServices}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer",
               isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
             )}
           >
@@ -109,7 +109,7 @@ export default function EmailServicesPage() {
           <Link
             href="/dashboard/email/new"
             className={cn(
-              "px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold transition-all shadow-md flex items-center gap-1.5",
               enabled
                 ? "bg-cyan-400 hover:bg-cyan-300 text-slate-950"
                 : "bg-zinc-700 text-zinc-400 pointer-events-none"

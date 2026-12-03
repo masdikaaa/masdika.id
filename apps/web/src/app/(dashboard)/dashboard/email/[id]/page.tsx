@@ -572,7 +572,7 @@ function EmailServiceDetailContent() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               disabled={service.status === "SUSPENDED"}
@@ -609,7 +609,7 @@ function EmailServiceDetailContent() {
               onClick={() => setShowTerminate(true)}
               className="col-span-2 sm:col-span-1 h-9 px-3.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto"
             >
-              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <Trash2 className="col-span-2 sm:col-span-1 w-3.5 h-3.5 shrink-0" />
               <span>Terminate Service</span>
             </button>
           </div>

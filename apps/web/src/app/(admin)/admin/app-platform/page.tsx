@@ -318,8 +318,8 @@ export default function AdminAppPlatformPage() {
             isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               TOTAL APPS
             </span>
             <div
@@ -347,8 +347,8 @@ export default function AdminAppPlatformPage() {
             isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               RUNNING PODS
             </span>
             <div
@@ -381,8 +381,8 @@ export default function AdminAppPlatformPage() {
             isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               ALLOCATED COMPUTE
             </span>
             <div
@@ -410,8 +410,8 @@ export default function AdminAppPlatformPage() {
             isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
           )}
         >
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+          <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
               KUBERNETES CAPACITY
             </span>
             <div

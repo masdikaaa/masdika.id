@@ -1732,7 +1732,7 @@ export default function VpsManagementPage() {
 
                 <div className={cn("p-4 rounded-xl border flex flex-col justify-between", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50/80 border-slate-200")}>
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>Rate per 50 Mbps Step</span>
+                    <span className={cn("text-[11px] sm:text-xs font-semibold uppercase tracking-wider min-w-0 leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>Rate per 50 Mbps Step</span>
                     <span className={cn("text-[10px] font-mono px-1.5 py-0.5 rounded border", isDark ? "border-white/[0.08] text-zinc-500 bg-white/5" : "border-slate-200 text-slate-500 bg-white")}>/ 50M</span>
                   </div>
                   <div className="flex items-center gap-1.5 my-0.5">
@@ -2838,7 +2838,7 @@ export default function VpsManagementPage() {
       )}      {/* Suspend VPS Modal */}
       {showSuspendModal && (
         <div className={cn("fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm", isDark ? "bg-black/60" : "bg-slate-900/40")}>
-          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
+          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-3.5 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
             <button onClick={() => setShowSuspendModal(null)} className={cn("absolute top-4 right-4 transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-900")}><XCircle className="w-6 h-6" /></button>
             <div className="flex items-center gap-3 mb-4 text-orange-500">
               <AlertTriangle className="w-8 h-8" />
@@ -2909,7 +2909,7 @@ export default function VpsManagementPage() {
       {/* Delete Pool Modal */}
       {showDeletePoolModal !== null && (
         <div className={cn("fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm", isDark ? "bg-black/60" : "bg-slate-900/40")}>
-          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
+          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-3.5 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
             <button onClick={() => setShowDeletePoolModal(null)} className={cn("absolute top-4 right-4 transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-900")}><XCircle className="w-6 h-6" /></button>
             <div className={cn("flex items-center gap-3 mb-4", isDark ? "text-red-400" : "text-red-600")}>
               <Trash2 className="w-8 h-8" />
@@ -2930,7 +2930,7 @@ export default function VpsManagementPage() {
       {/* Bulk Delete Pool Modal */}
       {showBulkDeletePoolModal.length > 0 && (
         <div className={cn("fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm", isDark ? "bg-black/60" : "bg-slate-900/40")}>
-          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
+          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-3.5 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
             <button onClick={() => setShowBulkDeletePoolModal([])} className={cn("absolute top-4 right-4 transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-900")}><XCircle className="w-6 h-6" /></button>
             <div className={cn("flex items-center gap-3 mb-4", isDark ? "text-red-400" : "text-red-600")}>
               <Trash2 className="w-8 h-8" />
@@ -2951,7 +2951,7 @@ export default function VpsManagementPage() {
       {/* Delete Plan Modal */}
       {showDeletePlanModal !== null && (
         <div className={cn("fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm", isDark ? "bg-black/60" : "bg-slate-900/40")}>
-          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
+          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-3.5 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
             <button onClick={() => setShowDeletePlanModal(null)} className={cn("absolute top-4 right-4 transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-900")}><XCircle className="w-6 h-6" /></button>
             <div className={cn("flex items-center gap-3 mb-4", isDark ? "text-red-400" : "text-red-600")}>
               <Trash2 className="w-8 h-8" />
@@ -2988,7 +2988,7 @@ export default function VpsManagementPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Left: Available IPs */}
                 <div>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
                     <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Available IPs</h3>
                     {ipLoading && <RefreshCw className={cn("w-4 h-4 animate-spin", isDark ? "text-cyan-400" : "text-cyan-600")} />}
                   </div>
@@ -3063,7 +3063,7 @@ export default function VpsManagementPage() {
 
                 {/* Right: Assigned IPs */}
                 <div>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
                     <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Assigned IPs <span className={cn("font-normal", isDark ? "text-cyan-400" : "text-cyan-600")}>({assignedIps.length})</span></h3>
                   </div>
                   <div className={cn("border rounded-xl overflow-hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")} style={{ maxHeight: '380px', overflowY: 'auto' }}>
@@ -3190,7 +3190,7 @@ export default function VpsManagementPage() {
       {/* Reset Password Modal */}
       {showResetPasswordModal && (
         <div className={cn("fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm", isDark ? "bg-black/60" : "bg-slate-900/40")}>
-          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
+          <div className={cn("border w-full max-w-md rounded-2xl p-4 sm:p-3.5 sm:p-5 relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
             <button onClick={() => { setShowResetPasswordModal(null); setNewPassword(""); setConfirmPassword(""); }} className={cn("absolute top-4 right-4 transition-colors", isDark ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-900")}><XCircle className="w-6 h-6" /></button>
             <div className={cn("flex items-center gap-3 mb-4", isDark ? "text-cyan-400" : "text-cyan-600")}>
               <Key className="w-8 h-8" />

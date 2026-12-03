@@ -1893,7 +1893,7 @@ export default function EmailBlastPage() {
       {/* MODAL 3: Send Test Email Modal */}
       {showTestModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className={cn("w-full max-w-md rounded-2xl border p-4 sm:p-5 shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
+          <div className={cn("w-full max-w-md rounded-2xl border p-4 sm:p-3.5 sm:p-5 shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
             <div className="flex items-center gap-3 mb-4">
               <Sparkles className="w-6 h-6 text-cyan-400" />
               <div>

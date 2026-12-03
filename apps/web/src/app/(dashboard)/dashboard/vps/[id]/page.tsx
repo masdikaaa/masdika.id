@@ -3553,7 +3553,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         </div>
 
                         {/* Category Filter Pills */}
-                        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                           {APP_CATEGORIES.map((cat) => {
                             const isActive = reinstallAppCategory === cat;
                             const count = cat === "All Apps"

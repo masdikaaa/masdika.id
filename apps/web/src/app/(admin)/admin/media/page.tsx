@@ -1033,7 +1033,7 @@ export default function AdminMediaLibrary() {
       <AnimatePresence>
       {showUploadModal && selectedFiles.length > 0 && (
         <div className={cn("fixed inset-0 z-50 flex items-center justify-center px-4 backdrop-blur-sm", isDark ? "bg-black/80" : "bg-slate-900/40")}>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className={cn("border rounded-2xl p-4 sm:p-5 w-full max-w-md relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className={cn("border rounded-2xl p-4 sm:p-3.5 sm:p-5 w-full max-w-md relative shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
             <h2 className={cn("text-sm sm:text-base font-bold mb-2", isDark ? "text-white" : "text-slate-900")}>Upload Settings</h2>
             <p className={cn("text-sm font-medium mb-6", isDark ? "text-zinc-400" : "text-slate-500")}>Uploading {selectedFiles.length} file(s) to: <span className={cn("font-mono tracking-tight px-1.5 py-0.5 rounded border", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-cyan-400" : "bg-slate-100 border-slate-200 text-slate-800")}>{currentFolder}</span></p>
 

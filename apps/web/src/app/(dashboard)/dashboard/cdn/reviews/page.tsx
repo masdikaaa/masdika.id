@@ -220,15 +220,15 @@ export default function CustomerCdnReviewsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-          <div className={cn("px-3.5 py-2 rounded-xl border font-semibold text-xs sm:text-xs text-center", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+        <div className="flex justify-end w-full sm:w-auto shrink-0">
+          <div className={cn("h-10 px-4 rounded-xl justify-center whitespace-nowrap border font-semibold text-xs sm:text-xs text-center", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
             Total Reviews: {stats.totalComments + stats.totalRatings}
           </div>
           <button
             onClick={fetchData}
             disabled={loading}
             className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-xs font-semibold transition-all cursor-pointer",
+              "inline-flex items-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap border text-xs sm:text-xs font-semibold transition-all cursor-pointer",
               isDark
                 ? "border-white/[0.08] bg-[#09090b] hover:bg-white/[0.06] text-zinc-300 hover:text-white"
                 : "border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"

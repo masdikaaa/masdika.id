@@ -210,7 +210,7 @@ export default function AdminEmailSmtpPage() {
               isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200/90'
             )}
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3">
               <span className={cn('text-[11px] font-bold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                 {card.label}
               </span>
