@@ -1068,8 +1068,83 @@ export default function AdminAiGatewayPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          {/* Mobile Card View (< md) */}
+          <div className="md:hidden space-y-3">
+            {filteredCustomers.length === 0 ? (
+              <div className="py-8 text-center text-xs text-zinc-500">
+                No matching customers found.
+              </div>
+            ) : (
+              customersPagination.paginated.map((c) => (
+                <div
+                  key={c.id}
+                  className={cn(
+                    "rounded-xl border p-4 space-y-3",
+                    isDark ? "bg-[#0a0a0e] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className={cn("font-bold text-sm truncate", isDark ? "text-white" : "text-slate-900")}>
+                        {c.name || 'Unnamed User'}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 truncate">
+                        {c.email} (ID #{c.id})
+                      </div>
+                    </div>
+                    {c.aiAutoTopupEnabled ? (
+                      <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">
+                        Auto Top-Up
+                      </span>
+                    ) : (
+                      <span className={cn("shrink-0 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px]", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
+                        Disabled
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className={cn("rounded-lg p-2.5 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">AI Credit</div>
+                      <div className={cn("font-mono font-bold text-sm", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        Rp {(c.aiBalance || 0).toLocaleString('id-ID')}
+                      </div>
+                    </div>
+                    <div className={cn("rounded-lg p-2.5 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Main Wallet</div>
+                      <div className={cn("font-mono font-semibold text-sm", isDark ? "text-zinc-200" : "text-slate-800")}>
+                        Rp {(c.balance || 0).toLocaleString('id-ID')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{c._count?.aiGatewayKeys || 0}</span> keys •{' '}
+                      <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{c._count?.aiUsageLogs || 0}</span> requests
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openAdjustModal(c)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-xs whitespace-nowrap transition-all cursor-pointer",
+                        isDark
+                          ? "bg-cyan-400/15 hover:bg-cyan-400/25 border-cyan-400/30 text-cyan-300"
+                          : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 text-cyan-700"
+                      )}
+                    >
+                      <Wallet className="w-3.5 h-3.5 shrink-0" />
+                      Adjust Balance
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View (md+) */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full min-w-[780px] text-left border-collapse">
               <thead>
                 <tr className={cn("border-b text-[11px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.07] text-zinc-400" : "border-slate-200 text-slate-600 bg-slate-50/60")}>
                   <th className="py-3 px-3">Customer</th>
@@ -1118,12 +1193,12 @@ export default function AdminAiGatewayPage() {
                         <span className={cn(isDark ? 'font-semibold text-white' : 'font-semibold text-slate-900')}>{c._count?.aiGatewayKeys || 0}</span> keys •{' '}
                         <span className={cn(isDark ? 'font-semibold text-white' : 'font-semibold text-slate-900')}>{c._count?.aiUsageLogs || 0}</span> requests
                       </td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openAdjustModal(c)}
                           className={cn(
-                            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-xs transition-all cursor-pointer",
+                            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-xs whitespace-nowrap transition-all cursor-pointer",
                             isDark
                               ? "bg-cyan-400/15 hover:bg-cyan-400/25 border-cyan-400/30 text-cyan-300"
                               : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 text-cyan-700"
@@ -1178,8 +1253,83 @@ export default function AdminAiGatewayPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          {/* Mobile Card View (< md) */}
+          <div className="md:hidden space-y-3">
+            {filteredCustomers.length === 0 ? (
+              <div className="py-8 text-center text-xs text-zinc-500">
+                No matching customers found.
+              </div>
+            ) : (
+              customersPagination.paginated.map((c) => (
+                <div
+                  key={c.id}
+                  className={cn(
+                    "rounded-xl border p-4 space-y-3",
+                    isDark ? "bg-[#0a0a0e] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className={cn("font-bold text-sm truncate", isDark ? "text-white" : "text-slate-900")}>
+                        {c.name || 'Unnamed User'}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 truncate">
+                        {c.email} (ID #{c.id})
+                      </div>
+                    </div>
+                    {c.aiAutoTopupEnabled ? (
+                      <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">
+                        Auto Top-Up
+                      </span>
+                    ) : (
+                      <span className={cn("shrink-0 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px]", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
+                        Disabled
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className={cn("rounded-lg p-2.5 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">AI Credit</div>
+                      <div className={cn("font-mono font-bold text-sm", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        Rp {(c.aiBalance || 0).toLocaleString('id-ID')}
+                      </div>
+                    </div>
+                    <div className={cn("rounded-lg p-2.5 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Main Wallet</div>
+                      <div className={cn("font-mono font-semibold text-sm", isDark ? "text-zinc-200" : "text-slate-800")}>
+                        Rp {(c.balance || 0).toLocaleString('id-ID')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{c._count?.aiGatewayKeys || 0}</span> keys •{' '}
+                      <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{c._count?.aiUsageLogs || 0}</span> requests
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openAdjustModal(c)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-xs whitespace-nowrap transition-all cursor-pointer",
+                        isDark
+                          ? "bg-cyan-400/15 hover:bg-cyan-400/25 border-cyan-400/30 text-cyan-300"
+                          : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 text-cyan-700"
+                      )}
+                    >
+                      <Wallet className="w-3.5 h-3.5 shrink-0" />
+                      Adjust Balance
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View (md+) */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full min-w-[780px] text-left border-collapse">
               <thead>
                 <tr className={cn("border-b text-[11px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.07] text-zinc-400" : "border-slate-200 text-slate-600 bg-slate-50/60")}>
                   <th className="py-2.5 px-3">Time</th>
