@@ -3308,31 +3308,28 @@ data:
           ],
           "transformations": [
             {
-              "id": "reduce",
-              "options": {
-                "includeTimeField": false,
-                "labelsToFields": true,
-                "mode": "seriesToRows",
-                "reducers": [
-                  "lastNotNull"
-                ]
-              }
+              "id": "labelsToFields",
+              "options": {}
+            },
+            {
+              "id": "merge",
+              "options": {}
             },
             {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Field": true
+                  "Time": true
                 },
                 "indexByName": {
                   "ClientHost": 0,
                   "DownstreamStatus": 1,
-                  "Last *": 2
+                  "Value": 2
                 },
                 "renameByName": {
                   "ClientHost": "Attacker IP",
                   "DownstreamStatus": "Action",
-                  "Last *": "Blocked Hits"
+                  "Value": "Blocked Hits"
                 }
               }
             }
@@ -3421,29 +3418,26 @@ data:
           ],
           "transformations": [
             {
-              "id": "reduce",
-              "options": {
-                "includeTimeField": false,
-                "labelsToFields": true,
-                "mode": "seriesToRows",
-                "reducers": [
-                  "lastNotNull"
-                ]
-              }
+              "id": "labelsToFields",
+              "options": {}
+            },
+            {
+              "id": "merge",
+              "options": {}
             },
             {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Field": true
+                  "Time": true
                 },
                 "indexByName": {
                   "ClientHost": 0,
-                  "Last *": 1
+                  "Value": 1
                 },
                 "renameByName": {
                   "ClientHost": "Visitor IP",
-                  "Last *": "Requests"
+                  "Value": "Requests"
                 }
               }
             }
@@ -3538,5 +3532,5 @@ data:
       "timezone": "browser",
       "title": "IP Traffic Radar (Visitors vs Blocked)",
       "uid": "masdika-ip-traffic",
-      "version": 10
+      "version": 11
     }
