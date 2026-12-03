@@ -362,7 +362,7 @@ export default function AiGatewayClient({
   const calcModelOptions = useMemo(() => {
     return allChatModels.map((m) => ({
       value: m.modelId,
-      label: `${m.name} (${m.provider}) â€¢ Input ${formatRupiah(m.inputPricePer1M)}/1M, Output ${formatRupiah(m.outputPricePer1M)}/1M`,
+      label: `${m.name} (${m.provider}) Ã¢â‚¬Â¢ Input ${formatRupiah(m.inputPricePer1M)}/1M, Output ${formatRupiah(m.outputPricePer1M)}/1M`,
     }));
   }, [allChatModels]);
 
@@ -396,11 +396,11 @@ export default function AiGatewayClient({
     <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
 
-        {/* â”€â”€ 0. HERO (Identical to Managed Apps & Managed DB Page Pattern) â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 0. HERO (Identical to Managed Apps & Managed DB Page Pattern) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section className="relative pt-0 pb-8 sm:pb-12 flex items-center">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-start w-full">
 
-            {/* Left â€“ Text & Actions */}
+            {/* Left Ã¢â‚¬â€œ Text & Actions */}
             <div className="max-w-2xl relative z-30 lg:pt-20">
               <div className="mb-8">
                 <Badge variant="brand" dot dotColor="bg-cyan-400" size="md" className="font-mono uppercase whitespace-nowrap">
@@ -439,11 +439,11 @@ export default function AiGatewayClient({
               </div>
             </div>
 
-            {/* Right â€“ Hero Avatar (ai-token-gateway.webp) with 4 Floating Badges */}
+            {/* Right Ã¢â‚¬â€œ Hero Avatar (ai-token-gateway.webp) with 4 Floating Badges */}
             <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center">
               <HeroAvatarFrame
                 imageSrc="/images/mascots/ai-token-gateway.webp"
-                imageAlt="Masdika AI Gateway â€“ Unified Multi-Model AI Router"
+                imageAlt="Masdika AI Gateway Ã¢â‚¬â€œ Unified Multi-Model AI Router"
                 imageWidth={1536}
                 imageHeight={1024}
                 badges={[
@@ -458,7 +458,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* â”€â”€ 1. VALUE PILLARS (4 Trust Highlights) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 1. VALUE PILLARS (4 Trust Highlights) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section className="py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -513,7 +513,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* â”€â”€ 2. CODE INTEGRATION SHOWCASE (Matching Managed Apps Section 3) â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 2. CODE INTEGRATION SHOWCASE (Matching Managed Apps Section 3) Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section id="integration" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
           <div className="relative rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-8 sm:p-12 shadow-xl overflow-hidden">
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -603,7 +603,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* â”€â”€ 3. FRONTIER MODEL DIRECTORY & PRICING TABLE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 3. FRONTIER MODEL DIRECTORY & PRICING TABLE Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section id="models" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -629,29 +629,29 @@ export default function AiGatewayClient({
                 </p>
               </div>
               <span className="inline-flex items-center self-start md:self-auto px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                Pay Per Token Â· No Minimums
+                Pay Per Token Ã‚Â· No Minimums
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">01 Â· Scale</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">1M Tokens â‰ˆ 750,000 Words</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">01 Ã‚Â· Scale</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">1M Tokens Ã¢â€°Ë† 750,000 Words</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500â€“2,500 tokens.
+                  That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500Ã¢â‚¬â€œ2,500 tokens.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">02 Â· Real Cost</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Rp 5.000 â‰ˆ 571 Chat Requests</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">02 Ã‚Â· Real Cost</div>
+                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Rp 5.000 Ã¢â€°Ë† 571 Chat Requests</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   On DeepSeek V4.1 Flash, one standard 2,500-token chat costs only <span className="font-mono font-semibold text-[var(--text-primary)]">~Rp 8,75</span>.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">03 Â· Smart Caching</div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">03 Ã‚Â· Smart Caching</div>
                 <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Up to 90% Off Repeated Context</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37â€“57 / 1M).
+                  Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37Ã¢â‚¬â€œ57 / 1M).
                 </p>
               </div>
             </div>
@@ -746,7 +746,7 @@ export default function AiGatewayClient({
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white cursor-pointer"
                     title="Clear search"
                   >
-                    âœ•
+                    Ã¢Å“â€¢
                   </button>
                 )}
               </div>
@@ -1168,7 +1168,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* â”€â”€ 4. INTERACTIVE TOKEN COST ESTIMATOR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 4. INTERACTIVE TOKEN COST ESTIMATOR Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section id="calculator" className="scroll-mt-24 py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -1312,7 +1312,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* â”€â”€ 5. ENTERPRISE CAPABILITIES GRID â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 5. ENTERPRISE CAPABILITIES GRID Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section className="py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -1350,7 +1350,9 @@ export default function AiGatewayClient({
                 </div>
               </FadeIn>
             ))}
-        {/* â”€â”€ 6B. USE CASES SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          </div>
+        </section>
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 6B. USE CASES SECTION Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section className="py-10 sm:py-14 relative z-10 w-full">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2">
@@ -1416,10 +1418,8 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-          </div>
-        </section>
 
-        {/* â”€â”€ 6. HOW IT WORKS SECTION (Provisioning Workflow 3 Steps) â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 6. HOW IT WORKS SECTION (Provisioning Workflow 3 Steps) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section className="py-10 sm:py-14 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
@@ -1475,7 +1475,7 @@ export default function AiGatewayClient({
           </div>
         </section>
 
-        {/* â”€â”€ 7. PROVISIONING SECTION (Live Inference Pipeline Visualizer) â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 7. PROVISIONING SECTION (Live Inference Pipeline Visualizer) Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <ProvisioningSection
           subtitle="REAL-TIME INFERENCE PIPELINE"
           title="Edge Routing With Sub-Millisecond Overhead"
@@ -1486,14 +1486,14 @@ export default function AiGatewayClient({
           stats={AI_TERMINAL_STATS}
           terminalTitle="MASDIKA AI STREAM ROUTER"
           iconType="api-hub"
-          targetServer="Masdika Edge Gateway â€¢ Sidoarjo Cluster"
+          targetServer="Masdika Edge Gateway Ã¢â‚¬Â¢ Sidoarjo Cluster"
           provisionEstimate="Latency: Sub-ms Proxy + Instant TTFT"
         />
 
-        {/* â”€â”€ 8. FAQ SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 8. FAQ SECTION Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <FaqSection faqs={AI_FAQS} />
 
-        {/* â”€â”€ 9. FINAL CTA SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* Ã¢â€â‚¬Ã¢â€â‚¬ 9. FINAL CTA SECTION Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */}
         <section className="pt-10 sm:pt-14 pb-0 relative z-10 w-full">
           <GlowCtaCard>
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
