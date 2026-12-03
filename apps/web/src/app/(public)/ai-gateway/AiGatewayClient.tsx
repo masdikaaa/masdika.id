@@ -625,7 +625,7 @@ export default function AiGatewayClient({
                   How Token Billing Works (Why Rp 5.000 Goes a Long Way)
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Prices in the table below are per <strong className="text-[var(--text-primary)]">1,000,000 (1M) tokens</strong> — not per request.
+                  Prices in the table below are per <strong className="text-[var(--text-primary)]">1,000,000 (1M) tokens</strong>, not per request.
                 </p>
               </div>
               <span className="inline-flex items-center self-start md:self-auto px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -1416,7 +1416,7 @@ export default function AiGatewayClient({
               USE CASES
             </span>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
-              Built for <span className="text-cyan-600 dark:text-cyan-400">Every AI Workload</span>
+              Built for Every AI Workload
             </h2>
           </div>
 
