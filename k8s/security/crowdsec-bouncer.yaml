@@ -15,6 +15,7 @@ data:
     const http = require('http');
     const https = require('https');
     const net = require('net');
+    const dns = require('dns');
     const crypto = require('crypto');
 
     const PORT = parseInt(process.env.PORT || '8080', 10);
@@ -22,12 +23,15 @@ data:
     const SCHEME = (process.env.CROWDSEC_BOUNCER_SCHEME || 'http').toLowerCase();
     const API_KEY = process.env.CROWDSEC_BOUNCER_API_KEY || '';
     const SESSION_SECRET = process.env.SESSION_SECRET || '';
+    const PEER_DNS = process.env.PEER_HEADLESS_DNS || 'crowdsec-traefik-bouncer-peers.crowdsec.svc.cluster.local';
+    const POD_IP = process.env.POD_IP || '';
     const POLL_INTERVAL_MS = 3000;
     const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
     const FLOOD_WINDOW_MS = 2000; // 2-second sliding window for sub-2s mitigation
-    const FLOOD_MAX_REQ = 25; // >25 weighted flood points in 2s per pod (~50 total) -> 30m auto-ban
+    const FLOOD_MAX_REQ = 15; // >15 weighted points in 2s (~5 cache-buster hits or >15 page hits) -> 30m auto-ban
     const AUTO_BAN_MS = 30 * 60 * 1000; // 30-minute automatic ban
     const MAX_TRACKED_IPS = 100000; // Supports 100k+ concurrent botnet IPs in <15MB RAM
+    const CACHE_BUSTER_RE = /[?&](?:cb|nocache|rand|ts|_=|v=|t=|r=|=[a-z0-9]{4,})/i;
 
     let bannedIps = new Set();
     let bannedCidrs = new Map(); // cidr -> { version, addrBigInt, maskBigInt }
@@ -190,8 +194,8 @@ data:
       ) {
         return 0;
       }
-      // 0.2 weight for Next.js <Link> RSC prefetches: allows ~125 prefetches/2s per pod for real visitors,
-      // while still catching spoofed prefetch floods (>125 req/2s) in under 2 seconds!
+      // 0.2 weight for Next.js <Link> RSC prefetches: allows ~75 prefetches/2s per pod for real visitors,
+      // while still catching spoofed prefetch floods (>75 req/2s) in under 2 seconds!
       if (
         headers &&
         (headers['next-router-prefetch'] === '1' || headers['sec-purpose'] === 'prefetch') &&
@@ -199,7 +203,49 @@ data:
       ) {
         return 0.2;
       }
+      // 3x weight for DDoS cache-buster query strings (e.g. /contact?=LqKOu, ?cb=..., ?nocache=...)
+      // Bans botnet IPs in just 5 requests (<0.5s) while leaving normal URLs at 1x
+      if (CACHE_BUSTER_RE.test(rawStr) && !clean.startsWith('/api/') && !clean.startsWith('/auth/')) {
+        return 3;
+      }
       return 1;
+    }
+
+    let peerIps = [];
+    function refreshPeers() {
+      if (!PEER_DNS) return;
+      dns.resolve4(PEER_DNS, (err, addrs) => {
+        if (!err && Array.isArray(addrs)) {
+          peerIps = addrs.filter((ip) => ip && ip !== POD_IP);
+        }
+      });
+    }
+
+    function broadcastBanToPeers(ip, expiresAt) {
+      if (!peerIps.length) return;
+      const payload = JSON.stringify({ ip, expiresAt });
+      const sig = crypto.createHmac('sha256', API_KEY || 'peer-sync').update(payload).digest('hex');
+      for (const peerIp of peerIps) {
+        const req = http.request(
+          {
+            hostname: peerIp,
+            port: PORT,
+            path: '/internal/sync-ban',
+            method: 'POST',
+            timeout: 800,
+            headers: {
+              'Content-Type': 'application/json',
+              'Content-Length': Buffer.byteLength(payload),
+              'X-Peer-Sig': sig,
+            },
+          },
+          (res) => res.resume()
+        );
+        req.on('error', () => {});
+        req.on('timeout', () => req.destroy());
+        req.write(payload);
+        req.end();
+      }
     }
 
     function sendForbidden(res, fwdUri, headers) {
@@ -231,8 +277,10 @@ data:
           const oldest = autoBannedIps.keys().next().value;
           if (oldest) autoBannedIps.delete(oldest);
         }
-        autoBannedIps.set(ip, now + AUTO_BAN_MS);
+        const expiresAt = now + AUTO_BAN_MS;
+        autoBannedIps.set(ip, expiresAt);
         floodTracker.delete(ip);
+        broadcastBanToPeers(ip, expiresAt);
         console.log(JSON.stringify({
           level: 'warn',
           status: 403,
@@ -389,6 +437,41 @@ data:
         return res.end('OK');
       }
 
+      if (path === '/internal/sync-ban' && req.method === 'POST') {
+        let rawBody = '';
+        req.setEncoding('utf8');
+        req.on('data', (chunk) => {
+          if (rawBody.length < 1024) rawBody += chunk;
+        });
+        req.on('end', () => {
+          try {
+            const expectedSig = crypto.createHmac('sha256', API_KEY || 'peer-sync').update(rawBody).digest('hex');
+            const givenSig = String(req.headers['x-peer-sig'] || '');
+            if (givenSig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(givenSig), Buffer.from(expectedSig))) {
+              res.writeHead(403, { 'Content-Type': 'text/plain' });
+              return res.end('Forbidden');
+            }
+            const parsed = JSON.parse(rawBody);
+            const banIp = normalizeIp(parsed.ip);
+            const exp = Number(parsed.expiresAt);
+            if (banIp && !isWhitelisted(banIp) && Number.isFinite(exp) && exp > Date.now()) {
+              if (autoBannedIps.size >= MAX_TRACKED_IPS) {
+                const oldest = autoBannedIps.keys().next().value;
+                if (oldest) autoBannedIps.delete(oldest);
+              }
+              autoBannedIps.set(banIp, exp);
+              floodTracker.delete(banIp);
+            }
+            res.writeHead(200, { 'Content-Type': 'text/plain' });
+            return res.end('SYNCED');
+          } catch {
+            res.writeHead(400, { 'Content-Type': 'text/plain' });
+            return res.end('Bad Request');
+          }
+        });
+        return;
+      }
+
       const clientIp = normalizeIp(
         req.headers['cf-connecting-ip'] ||
         req.headers['x-forwarded-for'] ||
@@ -436,8 +519,10 @@ data:
       console.log(JSON.stringify({ level: 'info', msg: `masdika-crowdsec-bouncer listening on :${PORT}` }));
       syncStream();
       refreshUplinkIp();
+      refreshPeers();
       setInterval(syncStream, POLL_INTERVAL_MS);
       setInterval(refreshUplinkIp, 60000);
+      setInterval(refreshPeers, 15000);
     });
 ---
 apiVersion: apps/v1
@@ -485,6 +570,12 @@ spec:
                   optional: true
             - name: INITIAL_WHITELIST_IPS
               value: "45.198.149.134"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: PEER_HEADLESS_DNS
+              value: "crowdsec-traefik-bouncer-peers.crowdsec.svc.cluster.local"
           volumeMounts:
             - name: bouncer-script
               mountPath: /app/bouncer.js
@@ -523,6 +614,22 @@ metadata:
     app: crowdsec-traefik-bouncer
 spec:
   type: ClusterIP
+  selector:
+    app: crowdsec-traefik-bouncer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crowdsec-traefik-bouncer-peers
+  namespace: crowdsec
+  labels:
+    app: crowdsec-traefik-bouncer
+spec:
+  clusterIP: None
   selector:
     app: crowdsec-traefik-bouncer
   ports:
