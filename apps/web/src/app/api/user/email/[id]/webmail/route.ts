@@ -6,7 +6,7 @@ import DOMPurify from 'isomorphic-dompurify';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
-import { getMailboxUsageFromNode, getSmtpRuntimeConfig, learnSpamOnNode, sendMailViaNode } from '@/lib/kumo-mail';
+import { DEFAULT_SHARED_MAIL_DOMAIN, getMailboxUsageFromNode, getSmtpRuntimeConfig, learnSpamOnNode, sendMailViaNode } from '@/lib/kumo-mail';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/get-ip';
 
@@ -264,7 +264,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   const mb = await prisma.emailMailbox.findFirst({
     where: { id: mailboxId, serviceId, userId: user.id, isSuspended: false },
-    include: { service: true },
+    include: { service: true, domain: true },
   });
   if (!mb || mb.service.status !== 'RUNNING') {
     return NextResponse.json({ error: 'Active mailbox not found or service is not running' }, { status: 403 });
@@ -314,6 +314,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
             .split(',')
             .map((x) => cleanHeader(x))
             .filter(Boolean);
+
+    if (mb.domain.domain !== DEFAULT_SHARED_MAIL_DOMAIN && !mb.domain.dnsVerified) {
+      return NextResponse.json(
+        {
+          error: `Domain '${mb.domain.domain}' DNS (MX, SPF, DKIM, DMARC) is not verified yet. Please verify your DNS records before sending emails.`,
+        },
+        { status: 403 }
+      );
+    }
 
     const to = parseAddrList(body?.to);
     const cc = parseAddrList(body?.cc);
@@ -415,6 +424,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
             .split(',')
             .map((x) => cleanHeader(x))
             .filter(Boolean);
+
+    if (mb.domain.domain !== DEFAULT_SHARED_MAIL_DOMAIN && !mb.domain.dnsVerified) {
+      return NextResponse.json(
+        {
+          error: `Domain '${mb.domain.domain}' DNS (MX, SPF, DKIM, DMARC) is not verified yet. Please verify your DNS records before sending emails.`,
+        },
+        { status: 403 }
+      );
+    }
 
     const to = parseAddrList(body?.to);
     const cc = parseAddrList(body?.cc);

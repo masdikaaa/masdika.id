@@ -6,6 +6,27 @@ import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailDomainOnNode, provisionMailDomain
 
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
+const BLOCKED_PUBLIC_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.co.id',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'proton.me',
+  'protonmail.com',
+  'yandex.com',
+  'aol.com',
+  'zoho.com',
+  'mail.com',
+  'gmx.com',
+]);
+
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
   if (authResult.error) {
@@ -25,6 +46,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
   if (domain === DEFAULT_SHARED_MAIL_DOMAIN) {
     return NextResponse.json({ error: `${DEFAULT_SHARED_MAIL_DOMAIN} is already included as your default shared domain.` }, { status: 400 });
+  }
+  if (BLOCKED_PUBLIC_DOMAINS.has(domain)) {
+    return NextResponse.json({ error: `Public email provider domain '${domain}' cannot be registered.` }, { status: 400 });
   }
 
   let provisionedOnNode = false;
@@ -189,18 +213,21 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   } catch {}
   try {
     const txt = await dns.resolveTxt(dom.domain);
-    spfOk = txt.flat().some((s) => s.includes('103.247.10.61') || s.includes('smtp.masdikacloud.my.id'));
+    spfOk = txt.flat().some((s) => {
+      const lower = s.toLowerCase();
+      return lower.includes('v=spf1') && (lower.includes('103.247.10.61') || lower.includes('smtp.masdikacloud.my.id'));
+    });
   } catch {}
   try {
     const dkimTxt = await dns.resolveTxt(`${dom.dkimSelector}._domainkey.${dom.domain}`);
-    dkimOk = dkimTxt.flat().some((s) => s.includes('v=DKIM1'));
+    dkimOk = dkimTxt.flat().some((s) => s.toLowerCase().includes('v=dkim1'));
   } catch {}
   try {
     const dmarcTxt = await dns.resolveTxt(`_dmarc.${dom.domain}`);
-    dmarcOk = dmarcTxt.flat().some((s) => s.includes('v=DMARC1'));
+    dmarcOk = dmarcTxt.flat().some((s) => s.toLowerCase().includes('v=dmarc1'));
   } catch {}
 
-  const dnsVerified = mxOk && spfOk && dkimOk;
+  const dnsVerified = mxOk && spfOk && dkimOk && dmarcOk;
   const updated = await prisma.emailDomain.update({
     where: { id: dom.id },
     data: { dnsVerified },

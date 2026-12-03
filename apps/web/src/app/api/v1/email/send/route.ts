@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateEmailApiKey, emailApiError } from "@/lib/email-api";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { sendMailViaNode } from "@/lib/kumo-mail";
+import { DEFAULT_SHARED_MAIL_DOMAIN, sendMailViaNode } from "@/lib/kumo-mail";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       ...(serviceIdFilter ? { serviceId: serviceIdFilter } : {}),
     },
-    include: { service: true },
+    include: { service: true, domain: true },
   });
 
   if (!mb) {
@@ -53,6 +53,12 @@ export async function POST(req: NextRequest) {
   if (mb.isSuspended || mb.service.status !== "RUNNING") {
     return emailApiError(
       `Email service '${mb.service.name}' is ${mb.service.status}. Sending is disabled.`,
+      403
+    );
+  }
+  if (mb.domain.domain !== DEFAULT_SHARED_MAIL_DOMAIN && !mb.domain.dnsVerified) {
+    return emailApiError(
+      `Domain '${mb.domain.domain}' DNS (MX, SPF, DKIM, DMARC) is not verified yet. Verify DNS before sending to protect deliverability.`,
       403
     );
   }

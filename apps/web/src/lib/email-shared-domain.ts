@@ -15,7 +15,7 @@ export async function ensureSharedDefaultMailDomain(serviceId: number, userId: n
       dkimSelector: 'kumo',
       dkimPublicKey: 'v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA',
       spfRecord: `v=spf1 ip4:${cfg.publicIp} include:${cfg.smtpHost} ~all`,
-      dmarcRecord: 'v=DMARC1; p=none;',
+      dmarcRecord: `v=DMARC1; p=quarantine; rua=mailto:dmarc@${DEFAULT_SHARED_MAIL_DOMAIN}; adkim=r; aspf=r`,
       mxRecord: cfg.smtpHost,
     };
     try {
