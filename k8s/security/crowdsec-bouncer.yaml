@@ -15,15 +15,17 @@ data:
     const http = require('http');
     const https = require('https');
     const net = require('net');
+    const crypto = require('crypto');
 
     const PORT = parseInt(process.env.PORT || '8080', 10);
     const AGENT_HOST = process.env.CROWDSEC_AGENT_HOST || 'crowdsec-service.crowdsec.svc.cluster.local:8080';
     const SCHEME = (process.env.CROWDSEC_BOUNCER_SCHEME || 'http').toLowerCase();
     const API_KEY = process.env.CROWDSEC_BOUNCER_API_KEY || '';
+    const SESSION_SECRET = process.env.SESSION_SECRET || '';
     const POLL_INTERVAL_MS = 3000;
     const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
     const FLOOD_WINDOW_MS = 2000; // 2-second sliding window for sub-2s mitigation
-    const FLOOD_MAX_REQ = 20; // >20 unauthenticated public page requests in 2s per pod (~40 total) -> 30m auto-ban
+    const FLOOD_MAX_REQ = 35; // >35 unauthenticated public HTML requests in 2s per pod (~70 total) -> 30m auto-ban
     const AUTO_BAN_MS = 30 * 60 * 1000; // 30-minute automatic ban
     const MAX_TRACKED_IPS = 25000;
 
@@ -129,11 +131,52 @@ data:
       return true;
     }
 
-    function isStaticOrExemptPath(rawUri) {
+    function hasValidMasdikaSession(cookieHeader) {
+      if (!SESSION_SECRET || !cookieHeader) return false;
+      const match = /(?:^|;\s*)admin_session=([^;]+)/.exec(String(cookieHeader));
+      if (!match || !match[1]) return false;
+      let token = match[1].trim();
+      try { token = decodeURIComponent(token); } catch {}
+      const parts = token.split('.');
+      if (parts.length !== 2) return false;
+      const [payloadBase64, signature] = parts;
+      if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
+      const expectedHex = crypto.createHmac('sha256', SESSION_SECRET).update(payloadBase64).digest('hex');
+      if (signature.length !== expectedHex.length) return false;
+      const sigBuf = Buffer.from(signature.toLowerCase(), 'hex');
+      const expBuf = Buffer.from(expectedHex, 'hex');
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+      try {
+        const payload = JSON.parse(Buffer.from(payloadBase64, 'base64url').toString('utf8'));
+        if (!payload || typeof payload !== 'object' || payload.purpose) return false;
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (typeof payload.exp !== 'number' || nowSec > payload.exp) return false;
+        return Number.isSafeInteger(payload.userId) && payload.userId > 0;
+      } catch {
+        return false;
+      }
+    }
+
+    function isStaticOrExemptRequest(rawUri, headers) {
       if (!rawUri) return false;
-      const clean = String(rawUri).split('?')[0].toLowerCase();
+      const rawStr = String(rawUri);
+      const clean = rawStr.split('?')[0].toLowerCase();
+      // Next.js App Router <Link> RSC background prefetches
+      if (
+        headers &&
+        (headers['next-router-prefetch'] === '1' || headers['sec-purpose'] === 'prefetch') &&
+        /[?&]_rsc=[a-z0-9_-]+/i.test(rawStr)
+      ) {
+        return true;
+      }
       if (
         clean.startsWith('/_next/') ||
+        clean === '/admin' ||
+        clean.startsWith('/admin/') ||
+        clean === '/dashboard' ||
+        clean.startsWith('/dashboard/') ||
+        clean === '/login' ||
+        clean === '/register' ||
         clean.startsWith('/api/v1/') ||
         clean.startsWith('/api/ai/') ||
         clean === '/api/ai' ||
@@ -144,17 +187,33 @@ data:
         clean.startsWith('/api/user/') ||
         clean.startsWith('/api/admin/') ||
         clean.startsWith('/api/dashboard/') ||
+        clean.startsWith('/api/tickets/') ||
+        clean.startsWith('/api/tunnels/') ||
+        clean.startsWith('/api/invoices/') ||
+        clean.startsWith('/api/auth/') ||
+        clean.startsWith('/api/ws') ||
         clean === '/api/health' ||
         clean === '/favicon.ico' ||
         clean === '/site.webmanifest'
       ) {
         return true;
       }
-      return /\.(js|css|png|jpe?g|webp|avif|svg|ico|woff2?|map)$/.test(clean);
+      return /\.(js|css|png|jpe?g|webp|avif|svg|ico|woff2?|map|txt|xml)$/.test(clean);
     }
 
-    function trackAndCheckFlood(ip, rawUri, now) {
-      if (isStaticOrExemptPath(rawUri)) return false;
+    function sendForbidden(res, fwdUri, headers) {
+      const clean = String(fwdUri || '').split('?')[0].toLowerCase();
+      const accept = String((headers && headers['accept']) || '').toLowerCase();
+      if (clean.startsWith('/api/') || accept.includes('application/json')) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end('{"error":"Access temporarily restricted by automated DDoS protection."}');
+      }
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Forbidden');
+    }
+
+    function trackAndCheckFlood(ip, rawUri, headers, now) {
+      if (isStaticOrExemptRequest(rawUri, headers)) return false;
       let rec = floodTracker.get(ip);
       if (!rec || now - rec.windowStart >= FLOOD_WINDOW_MS) {
         if (!rec && floodTracker.size >= MAX_TRACKED_IPS) {
@@ -338,19 +397,17 @@ data:
       const now = Date.now();
       const fwdUri = req.headers['x-forwarded-uri'] || '';
 
-      if (isWhitelisted(clientIp)) {
+      if (isWhitelisted(clientIp) || hasValidMasdikaSession(req.headers['cookie'])) {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         return res.end('OK');
       }
 
       if (isAutoBanned(clientIp, now) || isBanned(clientIp)) {
-        res.writeHead(403, { 'Content-Type': 'text/plain' });
-        return res.end('Forbidden');
+        return sendForbidden(res, fwdUri, req.headers);
       }
 
-      if (trackAndCheckFlood(clientIp, fwdUri, now)) {
-        res.writeHead(403, { 'Content-Type': 'text/plain' });
-        return res.end('Forbidden');
+      if (trackAndCheckFlood(clientIp, fwdUri, req.headers, now)) {
+        return sendForbidden(res, fwdUri, req.headers);
       }
 
       res.writeHead(200, { 'Content-Type': 'text/plain' });
@@ -402,6 +459,12 @@ spec:
                 secretKeyRef:
                   name: crowdsec-traefik-bouncer-secret
                   key: CROWDSEC_BOUNCER_API_KEY
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: crowdsec-traefik-bouncer-secret
+                  key: SESSION_SECRET
+                  optional: true
             - name: INITIAL_WHITELIST_IPS
               value: "45.198.149.134"
           volumeMounts:

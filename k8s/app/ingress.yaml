@@ -38,8 +38,8 @@ metadata:
   namespace: masdika
 spec:
   rateLimit:
-    average: 25
-    burst: 40
+    average: 60
+    burst: 120
     sourceCriterion:
       requestHeaderName: CF-Connecting-IP
 ---
@@ -50,7 +50,7 @@ metadata:
   namespace: masdika
 spec:
   inFlightReq:
-    amount: 20
+    amount: 50
     sourceCriterion:
       requestHeaderName: CF-Connecting-IP
 ---

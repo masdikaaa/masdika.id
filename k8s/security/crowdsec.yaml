@@ -66,4 +66,9 @@ spec:
     authRequestHeaders:
       - X-Forwarded-For
       - CF-Connecting-IP
+      - Cookie
+      - RSC
+      - Next-Router-Prefetch
+      - Sec-Purpose
+      - Accept
 

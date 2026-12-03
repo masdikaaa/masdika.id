@@ -227,10 +227,25 @@ export default function AdminAiGatewayPage() {
     setTimeout(() => setFeedback(null), 5000);
   };
 
+  const parseJsonResponse = async (res: Response) => {
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      return res.json();
+    }
+    const text = (await res.text()).trim();
+    throw new Error(
+      res.status === 403
+        ? 'Request was temporarily blocked (HTTP 403). Please refresh the page.'
+        : res.status === 429
+          ? 'Too many requests (HTTP 429). Please wait a moment and try again.'
+          : text ? `Server returned HTTP ${res.status}: ${text.slice(0, 100)}` : `Server returned HTTP ${res.status}`,
+    );
+  };
+
   const fetchData = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/ai-gateway');
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || 'Failed to load AI Gateway admin data');
 
       setConfig((prev) => ({
@@ -285,7 +300,7 @@ export default function AdminAiGatewayPage() {
           topupFeeRp: config.topupFeeRp,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || 'Failed to update configuration');
       showToast('success', 'AI Gateway configuration saved.');
       fetchData();
@@ -304,7 +319,7 @@ export default function AdminAiGatewayPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'sync_upstream' }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || 'Upstream sync failed');
       showToast(
         data.synced ? 'success' : 'error',
@@ -343,7 +358,7 @@ export default function AdminAiGatewayPage() {
           openaiOnly: model.openaiOnly,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || 'Failed to save model');
       showToast('success', `Saved model ${model.name} (${model.modelId})`);
     } catch (err: any) {
@@ -376,7 +391,7 @@ export default function AdminAiGatewayPage() {
           aiAutoTopupEnabled: adjustAutoTopup,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || 'Failed to update customer AI balance');
       showToast(
         'success',
