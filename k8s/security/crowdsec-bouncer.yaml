@@ -23,7 +23,7 @@ data:
     const POLL_INTERVAL_MS = 3000;
     const FULL_SYNC_TICKS = 100; // Every 5 minutes (100 * 3s)
     const FLOOD_WINDOW_MS = 2000; // 2-second sliding window for sub-2s mitigation
-    const FLOOD_MAX_REQ = 15; // >15 non-asset requests in 2s per pod (~15 req/s total) -> instant 30m auto-ban
+    const FLOOD_MAX_REQ = 20; // >20 unauthenticated public page requests in 2s per pod (~40 total) -> 30m auto-ban
     const AUTO_BAN_MS = 30 * 60 * 1000; // 30-minute automatic ban
     const MAX_TRACKED_IPS = 25000;
 
@@ -134,7 +134,16 @@ data:
       const clean = String(rawUri).split('?')[0].toLowerCase();
       if (
         clean.startsWith('/_next/') ||
+        clean.startsWith('/api/v1/') ||
+        clean.startsWith('/api/ai/') ||
+        clean === '/api/ai' ||
+        clean.startsWith('/v1/') ||
         clean.startsWith('/api/webhooks/') ||
+        clean.startsWith('/api/payment/') ||
+        clean.startsWith('/api/cron/') ||
+        clean.startsWith('/api/user/') ||
+        clean.startsWith('/api/admin/') ||
+        clean.startsWith('/api/dashboard/') ||
         clean === '/api/health' ||
         clean === '/favicon.ico' ||
         clean === '/site.webmanifest'
