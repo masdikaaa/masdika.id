@@ -12,6 +12,7 @@ const envPath = existsSync(join(process.cwd(), ".env"))
 config({ path: envPath });
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ["sharp"],
   output: "standalone",
   compress: true,
