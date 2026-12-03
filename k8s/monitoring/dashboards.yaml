@@ -2916,7 +2916,6 @@ data:
           },
           "type": "stat",
           "title": "Blocked Attack Requests",
-          "description": "Requests stopped at Traefik or WAF (CrowdSec ban, Flood Shield, rate limit, or .env/scanner probes). Normal auth 401/403 checks are excluded.",
           "datasource": {
             "type": "loki",
             "uid": "P8E80F9AEF21F6940"
@@ -2964,7 +2963,7 @@ data:
             {
               "refId": "A",
               "queryType": "instant",
-              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range]))"
+              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(403|429)` | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range]))"
             }
           ]
         },
@@ -3025,7 +3024,7 @@ data:
             {
               "refId": "A",
               "queryType": "instant",
-              "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range])))"
+              "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(403|429)` | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range])))"
             }
           ]
         },
@@ -3039,7 +3038,6 @@ data:
           },
           "type": "stat",
           "title": "Unique Normal Visitor IPs",
-          "description": "Distinct public visitor IPs (2xx/3xx), excluding internal webhooks, health probes, and private IPs.",
           "datasource": {
             "type": "loki",
             "uid": "P8E80F9AEF21F6940"
@@ -3071,7 +3069,7 @@ data:
             {
               "refId": "A",
               "queryType": "instant",
-              "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [$__range])))"
+              "expr": "count(sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(200|301|302|304|307|308)` != `MasdikaHeartbeat` != `/api/webhooks` != `kube-probe` != `/_next/` | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [$__range])))"
             }
           ]
         },
@@ -3085,7 +3083,6 @@ data:
           },
           "type": "stat",
           "title": "CrowdSec Global Threat List",
-          "description": "Known malicious IPs from CrowdSec community blocklist enforced at ingress.",
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
@@ -3182,12 +3179,12 @@ data:
             {
               "refId": "A",
               "legendFormat": "Normal Visitors",
-              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [1m]))"
+              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(200|301|302|304|307|308)` != `MasdikaHeartbeat` != `/api/webhooks` != `kube-probe` != `/_next/` | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [1m]))"
             },
             {
               "refId": "B",
               "legendFormat": "Blocked Attacks (403/429)",
-              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [1m]))"
+              "expr": "sum(count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(403|429)` | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [1m]))"
             }
           ]
         },
@@ -3305,7 +3302,7 @@ data:
               "refId": "A",
               "queryType": "instant",
               "legendFormat": "{{ClientHost}}",
-              "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range])))"
+              "expr": "topk(15, sum by (ClientHost, DownstreamStatus) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(403|429)` | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" [$__range])))"
             }
           ],
           "transformations": [
@@ -3408,7 +3405,7 @@ data:
               "refId": "A",
               "queryType": "instant",
               "legendFormat": "{{ClientHost}}",
-              "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [$__range])))"
+              "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(200|301|302|304|307|308)` != `MasdikaHeartbeat` != `/api/webhooks` != `kube-probe` != `/_next/` | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" [$__range])))"
             }
           ],
           "transformations": [
@@ -3468,7 +3465,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" | line_format \"{{ if eq .DownstreamStatus \\\"429\\\" }}[RATE-LIMIT]{{ else if eq .OriginStatus \\\"0\\\" }}[CROWDSEC/SHIELD]{{ else }}[WAF-BLOCK]{{ end }} {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}} ({{.request_User_Agent}})\""
+              "expr": "{namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(403|429)` | json | DownstreamStatus=~\"403|429\" | OriginStatus == 0 or RequestPath!~\"/api/(user|admin|dashboard|tickets|tunnels|auth).*\" | line_format \"{{ if eq .DownstreamStatus \\\"429\\\" }}[RATE-LIMIT]{{ else if eq .OriginStatus \\\"0\\\" }}[CROWDSEC/SHIELD]{{ else }}[WAF-BLOCK]{{ end }} {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}} ({{.request_User_Agent}})\""
             }
           ]
         },
@@ -3499,12 +3496,12 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "{namespace=\"kube-system\", container=\"traefik\"} | json | DownstreamStatus=~\"2..|3..\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | RequestPath!~\"/_next/.*|/favicon.*|/api/(webhooks|health|cron|metrics).*|.*\\\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$\" | line_format \"[{{.DownstreamStatus}}] {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}}\""
+              "expr": "{namespace=\"kube-system\", container=\"traefik\"} |~ `\"DownstreamStatus\":(200|301|302|304|307|308)` != `MasdikaHeartbeat` != `/api/webhooks` != `kube-probe` != `/_next/` | json | DownstreamStatus=~\"2..|3..\" | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | request_User_Agent!~\".*MasdikaHeartbeat.*|kube-probe.*\" | ClientHost!~\"(10|127)\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\" | RequestPath!~\"/_next/.*|/favicon.*|.*\\\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$\" | line_format \"[{{.DownstreamStatus}}] {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}}\""
             }
           ]
         }
       ],
-      "refresh": "10s",
+      "refresh": "30s",
       "schemaVersion": 39,
       "tags": [
         "traffic",
@@ -3514,12 +3511,11 @@ data:
         "masdika"
       ],
       "time": {
-        "from": "now-1h",
+        "from": "now-15m",
         "to": "now"
       },
       "timepicker": {
         "refresh_intervals": [
-          "5s",
           "10s",
           "30s",
           "1m",
@@ -3529,5 +3525,5 @@ data:
       "timezone": "browser",
       "title": "IP Traffic Radar (Visitors vs Blocked)",
       "uid": "masdika-ip-traffic",
-      "version": 2
+      "version": 3
     }
