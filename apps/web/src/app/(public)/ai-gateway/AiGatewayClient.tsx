@@ -617,43 +617,6 @@ export default function AiGatewayClient({
             </p>
           </div>
 
-          {/* Distinct Usage & Token Billing Explainer */}
-          <div className="mb-8 rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface-secondary)]/60 dark:bg-[#0c0d12] p-5 sm:p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4 pb-3 border-b border-[var(--border-primary)] dark:border-white/10">
-              <div>
-                <h3 className="text-sm sm:text-base font-black text-[var(--text-primary)]">
-                  How Token Billing Works (Why Rp 5.000 Goes a Long Way)
-                </h3>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Prices in the table below are per <strong className="text-[var(--text-primary)]">1,000,000 (1M) tokens</strong>, not per request.
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">01 · Scale</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">1M Tokens ≈ 750,000 Words</div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500–2,500 tokens.
-                </p>
-              </div>
-              <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">02 · Real Cost</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Rp 5.000 ≈ 571 Chat Requests</div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  On DeepSeek V4.1 Flash, one standard 2,500-token chat costs only <span className="font-mono font-semibold text-[var(--text-primary)]">~Rp 8,75</span>.
-                </p>
-              </div>
-              <div className="rounded-xl border border-[var(--border-primary)] dark:border-white/[0.07] bg-[var(--surface)] dark:bg-[#09090b] p-4">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1">03 · Smart Caching</div>
-                <div className="text-sm font-bold text-[var(--text-primary)] mb-1">Up to 90% Off Repeated Context</div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37–57 / 1M).
-                </p>
-              </div>
-            </div>
-          </div>
-
           <div id="models-table" className="rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface)] dark:bg-[#0c0d12] shadow-xl overflow-hidden">
             {/* Control Bar: Model Type, Provider Pills & Search (Unified Single-Row on Desktop matching Gambar 1) */}
             <div className="p-3 sm:p-3.5 border-b border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface-secondary)]/50 dark:bg-[#0f1117] flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
@@ -1162,6 +1125,45 @@ export default function AiGatewayClient({
                 </div>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* ── 3B. HOW TOKEN BILLING WORKS SECTION ─────────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10 w-full">
+          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
+              TOKEN BILLING
+            </span>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              How Token Billing Works
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+              Prices in the catalog above are per <strong className="text-[var(--text-primary)]">1,000,000 (1M) tokens</strong>, not per request.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <div className="rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface)] dark:bg-[#0c0d12] p-5 sm:p-6">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-600 dark:text-cyan-400 mb-2">01 · Scale</div>
+              <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-2">1M Tokens ≈ 750,000 Words</h3>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                That is roughly 1,500 pages of text. A normal chat prompt + reply only uses ~1,500–2,500 tokens.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface)] dark:bg-[#0c0d12] p-5 sm:p-6">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-600 dark:text-cyan-400 mb-2">02 · Real Cost</div>
+              <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-2">Rp 5.000 ≈ 571 Chat Requests</h3>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                On DeepSeek V4.1 Flash, one standard 2,500-token chat costs only <span className="font-mono font-semibold text-[var(--text-primary)]">~Rp 8,75</span>.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface)] dark:bg-[#0c0d12] p-5 sm:p-6">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-600 dark:text-cyan-400 mb-2">03 · Smart Caching</div>
+              <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-2">Up to 90% Off Repeated Context</h3>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                Repeated system prompts &amp; code context hit <span className="font-mono font-semibold text-[var(--text-primary)]">Cache Read</span> pricing (as low as Rp 37–57 / 1M).
+              </p>
+            </div>
           </div>
         </section>
 
