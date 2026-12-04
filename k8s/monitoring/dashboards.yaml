@@ -3503,7 +3503,7 @@ data:
             {
               "refId": "A",
               "maxLines": 80,
-              "expr": "{namespace=\"kube-system\", container=\"traefik\", status!~\"4..|5..\"} != `\"DownstreamStatus\":403` != `\"DownstreamStatus\":429` != `\"DownstreamStatus\":404` != `\"DownstreamStatus\":5` != `MasdikaHeartbeat` != `/api/webhooks` != `kube-probe` != `/_next/` | json ClientHost, DownstreamStatus, RequestMethod, RequestPath | DownstreamStatus >= 200 | DownstreamStatus < 400 | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` | RequestPath!~`/_next/.*|/favicon.*|.*\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$` | line_format \"[{{.DownstreamStatus}}] {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}}\""
+              "expr": "{namespace=\"kube-system\", container=\"traefik\", status!~\"4..|5..\"} != `\"DownstreamStatus\":403` != `\"DownstreamStatus\":429` != `\"DownstreamStatus\":404` != `\"DownstreamStatus\":5` != `MasdikaHeartbeat` != `/api/webhooks` != `kube-probe` != `/_next/` | json ClientHost, DownstreamStatus, RequestMethod, RequestPath, request_User_Agent | DownstreamStatus >= 200 | DownstreamStatus < 400 | RequestPath!~\"/api/(webhooks|health|cron|metrics).*\" | ClientHost!~`(10|127)\\..*|192\\.168\\..*|172\\.(1[6-9]|2[0-9]|3[01])\\..*` | RequestPath!~`/_next/.*|/favicon.*|.*\\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$` | line_format \"[{{.DownstreamStatus}}] {{.ClientHost}} -> {{.RequestMethod}} {{.RequestPath}} ({{.request_User_Agent}})\""
             }
           ]
         }
