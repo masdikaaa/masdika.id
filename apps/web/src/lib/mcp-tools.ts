@@ -2973,6 +2973,50 @@ export async function executeMcpTool(
         };
       }
 
+      case "masdika_test_whatsapp_ai": {
+        const serviceId = Number(args.serviceId);
+        const testMessage = String(args.message || "").trim();
+        if (!testMessage) {
+          return { content: [{ type: "text", text: "Test message is required." }], isError: true };
+        }
+        const svc = await prisma.whatsAppService.findFirst({
+          where: { id: serviceId, userId: user.id },
+        });
+        if (!svc) return { content: [{ type: "text", text: "WhatsApp service not found." }], isError: true };
+
+        const { generateWaAiReply, parseWaKnowledgeBase } = await import("@/lib/whatsapp-ai");
+        const kb = parseWaKnowledgeBase(svc.aiKnowledgeJson);
+        const history = Array.isArray(args.history)
+          ? args.history
+              .slice(-8)
+              .filter((h: any) => h && (h.role === "user" || h.role === "assistant") && typeof h.content === "string")
+              .map((h: any) => ({ role: h.role as "user" | "assistant", content: String(h.content) }))
+          : [];
+
+        const result = await generateWaAiReply({
+          userId: user.id,
+          provider: String(args.aiProvider || svc.aiProvider || "CUSTOM_OPENAI"),
+          baseUrl: svc.aiBaseUrl,
+          encryptedApiKey: svc.aiApiKey,
+          model: args.aiModel ? String(args.aiModel) : svc.aiModel,
+          systemPrompt: args.aiSystemPrompt ? String(args.aiSystemPrompt) : svc.aiSystemPrompt,
+          temperature: svc.aiTemperature,
+          maxTokens: svc.aiMaxTokens,
+          knowledgeBase: kb,
+          history,
+          incomingText: testMessage,
+        });
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `### WhatsApp AI Auto-Reply Simulation (${svc.name})\n- **Provider / Model:** ${result.provider} / \`${result.model}\`\n- **Retrieved KB Chunks:** ${result.retrievedCount}\n- **Reply:**\n\n${result.replyText}${result.mediaUrl ? `\n\n- **Matched Media:** ${result.mediaUrl}` : ""}`,
+            },
+          ],
+        };
+      }
+
       default:
         return {
           content: [{ type: "text", text: `Unknown tool: ${toolName}` }],

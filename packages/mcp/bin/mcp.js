@@ -728,6 +728,47 @@ const FALLBACK_TOOLS = [
       required: ["serviceId"],
     },
   },
+  {
+    name: "masdika_configure_whatsapp_autoreply",
+    description: "Configure WhatsApp Smart Auto-Reply keyword rules, anti-loop cooldown, AI Bot provider (9Router/OpenAI/Gemini/Anthropic/Masdika AI), group anti-spam, and RAG/Catalog/Q&A knowledge base.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        autoReplyEnabled: { type: "boolean", description: "Enable/disable keyword auto-reply rules." },
+        autoReplyCooldown: { type: "number", description: "Per-sender cooldown in seconds (15-3600, default 60)." },
+        autoReplyRules: { type: "array", description: "Optional list of keyword rules.", items: { type: "object" } },
+        aiAutoReplyEnabled: { type: "boolean", description: "Enable/disable AI Bot auto-reply." },
+        aiProvider: { type: "string", description: "MASDIKA_AI | CUSTOM_OPENAI | GEMINI | ANTHROPIC." },
+        aiBaseUrl: { type: "string", description: "OpenAI-compatible Base URL (e.g. https://api.9router.com/v1)." },
+        aiApiKey: { type: "string", description: "Provider API key (stored encrypted at rest)." },
+        clearAiApiKey: { type: "boolean", description: "Set true to remove saved AI API key." },
+        aiModel: { type: "string", description: "Model ID (e.g. gpt-4o-mini, gemini-2.0-flash)." },
+        aiSystemPrompt: { type: "string", description: "System persona & store instructions for the AI bot." },
+        aiTemperature: { type: "number", description: "Temperature 0.0-1.5 (default 0.4)." },
+        aiMaxTokens: { type: "number", description: "Max reply tokens 64-2048 (default 500)." },
+        aiKnowledge: { type: "object", description: "Training knowledge base (products, qaPairs, ragChunks)." },
+        groupConfig: { type: "object", description: "Group auto-reply & anti-spam rules." },
+      },
+      required: ["serviceId"],
+    },
+  },
+  {
+    name: "masdika_test_whatsapp_ai",
+    description: "Simulate and test the WhatsApp AI Auto-Reply bot response against a sample incoming message.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        message: { type: "string", description: "Sample incoming WhatsApp user message to test." },
+        history: { type: "array", description: "Optional recent conversation turns.", items: { type: "object" } },
+        aiProvider: { type: "string", description: "Optional override provider." },
+        aiModel: { type: "string", description: "Optional override model ID." },
+        aiSystemPrompt: { type: "string", description: "Optional override system prompt." },
+      },
+      required: ["serviceId", "message"],
+    },
+  },
 ];
 
 function sendJson(obj) {

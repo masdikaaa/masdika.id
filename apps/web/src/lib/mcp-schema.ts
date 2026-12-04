@@ -761,8 +761,32 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
           type: "object",
           description: "Training knowledge base: { products: [{ name, price, stock, buyUrl, imageUrl (external HTTPS photo auto-sent on WA), description }], qaPairs: [{ question, answer }], ragChunks: [{ title, content }] }.",
         },
+        groupConfig: {
+          type: "object",
+          description: "Group auto-reply & anti-spam rules: { enabled, mode: 'MENTION_OR_REPLY'|'ALL'|'WHITELIST', allowedGroupJids, cooldownSec, antiSpamEnabled, spamMaxMsgPerMin, spamBlockDurationMin }.",
+        },
       },
       required: ["serviceId"],
+    },
+  },
+  {
+    name: "masdika_test_whatsapp_ai",
+    description: "Simulate and test the WhatsApp AI Auto-Reply bot response against a sample incoming message using the service's saved (or overridden) AI provider, prompt, and knowledge base.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceId: { type: "number", description: "The WhatsApp OTP Gateway service ID." },
+        message: { type: "string", description: "Sample incoming WhatsApp user message to test." },
+        history: {
+          type: "array",
+          description: "Optional recent conversation turns ([{ role: 'user'|'assistant', content: string }]).",
+          items: { type: "object" },
+        },
+        aiProvider: { type: "string", description: "Optional override: MASDIKA_AI | CUSTOM_OPENAI | GEMINI | ANTHROPIC." },
+        aiModel: { type: "string", description: "Optional override model ID." },
+        aiSystemPrompt: { type: "string", description: "Optional override system prompt." },
+      },
+      required: ["serviceId", "message"],
     },
   },
 ];
