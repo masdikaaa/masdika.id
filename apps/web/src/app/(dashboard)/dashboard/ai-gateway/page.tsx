@@ -3334,6 +3334,16 @@ aider --model openai/glm-5.3
                       : 0;
                   const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
                   const isExpanded = expandedModelId === m.id;
+                  const sampleInputCost = (1000 * m.inputPricePer1M) / 1_000_000;
+                  const sampleCacheCost = (1000 * m.cachePricePer1M) / 1_000_000;
+                  const sampleOutputCost = (500 * m.outputPricePer1M) / 1_000_000;
+                  const sampleTotal = sampleInputCost + sampleCacheCost + sampleOutputCost;
+                  const requestsPer5000 = sampleTotal > 0 ? Math.floor(5000 / sampleTotal) : 0;
+                  const fmtDec = (val: number) =>
+                    `Rp ${val.toLocaleString('id-ID', {
+                      minimumFractionDigits: val > 0 && val < 1 ? 3 : 2,
+                      maximumFractionDigits: val > 0 && val < 1 ? 3 : 2,
+                    })}`;
 
                   return (
                     <div
@@ -3427,12 +3437,50 @@ aider --model openai/glm-5.3
                       </div>
 
                       {isExpanded && (
-                        <div className={cn('mt-2 pt-3 border-t space-y-2 text-xs', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={isDark ? 'text-zinc-500' : 'text-slate-500'}>API Format</span>
-                            <span className={cn('text-right', isDark ? 'text-zinc-200' : 'text-slate-800')}>
-                              {m.openaiOnly ? 'OpenAI Only' : 'OpenAI & Anthropic'}
-                            </span>
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className={cn('mt-2 pt-3 border-t space-y-3 text-xs', isDark ? 'border-white/[0.06]' : 'border-slate-200')}
+                        >
+                          <div className="space-y-1.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={isDark ? 'text-zinc-500' : 'text-slate-500'}>Context</span>
+                              <span className={cn('font-medium', isDark ? 'text-zinc-200' : 'text-slate-800')}>
+                                {m.contextWindow} tokens
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={isDark ? 'text-zinc-500' : 'text-slate-500'}>API Format</span>
+                              <span className={cn('text-right', isDark ? 'text-zinc-200' : 'text-slate-800')}>
+                                {m.openaiOnly ? 'OpenAI Chat Completions · Responses API' : 'OpenAI · Responses · Anthropic Messages'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={cn('rounded-xl border p-3.5 space-y-2', isDark ? 'bg-[#0b0d12] border-white/[0.1]' : 'bg-slate-50 border-slate-200')}>
+                            <div className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                              Example: one chat request
+                            </div>
+                            <div className="space-y-1 text-[11px]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>Fresh input (1,000)</span>
+                                <span className={cn('font-mono font-semibold tabular-nums', isDark ? 'text-zinc-200' : 'text-slate-800')}>{fmtDec(sampleInputCost)}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>Cached input (1,000)</span>
+                                <span className={cn('font-mono font-semibold tabular-nums', isDark ? 'text-zinc-200' : 'text-slate-800')}>{fmtDec(sampleCacheCost)}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>Output (500)</span>
+                                <span className={cn('font-mono font-semibold tabular-nums', isDark ? 'text-zinc-200' : 'text-slate-800')}>{fmtDec(sampleOutputCost)}</span>
+                              </div>
+                            </div>
+                            <div className={cn('flex items-center justify-between pt-2 border-t font-bold', isDark ? 'border-white/[0.08] text-white' : 'border-slate-200 text-slate-900')}>
+                              <span>Total</span>
+                              <span className="font-mono tabular-nums text-cyan-400">{fmtDec(sampleTotal)}</span>
+                            </div>
+                            <p className={cn('text-[11px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                              ≈ {requestsPer5000.toLocaleString('id-ID')} requests like this with Rp 5.000.
+                            </p>
                           </div>
                         </div>
                       )}
