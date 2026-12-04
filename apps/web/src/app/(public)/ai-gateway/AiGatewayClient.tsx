@@ -1074,9 +1074,27 @@ export default function AiGatewayClient({
                         ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
                         : 0;
                     const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                    const isExpanded = expandedModelId === m.modelId;
+                    const exFresh = (1000 / 1_000_000) * m.inputPricePer1M;
+                    const exCache = (1000 / 1_000_000) * m.cachePricePer1M;
+                    const exOut = (500 / 1_000_000) * m.outputPricePer1M;
+                    const exTotal = exFresh + exCache + exOut;
+                    const reqsPer5k = exTotal > 0 ? Math.floor(5000 / exTotal) : 0;
+                    const fmtEx = (val: number) =>
+                      `Rp ${val.toLocaleString("id-ID", {
+                        minimumFractionDigits: val > 0 && val < 1 ? 3 : 2,
+                        maximumFractionDigits: val > 0 && val < 1 ? 3 : 2,
+                      })}`;
 
                     return (
-                      <div key={m.modelId} className="p-3.5 space-y-2.5">
+                      <div
+                        key={m.modelId}
+                        onClick={() => setExpandedModelId(isExpanded ? null : m.modelId)}
+                        className={cn(
+                          "p-3.5 space-y-2.5 cursor-pointer transition-colors",
+                          isExpanded && "bg-cyan-500/[0.05]"
+                        )}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
@@ -1095,18 +1113,30 @@ export default function AiGatewayClient({
                             </div>
                             <span className="text-xs text-[var(--text-muted)]">{m.provider}</span>
                           </div>
-                          <button
-                            onClick={() => handleCopyModelId(m.modelId)}
-                            className={cn(
-                              "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0 transition-all cursor-pointer",
-                              copiedModelId === m.modelId
-                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/40"
-                                : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-cyan-500"
-                            )}
-                          >
-                            {copiedModelId === m.modelId ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                            <span>{copiedModelId === m.modelId ? "Copied" : "Copy ID"}</span>
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyModelId(m.modelId);
+                              }}
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0 transition-all cursor-pointer",
+                                copiedModelId === m.modelId
+                                  ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/40"
+                                  : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-cyan-500"
+                              )}
+                            >
+                              {copiedModelId === m.modelId ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedModelId === m.modelId ? "Copied" : "Copy ID"}</span>
+                            </button>
+                            <ChevronDown
+                              className={cn(
+                                "w-4 h-4 text-[var(--text-muted)] transition-transform duration-200",
+                                isExpanded && "rotate-180 text-cyan-500"
+                              )}
+                            />
+                          </div>
                         </div>
 
                         <div className="flex items-center justify-between gap-2 text-xs min-w-0">
@@ -1157,6 +1187,65 @@ export default function AiGatewayClient({
                             <div className="font-bold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.outputPricePer1M)}</div>
                           </div>
                         </div>
+
+                        {isExpanded && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-2 pt-3 border-t border-[var(--border-primary)] space-y-3 text-xs"
+                          >
+                            <div className="space-y-1.5 text-[11px]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[var(--text-muted)]">Context</span>
+                                <span className="font-medium text-[var(--text-primary)]">{m.contextWindow || "128K"} tokens</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[var(--text-muted)]">API Format</span>
+                                <span className="font-medium text-[var(--text-primary)] text-right">
+                                  {m.openaiOnly ? "OpenAI Chat Completions" : "OpenAI · Anthropic Messages"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] p-3.5 space-y-2.5">
+                              <div className="font-bold text-[var(--text-primary)]">
+                                Example: one chat request
+                              </div>
+                              <div className="space-y-1 text-[11px]">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[var(--text-secondary)]">Fresh input (1.000)</span>
+                                  <span className="font-mono font-semibold text-[var(--text-primary)]">{fmtEx(exFresh)}</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[var(--text-secondary)]">Cached input (1.000)</span>
+                                  <span className="font-mono font-semibold text-[var(--text-primary)]">{fmtEx(exCache)}</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[var(--text-secondary)]">Output (500)</span>
+                                  <span className="font-mono font-semibold text-[var(--text-primary)]">{fmtEx(exOut)}</span>
+                                </div>
+                              </div>
+                              <div className="pt-2 border-t border-[var(--border-primary)] flex items-center justify-between">
+                                <span className="font-bold text-[var(--text-primary)]">Total</span>
+                                <span className="font-mono font-bold text-[var(--text-primary)]">{fmtEx(exTotal)}</span>
+                              </div>
+                              <div className="text-[11px] text-[var(--text-muted)]">
+                                ≈ {reqsPer5k.toLocaleString("id-ID")} requests like this with Rp 5.000.
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCalcModelId(m.modelId);
+                                  const el = document.getElementById("calculator");
+                                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                }}
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                              >
+                                <span>Calculate monthly usage with this model</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
