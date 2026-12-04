@@ -757,7 +757,7 @@ data:
             "y": 0
           },
           "type": "logs",
-          "title": "Live Container Logs (Promtail Stream - namespace: masdika)",
+          "title": "Live Container Logs (Alloy Stream - namespace: masdika)",
           "datasource": {
             "type": "loki",
             "uid": "P8E80F9AEF21F6940"
