@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Fragment, useState, useMemo } from "react";
 import Link from "next/link";
 import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
 import { AiProviderIcon } from "@/components/ai/AiProviderIcon";
@@ -29,6 +29,7 @@ import {
   Gauge,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   MessageSquare,
   Code2,
   FileText,
@@ -247,6 +248,7 @@ export default function AiGatewayClient({
   const [modelSortBy, setModelSortBy] = useState<string>("recommended");
   const [modelSearch, setModelSearch] = useState("");
   const [copiedModelId, setCopiedModelId] = useState<string | null>(null);
+  const [expandedModelId, setExpandedModelId] = useState<string | null>(null);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -839,90 +841,223 @@ export default function AiGatewayClient({
                             ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
                             : 0;
                         const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                        const isExpanded = expandedModelId === m.modelId;
+                        const exFresh = (1000 / 1_000_000) * m.inputPricePer1M;
+                        const exCache = (1000 / 1_000_000) * m.cachePricePer1M;
+                        const exOut = (500 / 1_000_000) * m.outputPricePer1M;
+                        const exTotal = exFresh + exCache + exOut;
+                        const reqsPer5k = exTotal > 0 ? Math.floor(5000 / exTotal) : 0;
+                        const fmtEx = (val: number) =>
+                          `Rp ${val.toLocaleString("id-ID", {
+                            minimumFractionDigits: val > 0 && val < 1 ? 3 : 2,
+                            maximumFractionDigits: val > 0 && val < 1 ? 3 : 2,
+                          })}`;
 
                         return (
-                          <tr
-                            key={m.modelId}
-                            className="hover:bg-[var(--surface-secondary)]/40 transition-colors"
-                          >
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/20 bg-white flex items-center justify-center shrink-0">
-                                  <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} onLight />
-                                </div>
-                                <div>
-                                  <div className="font-bold flex items-center gap-2">
-                                    <span className="text-[var(--text-primary)]">{m.name}</span>
-                                    {badgeText && (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30">
-                                        {badgeText}
-                                      </span>
-                                    )}
-                                    {m.hasPeakPricing && (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10">
-                                        Off-Peak
-                                      </span>
-                                    )}
+                          <Fragment key={m.modelId}>
+                            <tr
+                              onClick={() => setExpandedModelId(isExpanded ? null : m.modelId)}
+                              className={cn(
+                                "cursor-pointer transition-colors",
+                                isExpanded
+                                  ? "bg-cyan-500/[0.06]"
+                                  : "hover:bg-[var(--surface-secondary)]/40"
+                              )}
+                            >
+                              <td className="px-5 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/20 bg-white flex items-center justify-center shrink-0">
+                                    <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} onLight />
                                   </div>
-                                  <div className="text-[11px] text-[var(--text-muted)]">{m.provider}</div>
+                                  <div>
+                                    <div className="font-bold flex items-center gap-2">
+                                      <span className="text-[var(--text-primary)]">{m.name}</span>
+                                      {badgeText && (
+                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30">
+                                          {badgeText}
+                                        </span>
+                                      )}
+                                      {m.hasPeakPricing && (
+                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10">
+                                          Off-Peak
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] text-[var(--text-muted)]">{m.provider}</div>
+                                  </div>
                                 </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap">
-                              <code className="font-mono text-cyan-600 dark:text-cyan-400 text-xs font-semibold">{m.modelId}</code>
-                              <div className="flex items-center gap-1 flex-wrap mt-1">
-                                {getModelCapabilities(m.modelId).map((cap) => (
-                                  <span
-                                    key={cap}
-                                    className="px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700/50"
-                                  >
-                                    {cap}
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <code className="font-mono text-cyan-600 dark:text-cyan-400 text-xs font-semibold">{m.modelId}</code>
+                                <div className="flex items-center gap-1 flex-wrap mt-1">
+                                  {getModelCapabilities(m.modelId).map((cap) => (
+                                    <span
+                                      key={cap}
+                                      className="px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700/50"
+                                    >
+                                      {cap}
+                                    </span>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap font-mono text-[var(--text-secondary)]">
+                                {m.contextWindow || "128K"}
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400">
+                                {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                  <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                    {formatRupiah(m.originalInputPricePer1M)}
                                   </span>
-                                ))}
-                              </div>
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap font-mono text-[var(--text-secondary)]">
-                              {m.contextWindow || "128K"}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400">
-                              {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
-                                <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
-                                  {formatRupiah(m.originalInputPricePer1M)}
-                                </span>
-                              )}
-                              {formatRupiah(m.inputPricePer1M)}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap font-mono text-right text-cyan-600 dark:text-cyan-400">
-                              {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
-                                <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
-                                  {formatRupiah(m.originalCachePricePer1M)}
-                                </span>
-                              )}
-                              {formatRupiah(m.cachePricePer1M)}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400">
-                              {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
-                                <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
-                                  {formatRupiah(m.originalOutputPricePer1M)}
-                                </span>
-                              )}
-                              {formatRupiah(m.outputPricePer1M)}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-right">
-                              <button
-                                onClick={() => handleCopyModelId(m.modelId)}
-                                className={cn(
-                                  "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
-                                  copiedModelId === m.modelId
-                                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/40"
-                                    : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-300"
                                 )}
-                              >
-                                {copiedModelId === m.modelId ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                                <span>{copiedModelId === m.modelId ? "Copied" : "Copy ID"}</span>
-                              </button>
-                            </td>
-                          </tr>
+                                {formatRupiah(m.inputPricePer1M)}
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap font-mono text-right text-cyan-600 dark:text-cyan-400">
+                                {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                  <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                    {formatRupiah(m.originalCachePricePer1M)}
+                                  </span>
+                                )}
+                                {formatRupiah(m.cachePricePer1M)}
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400">
+                                {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                  <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                    {formatRupiah(m.originalOutputPricePer1M)}
+                                  </span>
+                                )}
+                                {formatRupiah(m.outputPricePer1M)}
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap text-right">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleCopyModelId(m.modelId);
+                                    }}
+                                    className={cn(
+                                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
+                                      copiedModelId === m.modelId
+                                        ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/40"
+                                        : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-300"
+                                    )}
+                                  >
+                                    {copiedModelId === m.modelId ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                                    <span>{copiedModelId === m.modelId ? "Copied" : "Copy ID"}</span>
+                                  </button>
+                                  <ChevronDown
+                                    className={cn(
+                                      "w-4 h-4 text-[var(--text-muted)] transition-transform duration-200",
+                                      isExpanded && "rotate-180 text-cyan-500"
+                                    )}
+                                  />
+                                </div>
+                              </td>
+                            </tr>
+                            {isExpanded && (
+                              <tr className="bg-[var(--surface-secondary)]/40">
+                                <td colSpan={7} className="px-5 py-5">
+                                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                                    {/* Left: Model Specs */}
+                                    <div className="lg:col-span-5 space-y-3 text-xs">
+                                      <div className="flex items-center gap-4">
+                                        <span className="w-24 text-[var(--text-muted)] shrink-0">Model ID</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCopyModelId(m.modelId)}
+                                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-primary)] bg-[var(--surface)] font-mono text-[var(--text-primary)] hover:border-cyan-500/50 transition-colors cursor-pointer"
+                                        >
+                                          <span>{m.modelId}</span>
+                                          {copiedModelId === m.modelId ? (
+                                            <Check className="w-3 h-3 text-emerald-500" />
+                                          ) : (
+                                            <Copy className="w-3 h-3 text-[var(--text-muted)]" />
+                                          )}
+                                        </button>
+                                      </div>
+                                      <div className="flex items-center gap-4">
+                                        <span className="w-24 text-[var(--text-muted)] shrink-0">Context</span>
+                                        <span className="text-[var(--text-primary)] font-medium">
+                                          {m.contextWindow || "128K"} tokens
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-4">
+                                        <span className="w-24 text-[var(--text-muted)] shrink-0">API Format</span>
+                                        <span className="text-[var(--text-primary)] font-medium">
+                                          {m.openaiOnly
+                                            ? "OpenAI Chat Completions"
+                                            : "OpenAI Chat Completions · Anthropic Messages"}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Right: Example Chat Request Card */}
+                                    <div className="lg:col-span-7">
+                                      <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] p-4 sm:p-5 space-y-3 text-xs">
+                                        <div className="font-bold text-[var(--text-primary)]">
+                                          Example: one chat request
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                          <div className="grid grid-cols-12 items-center gap-2">
+                                            <span className="col-span-4 text-[var(--text-secondary)]">Fresh input</span>
+                                            <span className="col-span-5 text-right font-mono text-[var(--text-muted)]">
+                                              1.000 × {formatRupiah(m.inputPricePer1M)}/1M
+                                            </span>
+                                            <span className="col-span-3 text-right font-mono font-semibold text-[var(--text-primary)]">
+                                              {fmtEx(exFresh)}
+                                            </span>
+                                          </div>
+                                          <div className="grid grid-cols-12 items-center gap-2">
+                                            <span className="col-span-4 text-[var(--text-secondary)]">Cached input</span>
+                                            <span className="col-span-5 text-right font-mono text-[var(--text-muted)]">
+                                              1.000 × {formatRupiah(m.cachePricePer1M)}/1M
+                                            </span>
+                                            <span className="col-span-3 text-right font-mono font-semibold text-[var(--text-primary)]">
+                                              {fmtEx(exCache)}
+                                            </span>
+                                          </div>
+                                          <div className="grid grid-cols-12 items-center gap-2">
+                                            <span className="col-span-4 text-[var(--text-secondary)]">Output</span>
+                                            <span className="col-span-5 text-right font-mono text-[var(--text-muted)]">
+                                              500 × {formatRupiah(m.outputPricePer1M)}/1M
+                                            </span>
+                                            <span className="col-span-3 text-right font-mono font-semibold text-[var(--text-primary)]">
+                                              {fmtEx(exOut)}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <div className="pt-2.5 border-t border-[var(--border-primary)] flex items-center justify-between">
+                                          <span className="font-bold text-[var(--text-primary)]">Total</span>
+                                          <span className="font-mono font-bold text-sm text-[var(--text-primary)]">
+                                            {fmtEx(exTotal)}
+                                          </span>
+                                        </div>
+
+                                        <div className="text-[11px] text-[var(--text-muted)]">
+                                          ≈ {reqsPer5k.toLocaleString("id-ID")} requests like this with Rp 5.000.
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setCalcModelId(m.modelId);
+                                            const el = document.getElementById("calculator");
+                                            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                          }}
+                                          className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                                        >
+                                          <span>Calculate monthly usage with this model</span>
+                                          <ArrowRight className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
                         );
                       })}
                     </tbody>
