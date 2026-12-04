@@ -463,7 +463,11 @@ export async function PUT(req: NextRequest) {
     }
 
     if (markupPercent !== undefined) {
-      const safeMarkup = Math.max(0, Math.min(500, Number(markupPercent) || 0));
+      const parsedMarkup = Number(markupPercent);
+      if (!Number.isFinite(parsedMarkup) || parsedMarkup < 0 || parsedMarkup > 500) {
+        return NextResponse.json({ error: 'Markup percent must be between 0 and 500.' }, { status: 400 });
+      }
+      const safeMarkup = Math.max(0, Math.min(500, parsedMarkup));
       ops.push(
         prisma.setting.upsert({
           where: { key: AI_GATEWAY_SETTING_KEYS.MARKUP_PERCENT },
@@ -474,7 +478,11 @@ export async function PUT(req: NextRequest) {
     }
 
     if (topupFeeRp !== undefined) {
-      const safeFee = Math.max(0, Math.min(1000000, Math.round(Number(topupFeeRp) || 0)));
+      const parsedFee = Number(topupFeeRp);
+      if (!Number.isFinite(parsedFee) || parsedFee < 0 || parsedFee > 1000000) {
+        return NextResponse.json({ error: 'Top-up fee must be between Rp 0 and Rp 1.000.000.' }, { status: 400 });
+      }
+      const safeFee = Math.max(0, Math.min(1000000, Math.round(parsedFee)));
       ops.push(
         prisma.setting.upsert({
           where: { key: AI_GATEWAY_SETTING_KEYS.TOPUP_FEE_RP },
@@ -497,6 +505,7 @@ export async function PUT(req: NextRequest) {
         upstreamUrl: updatedConfig.upstreamUrl,
         hasUpstreamKey: Boolean(updatedConfig.upstreamKey),
         markupPercent: updatedConfig.markupPercent,
+        topupFeeRp: updatedConfig.topupFeeRp,
       },
     });
   } catch (err: any) {

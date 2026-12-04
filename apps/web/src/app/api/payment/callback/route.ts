@@ -142,7 +142,17 @@ export async function POST(req: NextRequest) {
 
         syncInvoiceToElastic(invoice.id).catch(e => console.debug("ES sync callback:", e));
 
-
+        // Process one-time Rp 5.000 affiliate commission if referred user topped up >= Rp 50.000
+        try {
+          const { processAffiliateTopupCommission } = await import('@/lib/affiliate');
+          await processAffiliateTopupCommission({
+            userId: invoice.userId,
+            netTopupAmount: netAmount,
+            paymentMethod: invoice.paymentMethod,
+          });
+        } catch (affErr) {
+          console.error('Failed to process affiliate topup commission:', affErr);
+        }
 
         // Auto-Resume Suspended Services (VPS, CDN, File Storage, etc.) with Auto-Renew enabled
         try {

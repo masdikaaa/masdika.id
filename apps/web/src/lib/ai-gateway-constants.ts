@@ -169,6 +169,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'qwen3.6-plus', name: 'Qwen3.6 Plus', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 10235, cachePricePer1M: 10235, outputPricePer1M: 61410 },
   { modelId: 'qwen3.6-27b', name: 'Qwen3.6 27B', provider: 'Qwen', contextWindow: '256K', inputPricePer1M: 12282, cachePricePer1M: 12282, outputPricePer1M: 73692 },
   { modelId: 'gpt-5-4-mini', name: 'GPT-5.4 Mini', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 15353, cachePricePer1M: 1535, outputPricePer1M: 92115 },
+  { modelId: 'gpt-6-1-terra', name: 'GPT-6.1 Terra', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 20470, cachePricePer1M: 1024, outputPricePer1M: 102350 },
   { modelId: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 20470, cachePricePer1M: 2047, outputPricePer1M: 102350 },
   {
     modelId: 'glm-5.3',
@@ -237,6 +238,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'gpt-6-sol', name: 'GPT-6 Sol', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
   { modelId: 'gpt-6-1-sol', name: 'GPT-6.1 Sol', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 2047, outputPricePer1M: 204700 },
   { modelId: 'qwen3.8-max', name: 'Qwen3.8 Max', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 40940, outputPricePer1M: 122820 },
+  { modelId: 'kimi-k3-1-pro', name: 'Kimi K3.1 Pro', provider: 'Kimi', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
   { modelId: 'gpt-5-4', name: 'GPT-5.4', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 51175, cachePricePer1M: 5118, outputPricePer1M: 307050 },
   { modelId: 'grok-4-7', name: 'Grok 4.7', provider: 'Grok', contextWindow: '500K', inputPricePer1M: 51175, cachePricePer1M: 10235, outputPricePer1M: 153525 },
   { modelId: 'qwen3.7-max', name: 'Qwen3.7 Max', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 51175, cachePricePer1M: 51175, outputPricePer1M: 153525 },
@@ -257,6 +259,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 61410, cachePricePer1M: 6141, outputPricePer1M: 307050 },
   { modelId: 'claude-opus-5-5', name: 'Claude Opus 5.5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
   { modelId: 'gemini-4-argon', name: 'Gemini 4 Argon', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
+  { modelId: 'gemini-4-carbon', name: 'Gemini 4 Carbon', provider: 'Google', contextWindow: '1.05M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
   { modelId: 'claude-opus-4-8', name: 'Claude Opus 4.8', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'claude-opus-4-7', name: 'Claude Opus 4.7', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'claude-opus-4-6', name: 'Claude Opus 4.6', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
@@ -264,6 +267,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'claude-opus-5', name: 'Claude Opus 5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'gpt-5-5', name: 'GPT-5.5', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 614100 },
   { modelId: 'gpt-5-6-sol', name: 'GPT-5.6 Sol', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 614100 },
+  { modelId: 'claude-fable-5-2', name: 'Claude Fable 5.2', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 163760, cachePricePer1M: 4094, outputPricePer1M: 818800 },
   { modelId: 'claude-fable-5', name: 'Claude Fable 5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 204700, cachePricePer1M: 20470, outputPricePer1M: 1023500 },
   { modelId: 'claude-fable-5-1', name: 'Claude Fable 5.1', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 204700, cachePricePer1M: 5118, outputPricePer1M: 1023500 },
   { modelId: 'gpt-6-astra', name: 'GPT-6 Astra', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 204700, cachePricePer1M: 20470, outputPricePer1M: 1023500 },
@@ -409,9 +413,15 @@ export const VISION_MODEL_IDS = new Set<string>([
   'qwen3.5-flash',
   'qwen3-vl-plus',
   'qwen-vl-ocr',
+  'kimi-k3-1-pro',
+  'gemini-4-carbon',
+  'claude-fable-5-2',
+  'gpt-6-1-terra',
 ]);
 
 export const REASONING_MODEL_IDS = new Set<string>([
+  'hy4',
+  'hy4-flash',
   'hy3',
   'deepseek-v4.1-flash',
   'deepseek-v4.1-flash-1017',
@@ -423,6 +433,7 @@ export const REASONING_MODEL_IDS = new Set<string>([
   'glm-5.3-flashx',
   'glm-5.3-flash',
   'kimi-k3',
+  'kimi-k3-1-pro',
   'minimax-m3',
   'gpt-oss-20b',
   'gpt-5-nano',
@@ -480,9 +491,14 @@ export const REASONING_MODEL_IDS = new Set<string>([
   'qwen3.6-27b',
   'qwen3.5-flash',
   'qwen3-vl-plus',
+  'gemini-4-carbon',
+  'claude-fable-5-2',
+  'gpt-6-1-terra',
 ]);
 
 export const TOOLS_MODEL_IDS = new Set<string>([
+  'hy4',
+  'hy4-flash',
   'hy3',
   'deepseek-v4.1-flash',
   'deepseek-v4.1-flash-1017',
@@ -494,6 +510,7 @@ export const TOOLS_MODEL_IDS = new Set<string>([
   'glm-5.3-flashx',
   'glm-5.3-flash',
   'kimi-k3',
+  'kimi-k3-1-pro',
   'minimax-m3',
   'gpt-oss-20b',
   'gpt-5-nano',
@@ -556,9 +573,14 @@ export const TOOLS_MODEL_IDS = new Set<string>([
   'qwen3.6-27b',
   'qwen3.5-flash',
   'qwen3-vl-plus',
+  'gemini-4-carbon',
+  'claude-fable-5-2',
+  'gpt-6-1-terra',
 ]);
 
 export const JSON_MODEL_IDS = new Set<string>([
+  'hy4',
+  'hy4-flash',
   'hy3',
   'deepseek-v4.1-flash',
   'deepseek-v4.1-flash-1017',
@@ -570,6 +592,7 @@ export const JSON_MODEL_IDS = new Set<string>([
   'glm-5.3-flashx',
   'glm-5.3-flash',
   'kimi-k3',
+  'kimi-k3-1-pro',
   'gpt-oss-20b',
   'gpt-5-nano',
   'meta-llama-3-1-8b-instruct',
@@ -628,6 +651,8 @@ export const JSON_MODEL_IDS = new Set<string>([
   'qwen3.6-flash',
   'qwen3.6-27b',
   'qwen3.5-flash',
+  'gemini-4-carbon',
+  'gpt-6-1-terra',
 ]);
 
 export const VIDEO_MODEL_IDS = new Set<string>([

@@ -297,7 +297,47 @@ export async function ensureAiModelsExist(force: boolean = false) {
       })),
       skipDuplicates: true,
     });
-    lastAiModelsEnsureCheck = Date.now();
+    // Repair any existing rows that were created with the generic sync fallback (2000 / 500 / 8000)
+  const nonFallbackSeeds = DEFAULT_AI_MODELS.filter(
+    (m) => m.inputPricePer1M !== 2000 || m.cachePricePer1M !== 500 || m.outputPricePer1M !== 8000
+  );
+  if (nonFallbackSeeds.length > 0) {
+    const fallbackRows = await prisma.aiModel.findMany({
+      where: {
+        modelId: { in: nonFallbackSeeds.map((m) => m.modelId) },
+        inputPricePer1M: 2000,
+        cachePricePer1M: 500,
+        outputPricePer1M: 8000,
+      },
+      select: { modelId: true },
+    });
+    if (fallbackRows.length > 0) {
+      const fallbackSet = new Set(fallbackRows.map((r) => r.modelId));
+      await Promise.all(
+        nonFallbackSeeds
+          .filter((m) => fallbackSet.has(m.modelId))
+          .map((m) =>
+            prisma.aiModel.update({
+              where: { modelId: m.modelId },
+              data: {
+                name: m.name,
+                provider: m.provider,
+                contextWindow: m.contextWindow,
+                inputPricePer1M: m.inputPricePer1M,
+                cachePricePer1M: m.cachePricePer1M,
+                outputPricePer1M: m.outputPricePer1M,
+                originalInputPricePer1M: m.originalInputPricePer1M ?? null,
+                originalCachePricePer1M: m.originalCachePricePer1M ?? null,
+                originalOutputPricePer1M: m.originalOutputPricePer1M ?? null,
+                discountBadge: m.discountBadge ?? null,
+              },
+            })
+          )
+      );
+    }
+  }
+
+  lastAiModelsEnsureCheck = Date.now();
     invalidateAiModelCache();
     return;
   }
@@ -350,6 +390,46 @@ export async function ensureAiModelsExist(force: boolean = false) {
             prisma.aiModel.update({
               where: { modelId: m.modelId },
               data: {
+                inputPricePer1M: m.inputPricePer1M,
+                cachePricePer1M: m.cachePricePer1M,
+                outputPricePer1M: m.outputPricePer1M,
+                originalInputPricePer1M: m.originalInputPricePer1M ?? null,
+                originalCachePricePer1M: m.originalCachePricePer1M ?? null,
+                originalOutputPricePer1M: m.originalOutputPricePer1M ?? null,
+                discountBadge: m.discountBadge ?? null,
+              },
+            })
+          )
+      );
+    }
+  }
+
+  // Repair any existing rows that were created with the generic sync fallback (2000 / 500 / 8000)
+  const nonFallbackSeeds = DEFAULT_AI_MODELS.filter(
+    (m) => m.inputPricePer1M !== 2000 || m.cachePricePer1M !== 500 || m.outputPricePer1M !== 8000
+  );
+  if (nonFallbackSeeds.length > 0) {
+    const fallbackRows = await prisma.aiModel.findMany({
+      where: {
+        modelId: { in: nonFallbackSeeds.map((m) => m.modelId) },
+        inputPricePer1M: 2000,
+        cachePricePer1M: 500,
+        outputPricePer1M: 8000,
+      },
+      select: { modelId: true },
+    });
+    if (fallbackRows.length > 0) {
+      const fallbackSet = new Set(fallbackRows.map((r) => r.modelId));
+      await Promise.all(
+        nonFallbackSeeds
+          .filter((m) => fallbackSet.has(m.modelId))
+          .map((m) =>
+            prisma.aiModel.update({
+              where: { modelId: m.modelId },
+              data: {
+                name: m.name,
+                provider: m.provider,
+                contextWindow: m.contextWindow,
                 inputPricePer1M: m.inputPricePer1M,
                 cachePricePer1M: m.cachePricePer1M,
                 outputPricePer1M: m.outputPricePer1M,
@@ -457,8 +537,8 @@ export async function getAiGatewayConfig(): Promise<AiGatewayConfig> {
   const managementKey = rawMgmtKey ? decryptDeterministic(rawMgmtKey) || rawMgmtKey : '';
   const markupRaw = Number(map.get(AI_GATEWAY_SETTING_KEYS.MARKUP_PERCENT) ?? '0');
   const markupPercent = Number.isFinite(markupRaw) && markupRaw >= 0 ? markupRaw : 0;
-  const topupFeeRaw = Number(map.get(AI_GATEWAY_SETTING_KEYS.TOPUP_FEE_RP) ?? '5000');
-  const topupFeeRp = Number.isFinite(topupFeeRaw) && topupFeeRaw >= 0 ? Math.round(topupFeeRaw) : 5000;
+  const topupFeeRaw = Number(map.get(AI_GATEWAY_SETTING_KEYS.TOPUP_FEE_RP) ?? '10000');
+  const topupFeeRp = Number.isFinite(topupFeeRaw) && topupFeeRaw >= 0 ? Math.round(topupFeeRaw) : 10000;
   const lastSyncAt = map.get(AI_GATEWAY_SETTING_KEYS.LAST_SYNC_AT) || null;
   const lastSyncStatus = map.get(AI_GATEWAY_SETTING_KEYS.LAST_SYNC_STATUS) || null;
 
@@ -488,7 +568,7 @@ function inferProviderFromModelId(modelId: string): string {
   if (id.includes('grok')) return 'Grok';
   if (id.includes('kimi')) return 'Kimi';
   if (id.includes('minimax')) return 'MiniMax';
-  if (id.includes('hy3') || id.includes('hunyuan')) return 'Hunyuan';
+  if (id.includes('hy3') || id.includes('hy4') || id.includes('hunyuan')) return 'Hunyuan';
   return 'Other';
 }
 
@@ -659,9 +739,9 @@ export async function syncAiModelsFromUpstream() {
         }
       } else {
         // Model is new in upstream: resolve prices from DEFAULT_AI_MODELS or prefix match
-        const defaultDef = DEFAULT_AI_MODELS.find(
-          (m) => m.modelId === modelId || modelId.startsWith(m.modelId) || m.modelId.startsWith(modelId)
-        );
+        const defaultDef =
+          DEFAULT_AI_MODELS.find((m) => m.modelId === modelId) ??
+          DEFAULT_AI_MODELS.find((m) => modelId.startsWith(m.modelId) || m.modelId.startsWith(modelId));
         const resolvedInput = Number.isFinite(input) && input >= 0 ? Math.round(input) : (defaultDef?.inputPricePer1M ?? 2000);
         const resolvedCache = Number.isFinite(cache) && cache >= 0 ? Math.round(cache) : (defaultDef?.cachePricePer1M ?? 500);
         const resolvedOutput = Number.isFinite(output) && output >= 0 ? Math.round(output) : (defaultDef?.outputPricePer1M ?? 8000);

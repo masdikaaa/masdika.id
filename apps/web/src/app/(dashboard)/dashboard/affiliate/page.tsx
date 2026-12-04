@@ -139,7 +139,7 @@ export default function AffiliatePage() {
             </span>
           </div>
           <p className={cn("text-xs sm:text-sm font-medium mt-1.5 max-w-2xl leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Share your referral link and earn Rp 5.000 for every new VPS purchase made by your invited friends.
+            Share your referral link and earn Rp 5.000 when your invited friend completes a top-up of at least Rp 50.000.
           </p>
         </div>
 
@@ -192,7 +192,7 @@ export default function AffiliatePage() {
         <div className={cn("hidden md:flex h-14 w-px mx-2 relative z-10", isDark ? "bg-white/[0.08]" : "bg-slate-200/90")}></div>
         <div className={cn("flex flex-col sm:flex-row items-center gap-3 text-xs sm:text-sm w-full md:w-auto relative z-10 p-3.5 rounded-xl border", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-slate-50/80 border-slate-200/90 text-slate-600")}>
           <AlertCircle className={cn("w-6 h-6 shrink-0", isDark ? "text-cyan-400/60" : "text-cyan-600/60")} />
-          <p className="max-w-full sm:max-w-[200px] text-center sm:text-left">Commission of Rp 5.000 is granted once on the new user's first VPS purchase.</p>
+          <p className="max-w-full sm:max-w-[200px] text-center sm:text-left">Commission of Rp 5.000 is granted once when the referred user completes a top-up of Rp 50.000 or more.</p>
         </div>
       </motion.div>
 

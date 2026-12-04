@@ -465,42 +465,6 @@ export async function POST(req: NextRequest) {
         throw txError;
       }
 
-      // Process affiliate commission ONLY if referred user has completed at least one real PAID TOP_UP (blocks sybil free-promo farming!)
-      if (auth.user?.referredById) {
-        try {
-          const [existingEarning, paidTopupCount] = await Promise.all([
-            prisma.affiliateEarning.findUnique({ where: { referredId: userId } }),
-            prisma.invoice.count({
-              where: {
-                userId,
-                type: "TOP_UP",
-                status: "PAID",
-                paymentMethod: { notIn: ["REWARD", "ADMIN_CREDIT", "ADMIN_DEBIT"] }
-              }
-            })
-          ]);
-          
-          if (!existingEarning && paidTopupCount > 0) {
-            await prisma.$transaction([
-              prisma.affiliateEarning.create({
-                data: {
-                  referrerId: auth.user.referredById,
-                  referredId: userId,
-                  amount: 5000,
-                  description: `Commission from first VPS purchase by ${user.name || 'referred user'}`
-                }
-              }),
-              prisma.user.update({
-                where: { id: auth.user.referredById },
-                data: { affiliateBalance: { increment: 5000 } }
-              })
-            ]);
-          }
-        } catch (affiliateErr) {
-          console.error("Failed to process affiliate commission:", affiliateErr);
-        }
-      }
-
       // Trigger the provisioning via Job Queue (guaranteed persisted before HTTP response)
       await JobQueueService.enqueue('PROVISION_VPS', { 
         vpsId: vpsService.id, 

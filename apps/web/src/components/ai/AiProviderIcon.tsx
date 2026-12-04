@@ -51,6 +51,7 @@ export function AiProviderIcon({
   name,
   size = 16,
   onCyan = false,
+  onLight = false,
   className,
 }: {
   provider?: string | null;
@@ -58,6 +59,7 @@ export function AiProviderIcon({
   name?: string | null;
   size?: number;
   onCyan?: boolean;
+  onLight?: boolean;
   className?: string;
 }) {
   const meta = resolveAiProviderIcon(provider, modelId, name);
@@ -65,7 +67,11 @@ export function AiProviderIcon({
     return (
       <Sparkles
         style={{ width: size, height: size }}
-        className={cn('shrink-0', onCyan ? 'text-slate-950' : 'text-cyan-400', className)}
+        className={cn(
+          'shrink-0',
+          onCyan ? 'text-slate-950' : onLight ? 'text-slate-700' : 'text-cyan-400',
+          className,
+        )}
       />
     );
   }
@@ -79,7 +85,7 @@ export function AiProviderIcon({
       style={{ width: size, height: size }}
       className={cn(
         'object-contain shrink-0',
-        meta.monochrome && !onCyan && 'dark:invert',
+        meta.monochrome && !onCyan && !onLight && 'dark:invert',
         className,
       )}
     />

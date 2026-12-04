@@ -807,8 +807,8 @@ export default function AiGatewayClient({
                           >
                             <td className="px-5 py-4 whitespace-nowrap">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg border border-[var(--border-primary)] bg-[var(--surface)] flex items-center justify-center shrink-0">
-                                  <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} />
+                                <div className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/20 bg-white flex items-center justify-center shrink-0">
+                                  <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} onLight />
                                 </div>
                                 <div>
                                   <div className="font-bold flex items-center gap-2">

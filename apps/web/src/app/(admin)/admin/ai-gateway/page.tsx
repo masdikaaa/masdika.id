@@ -178,7 +178,7 @@ export default function AdminAiGatewayPage() {
     managementKeyMasked: '',
     hasManagementKey: false,
     markupPercent: 10,
-    topupFeeRp: 5000,
+    topupFeeRp: 10000,
     lastSyncAt: null as string | null,
     lastSyncStatus: null as string | null,
   });

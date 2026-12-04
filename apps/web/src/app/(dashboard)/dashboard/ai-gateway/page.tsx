@@ -184,7 +184,7 @@ export default function CustomerAiGatewayPage() {
   const [lockedCommitment, setLockedCommitment] = useState(0);
   const [availableWalletBalance, setAvailableWalletBalance] = useState(0);
   const [aiBalance, setAiBalance] = useState(0);
-  const [topupFeeRp, setTopupFeeRp] = useState(5000);
+  const [topupFeeRp, setTopupFeeRp] = useState(10000);
   const [isPeakNow, setIsPeakNow] = useState(false);
   const [models, setModels] = useState<AiModelItem[]>([]);
   const [imageModels, setImageModels] = useState<AiImageModelItem[]>([]);
@@ -399,7 +399,7 @@ export default function CustomerAiGatewayPage() {
       setLockedCommitment(d.lockedCommitment ?? 0);
       setAvailableWalletBalance(d.availableWalletBalance ?? d.walletBalance ?? 0);
       setAiBalance(d.aiBalance ?? d.balance ?? 0);
-      setTopupFeeRp(Number(d.topupFeeRp ?? 5000));
+      setTopupFeeRp(Number(d.topupFeeRp ?? 10000));
       setIsPeakNow(Boolean(d.isPeakNow));
       if (d.autoTopup) {
         setAutoTopupEnabled(Boolean(d.autoTopup.enabled));
@@ -3525,8 +3525,8 @@ aider --model openai/glm-5.3
                         >
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-2.5 flex-wrap">
-                              <div className={cn('w-7 h-7 rounded-lg border flex items-center justify-center shrink-0', isDark ? 'bg-white/[0.03] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
-                                <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={16} />
+                              <div className={cn('w-7 h-7 rounded-lg border bg-white flex items-center justify-center shrink-0', isDark ? 'border-white/20' : 'border-slate-200')}>
+                                <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={16} onLight />
                               </div>
                               <span className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>{m.name}</span>
                               <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold border', isDark ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' : 'bg-cyan-50 text-cyan-700 border-cyan-200')}>
