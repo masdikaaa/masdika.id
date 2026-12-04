@@ -116,6 +116,7 @@ data:
           - "ecs_parser"
         endpoints:
           - "http://elasticsearch:9200"
+        api_version: 8
         auth:
           strategy: "basic"
           user: "elastic"
@@ -126,6 +127,10 @@ data:
           dataset: "masdika.app"
           namespace: "default"
         compression: "gzip"
+        buffer:
+          type: "memory"
+          max_events: 5000
+          when_full: "drop_newest"
         batch:
           max_events: 500
           timeout_secs: 1.0
@@ -135,6 +140,10 @@ data:
         inputs:
           - "ecs_parser"
         endpoint: "http://masdika-loki:3100"
+        buffer:
+          type: "memory"
+          max_events: 5000
+          when_full: "drop_newest"
         labels:
           job: "vector-app"
           app: "{{ app_name }}"
