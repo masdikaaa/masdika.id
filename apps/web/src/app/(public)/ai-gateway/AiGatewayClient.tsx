@@ -1091,29 +1091,35 @@ export default function AiGatewayClient({
                         key={m.modelId}
                         onClick={() => setExpandedModelId(isExpanded ? null : m.modelId)}
                         className={cn(
-                          "p-3.5 space-y-2.5 cursor-pointer transition-colors",
+                          "p-4 space-y-3 cursor-pointer transition-colors",
                           isExpanded && "bg-cyan-500/[0.05]"
                         )}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={16} />
-                              <span className="font-bold text-sm text-[var(--text-primary)]">{m.name}</span>
-                              {badgeText && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30">
-                                  {badgeText}
-                                </span>
-                              )}
-                              {m.hasPeakPricing && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10">
-                                  Off-Peak
-                                </span>
-                              )}
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                            <div className="w-9 h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white flex items-center justify-center shrink-0">
+                              <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} onLight />
                             </div>
-                            <span className="text-xs text-[var(--text-muted)]">{m.provider}</span>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold text-sm text-[var(--text-primary)] leading-tight">
+                                {m.name}
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                <span className="text-[11px] text-[var(--text-muted)]">{m.provider}</span>
+                                {badgeText && (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30 leading-none">
+                                    {badgeText}
+                                  </span>
+                                )}
+                                {m.hasPeakPricing && (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10 leading-none">
+                                    Off-Peak
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="h-9 flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1121,7 +1127,7 @@ export default function AiGatewayClient({
                                 handleCopyModelId(m.modelId);
                               }}
                               className={cn(
-                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0 transition-all cursor-pointer",
+                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border shrink-0 transition-all cursor-pointer",
                                 copiedModelId === m.modelId
                                   ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/40"
                                   : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:border-cyan-500"
@@ -1140,14 +1146,14 @@ export default function AiGatewayClient({
                         </div>
 
                         <div className="flex items-center justify-between gap-2 text-xs min-w-0">
-                          <code className="font-mono text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20 truncate">
+                          <code className="font-mono text-[11px] text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20 truncate">
                             {m.modelId}
                           </code>
                           <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
                             Context: {m.contextWindow || "128K"}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                        <div className="flex items-center gap-1 flex-wrap">
                           {getModelCapabilities(m.modelId).map((cap) => (
                             <span
                               key={cap}
@@ -1158,8 +1164,8 @@ export default function AiGatewayClient({
                           ))}
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-xs">
-                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0">
+                        <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
                             <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Input / 1M</div>
                             {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
                               <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
@@ -1168,7 +1174,7 @@ export default function AiGatewayClient({
                             )}
                             <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.inputPricePer1M)}</div>
                           </div>
-                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0">
+                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
                             <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Cache / 1M</div>
                             {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
                               <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
@@ -1177,7 +1183,7 @@ export default function AiGatewayClient({
                             )}
                             <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.cachePricePer1M)}</div>
                           </div>
-                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0">
+                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
                             <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Output / 1M</div>
                             {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
                               <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
@@ -1261,7 +1267,9 @@ export default function AiGatewayClient({
                     <div>
                       <div className="flex items-center justify-between mb-2 gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <AiProviderIcon modelId={img.modelId} name={img.name} size={18} />
+                          <div className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/20 bg-white flex items-center justify-center shrink-0">
+                            <AiProviderIcon modelId={img.modelId} name={img.name} size={16} onLight />
+                          </div>
                           <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
                             {img.name}
                           </h4>
