@@ -544,7 +544,7 @@ spec:
     spec:
       containers:
         - name: bouncer
-          image: node:22-alpine
+          image: node:24-alpine
           imagePullPolicy: IfNotPresent
           command: ["node", "/app/bouncer.js"]
           ports:

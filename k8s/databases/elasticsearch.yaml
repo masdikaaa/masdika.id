@@ -13,7 +13,7 @@ spec:
       storage: 25Gi
 ---
 # ==============================================================================
-# 5.1 SEARCH ENGINE (Elasticsearch 8.15)
+# 5.1 SEARCH ENGINE (Elasticsearch 9.3.2)
 # ==============================================================================
 apiVersion: apps/v1
 kind: Deployment
@@ -39,7 +39,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: elasticsearch
-          image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
+          image: docker.elastic.co/elasticsearch/elasticsearch:9.3.2
           imagePullPolicy: IfNotPresent
           securityContext:
             appArmorProfile:
