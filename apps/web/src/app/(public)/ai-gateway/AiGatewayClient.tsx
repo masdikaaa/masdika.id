@@ -33,6 +33,8 @@ import {
   Code2,
   FileText,
   Rocket,
+  Wallet,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -1364,6 +1366,271 @@ export default function AiGatewayClient({
                 </div>
               </FadeIn>
             ))}
+          </div>
+        </section>
+
+        {/* ── 5A. WHAT IS MASDIKA AI GATEWAY (Split Overview & Value Card) ── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="relative rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-6 sm:p-10 lg:p-12 shadow-xl overflow-hidden">
+            <div className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              {/* Left: Dynamic Architecture Summary Card */}
+              <FadeIn direction="up" className="lg:col-span-5">
+                <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface-secondary)]/50 p-6 sm:p-7 relative overflow-hidden">
+                  <div className="absolute -top-20 -right-20 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
+                  <div className="relative z-10">
+                    <div className="text-center pb-5 mb-5 border-b border-[var(--border-subtle)]">
+                      <div className="text-4xl sm:text-5xl font-black tracking-tight text-[var(--text-primary)]">
+                        {chatModels.length + imageModels.length}
+                      </div>
+                      <p className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-1">
+                        AI models across {new Set(chatModels.map((m) => m.provider)).size} provider families
+                      </p>
+                    </div>
+
+                    <div className="space-y-3">
+                      {[
+                        {
+                          icon: KeyRound,
+                          title: "One API Key",
+                          desc: "Route to Claude, GPT, Gemini, DeepSeek, Kimi & more",
+                        },
+                        {
+                          icon: Wallet,
+                          title: "Rupiah Billing",
+                          desc: "Top up easily via QRIS & Virtual Account, no USD card",
+                        },
+                        {
+                          icon: Receipt,
+                          title: "Per-Request Ledger",
+                          desc: "Tokens, active rate, and exact IDR cost logged in real time",
+                        },
+                      ].map((row) => (
+                        <div
+                          key={row.title}
+                          className="flex items-center gap-3.5 p-3.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)]"
+                        >
+                          <div className="w-9 h-9 rounded-lg bg-cyan-50 dark:bg-cyan-950/50 border border-cyan-200/80 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
+                            <row.icon className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-[var(--text-primary)]">
+                              {row.title}
+                            </div>
+                            <div className="text-xs text-[var(--text-secondary)] truncate">
+                              {row.desc}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </FadeIn>
+
+              {/* Right: Explanation & Mini Contrast Cards */}
+              <FadeIn direction="up" delay={0.1} className="lg:col-span-7 space-y-5">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2.5 block">
+                    UNIFIED AI GATEWAY
+                  </span>
+                  <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-4">
+                    What is{" "}
+                    <span className="text-cyan-600 dark:text-cyan-400">Masdika AI Gateway</span>?
+                  </h2>
+                  <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed mb-3">
+                    Masdika AI Gateway is a single routing layer to access frontier models from multiple AI providers. Your application calls one endpoint with one API key, and the gateway forwards requests to your chosen model: Claude, GPT, Gemini, DeepSeek, Kimi, Qwen, and more.
+                  </p>
+                  <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                    Our endpoints are drop-in compatible with both OpenAI and Anthropic SDKs, so existing code works without rewrites. Billing is metered per exact token in Indonesian Rupiah directly from your Masdika balance, with no international credit card needed.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div className="p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)]/50">
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <div className="w-7 h-7 rounded-md bg-[var(--surface)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-muted)]">
+                        <Globe className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-sm font-bold text-[var(--text-primary)]">Direct Provider APIs</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      Separate accounts, separate API keys, and USD credit cards required for each AI vendor.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-xl border border-cyan-500/40 bg-cyan-500/[0.05] dark:bg-cyan-500/[0.07]">
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <div className="w-7 h-7 rounded-md bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                        <Layers className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-sm font-bold text-[var(--text-primary)]">Masdika AI Gateway</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      One Masdika account, one API key, and one Rupiah balance shared across every model.
+                    </p>
+                  </div>
+                </div>
+              </FadeIn>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5B. BUILT FOR PRODUCTION (6-Cell Bento Grid) ─────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2.5 block">
+              PRODUCTION READY
+            </span>
+            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+              Built for Production Applications
+            </h2>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] overflow-hidden shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+              {[
+                {
+                  icon: KeyRound,
+                  title: "One Key, All Models",
+                  desc: `${chatModels.length + imageModels.length}+ models across ${new Set(chatModels.map((m) => m.provider)).size} families. Switch models anytime by changing a single model string.`,
+                },
+                {
+                  icon: Code2,
+                  title: "OpenAI & Anthropic Compatible",
+                  desc: "Supports Chat Completions, Responses, and Messages APIs with streaming, tool calling, JSON mode, and vision.",
+                },
+                {
+                  icon: Terminal,
+                  title: "Works in Claude Code",
+                  desc: "Set ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN to run Claude Code with transparent Rupiah billing.",
+                },
+                {
+                  icon: Activity,
+                  title: "Per-Request Transparency",
+                  desc: "Every request logs input, cached, and output tokens alongside exact IDR cost and latency for full auditability.",
+                },
+                {
+                  icon: Sliders,
+                  title: "Per-Key Access & Limits",
+                  desc: "Restrict which models a key can invoke and enforce hard monthly Rupiah spending caps per API key.",
+                },
+                {
+                  icon: RefreshCw,
+                  title: "Automatic Balance Top-Up",
+                  desc: "Optionally auto-refill your AI balance from your Masdika wallet when low so production apps never stall.",
+                },
+              ].map((cell, idx) => (
+                <div
+                  key={cell.title}
+                  className={cn(
+                    "p-6 sm:p-7 hover:bg-[var(--surface-secondary)]/40 transition-colors",
+                    idx >= 3 && "lg:border-t lg:border-[var(--border-subtle)]",
+                    idx >= 2 && "md:border-t md:border-[var(--border-subtle)] lg:border-t-0",
+                    idx >= 3 && "lg:border-t"
+                  )}
+                >
+                  <div className="w-9 h-9 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200/80 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mb-3.5">
+                    <cell.icon className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-base font-bold text-[var(--text-primary)] mb-1.5">
+                    {cell.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {cell.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5C. COMPARISON TABLE (Masdika vs Direct Provider APIs) ──────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2.5 block">
+              COMPARISON
+            </span>
+            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              Masdika AI Gateway vs Direct Provider APIs
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
+              The exact same frontier models with simpler billing, local payments, and unified governance.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr className="border-b border-[var(--border-primary)] bg-[var(--surface-secondary)]/60">
+                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] w-1/3">
+                      Capability
+                    </th>
+                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] w-1/3">
+                      Direct API (OpenAI, Anthropic, Google)
+                    </th>
+                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400 bg-cyan-500/[0.06] w-1/3">
+                      Masdika AI Gateway
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-xs sm:text-sm">
+                  {[
+                    {
+                      label: "Billing Currency",
+                      direct: "US Dollars (USD)",
+                      masdika: "Indonesian Rupiah (IDR), per token",
+                    },
+                    {
+                      label: "Payment Method",
+                      direct: "International credit card",
+                      masdika: "QRIS, Virtual Account & Wallet",
+                    },
+                    {
+                      label: "Accounts Required",
+                      direct: "Separate account per provider",
+                      masdika: "One Masdika Cloud account",
+                    },
+                    {
+                      label: "API Keys",
+                      direct: "Separate key per provider",
+                      masdika: "One key for all models",
+                    },
+                    {
+                      label: "Model Switching",
+                      direct: "Rewrite SDK & integration code",
+                      masdika: "Change one model string",
+                    },
+                    {
+                      label: "Per-Key Spend Limits",
+                      direct: "Limited / organization-wide",
+                      masdika: "Per API key, monthly budget cap",
+                    },
+                    {
+                      label: "Usage & Cost History",
+                      direct: "Scattered across dashboards",
+                      masdika: "Unified console, exact IDR logged",
+                    },
+                  ].map((row) => (
+                    <tr key={row.label} className="hover:bg-[var(--surface-secondary)]/30 transition-colors">
+                      <td className="px-5 py-3.5 font-semibold text-[var(--text-primary)]">
+                        {row.label}
+                      </td>
+                      <td className="px-5 py-3.5 text-[var(--text-secondary)]">
+                        {row.direct}
+                      </td>
+                      <td className="px-5 py-3.5 font-medium text-[var(--text-primary)] bg-cyan-500/[0.04]">
+                        <span className="inline-flex items-center gap-2">
+                          <Check className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                          <span>{row.masdika}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
