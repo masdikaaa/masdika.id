@@ -467,7 +467,7 @@ export default function AiGatewayClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               CORE ADVANTAGES
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
               Why Developers Choose Masdika AI Gateway
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -1151,7 +1151,7 @@ export default function AiGatewayClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               TOKEN BILLING
             </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
               How Token Billing Works
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
@@ -1434,7 +1434,7 @@ export default function AiGatewayClient({
                   <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2.5 block">
                     UNIFIED AI GATEWAY
                   </span>
-                  <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-4">
+                  <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
                     What is{" "}
                     <span className="text-cyan-600 dark:text-cyan-400">Masdika AI Gateway</span>?
                   </h2>
@@ -1482,7 +1482,7 @@ export default function AiGatewayClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2.5 block">
               PRODUCTION READY
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15]">
               Built for Production Applications
             </h2>
           </div>
@@ -1551,7 +1551,7 @@ export default function AiGatewayClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2.5 block">
               COMPARISON
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-4">
               Masdika AI Gateway vs Direct Provider APIs
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -1640,7 +1640,7 @@ export default function AiGatewayClient({
             <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2">
               USE CASES
             </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15]">
               Built for Every AI Workload
             </h2>
           </div>

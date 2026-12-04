@@ -262,7 +262,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
               <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
                 INTERACTIVE OTP STUDIO
               </span>
-              <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
                 Preview Branded OTP Delivery in Real Time
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -425,7 +425,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
               <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
                 ALL-IN-ONE WHATSAPP PLATFORM
               </span>
-              <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
                 Complete OTP, Broadcast &amp; AI Customer Bot Suite
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -508,7 +508,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
               <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
                 DELIVERY PIPELINE
               </span>
-              <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
                 Three-Stage Anti-Ban &amp; Dispatch Architecture
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -584,7 +584,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
               <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
                 TRANSPARENT PRICING
               </span>
-              <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
                 Choose Your WhatsApp OTP Gateway Plan
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -661,7 +661,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
               <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
                 DEVELOPER EXPERIENCE
               </span>
-              <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
                 Drop-In REST API for Any Backend Stack
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)]">

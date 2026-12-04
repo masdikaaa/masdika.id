@@ -196,7 +196,7 @@ export default function AppPlatformClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               CORE ADVANTAGES
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
               Built for Modern Container Workloads
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -251,7 +251,7 @@ export default function AppPlatformClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
               ANY STACK, ANY DOCKERFILE
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15]">
               Built for Modern Web &amp; API Workloads
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
@@ -286,7 +286,7 @@ export default function AppPlatformClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
               TRANSPARENT PAAS PRICING
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15]">
               All App Platform Compute Plans
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
@@ -386,7 +386,7 @@ export default function AppPlatformClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
               DEPLOYMENT WORKFLOW
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15]">
               From Git Push to Production in 3 Steps
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
@@ -432,7 +432,7 @@ export default function AppPlatformClient({
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
               SECURITY &amp; ISOLATION
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15]">
               Hardened Multi-Tenant Kubernetes Runtime
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">

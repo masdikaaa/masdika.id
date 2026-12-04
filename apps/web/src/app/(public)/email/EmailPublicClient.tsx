@@ -320,7 +320,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               CORE ADVANTAGES
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
               Zero-Downtime Deliverability &amp; Strict Compliance
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -378,7 +378,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
                 <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
                   LIVE DELIVERABILITY VERIFICATION
                 </span>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[var(--text-primary)] tracking-tight">
+                <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] tracking-tight">
                   100% Inbox Placement Compliance
                 </h2>
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5 max-w-xl">

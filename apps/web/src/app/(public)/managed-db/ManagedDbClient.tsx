@@ -514,7 +514,7 @@ export default function ManagedDbClient({ safePricing, isDatabaseEnabled }: Mana
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               CORE ADVANTAGES
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-tight mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
               Reliable &amp; Isolated Cloud Databases
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)]">
@@ -553,7 +553,7 @@ export default function ManagedDbClient({ safePricing, isDatabaseEnabled }: Mana
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
               SUPPORTED ENGINES
             </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
               One-Click Production Database Stacks
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)]">
