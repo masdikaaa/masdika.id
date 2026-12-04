@@ -3247,9 +3247,9 @@ aider --model openai/glm-5.3
             </div>
 
             {/* Capability Filter Bar & Sorter matching media_1794902772036_da127c35.jpg */}
-            <div className={cn('px-5 py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3', isDark ? 'border-white/[0.08] bg-[#0c0d12]' : 'border-slate-200 bg-slate-50/60')}>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={cn('text-xs font-semibold mr-1', isDark ? 'text-zinc-400' : 'text-slate-600')}>Capabilities:</span>
+            <div className={cn('px-4 sm:px-5 py-2.5 sm:py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3', isDark ? 'border-white/[0.08] bg-[#0c0d12]' : 'border-slate-200 bg-slate-50/60')}>
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-nowrap">
+                <span className={cn('text-[11px] sm:text-xs font-semibold mr-0.5 sm:mr-1 shrink-0', isDark ? 'text-zinc-400' : 'text-slate-600')}>Capabilities:</span>
                 {(['Vision', 'Reasoning', 'Tools', 'JSON'] as const).map((cap) => {
                   const isSelected = selectedCapability === cap;
                   return (
@@ -3261,7 +3261,7 @@ aider --model openai/glm-5.3
                         setModelCatalogPage(1);
                       }}
                       className={cn(
-                        'px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer border',
+                        'px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-medium transition-all cursor-pointer border whitespace-nowrap shrink-0',
                         isSelected
                           ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400 font-semibold shadow-xs shadow-emerald-500/20'
                           : isDark

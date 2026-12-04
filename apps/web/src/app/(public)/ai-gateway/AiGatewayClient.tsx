@@ -719,8 +719,8 @@ export default function AiGatewayClient({
             {/* Capability Filter Bar & Sorter matching media_1794902772036_da127c35.jpg */}
             {modelTypeTab === "chat" && (
               <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-[var(--border-primary)] dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-secondary)]/50 dark:bg-[#0c0d12]">
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <span className="text-xs font-semibold mr-1 text-[var(--text-muted)] dark:text-zinc-400">Capabilities:</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-nowrap">
+                  <span className="text-[11px] sm:text-xs font-semibold mr-0.5 sm:mr-1 shrink-0 text-[var(--text-muted)] dark:text-zinc-400">Capabilities:</span>
                   {(['Vision', 'Reasoning', 'Tools', 'JSON'] as const).map((cap) => {
                     const isSelected = selectedCapability === cap;
                     return (
@@ -732,7 +732,7 @@ export default function AiGatewayClient({
                           setCurrentPage(1);
                         }}
                         className={cn(
-                          'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer border',
+                          'px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-medium transition-all cursor-pointer border whitespace-nowrap shrink-0',
                           isSelected
                             ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold shadow-xs shadow-emerald-500/20'
                             : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.03] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/20'
