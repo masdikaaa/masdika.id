@@ -253,10 +253,11 @@ export default function AiGatewayClient({
   const [pageSize, setPageSize] = useState<number>(10);
 
   // Calculator state
-  const [calcModelId, setCalcModelId] = useState("qwen3.7-flash");
+  const [calcModelId, setCalcModelId] = useState("claude-sonnet-5");
   const [promptTokens, setPromptTokens] = useState(2000);
-  const [completionTokens, setCompletionTokens] = useState(800);
-  const [monthlyRequests, setMonthlyRequests] = useState(2500);
+  const [completionTokens, setCompletionTokens] = useState(500);
+  const [cacheRatio, setCacheRatio] = useState(0);
+  const [requestsPerDay, setRequestsPerDay] = useState(500);
 
   // Fallback chat models & image models from single source of truth if empty
   const allChatModels: AiModelItem[] = useMemo(() => {
@@ -369,17 +370,54 @@ export default function AiGatewayClient({
     }));
   }, [allChatModels]);
 
-  // Calculator cost math
-  const costPerRequestRp = useMemo(() => {
-    if (!activeCalcModel) return 0;
-    const inputCost = (promptTokens / 1_000_000) * activeCalcModel.inputPricePer1M;
-    const outputCost = (completionTokens / 1_000_000) * activeCalcModel.outputPricePer1M;
-    return Math.max(1, Math.round(inputCost + outputCost));
-  }, [activeCalcModel, promptTokens, completionTokens]);
+  // Calculator cost math (supports cache hit ratio & exact per-request breakdown)
+  const calcBreakdown = useMemo(() => {
+    const safePrompt = Math.max(0, Number.isFinite(promptTokens) ? promptTokens : 0);
+    const safeOutput = Math.max(0, Number.isFinite(completionTokens) ? completionTokens : 0);
+    const safeCachePct = Math.min(100, Math.max(0, Number.isFinite(cacheRatio) ? cacheRatio : 0));
+    const safeReqPerDay = Math.max(0, Number.isFinite(requestsPerDay) ? requestsPerDay : 0);
 
-  const monthlyTotalRp = useMemo(() => {
-    return costPerRequestRp * monthlyRequests;
-  }, [costPerRequestRp, monthlyRequests]);
+    const cachedTokens = Math.round((safePrompt * safeCachePct) / 100);
+    const freshTokens = Math.max(0, safePrompt - cachedTokens);
+
+    if (!activeCalcModel) {
+      return {
+        freshTokens,
+        cachedTokens,
+        outputTokens: safeOutput,
+        freshInputCost: 0,
+        cachedInputCost: 0,
+        outputCost: 0,
+        exactRequestCost: 0,
+        costPerRequestRp: 0,
+        monthlyTotalRp: 0,
+        requestsPerDay: safeReqPerDay,
+      };
+    }
+
+    const freshInputCost = (freshTokens / 1_000_000) * activeCalcModel.inputPricePer1M;
+    const cachedInputCost = (cachedTokens / 1_000_000) * activeCalcModel.cachePricePer1M;
+    const outputCost = (safeOutput / 1_000_000) * activeCalcModel.outputPricePer1M;
+    const exactRequestCost = freshInputCost + cachedInputCost + outputCost;
+    const costPerRequestRp = exactRequestCost > 0 ? Math.max(1, Math.round(exactRequestCost)) : 0;
+    const monthlyTotalRp = Math.round(exactRequestCost * safeReqPerDay * 30);
+
+    return {
+      freshTokens,
+      cachedTokens,
+      outputTokens: safeOutput,
+      freshInputCost,
+      cachedInputCost,
+      outputCost,
+      exactRequestCost,
+      costPerRequestRp,
+      monthlyTotalRp,
+      requestsPerDay: safeReqPerDay,
+    };
+  }, [activeCalcModel, promptTokens, completionTokens, cacheRatio, requestsPerDay]);
+
+  const formatSubRp = (val: number) =>
+    `Rp ${val.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const handleCopyCode = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -1198,131 +1236,180 @@ export default function AiGatewayClient({
             </p>
           </div>
 
-          <div className="rounded-2xl sm:rounded-3xl border border-[var(--border-primary)] bg-[var(--surface)] p-4 sm:p-8 lg:p-12 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+          <div className="rounded-2xl sm:rounded-3xl border border-[var(--border-primary)] bg-[var(--surface)] p-5 sm:p-8 lg:p-10 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
             {/* Left Controls */}
-            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
-              {/* Model Picker */}
-              <div>
-                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
-                  <Cpu className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                  <span>Select AI Model</span>
-                </label>
-                <Select
-                  value={calcModelId}
-                  onChange={(val) => setCalcModelId(String(val))}
-                  options={calcModelOptions}
-                  placeholder="Select AI Model..."
-                  className="py-2.5 sm:py-3 text-xs sm:text-sm font-semibold rounded-xl"
-                />
-              </div>
+            <div className="lg:col-span-6 space-y-5 flex flex-col justify-between">
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                    Cost Estimator
+                  </h3>
+                  <span className="text-[11px] font-mono font-semibold text-cyan-600 dark:text-cyan-400 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20">
+                    IDR / Token
+                  </span>
+                </div>
 
-              {/* Sliders */}
-              <div className="space-y-4 sm:space-y-5">
+                {/* Model Picker */}
                 <div>
-                  <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                      <Terminal className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                      <span>Avg. Prompt Tokens per Request</span>
+                  <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+                    <Cpu className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                    <span>Model</span>
+                  </label>
+                  <Select
+                    value={calcModelId}
+                    onChange={(val) => setCalcModelId(String(val))}
+                    options={calcModelOptions}
+                    placeholder="Select AI Model..."
+                    className="py-2.5 sm:py-3 text-xs sm:text-sm font-semibold rounded-xl"
+                  />
+                </div>
+
+                {/* Input & Output Tokens per Request */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Input tokens / request
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000000}
+                      step={100}
+                      value={promptTokens === 0 ? "" : promptTokens}
+                      placeholder="0"
+                      onChange={(e) => setPromptTokens(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-sm font-mono font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Output tokens / request
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={200000}
+                      step={50}
+                      value={completionTokens === 0 ? "" : completionTokens}
+                      placeholder="0"
+                      onChange={(e) => setCompletionTokens(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-sm font-mono font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Cache Hit Ratio Slider */}
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold mb-2">
+                    <span className="text-[var(--text-secondary)]">
+                      Cached input ratio
                     </span>
-                    <span className="font-mono text-cyan-600 dark:text-cyan-400 font-bold px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[11px] sm:text-xs">
-                      {promptTokens.toLocaleString()} tokens
+                    <span className="font-mono text-cyan-600 dark:text-cyan-400 font-bold px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20">
+                      {cacheRatio}%
                     </span>
                   </div>
                   <input
                     type="range"
-                    min="200"
-                    max="30000"
-                    step="200"
-                    value={promptTokens}
-                    onChange={(e) => setPromptTokens(Number(e.target.value))}
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={cacheRatio}
+                    onChange={(e) => setCacheRatio(Number(e.target.value))}
                     className="w-full accent-cyan-400 cursor-pointer"
                   />
                 </div>
 
+                {/* Requests per Day */}
                 <div>
-                  <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                      <span>Avg. Completion Tokens per Request</span>
-                    </span>
-                    <span className="font-mono text-cyan-600 dark:text-cyan-400 font-bold px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[11px] sm:text-xs">
-                      {completionTokens.toLocaleString()} tokens
-                    </span>
-                  </div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                    Requests per day
+                  </label>
                   <input
-                    type="range"
-                    min="100"
-                    max="10000"
-                    step="100"
-                    value={completionTokens}
-                    onChange={(e) => setCompletionTokens(Number(e.target.value))}
-                    className="w-full accent-cyan-400 cursor-pointer"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                      <Activity className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                      <span>Estimated Requests per Month</span>
-                    </span>
-                    <span className="font-mono text-cyan-600 dark:text-cyan-400 font-bold px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[11px] sm:text-xs">
-                      {monthlyRequests.toLocaleString()} calls
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="100"
-                    max="50000"
-                    step="100"
-                    value={monthlyRequests}
-                    onChange={(e) => setMonthlyRequests(Number(e.target.value))}
-                    className="w-full accent-cyan-400 cursor-pointer"
+                    type="number"
+                    min={1}
+                    max={1000000}
+                    step={50}
+                    value={requestsPerDay === 0 ? "" : requestsPerDay}
+                    placeholder="0"
+                    onChange={(e) => setRequestsPerDay(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-sm font-mono font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all"
                   />
                 </div>
               </div>
             </div>
 
             {/* Right Result Card */}
-            <div className="lg:col-span-5">
-              <div className="p-5 sm:p-6 lg:p-8 rounded-2xl border border-cyan-500/30 bg-[var(--surface-secondary)] text-center space-y-4 sm:space-y-6 shadow-xl">
+            <div className="lg:col-span-6">
+              <div className="h-full p-5 sm:p-6 lg:p-8 rounded-2xl border border-cyan-500/30 bg-[var(--surface-secondary)] flex flex-col justify-between space-y-6 shadow-inner">
+                {/* Per-request breakdown */}
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1">
-                    ESTIMATED MONTHLY COST
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                    Per request
                   </div>
-                  <div className="text-3xl sm:text-4xl font-black text-cyan-600 dark:text-cyan-400 font-mono tracking-tight">
-                    {formatRupiah(monthlyTotalRp)}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)] mt-1">
-                    approx. {formatRupiah(costPerRequestRp)} per API call
+
+                  <div className="space-y-2.5 text-xs sm:text-sm">
+                    <div className="grid grid-cols-12 items-center gap-2">
+                      <span className="col-span-4 text-[var(--text-secondary)]">Fresh input</span>
+                      <span className="col-span-5 text-right font-mono text-xs text-[var(--text-muted)]">
+                        {calcBreakdown.freshTokens.toLocaleString("id-ID")} × {formatRupiah(activeCalcModel?.inputPricePer1M ?? 0)}
+                      </span>
+                      <span className="col-span-3 text-right font-mono font-semibold text-[var(--text-primary)]">
+                        {formatSubRp(calcBreakdown.freshInputCost)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-12 items-center gap-2">
+                      <span className="col-span-4 text-[var(--text-secondary)]">Cached input</span>
+                      <span className="col-span-5 text-right font-mono text-xs text-[var(--text-muted)]">
+                        {calcBreakdown.cachedTokens.toLocaleString("id-ID")} × {formatRupiah(activeCalcModel?.cachePricePer1M ?? 0)}
+                      </span>
+                      <span className="col-span-3 text-right font-mono font-semibold text-[var(--text-primary)]">
+                        {formatSubRp(calcBreakdown.cachedInputCost)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-12 items-center gap-2">
+                      <span className="col-span-4 text-[var(--text-secondary)]">Output</span>
+                      <span className="col-span-5 text-right font-mono text-xs text-[var(--text-muted)]">
+                        {calcBreakdown.outputTokens.toLocaleString("id-ID")} × {formatRupiah(activeCalcModel?.outputPricePer1M ?? 0)}
+                      </span>
+                      <span className="col-span-3 text-right font-mono font-semibold text-[var(--text-primary)]">
+                        {formatRupiah(Math.round(calcBreakdown.outputCost))}
+                      </span>
+                    </div>
+
+                    <div className="pt-2.5 mt-2.5 border-t border-[var(--border-primary)] flex items-center justify-between">
+                      <span className="font-bold text-[var(--text-primary)]">One request</span>
+                      <span className="font-mono font-bold text-[var(--text-primary)]">
+                        {formatRupiah(calcBreakdown.costPerRequestRp)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="p-3.5 sm:p-4 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] text-left space-y-2 text-xs">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--text-muted)]">Model Selected</span>
-                    <span className="font-semibold text-[var(--text-primary)]">{activeCalcModel.name}</span>
+                {/* Monthly Total */}
+                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-4">
+                  <div>
+                    <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
+                      Monthly ({calcBreakdown.requestsPerDay.toLocaleString("id-ID")} requests/day × 30)
+                    </div>
+                    <div className="text-3xl sm:text-4xl font-black text-cyan-600 dark:text-cyan-400 font-mono tracking-tight">
+                      {formatRupiah(calcBreakdown.monthlyTotalRp)}
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                      Estimate: actual billing per request follows exact token usage. Failed requests cost Rp 0.
+                    </p>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--text-muted)]">Total Monthly Tokens</span>
-                    <span className="font-mono font-bold text-[var(--text-primary)]">
-                      {((promptTokens + completionTokens) * monthlyRequests).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--text-muted)]">Failed Request Cost</span>
-                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">Rp 0 (Guaranteed)</span>
-                  </div>
-                </div>
 
-                <Button
-                  variant="primary"
-                  size="lg"
-                  href="/dashboard/ai-gateway"
-                  className="w-full justify-center"
-                >
-                  Top Up &amp; Start Querying
-                </Button>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    href="/dashboard/ai-gateway"
+                    className="w-full justify-center"
+                  >
+                    Top Up &amp; Start Querying
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
