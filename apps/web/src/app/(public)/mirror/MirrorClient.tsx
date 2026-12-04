@@ -1118,20 +1118,34 @@ export default function MirrorClient() {
             </div>
 
             <div className="px-4 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface)] flex items-center flex-nowrap md:flex-wrap gap-1 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {DISTROS.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setActiveTab(d.id)}
-                  className={
-                    activeTab === d.id
-                      ? "px-3 py-1 rounded-lg text-xs font-bold bg-cyan-400 text-slate-950 whitespace-nowrap shrink-0 cursor-pointer"
-                      : "px-3 py-1 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
-                  }
-                >
-                  {d.name}
-                </button>
-              ))}
+              {DISTROS.map((d) => {
+                const isActive = activeTab === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setActiveTab(d.id)}
+                    className={
+                      isActive
+                        ? "px-3 py-1 rounded-lg text-xs font-bold bg-cyan-400 text-slate-950 whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                        : "px-3 py-1 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                    }
+                  >
+                    {d.id === "proxmox" ? (
+                      <SiProxmox className={isActive ? "w-3.5 h-3.5 shrink-0 text-slate-950" : "w-3.5 h-3.5 shrink-0 text-orange-500"} />
+                    ) : (
+                      <img
+                        src={d.id === "mikrotik" ? "/images/apps/mikrotik.svg" : `/images/distros/${d.id}.svg`}
+                        alt={d.name}
+                        width={14}
+                        height={14}
+                        className="w-3.5 h-3.5 object-contain shrink-0"
+                      />
+                    )}
+                    <span>{d.name}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <AnimatePresence mode="wait">
