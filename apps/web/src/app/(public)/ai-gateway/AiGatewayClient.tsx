@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
+import { AiProviderIcon } from "@/components/ai/AiProviderIcon";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
@@ -671,13 +672,16 @@ export default function AiGatewayClient({
                           setCurrentPage(1);
                         }}
                         className={cn(
-                          "px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all cursor-pointer whitespace-nowrap shrink-0",
+                          "px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5",
                           isSelected
                             ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/50 shadow-xs font-bold"
                             : "text-[var(--text-secondary)] dark:text-zinc-400 hover:text-[var(--text-primary)] dark:hover:text-white hover:bg-[var(--surface)] dark:hover:bg-white/5"
                         )}
                       >
-                        {p === "all" ? "All" : p === "on promo" ? "On Promo" : p}
+                        {p !== "all" && p !== "on promo" && p.toLowerCase() !== "other" && (
+                          <AiProviderIcon provider={p} size={14} />
+                        )}
+                        <span>{p === "all" ? "All" : p === "on promo" ? "On Promo" : p}</span>
                       </button>
                     );
                   })}
@@ -802,20 +806,27 @@ export default function AiGatewayClient({
                             className="hover:bg-[var(--surface-secondary)]/40 transition-colors"
                           >
                             <td className="px-5 py-4 whitespace-nowrap">
-                              <div className="font-bold flex items-center gap-2">
-                                <span className="text-[var(--text-primary)]">{m.name}</span>
-                                {badgeText && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30">
-                                    {badgeText}
-                                  </span>
-                                )}
-                                {m.hasPeakPricing && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10">
-                                    Off-Peak
-                                  </span>
-                                )}
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg border border-[var(--border-primary)] bg-[var(--surface)] flex items-center justify-center shrink-0">
+                                  <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} />
+                                </div>
+                                <div>
+                                  <div className="font-bold flex items-center gap-2">
+                                    <span className="text-[var(--text-primary)]">{m.name}</span>
+                                    {badgeText && (
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30">
+                                        {badgeText}
+                                      </span>
+                                    )}
+                                    {m.hasPeakPricing && (
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10">
+                                        Off-Peak
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-[var(--text-muted)]">{m.provider}</div>
+                                </div>
                               </div>
-                              <div className="text-[11px] text-[var(--text-muted)]">{m.provider}</div>
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap">
                               <code className="font-mono text-cyan-600 dark:text-cyan-400 text-xs font-semibold">{m.modelId}</code>
@@ -894,6 +905,7 @@ export default function AiGatewayClient({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
+                              <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={16} />
                               <span className="font-bold text-sm text-[var(--text-primary)]">{m.name}</span>
                               {badgeText && (
                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-400/15 text-cyan-600 dark:text-cyan-400 border border-cyan-400/30">
@@ -984,9 +996,12 @@ export default function AiGatewayClient({
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2 gap-2">
-                        <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
-                          {img.name}
-                        </h4>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <AiProviderIcon modelId={img.modelId} name={img.name} size={18} />
+                          <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                            {img.name}
+                          </h4>
+                        </div>
                         <span className="font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400 shrink-0">
                           {formatRupiah(img.basePriceRp)} / img
                         </span>

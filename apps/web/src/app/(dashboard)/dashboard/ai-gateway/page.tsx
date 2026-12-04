@@ -43,6 +43,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Select } from '@/components/ui/Select';
 import { Pagination } from '@/components/ui/Pagination';
 import { AdminCheckbox } from '@/components/ui/AdminCheckbox';
+import { AiProviderIcon } from '@/components/ai/AiProviderIcon';
 import { PlainTextArea } from '@/components/ui/PlainTextArea';
 import { CustomerAiTokenUsageChart, type CustomerTokenTimelineEntry } from '@/components/dashboard/CustomerAiTokenUsageChart';
 import { AiToolIcon, type QuickstartDocId } from '@/components/ai-gateway/AiToolIcons';
@@ -3228,7 +3229,7 @@ aider --model openai/glm-5.3
                       setModelCatalogPage(1);
                     }}
                     className={cn(
-                      'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer',
+                      'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5',
                       providerFilter === prov
                         ? 'bg-cyan-400 text-slate-950 font-bold'
                         : isDark
@@ -3236,7 +3237,10 @@ aider --model openai/glm-5.3
                         : 'bg-slate-100 text-slate-600 hover:text-slate-900'
                     )}
                   >
-                    {prov === 'ON_PROMO' ? 'On Promo' : prov}
+                    {prov !== 'ALL' && prov !== 'ON_PROMO' && prov.toLowerCase() !== 'other' && (
+                      <AiProviderIcon provider={prov} size={14} onCyan={providerFilter === prov} />
+                    )}
+                    <span>{prov === 'ON_PROMO' ? 'On Promo' : prov}</span>
                   </button>
                 ))}
               </div>
@@ -3344,6 +3348,7 @@ aider --model openai/glm-5.3
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
+                            <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={16} />
                             <span className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>{m.name}</span>
                             <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold border', isDark ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' : 'bg-cyan-50 text-cyan-700 border-cyan-200')}>
                               {m.provider}
@@ -3519,7 +3524,10 @@ aider --model openai/glm-5.3
                           )}
                         >
                           <td className="px-5 py-3.5">
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <div className={cn('w-7 h-7 rounded-lg border flex items-center justify-center shrink-0', isDark ? 'bg-white/[0.03] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+                                <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={16} />
+                              </div>
                               <span className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>{m.name}</span>
                               <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold border', isDark ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' : 'bg-cyan-50 text-cyan-700 border-cyan-200')}>
                                 {m.provider}
@@ -3753,6 +3761,7 @@ aider --model openai/glm-5.3
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <AiProviderIcon modelId={im.modelId} name={im.name} size={16} />
                         <span className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>{im.name}</span>
                         {im.modelId === 'seedream-image-v5.0-flash' && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -3830,6 +3839,7 @@ aider --model openai/glm-5.3
                     <tr key={im.modelId} className={isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50'}>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
+                          <AiProviderIcon modelId={im.modelId} name={im.name} size={18} />
                           <span className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>{im.name}</span>
                           {im.modelId === 'seedream-image-v5.0-flash' && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
