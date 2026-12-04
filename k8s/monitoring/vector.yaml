@@ -116,7 +116,6 @@ data:
           - "ecs_parser"
         endpoints:
           - "http://elasticsearch:9200"
-        api_version: 8
         auth:
           strategy: "basic"
           user: "elastic"
@@ -195,6 +194,8 @@ spec:
           env:
             - name: VECTOR_LOG
               value: "info"
+            - name: VECTOR_DANGEROUSLY_ALLOW_ENV_VAR_INTERPOLATION
+              value: "true"
             - name: ELASTIC_PASSWORD
               valueFrom:
                 secretKeyRef:
