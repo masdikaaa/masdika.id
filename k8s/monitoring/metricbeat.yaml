@@ -133,6 +133,7 @@ spec:
       serviceAccountName: masdika-metricbeat
       terminationGracePeriodSeconds: 30
       hostNetwork: true
+      hostPID: true
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: metricbeat
@@ -156,6 +157,10 @@ spec:
                   fieldPath: spec.nodeName
           securityContext:
             runAsUser: 0
+            capabilities:
+              add:
+                - SYS_PTRACE
+                - DAC_READ_SEARCH
           resources:
             limits:
               cpu: "500m"
