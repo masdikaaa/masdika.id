@@ -157,6 +157,8 @@ spec:
                   fieldPath: spec.nodeName
           securityContext:
             runAsUser: 0
+            appArmorProfile:
+              type: Unconfined
             capabilities:
               add:
                 - SYS_PTRACE
