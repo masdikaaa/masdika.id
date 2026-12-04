@@ -3219,7 +3219,7 @@ aider --model openai/glm-5.3
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex items-center gap-1.5 w-full overflow-x-auto flex-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {providers.map((prov) => (
                   <button
                     key={prov}
@@ -3229,7 +3229,7 @@ aider --model openai/glm-5.3
                       setModelCatalogPage(1);
                     }}
                     className={cn(
-                      'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5',
+                      'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5',
                       providerFilter === prov
                         ? 'bg-cyan-400 text-slate-950 font-bold'
                         : isDark
