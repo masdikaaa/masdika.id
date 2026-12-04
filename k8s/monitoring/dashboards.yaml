@@ -1535,7 +1535,7 @@ data:
           },
           "targets": [
             {
-              "expr": "max((sum(rate(traefik_entrypoint_requests_total{code=\"429\"}[5m])) > bool 0) * 1 or (sum(increase(promtail_custom_ssh_accepted_logins_total[5m])) > bool 0) * 2 or (sum(increase(promtail_custom_ssh_failed_logins_total[5m])) > bool 5) * 3 or vector(0))",
+              "expr": "max((sum(rate(traefik_entrypoint_requests_total{code=\"429\"}[5m])) > bool 0) * 1 or (sum(increase(alloy_custom_ssh_accepted_logins_total[5m])) > bool 0) * 2 or (sum(increase(alloy_custom_ssh_failed_logins_total[5m])) > bool 5) * 3 or vector(0))",
               "legendFormat": "Threat Level",
               "refId": "A"
             }
@@ -1567,7 +1567,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum(promtail_custom_ssh_accepted_logins_total) or vector(0)",
+              "expr": "sum(alloy_custom_ssh_accepted_logins_total) or vector(0)",
               "legendFormat": "Logins",
               "refId": "A"
             }
@@ -1615,7 +1615,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum(promtail_custom_ssh_failed_logins_total) or vector(0)",
+              "expr": "sum(alloy_custom_ssh_failed_logins_total) or vector(0)",
               "legendFormat": "Failures",
               "refId": "A"
             }
@@ -1647,7 +1647,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum(promtail_custom_sudo_executions_total) or vector(0)",
+              "expr": "sum(alloy_custom_sudo_executions_total) or vector(0)",
               "legendFormat": "Commands",
               "refId": "A"
             }
@@ -1765,17 +1765,17 @@ data:
           },
           "targets": [
             {
-              "expr": "(round(sum(increase(promtail_custom_ssh_accepted_logins_total[1m])))) or (0 * count(up))",
+              "expr": "(round(sum(increase(alloy_custom_ssh_accepted_logins_total[1m])))) or (0 * count(up))",
               "legendFormat": "Successful SSH Logins (events/min)",
               "refId": "A"
             },
             {
-              "expr": "(round(sum(increase(promtail_custom_ssh_failed_logins_total[1m])))) or (0 * count(up))",
+              "expr": "(round(sum(increase(alloy_custom_ssh_failed_logins_total[1m])))) or (0 * count(up))",
               "legendFormat": "Failed SSH Attempts (events/min)",
               "refId": "B"
             },
             {
-              "expr": "(round(sum(increase(promtail_custom_sudo_executions_total[1m])))) or (0 * count(up))",
+              "expr": "(round(sum(increase(alloy_custom_sudo_executions_total[1m])))) or (0 * count(up))",
               "legendFormat": "Sudo Escalations (events/min)",
               "refId": "C"
             }

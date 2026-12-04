@@ -155,7 +155,7 @@ data:
         metric.counter {
           name        = "ssh_accepted_logins_total"
           description = "Total successful SSH logins on the host"
-          prefix      = "promtail_custom_"
+          prefix      = "alloy_custom_"
           source      = "ssh_accepted"
           action      = "inc"
         }
@@ -163,7 +163,7 @@ data:
         metric.counter {
           name        = "ssh_andika_logins_total"
           description = "Total authorized SSH logins by user andika"
-          prefix      = "promtail_custom_"
+          prefix      = "alloy_custom_"
           source      = "ssh_andika"
           action      = "inc"
         }
@@ -171,7 +171,7 @@ data:
         metric.counter {
           name        = "ssh_failed_logins_total"
           description = "Total failed SSH authentication attempts on the host"
-          prefix      = "promtail_custom_"
+          prefix      = "alloy_custom_"
           source      = "ssh_failed"
           action      = "inc"
         }
@@ -179,7 +179,7 @@ data:
         metric.counter {
           name        = "sudo_executions_total"
           description = "Total sudo privilege escalation commands executed"
-          prefix      = "promtail_custom_"
+          prefix      = "alloy_custom_"
           source      = "sudo_exec"
           action      = "inc"
         }
@@ -187,7 +187,7 @@ data:
         metric.counter {
           name        = "sudo_andika_executions_total"
           description = "Total authorized sudo commands executed by andika"
-          prefix      = "promtail_custom_"
+          prefix      = "alloy_custom_"
           source      = "sudo_andika"
           action      = "inc"
         }
