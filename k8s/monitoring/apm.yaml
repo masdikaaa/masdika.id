@@ -22,8 +22,7 @@ spec:
         - name: apm-server
           image: docker.elastic.co/apm/apm-server:9.3.2
           imagePullPolicy: IfNotPresent
-          command:
-            - apm-server
+          args:
             - -e
             - -E
             - apm-server.host=0.0.0.0:8200
