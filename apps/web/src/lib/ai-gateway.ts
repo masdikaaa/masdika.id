@@ -5,7 +5,7 @@ import { decryptDeterministic } from './encryption';
 import { checkRateLimit } from './rate-limit';
 import { getUserServicesCommitment } from './billing-commitment';
 import { redis } from './redis';
-import { sendAiInsufficientBalanceEmail, sendAiBalanceTopupEmail } from './email';
+import { sendAiInsufficientBalanceEmail, sendAiBalanceTopupEmail, sendAdminNewOrderEmail } from './email';
 import { circuitBreakerRegistry } from './circuit-breaker';
 
 // Enterprise Circuit Breaker for Upstream AI Provider (protects our gateway during upstream outages)
@@ -905,6 +905,17 @@ export async function tryAutoTopupAiBalance(userId: number): Promise<number> {
         invoiceNumber: createdInvNum,
         mode: 'AUTO_TOPUP',
       }).catch((err) => console.error('Error sending AI auto top-up email:', err));
+
+      sendAdminNewOrderEmail({
+        customerName: u.name,
+        customerEmail: u.email,
+        type: 'AI_TOP_UP',
+        amount: u.aiAutoTopupAmount,
+        paymentMethod: 'Masdika Wallet Balance',
+        invoiceNumber: createdInvNum,
+        mode: 'AUTO_TOPUP',
+        newBalance: updated,
+      }).catch((err) => console.error('Error sending admin AI auto top-up email:', err));
     }
     return updated;
   }

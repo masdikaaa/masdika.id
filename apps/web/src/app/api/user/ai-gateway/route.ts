@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
-import { sendAiBalanceTopupEmail } from '@/lib/email';
+import { sendAiBalanceTopupEmail, sendAdminNewOrderEmail } from '@/lib/email';
 import {
   DEFAULT_AI_IMAGE_MODELS,
   acquireConcurrencySlot,
@@ -371,6 +371,17 @@ export async function POST(req: NextRequest) {
         invoiceNumber: result.invoice.invoiceNumber,
         mode: 'MANUAL',
       }).catch((err) => console.error('Error sending AI balance top-up email:', err));
+
+      sendAdminNewOrderEmail({
+        customerName: user.name,
+        customerEmail: user.email,
+        type: 'AI_TOP_UP',
+        amount,
+        paymentMethod: 'Masdika Wallet Balance',
+        invoiceNumber: result.invoice.invoiceNumber,
+        mode: 'MANUAL',
+        newBalance: result.updatedUser?.aiBalance ?? 0,
+      }).catch((err) => console.error('Error sending admin AI top-up email:', err));
 
       return NextResponse.json({
         success: true,

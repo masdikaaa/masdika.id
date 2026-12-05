@@ -1904,12 +1904,14 @@ export async function sendEmailChangeOtpEmail(toEmail: string, userName: string,
 export async function sendAdminNewOrderEmail(orderDetails: {
   customerName: string;
   customerEmail: string;
-  type: 'SUBSCRIPTION' | 'TOP_UP';
+  type: 'SUBSCRIPTION' | 'TOP_UP' | 'AI_TOP_UP';
   planName?: string;
   serviceName?: string;
   amount: number;
   paymentMethod: string;
   invoiceNumber: string;
+  mode?: 'MANUAL' | 'AUTO_TOPUP';
+  newBalance?: number;
 }) {
   if (!process.env.SMTP_HOST) return;
 
@@ -1918,17 +1920,30 @@ export async function sendAdminNewOrderEmail(orderDetails: {
 
   const adminEmail = decryptDeterministic(adminUser.email);
   const adminName = adminUser.name ? decryptDeterministic(adminUser.name) : 'Admin';
+  const decCustomerName = decryptDeterministic(orderDetails.customerName) || orderDetails.customerName || 'Customer';
+  const decCustomerEmail = decryptDeterministic(orderDetails.customerEmail) || orderDetails.customerEmail;
 
   const transporter = getTransporter();
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
   const location = await getLocationSetting();
   const amountStr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(orderDetails.amount);
+  const newBalanceStr = typeof orderDetails.newBalance === 'number'
+    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(orderDetails.newBalance)
+    : null;
 
   const isTopUp = orderDetails.type === 'TOP_UP';
-  const title = isTopUp ? '💰 New Top Up Order' : '🛒 New Subscription Order';
-  const desc = isTopUp
-    ? `<strong>${orderDetails.customerName}</strong> has submitted a balance top-up of <strong>${amountStr}</strong>.`
-    : `<strong>${orderDetails.customerName}</strong> has ordered <strong>${orderDetails.planName} (${orderDetails.serviceName?.replace('_', ' ')})</strong> for <strong>${amountStr}</strong>.`;
+  const isAiTopUp = orderDetails.type === 'AI_TOP_UP';
+  const isAutoAi = isAiTopUp && orderDetails.mode === 'AUTO_TOPUP';
+  const title = isAiTopUp
+    ? (isAutoAi ? '⚡ AI Balance Auto Top-Up' : '🤖 New AI Balance Top-Up')
+    : isTopUp
+    ? '💰 New Top Up Order'
+    : '🛒 New Subscription Order';
+  const desc = isAiTopUp
+    ? `<strong>${decCustomerName}</strong> has topped up their <strong>AI Gateway</strong> balance by <strong>${amountStr}</strong>${isAutoAi ? ' (Auto Top-Up)' : ''}.`
+    : isTopUp
+    ? `<strong>${decCustomerName}</strong> has submitted a balance top-up of <strong>${amountStr}</strong>.`
+    : `<strong>${decCustomerName}</strong> has ordered <strong>${orderDetails.planName} (${orderDetails.serviceName?.replace('_', ' ')})</strong> for <strong>${amountStr}</strong>.`;
 
   const content = `
     <h2 style="color: #06b6d4; margin-top: 0; font-size: 24px;">${title}</h2>
@@ -1940,23 +1955,24 @@ export async function sendAdminNewOrderEmail(orderDetails: {
         <td style="background-color: #020617; padding: 20px; border-radius: 8px; border: 1px solid #1e293b;">
           <table width="100%" border="0" cellpadding="0" cellspacing="0">
             <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">Invoice</td><td style="padding: 6px 0; color: #ffffff; font-size: 14px; font-weight: bold; text-align: right;">${orderDetails.invoiceNumber}</td></tr>
-            <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">Customer</td><td style="padding: 6px 0; color: #ffffff; font-size: 14px; text-align: right;">${orderDetails.customerName}</td></tr>
-            <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">Email</td><td style="padding: 6px 0; color: #06b6d4; font-size: 14px; text-align: right;">${orderDetails.customerEmail}</td></tr>
+            <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">Customer</td><td style="padding: 6px 0; color: #ffffff; font-size: 14px; text-align: right;">${decCustomerName}</td></tr>
+            <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">Email</td><td style="padding: 6px 0; color: #06b6d4; font-size: 14px; text-align: right;">${decCustomerEmail}</td></tr>
             <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">Payment Method</td><td style="padding: 6px 0; color: #ffffff; font-size: 14px; text-align: right;">${orderDetails.paymentMethod}</td></tr>
+            ${newBalanceStr ? `<tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px;">New AI Balance</td><td style="padding: 6px 0; color: #06b6d4; font-size: 14px; font-weight: bold; text-align: right;">${newBalanceStr}</td></tr>` : ''}
             <tr><td style="padding: 6px 0; color: #9ca3af; font-size: 14px; border-top: 1px solid #1e293b;">Amount</td><td style="padding: 6px 0; color: #10b981; font-size: 18px; font-weight: bold; text-align: right; border-top: 1px solid #1e293b;">${amountStr}</td></tr>
           </table>
         </td>
       </tr>
     </table>
     
-    ${getButtonHtml("View in Admin Panel", `${baseUrl}/admin/invoices`)}
+    ${getButtonHtml("View in Admin Panel", `${baseUrl}${isAiTopUp ? '/admin/ai-gateway' : '/admin/invoices'}`)}
   `;
 
   try {
     await transporter.sendMail({
       from: `"${FROM_NAME} Notifications" <${FROM_EMAIL}>`,
       to: adminEmail,
-      subject: `${isTopUp ? 'New Top Up' : 'New Order'}: ${orderDetails.customerName} - ${amountStr}`,
+      subject: `${isAiTopUp ? 'New AI Top-Up' : isTopUp ? 'New Top Up' : 'New Order'}: ${decCustomerName} - ${amountStr}`,
       html: getBaseHtml(content, location),
     });
   } catch (error) {
