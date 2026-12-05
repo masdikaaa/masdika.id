@@ -3012,7 +3012,7 @@ aider --model openai/glm-5.3
 
             {filteredUsageLogs.length === 0 ? (
               <div className="p-8 text-xs text-zinc-500">
-                No requests recorded in this period yet. Prompts and answers are never stored - only token counts, charges, and latency.
+                No requests recorded in this period yet. Prompts and answers are never stored - only token counts and charges.
               </div>
             ) : searchedUsageLogs.length === 0 ? (
               <div className="p-8 text-center text-xs space-y-3">
@@ -3032,10 +3032,74 @@ aider --model openai/glm-5.3
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                  <table className="w-full min-w-[660px] text-left border-collapse">
+                {/* Mobile Card List (clean, zero horizontal clipping) */}
+                <div className={cn('md:hidden divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+                  {paginatedUsageLogs.map((u) => (
+                    <div key={u.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className={cn('text-xs font-bold font-mono truncate', isDark ? 'text-white' : 'text-slate-900')}>
+                            {u.modelId}
+                          </div>
+                          <div className={cn('text-[11px] mt-0.5 truncate', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                            Key: <span className="font-medium">{u.apiKey?.name || 'Key'}</span>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-xs font-mono font-bold text-cyan-400">
+                            {formatRupiah(u.costRp)}
+                          </div>
+                          <div className={cn('text-[10px] mt-0.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>
+                            {new Date(u.createdAt).toLocaleString('id-ID')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className={cn(
+                        'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono',
+                        isDark ? 'bg-white/[0.02] border-white/[0.06] text-zinc-400' : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                      )}>
+                        <span className="truncate">{u.requestId}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyReqId(u.requestId)}
+                          className={cn(
+                            'p-1 rounded transition-colors cursor-pointer shrink-0',
+                            isDark ? 'hover:bg-white/10 text-zinc-400 hover:text-white' : 'hover:bg-slate-200 text-slate-500 hover:text-slate-900'
+                          )}
+                          title="Copy Request ID"
+                        >
+                          {copiedReqId === u.requestId ? (
+                            <Check className="w-3 h-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                          <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Input</div>
+                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{u.inputTokens.toLocaleString()}</div>
+                        </div>
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                          <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Cached</div>
+                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>{u.cachedTokens.toLocaleString()}</div>
+                        </div>
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                          <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Output</div>
+                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{u.outputTokens.toLocaleString()}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                  <table className="w-full min-w-[680px] text-left border-collapse">
                     <thead>
-                      <tr className={cn('text-[11px] font-bold uppercase tracking-wider border-b', isDark ? 'text-zinc-400 border-white/[0.08] bg-[#0a0a0c]' : 'text-slate-500 border-slate-200 bg-slate-50')}>
+                      <tr className={cn('text-[11px] font-bold uppercase tracking-wider border-b whitespace-nowrap', isDark ? 'text-zinc-400 border-white/[0.08] bg-[#0a0a0c]' : 'text-slate-500 border-slate-200 bg-slate-50')}>
                         <th className="px-5 py-3.5">Request ID</th>
                         <th className="px-4 py-3.5">Model &amp; Key</th>
                         <th className="px-4 py-3.5 text-right">Input</th>
@@ -3048,13 +3112,13 @@ aider --model openai/glm-5.3
                     <tbody className={cn('divide-y text-xs', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
                       {paginatedUsageLogs.map((u) => (
                         <tr key={u.id} className={cn(isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50')}>
-                          <td className="px-5 py-3 font-mono text-zinc-400">
+                          <td className="px-5 py-3 font-mono text-zinc-400 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate max-w-[140px] sm:max-w-none">{u.requestId}</span>
+                              <span className="truncate max-w-[160px] lg:max-w-[210px]">{u.requestId}</span>
                               <button
                                 type="button"
                                 onClick={() => handleCopyReqId(u.requestId)}
-                                className="p-1 rounded hover:bg-white/10 text-zinc-500 hover:text-white transition-colors cursor-pointer"
+                                className="p-1 rounded hover:bg-white/10 text-zinc-500 hover:text-white transition-colors cursor-pointer shrink-0"
                                 title="Copy Request ID"
                               >
                                 {copiedReqId === u.requestId ? (
@@ -3065,17 +3129,17 @@ aider --model openai/glm-5.3
                               </button>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 whitespace-nowrap">
                             <div className={cn('font-bold font-mono', isDark ? 'text-white' : 'text-slate-900')}>{u.modelId}</div>
                             <div className={cn('text-[11px]', isDark ? 'text-zinc-500' : 'text-slate-500')}>
-                              {u.apiKey?.name || 'Key'} • {u.latencyMs}ms
+                              {u.apiKey?.name || 'Key'}
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">{u.inputTokens.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right font-mono text-zinc-400">{u.cachedTokens.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right font-mono">{u.outputTokens.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right font-mono font-bold text-cyan-400">{formatRupiah(u.costRp)}</td>
-                          <td className="px-5 py-3 text-right text-zinc-400">{new Date(u.createdAt).toLocaleString('id-ID')}</td>
+                          <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.inputTokens.toLocaleString()}</td>
+                          <td className="px-4 py-3 text-right font-mono text-zinc-400 whitespace-nowrap">{u.cachedTokens.toLocaleString()}</td>
+                          <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.outputTokens.toLocaleString()}</td>
+                          <td className="px-4 py-3 text-right font-mono font-bold text-cyan-400 whitespace-nowrap">{formatRupiah(u.costRp)}</td>
+                          <td className="px-5 py-3 text-right text-zinc-400 whitespace-nowrap">{new Date(u.createdAt).toLocaleString('id-ID')}</td>
                         </tr>
                       ))}
                     </tbody>
