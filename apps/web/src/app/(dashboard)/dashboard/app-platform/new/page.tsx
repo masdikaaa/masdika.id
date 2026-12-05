@@ -400,6 +400,22 @@ COPY . /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]`,
   },
+  {
+    label: "Rust / Axum",
+    port: 8080,
+    content: `FROM rust:1.82-alpine AS builder
+WORKDIR /app
+RUN apk add --no-cache musl-dev pkgconfig openssl-dev
+COPY . .
+RUN cargo build --release
+
+FROM alpine:3.20
+WORKDIR /app
+RUN apk add --no-cache ca-certificates libgcc
+COPY --from=builder /app/target/release/* /usr/local/bin/
+EXPOSE 8080
+CMD ["sh", "-c", "exec $(find /usr/local/bin -maxdepth 1 -type f -executable | head -n 1)"]`,
+  },
 ];
 
 const QUICK_STARTERS = [
@@ -862,6 +878,8 @@ export default function NewAppPlatformPage() {
             matchedLabel = "Python / FastAPI";
           } else if (fw === "GOLANG" || lang.includes("GO")) {
             matchedLabel = "Go / Fiber";
+          } else if (fw === "RUST" || lang.includes("RUST")) {
+            matchedLabel = "Rust / Axum";
           } else if (fw === "STATIC" || lang.includes("HTML")) {
             matchedLabel = "Static HTML / Nginx";
           } else if (

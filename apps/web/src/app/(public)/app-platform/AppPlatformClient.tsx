@@ -89,7 +89,7 @@ const PAAS_FAQS = [
   },
   {
     q: "Do I need a Dockerfile in my repository?",
-    a: "You can either keep a Dockerfile in your Git repository or write/edit one directly inside our built-in Inline Dockerfile Editor with quick templates for Laravel, Next.js, FastAPI, Go Fiber, and Nginx.",
+    a: "You can either keep a Dockerfile in your Git repository or write/edit one directly inside our built-in Inline Dockerfile Editor with quick templates for Laravel, Next.js, FastAPI, Go Fiber, Rust, and Nginx.",
   },
   {
     q: "How do environment variables and CI/CD webhooks work?",
