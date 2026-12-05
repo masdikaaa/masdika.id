@@ -1985,7 +1985,35 @@ aider --model openai/glm-5.3
                         )}
                       </td>
                       <td className="px-4 py-4 font-mono text-xs text-cyan-400 whitespace-nowrap">
-                        {k.keyPrefix}••••••••
+                        <div className="inline-flex items-center gap-1.5">
+                          <span>{k.keyPrefix}••••••••</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const hasFullSecret = revealedKey && revealedKey.startsWith(k.keyPrefix);
+                              handleCopy(
+                                hasFullSecret ? revealedKey : k.keyPrefix,
+                                `api-key-${k.id}`,
+                                hasFullSecret
+                                  ? 'Full API key copied!'
+                                  : 'Key prefix copied (full secret key is only shown once on creation)'
+                              );
+                            }}
+                            className={cn(
+                              'p-1 rounded transition-colors cursor-pointer shrink-0',
+                              isDark
+                                ? 'text-zinc-400 hover:text-white hover:bg-white/10'
+                                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/70'
+                            )}
+                            title="Copy API key"
+                          >
+                            {copiedId === `api-key-${k.id}` ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
                         {k.allowedModels && k.allowedModels.length > 0 ? (

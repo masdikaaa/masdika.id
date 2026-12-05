@@ -1270,75 +1270,80 @@ export default function AdminAiGatewayPage() {
 
           {/* Mobile Card View (< md) */}
           <div className="md:hidden space-y-3">
-            {filteredCustomers.length === 0 ? (
+            {paginatedLogs.length === 0 ? (
               <div className="py-8 text-center text-xs text-zinc-500">
-                No matching customers found.
+                {filteredLogs.length === 0 ? 'No AI Gateway requests recorded yet.' : 'No matching requests on this page.'}
               </div>
             ) : (
-              customersPagination.paginated.map((c) => (
-                <div
-                  key={c.id}
-                  className={cn(
-                    "rounded-xl border p-4 space-y-3",
-                    isDark ? "bg-[#0a0a0e] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className={cn("font-bold text-sm truncate", isDark ? "text-white" : "text-slate-900")}>
-                        {c.name || 'Unnamed User'}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 truncate">
-                        {c.email} (ID #{c.id})
-                      </div>
-                    </div>
-                    {c.aiAutoTopupEnabled ? (
-                      <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold">
-                        Auto Top-Up
-                      </span>
-                    ) : (
-                      <span className={cn("shrink-0 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px]", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
-                        Disabled
-                      </span>
+              paginatedLogs.map((log) => {
+                const costRp = Number(log.costRp ?? 0);
+                const upstreamRp = Number(log.upstreamCostRp ?? 0);
+                const profitRp = costRp - upstreamRp;
+                return (
+                  <div
+                    key={log.id}
+                    className={cn(
+                      "rounded-xl border p-4 space-y-3",
+                      isDark ? "bg-[#0a0a0e] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
                     )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className={cn("rounded-lg p-2.5 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
-                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">AI Credit</div>
-                      <div className={cn("font-mono font-bold text-sm", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                        Rp {(c.aiBalance || 0).toLocaleString('id-ID')}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className={cn("font-bold text-sm truncate", isDark ? "text-white" : "text-slate-900")}>
+                          {log.user?.name || 'User'}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {log.user?.email || '-'}
+                        </div>
+                      </div>
+                      <div className="text-[10px] text-zinc-500 shrink-0 text-right font-mono">
+                        {new Date(log.createdAt).toLocaleString('id-ID')}
                       </div>
                     </div>
-                    <div className={cn("rounded-lg p-2.5 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
-                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Main Wallet</div>
-                      <div className={cn("font-mono font-semibold text-sm", isDark ? "text-zinc-200" : "text-slate-800")}>
-                        Rp {(c.balance || 0).toLocaleString('id-ID')}
+
+                    <div className={cn(
+                      "rounded-lg p-2.5 border space-y-1",
+                      isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200"
+                    )}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn("text-xs font-mono font-bold truncate", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                          {log.modelId}
+                        </span>
+                        <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                          {log.latencyMs ?? 0} ms
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-mono text-zinc-500 truncate">
+                        {log.endpoint}
+                      </div>
+                      <div className={cn("text-[11px] font-mono truncate pt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Key: {log.apiKey ? `${log.apiKey.name} (${log.apiKey.keyPrefix}...)` : 'Playground'}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className={cn("rounded-lg p-2 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Tokens</div>
+                        <div className={cn("font-mono font-semibold text-[11px] truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
+                          {Number(log.inputTokens || 0).toLocaleString('id-ID')} / {Number(log.outputTokens || 0).toLocaleString('id-ID')}
+                        </div>
+                      </div>
+                      <div className={cn("rounded-lg p-2 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Charged</div>
+                        <div className={cn("font-mono font-bold text-xs truncate", isDark ? "text-white" : "text-slate-900")}>
+                          Rp {costRp.toLocaleString('id-ID')}
+                        </div>
+                      </div>
+                      <div className={cn("rounded-lg p-2 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Profit</div>
+                        <div className={cn("font-mono font-semibold text-xs truncate", isDark ? "text-emerald-400" : "text-emerald-600")}>
+                          +Rp {profitRp.toLocaleString('id-ID')}
+                        </div>
                       </div>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <div className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-600")}>
-                      <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{c._count?.aiGatewayKeys || 0}</span> keys •{' '}
-                      <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{c._count?.aiUsageLogs || 0}</span> requests
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openAdjustModal(c)}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-xs whitespace-nowrap transition-all cursor-pointer",
-                        isDark
-                          ? "bg-cyan-400/15 hover:bg-cyan-400/25 border-cyan-400/30 text-cyan-300"
-                          : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 text-cyan-700"
-                      )}
-                    >
-                      <Wallet className="w-3.5 h-3.5 shrink-0" />
-                      Adjust Balance
-                    </button>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
 
