@@ -712,7 +712,7 @@ export default function McpDashboardPage() {
               @masdika/mcp
             </span>
             <span className={cn("text-xs font-semibold shrink-0", isDark ? "text-cyan-400" : "text-cyan-600")}>
-              v1.0.1
+              v1.2.2
             </span>
           </div>
         </div>
