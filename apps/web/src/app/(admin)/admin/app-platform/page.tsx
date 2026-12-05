@@ -101,6 +101,10 @@ export default function AdminAppPlatformPage() {
 
   const [poweringId, setPoweringId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [actionModal, setActionModal] = useState<{
+    app: AdminAppPlatformItem;
+    action: "start" | "stop" | "restart" | "rebuild" | "suspend" | "unsuspend";
+  } | null>(null);
   const [deleteModalItem, setDeleteModalItem] = useState<AdminAppPlatformItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -157,6 +161,7 @@ export default function AdminAppPlatformPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success(data.message || `Action ${action} completed`, { id: toastId });
+        setActionModal(null);
         fetchApps();
       } else {
         toast.error(data.error || `Failed to ${action} application`, { id: toastId });
@@ -693,7 +698,7 @@ export default function AdminAppPlatformPage() {
                           <>
                             <button
                               type="button"
-                              onClick={() => handleAction(app.id, "stop")}
+                              onClick={() => setActionModal({ app, action: "stop" })}
                               disabled={poweringId === app.id}
                               className={cn(
                                 "p-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50",
@@ -707,7 +712,7 @@ export default function AdminAppPlatformPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleAction(app.id, "restart")}
+                              onClick={() => setActionModal({ app, action: "restart" })}
                               disabled={poweringId === app.id}
                               className={cn(
                                 "p-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50",
@@ -723,7 +728,7 @@ export default function AdminAppPlatformPage() {
                         ) : app.status === "SUSPENDED" ? (
                           <button
                             type="button"
-                            onClick={() => handleAction(app.id, "unsuspend")}
+                            onClick={() => setActionModal({ app, action: "unsuspend" })}
                             disabled={poweringId === app.id}
                             className={cn(
                               "p-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50",
@@ -738,7 +743,7 @@ export default function AdminAppPlatformPage() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handleAction(app.id, "start")}
+                            onClick={() => setActionModal({ app, action: "start" })}
                             disabled={poweringId === app.id}
                             className={cn(
                               "p-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50",
@@ -754,7 +759,7 @@ export default function AdminAppPlatformPage() {
 
                         <button
                           type="button"
-                          onClick={() => handleAction(app.id, "rebuild")}
+                          onClick={() => setActionModal({ app, action: "rebuild" })}
                           disabled={poweringId === app.id}
                           className={cn(
                             "p-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50",
@@ -770,7 +775,7 @@ export default function AdminAppPlatformPage() {
                         {app.status !== "SUSPENDED" && (
                           <button
                             type="button"
-                            onClick={() => handleAction(app.id, "suspend")}
+                            onClick={() => setActionModal({ app, action: "suspend" })}
                             disabled={poweringId === app.id}
                             className={cn(
                               "p-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50",
@@ -947,7 +952,7 @@ export default function AdminAppPlatformPage() {
                     <>
                       <button
                         type="button"
-                        onClick={() => handleAction(app.id, "restart")}
+                        onClick={() => setActionModal({ app, action: "restart" })}
                         disabled={poweringId === app.id}
                         className={cn(
                           "flex-1 py-1.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50",
@@ -961,7 +966,7 @@ export default function AdminAppPlatformPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleAction(app.id, "stop")}
+                        onClick={() => setActionModal({ app, action: "stop" })}
                         disabled={poweringId === app.id}
                         className={cn(
                           "py-1.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50",
@@ -977,7 +982,7 @@ export default function AdminAppPlatformPage() {
                   ) : app.status === "SUSPENDED" ? (
                     <button
                       type="button"
-                      onClick={() => handleAction(app.id, "unsuspend")}
+                      onClick={() => setActionModal({ app, action: "unsuspend" })}
                       disabled={poweringId === app.id}
                       className={cn(
                         "flex-1 py-1.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50",
@@ -992,7 +997,7 @@ export default function AdminAppPlatformPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleAction(app.id, "start")}
+                      onClick={() => setActionModal({ app, action: "start" })}
                       disabled={poweringId === app.id}
                       className={cn(
                         "flex-1 py-1.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50",
@@ -1008,7 +1013,7 @@ export default function AdminAppPlatformPage() {
 
                   <button
                     type="button"
-                    onClick={() => handleAction(app.id, "rebuild")}
+                    onClick={() => setActionModal({ app, action: "rebuild" })}
                     disabled={poweringId === app.id}
                     className={cn(
                       "p-2 rounded-lg border transition-all cursor-pointer flex items-center justify-center disabled:opacity-50",
@@ -1024,7 +1029,7 @@ export default function AdminAppPlatformPage() {
                   {app.status !== "SUSPENDED" && (
                     <button
                       type="button"
-                      onClick={() => handleAction(app.id, "suspend")}
+                      onClick={() => setActionModal({ app, action: "suspend" })}
                       disabled={poweringId === app.id}
                       className={cn(
                         "p-2 rounded-lg border transition-all cursor-pointer flex items-center justify-center disabled:opacity-50",
@@ -1072,6 +1077,83 @@ export default function AdminAppPlatformPage() {
           )}
         </div>
       </div>
+
+      {/* Action Confirmation Modal (Start / Stop / Restart / Rebuild / Suspend / Unsuspend) */}
+      {actionModal && (() => {
+        const { app, action } = actionModal;
+        const modalConfig: Record<
+          typeof action,
+          {
+            title: string;
+            description: string;
+            confirmText: string;
+            variant: "danger" | "success" | "warning";
+            icon: React.ReactNode;
+          }
+        > = {
+          start: {
+            title: "Start Application",
+            description: `Start ${app.name} (${app.customerEmail}) and scale its Kubernetes deployment back to 1 replica?`,
+            confirmText: "Start Application",
+            variant: "success",
+            icon: <Play className="w-7 h-7 fill-current" />,
+          },
+          stop: {
+            title: "Stop Application",
+            description: `Stop ${app.name} (${app.customerEmail})? This scales the container pod down to 0 replicas and makes the web URL temporarily unreachable.`,
+            confirmText: "Stop Application",
+            variant: "warning",
+            icon: <Square className="w-7 h-7 fill-current" />,
+          },
+          restart: {
+            title: "Restart Application",
+            description: `Perform a rolling restart on ${app.name} (${app.customerEmail})?`,
+            confirmText: "Restart Application",
+            variant: "warning",
+            icon: <RotateCw className="w-7 h-7" />,
+          },
+          rebuild: {
+            title: app.isDirectImage ? "Refresh Image Deployment" : "Rebuild & Redeploy Application",
+            description: app.isDirectImage
+              ? `Pull the latest container image and redeploy ${app.name} (${app.customerEmail})?`
+              : `Trigger a fresh BuildKit image build from Git and redeploy ${app.name} (${app.customerEmail})?`,
+            confirmText: app.isDirectImage ? "Refresh Image" : "Rebuild Now",
+            variant: "warning",
+            icon: <Hammer className="w-7 h-7" />,
+          },
+          suspend: {
+            title: "Suspend Application",
+            description: `Suspend ${app.name} (${app.customerEmail})? This scales the pod to 0, starts the 3-day termination grace period, and notifies the customer via email.`,
+            confirmText: "Suspend Application",
+            variant: "danger",
+            icon: <ShieldAlert className="w-7 h-7" />,
+          },
+          unsuspend: {
+            title: "Unsuspend Application",
+            description: `Reactivate ${app.name} (${app.customerEmail}), scale the pod back to 1 replica, and clear the grace period?`,
+            confirmText: "Unsuspend Application",
+            variant: "success",
+            icon: <ShieldCheck className="w-7 h-7" />,
+          },
+        };
+        const cfg = modalConfig[action];
+        return (
+          <ConfirmModal
+            isOpen={!!actionModal}
+            onClose={() => {
+              if (poweringId !== app.id) setActionModal(null);
+            }}
+            onConfirm={() => handleAction(app.id, action)}
+            title={cfg.title}
+            description={cfg.description}
+            confirmText={cfg.confirmText}
+            cancelText="Cancel"
+            variant={cfg.variant}
+            icon={cfg.icon}
+            isLoading={poweringId === app.id}
+          />
+        );
+      })()}
 
       {/* Delete / Terminate Confirmation Modal */}
       {deleteModalItem && (
