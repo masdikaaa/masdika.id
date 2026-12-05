@@ -265,9 +265,9 @@ export default function AppPlatformDetailPage({
         setSettingsSourceType(isImgMode ? "IMAGE" : "GIT");
         setSettingsDockerImage(
           json.data.dockerImage ||
-            (String(json.data.gitUrl || "").startsWith("docker://")
-              ? String(json.data.gitUrl).replace(/^docker:\/\//i, "")
-              : "")
+          (String(json.data.gitUrl || "").startsWith("docker://")
+            ? String(json.data.gitUrl).replace(/^docker:\/\//i, "")
+            : "")
         );
         setSettingsRegistryUsername(json.data.registryUsername || "");
         setSettingsRegistryPassword("");
@@ -972,8 +972,8 @@ export default function AppPlatformDetailPage({
                     ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30 shadow-2xs"
                     : "bg-cyan-50 text-cyan-700 border-cyan-200 shadow-2xs"
                   : isDark
-                  ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.05]"
-                  : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                    ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+                    : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
               )}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -1048,8 +1048,8 @@ export default function AppPlatformDetailPage({
                     ? "bg-red-500/[0.07] border-red-500/25 text-red-100"
                     : "bg-red-50/90 border-red-200 text-red-900"
                   : isDark
-                  ? "bg-cyan-500/[0.06] border-cyan-500/25 text-cyan-50"
-                  : "bg-cyan-50/80 border-cyan-200 text-slate-900"
+                    ? "bg-cyan-500/[0.06] border-cyan-500/25 text-cyan-50"
+                    : "bg-cyan-50/80 border-cyan-200 text-slate-900"
               )}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1062,8 +1062,8 @@ export default function AppPlatformDetailPage({
                           ? "bg-red-500/15 border-red-500/30 text-red-400"
                           : "bg-white border-red-200 text-red-600"
                         : isDark
-                        ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
-                        : "bg-white border-cyan-200 text-cyan-600"
+                          ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                          : "bg-white border-cyan-200 text-cyan-600"
                     )}
                   >
                     {app.liveReadiness.stage === "CRASH_LOOP" ? (
@@ -1542,8 +1542,8 @@ export default function AppPlatformDetailPage({
                               ? "bg-emerald-500/[0.04] border-emerald-500/30"
                               : "bg-emerald-50/70 border-emerald-200"
                             : isDark
-                            ? "bg-[#0a0a0c] border-white/[0.06] hover:border-white/15"
-                            : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                              ? "bg-[#0a0a0c] border-white/[0.06] hover:border-white/15"
+                              : "bg-slate-50 border-slate-200 hover:border-slate-300"
                         )}
                       >
                         <div className="space-y-1.5 min-w-0">
@@ -1557,8 +1557,8 @@ export default function AppPlatformDetailPage({
                                 isSuccess
                                   ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                                   : isFailed
-                                  ? "bg-red-500/15 text-red-400 border-red-500/30"
-                                  : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                                    ? "bg-red-500/15 text-red-400 border-red-500/30"
+                                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
                               )}
                             >
                               {isSuccess ? "Success" : isFailed ? "Failed" : dep.status}
@@ -1779,8 +1779,8 @@ export default function AppPlatformDetailPage({
                     ? "bg-[#09090b] border-red-500/30"
                     : "bg-white border-red-200"
                   : isDark
-                  ? "bg-[#09090b] border-white/[0.08]"
-                  : "bg-white border-slate-200"
+                    ? "bg-[#09090b] border-white/[0.08]"
+                    : "bg-white border-slate-200"
               )}
             >
               {/* Banner Header */}
@@ -1792,8 +1792,8 @@ export default function AppPlatformDetailPage({
                       ? "bg-red-500/[0.08] border-b border-red-500/20"
                       : "bg-red-50/80 border-b border-red-200/80"
                     : isDark
-                    ? "bg-white/[0.02] border-b border-white/[0.08]"
-                    : "bg-slate-50 border-b border-slate-200"
+                      ? "bg-white/[0.02] border-b border-white/[0.08]"
+                      : "bg-slate-50 border-b border-slate-200"
                 )}
               >
                 <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -1805,8 +1805,8 @@ export default function AppPlatformDetailPage({
                           ? "bg-red-500/15 border-red-500/30 text-red-400"
                           : "bg-white border-red-200 text-red-600"
                         : isDark
-                        ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
-                        : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                          ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+                          : "bg-cyan-50 border-cyan-200 text-cyan-700"
                     )}
                   >
                     {isBuildFailed ? <AlertTriangle className="w-4 h-4" /> : <Code2 className="w-4 h-4" />}
@@ -1814,7 +1814,7 @@ export default function AppPlatformDetailPage({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        {isBuildFailed ? "Build Failed — Edit Dockerfile & Rebuild" : "Quick Dockerfile Editor"}
+                        {isBuildFailed ? "Build Failed: Edit Dockerfile & Rebuild" : "Quick Dockerfile Editor"}
                       </h3>
                       <span
                         className={cn(
@@ -1824,8 +1824,8 @@ export default function AppPlatformDetailPage({
                               ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
                               : "bg-cyan-50 border-cyan-200 text-cyan-700"
                             : isDark
-                            ? "bg-white/5 border-white/10 text-zinc-400"
-                            : "bg-white border-slate-200 text-slate-600"
+                              ? "bg-white/5 border-white/10 text-zinc-400"
+                              : "bg-white border-slate-200 text-slate-600"
                         )}
                       >
                         {settingsDockerfileSource === "INLINE" ? "Inline Dockerfile" : "Git Repo Dockerfile"}
@@ -1879,8 +1879,8 @@ export default function AppPlatformDetailPage({
                           settingsDockerfileSource === "INLINE"
                             ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
                             : isDark
-                            ? "text-zinc-400 hover:text-white"
-                            : "text-slate-600 hover:text-slate-900"
+                              ? "text-zinc-400 hover:text-white"
+                              : "text-slate-600 hover:text-slate-900"
                         )}
                       >
                         Inline Dockerfile
@@ -1893,8 +1893,8 @@ export default function AppPlatformDetailPage({
                           settingsDockerfileSource === "REPO"
                             ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
                             : isDark
-                            ? "text-zinc-400 hover:text-white"
-                            : "text-slate-600 hover:text-slate-900"
+                              ? "text-zinc-400 hover:text-white"
+                              : "text-slate-600 hover:text-slate-900"
                         )}
                       >
                         From Git Repo
@@ -2044,86 +2044,86 @@ export default function AppPlatformDetailPage({
             "rounded-2xl border overflow-hidden shadow-sm transition-all",
             isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
           )}>
-          {/* macOS Title Bar */}
-          <div className={cn(
-            "px-4 py-3 border-b flex items-center justify-between gap-3 select-none",
-            isDark ? "bg-[#14161f] border-white/[0.08]" : "bg-slate-50/90 border-slate-200"
-          )}>
-            {/* Traffic Light Dots + Window Title */}
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e] inline-block shadow-2xs" />
-                <span className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123] inline-block shadow-2xs" />
-                <span className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29] inline-block shadow-2xs" />
-              </div>
-              <div className={cn(
-                "flex items-center gap-2 pl-2 border-l min-w-0 font-mono text-xs font-bold",
-                isDark ? "border-white/10 text-zinc-200" : "border-slate-300 text-slate-800"
-              )}>
-                <FileText className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                <span className="truncate">buildkit.log</span>
-                <span className={cn(
-                  "hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-md font-mono font-medium border shrink-0",
-                  isDark ? "bg-white/5 border-white/10 text-zinc-400" : "bg-white border-slate-200 text-slate-600 shadow-2xs"
-                )}>
-                  pipeline - 80x24
-                </span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => fetchLogs("build")}
-                disabled={logsLoading}
-                className={cn(
-                  "px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer",
-                  isDark
-                    ? "bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300 hover:text-white"
-                    : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 shadow-2xs"
-                )}
-              >
-                <RefreshCw className={cn("w-3 h-3 text-cyan-500", logsLoading && "animate-spin")} />
-                <span>Refresh</span>
-              </button>
-              <button
-                onClick={() => copyToClipboard(cleanTerminalLogs(buildLogs), "buildLogs")}
-                className={cn(
-                  "p-1.5 rounded-lg border transition-all cursor-pointer",
-                  isDark
-                    ? "bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300 hover:text-white"
-                    : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 shadow-2xs"
-                )}
-                title="Copy build logs"
-              >
-                {copiedField === "buildLogs" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Terminal Console Screen (Light in Light Mode like macOS window, dark in Dark Mode) */}
-          <div
-            ref={buildLogsContainerRef}
-            className={cn(
-              "p-4 sm:p-5 font-mono text-xs overflow-x-auto overflow-y-auto max-h-[550px] leading-relaxed whitespace-pre-wrap select-text transition-colors",
-              isDark
-                ? "bg-[#090d16] text-emerald-400 selection:bg-cyan-500/30 selection:text-white"
-                : "bg-white text-slate-800 selection:bg-cyan-100 selection:text-slate-900"
-            )}
-          >
+            {/* macOS Title Bar */}
             <div className={cn(
-              "flex items-center gap-2 text-[11px] pb-2 mb-3 border-b select-none",
-              isDark ? "text-zinc-500 border-white/[0.08]" : "text-slate-400 border-slate-100"
+              "px-4 py-3 border-b flex items-center justify-between gap-3 select-none",
+              isDark ? "bg-[#14161f] border-white/[0.08]" : "bg-slate-50/90 border-slate-200"
             )}>
-              <Terminal className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-              <span className={isDark ? "text-zinc-400" : "text-slate-600 font-medium"}>Masdika Cloud App Engine • Kaniko In-Cluster Pipeline</span>
-              <span>•</span>
-              <span className={cn("truncate", isDark ? "text-zinc-500" : "text-slate-400")}>Target: {app.name} ({app.buildType})</span>
+              {/* Traffic Light Dots + Window Title */}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e] inline-block shadow-2xs" />
+                  <span className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123] inline-block shadow-2xs" />
+                  <span className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29] inline-block shadow-2xs" />
+                </div>
+                <div className={cn(
+                  "flex items-center gap-2 pl-2 border-l min-w-0 font-mono text-xs font-bold",
+                  isDark ? "border-white/10 text-zinc-200" : "border-slate-300 text-slate-800"
+                )}>
+                  <FileText className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                  <span className="truncate">buildkit.log</span>
+                  <span className={cn(
+                    "hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-md font-mono font-medium border shrink-0",
+                    isDark ? "bg-white/5 border-white/10 text-zinc-400" : "bg-white border-slate-200 text-slate-600 shadow-2xs"
+                  )}>
+                    pipeline - 80x24
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => fetchLogs("build")}
+                  disabled={logsLoading}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer",
+                    isDark
+                      ? "bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300 hover:text-white"
+                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 shadow-2xs"
+                  )}
+                >
+                  <RefreshCw className={cn("w-3 h-3 text-cyan-500", logsLoading && "animate-spin")} />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  onClick={() => copyToClipboard(cleanTerminalLogs(buildLogs), "buildLogs")}
+                  className={cn(
+                    "p-1.5 rounded-lg border transition-all cursor-pointer",
+                    isDark
+                      ? "bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300 hover:text-white"
+                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 shadow-2xs"
+                  )}
+                  title="Copy build logs"
+                >
+                  {copiedField === "buildLogs" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
-            <pre className={cn("font-mono text-xs leading-relaxed whitespace-pre-wrap", isDark ? "text-emerald-400" : "text-slate-800")}>
-              {cleanTerminalLogs(buildLogs || app.lastBuildLog) || "No build logs available yet. Trigger a rebuild to see pipeline execution."}
-            </pre>
-          </div>
+
+            {/* Terminal Console Screen (Light in Light Mode like macOS window, dark in Dark Mode) */}
+            <div
+              ref={buildLogsContainerRef}
+              className={cn(
+                "p-4 sm:p-5 font-mono text-xs overflow-x-auto overflow-y-auto max-h-[550px] leading-relaxed whitespace-pre-wrap select-text transition-colors",
+                isDark
+                  ? "bg-[#090d16] text-emerald-400 selection:bg-cyan-500/30 selection:text-white"
+                  : "bg-white text-slate-800 selection:bg-cyan-100 selection:text-slate-900"
+              )}
+            >
+              <div className={cn(
+                "flex items-center gap-2 text-[11px] pb-2 mb-3 border-b select-none",
+                isDark ? "text-zinc-500 border-white/[0.08]" : "text-slate-400 border-slate-100"
+              )}>
+                <Terminal className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                <span className={isDark ? "text-zinc-400" : "text-slate-600 font-medium"}>Masdika Cloud App Engine • Kaniko In-Cluster Pipeline</span>
+                <span>•</span>
+                <span className={cn("truncate", isDark ? "text-zinc-500" : "text-slate-400")}>Target: {app.name} ({app.buildType})</span>
+              </div>
+              <pre className={cn("font-mono text-xs leading-relaxed whitespace-pre-wrap", isDark ? "text-emerald-400" : "text-slate-800")}>
+                {cleanTerminalLogs(buildLogs || app.lastBuildLog) || "No build logs available yet. Trigger a rebuild to see pipeline execution."}
+              </pre>
+            </div>
           </div>
         </div>
       )}
@@ -2515,158 +2515,158 @@ export default function AppPlatformDetailPage({
                 </div>
               </div>
             ) : (
-            <>
-            {/* Dockerfile Source Toggle */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <span className={cn("text-[11px] font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
-                Dockerfile Source
-              </span>
-              <div className={cn(
-                "grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto",
-                isDark ? "border-white/10 bg-[#0a0a0c]" : "border-slate-200 bg-slate-50"
-              )}>
-                <button
-                  type="button"
-                  onClick={() => setSettingsDockerfileSource("REPO")}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
-                    settingsDockerfileSource === "REPO"
-                      ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
-                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  From Git Repo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSettingsDockerfileSource("INLINE")}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
-                    settingsDockerfileSource === "INLINE"
-                      ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
-                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  Write / Edit Inline
-                </button>
-              </div>
-            </div>
-
-            {/* Git URL & Branch Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  Git Repository URL
-                </label>
-                <input
-                  type="url"
-                  required
-                  value={settingsGitUrl}
-                  onChange={(e) => setSettingsGitUrl(e.target.value)}
-                  placeholder="https://github.com/username/repository.git"
-                  className={cn(
-                    "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
-                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
-                  )}
-                />
-              </div>
-
-              <div>
-                <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  Git Branch
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={settingsBranch}
-                  onChange={(e) => setSettingsBranch(e.target.value)}
-                  placeholder="main"
-                  className={cn(
-                    "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
-                    isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
-                  )}
-                />
-              </div>
-            </div>
-
-            {/* Dockerfile Repo Path or Inline Editor + Port */}
-            {settingsDockerfileSource === "REPO" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
-                    Dockerfile Path in Repository
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDockerfilePath}
-                    onChange={(e) => setSettingsDockerfilePath(e.target.value)}
-                    placeholder="Dockerfile"
-                    className={cn(
-                      "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
-                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
-                    )}
-                  />
-                  <p className={cn("text-[11px] mt-1", isDark ? "text-zinc-500" : "text-slate-500")}>
-                    Relative path to Dockerfile inside repo (e.g. <code>Dockerfile</code> or <code>docker/Dockerfile.prod</code>).
-                  </p>
+              <>
+                {/* Dockerfile Source Toggle */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className={cn("text-[11px] font-semibold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+                    Dockerfile Source
+                  </span>
+                  <div className={cn(
+                    "grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto",
+                    isDark ? "border-white/10 bg-[#0a0a0c]" : "border-slate-200 bg-slate-50"
+                  )}>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsDockerfileSource("REPO")}
+                      className={cn(
+                        "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
+                        settingsDockerfileSource === "REPO"
+                          ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                          : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                      )}
+                    >
+                      From Git Repo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsDockerfileSource("INLINE")}
+                      className={cn(
+                        "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
+                        settingsDockerfileSource === "INLINE"
+                          ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                          : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                      )}
+                    >
+                      Write / Edit Inline
+                    </button>
+                  </div>
                 </div>
 
-                <div>
-                  <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
-                    Container Exposed Port
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    max={65535}
-                    value={settingsAppPort}
-                    onChange={(e) => setSettingsAppPort(parseInt(e.target.value, 10) || 3000)}
-                    placeholder="3000"
-                    className={cn(
-                      "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
-                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
-                    )}
-                  />
-                  <p className={cn("text-[11px] mt-1", isDark ? "text-zinc-500" : "text-slate-500")}>
-                    The internal TCP port exposed by your Dockerfile (e.g. 3000, 80, 8080).
-                  </p>
+                {/* Git URL & Branch Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      Git Repository URL
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      value={settingsGitUrl}
+                      onChange={(e) => setSettingsGitUrl(e.target.value)}
+                      placeholder="https://github.com/username/repository.git"
+                      className={cn(
+                        "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                        isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                      )}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      Git Branch
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={settingsBranch}
+                      onChange={(e) => setSettingsBranch(e.target.value)}
+                      placeholder="main"
+                      className={cn(
+                        "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                        isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                      )}
+                    />
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-3 pt-1">
-                <MacCodeEditor
-                  value={settingsBuildCmd}
-                  onChange={setSettingsBuildCmd}
-                  filename="Dockerfile"
-                  badge="BuildKit"
-                  placeholder={"FROM node:20-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci && npm run build\nEXPOSE 3000\nCMD [\"npm\", \"start\"]"}
-                  rows={10}
-                  isDark={isDark}
-                  textColorClassName={isDark ? "text-emerald-300 placeholder-zinc-600" : "text-slate-800 placeholder-slate-400"}
-                />
-                <div className="sm:w-1/2">
-                  <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
-                    Container Exposed Port
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    max={65535}
-                    value={settingsAppPort}
-                    onChange={(e) => setSettingsAppPort(parseInt(e.target.value, 10) || 3000)}
-                    placeholder="3000"
-                    className={cn(
-                      "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
-                      isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
-                    )}
-                  />
-                </div>
-              </div>
-            )}
-            </>
+
+                {/* Dockerfile Repo Path or Inline Editor + Port */}
+                {settingsDockerfileSource === "REPO" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Dockerfile Path in Repository
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDockerfilePath}
+                        onChange={(e) => setSettingsDockerfilePath(e.target.value)}
+                        placeholder="Dockerfile"
+                        className={cn(
+                          "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                          isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                        )}
+                      />
+                      <p className={cn("text-[11px] mt-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        Relative path to Dockerfile inside repo (e.g. <code>Dockerfile</code> or <code>docker/Dockerfile.prod</code>).
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Container Exposed Port
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        max={65535}
+                        value={settingsAppPort}
+                        onChange={(e) => setSettingsAppPort(parseInt(e.target.value, 10) || 3000)}
+                        placeholder="3000"
+                        className={cn(
+                          "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                          isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                        )}
+                      />
+                      <p className={cn("text-[11px] mt-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        The internal TCP port exposed by your Dockerfile (e.g. 3000, 80, 8080).
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <MacCodeEditor
+                      value={settingsBuildCmd}
+                      onChange={setSettingsBuildCmd}
+                      filename="Dockerfile"
+                      badge="BuildKit"
+                      placeholder={"FROM node:20-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci && npm run build\nEXPOSE 3000\nCMD [\"npm\", \"start\"]"}
+                      rows={10}
+                      isDark={isDark}
+                      textColorClassName={isDark ? "text-emerald-300 placeholder-zinc-600" : "text-slate-800 placeholder-slate-400"}
+                    />
+                    <div className="sm:w-1/2">
+                      <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Container Exposed Port
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        max={65535}
+                        value={settingsAppPort}
+                        onChange={(e) => setSettingsAppPort(parseInt(e.target.value, 10) || 3000)}
+                        placeholder="3000"
+                        className={cn(
+                          "w-full px-3.5 py-2.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                          isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                        )}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Pre-Deploy / Release Command (Database Migration) */}
@@ -3217,35 +3217,35 @@ export default function AppPlatformDetailPage({
             confirmModal.action === "delete"
               ? "Terminate Application"
               : confirmModal.action === "delete-deployment"
-              ? `Delete #deployment-${confirmModal.deploymentNumber}`
-              : confirmModal.action === "clear-old-deployments"
-              ? "Clear Old Deployment History"
-              : confirmModal.action === "rebuild"
-              ? "Trigger Rebuild"
-              : `${confirmModal.action.toUpperCase()} Application`
+                ? `Delete #deployment-${confirmModal.deploymentNumber}`
+                : confirmModal.action === "clear-old-deployments"
+                  ? "Clear Old Deployment History"
+                  : confirmModal.action === "rebuild"
+                    ? "Trigger Rebuild"
+                    : `${confirmModal.action.toUpperCase()} Application`
           }
           description={
             confirmModal.action === "delete"
               ? `WARNING: This will permanently delete ${app.name} and clean up all Kubernetes deployments, services, and SSL certs.`
               : confirmModal.action === "delete-deployment"
-              ? `Are you sure you want to remove #deployment-${confirmModal.deploymentNumber} from deployment history?`
-              : confirmModal.action === "clear-old-deployments"
-              ? `This will remove all older deployment history records for ${app.name}, keeping only the latest deployment.`
-              : confirmModal.action === "rebuild"
-              ? `A new build job will clone ${app.gitUrl} (${app.branch}) and deploy a fresh image upon completion.`
-              : `Are you sure you want to execute ${confirmModal.action} on ${app.name}?`
+                ? `Are you sure you want to remove #deployment-${confirmModal.deploymentNumber} from deployment history?`
+                : confirmModal.action === "clear-old-deployments"
+                  ? `This will remove all older deployment history records for ${app.name}, keeping only the latest deployment.`
+                  : confirmModal.action === "rebuild"
+                    ? `A new build job will clone ${app.gitUrl} (${app.branch}) and deploy a fresh image upon completion.`
+                    : `Are you sure you want to execute ${confirmModal.action} on ${app.name}?`
           }
           confirmText={
             confirmModal.action === "delete"
               ? "Delete Permanently"
               : confirmModal.action === "delete-deployment" || confirmModal.action === "clear-old-deployments"
-              ? "Delete"
-              : "Confirm"
+                ? "Delete"
+                : "Confirm"
           }
           variant={
             confirmModal.action === "delete" ||
-            confirmModal.action === "delete-deployment" ||
-            confirmModal.action === "clear-old-deployments"
+              confirmModal.action === "delete-deployment" ||
+              confirmModal.action === "clear-old-deployments"
               ? "danger"
               : "warning"
           }
