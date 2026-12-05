@@ -1,28 +1,10 @@
 import { OG_IMAGE_PATH } from "@/lib/og-image";
 import { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import path from "path";
 
-async function getOgImage(imageUrl: string | null | undefined): Promise<string> {
-  if (!imageUrl) return OG_IMAGE_PATH;
-  try {
-    const sharpModule = await import('sharp');
-    const sharp = sharpModule.default || sharpModule;
-    if (imageUrl.startsWith("/")) {
-      const imgPath = path.join(process.cwd(), "public", imageUrl);
-      const meta = await sharp(imgPath).metadata();
-      const ratio = (meta.width || 1) / (meta.height || 1);
-      return ratio > 1.7 ? imageUrl : OG_IMAGE_PATH;
-    } else {
-      const res = await fetch(imageUrl, { signal: AbortSignal.timeout(3000) });
-      const buffer = Buffer.from(await res.arrayBuffer());
-      const meta = await sharp(buffer).metadata();
-      const ratio = (meta.width || 1) / (meta.height || 1);
-      return ratio > 1.7 ? imageUrl : OG_IMAGE_PATH;
-    }
-  } catch {
-    return OG_IMAGE_PATH;
-  }
+function resolveOgImage(imageUrl: string | null | undefined): string {
+  const trimmed = imageUrl?.trim();
+  return trimmed ? trimmed : OG_IMAGE_PATH;
 }
 
 export async function generateMetadata(
@@ -52,7 +34,7 @@ export async function generateMetadata(
     });
 
     const rawImage = episode.image || seriesFull?.image || null;
-    const ogImage = await getOgImage(rawImage);
+    const ogImage = resolveOgImage(rawImage);
 
     const epTitle = `${episode.title} - ${series.title}`;
     const description = episode.excerpt
