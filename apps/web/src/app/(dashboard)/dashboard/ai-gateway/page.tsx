@@ -2092,7 +2092,7 @@ aider --model openai/glm-5.3
                       label: `${k.name} · ${k.keyPrefix}...`,
                     }))}
                   placeholder="Select API Key..."
-                  className="py-2.5 text-xs font-mono"
+                  className="h-10 py-0 text-xs font-mono"
                 />
               )}
             </div>
@@ -2109,7 +2109,7 @@ aider --model openai/glm-5.3
                   label: `${m.name} (${m.modelId}) - ${formatRupiah(m.inputPricePer1M)}/1M`,
                 }))}
                 placeholder="Select Model..."
-                className="py-2.5 text-xs font-semibold"
+                className="h-10 py-0 text-xs font-semibold"
               />
             </div>
 
@@ -2709,7 +2709,7 @@ aider --model openai/glm-5.3
                       label: `${k.name} (${k.keyPrefix}...)`,
                     })),
                   ]}
-                  className="py-2 text-xs font-semibold"
+                  className="h-10 py-0 text-xs font-semibold"
                 />
               </div>
 
@@ -2727,7 +2727,7 @@ aider --model openai/glm-5.3
                       label: m.name,
                     })),
                   ]}
-                  className="py-2 text-xs font-semibold"
+                  className="h-10 py-0 text-xs font-semibold"
                 />
               </div>
             </div>
@@ -2945,7 +2945,7 @@ aider --model openai/glm-5.3
                             { value: -1, label: `All (${searchedMonthByModel.length})` },
                           ]}
                           direction="up"
-                          className="py-1 px-2.5 text-xs font-semibold rounded-lg"
+                          className="h-10 py-0 px-2.5 text-xs font-semibold rounded-xl"
                         />
                       </div>
                     </div>
@@ -3116,7 +3116,7 @@ aider --model openai/glm-5.3
                             { value: -1, label: `All (${searchedUsageLogs.length})` },
                           ]}
                           direction="up"
-                          className="py-1 px-2.5 text-xs font-semibold rounded-lg"
+                          className="h-10 py-0 px-2.5 text-xs font-semibold rounded-xl"
                         />
                       </div>
                     </div>
@@ -3287,9 +3287,9 @@ aider --model openai/glm-5.3
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <span className={cn('text-xs font-medium', isDark ? 'text-zinc-400' : 'text-slate-600')}>Sort by</span>
-                <div className="w-44 sm:w-52">
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                <span className={cn('text-xs font-medium shrink-0', isDark ? 'text-zinc-400' : 'text-slate-600')}>Sort by</span>
+                <div className="flex-1 sm:w-52">
                   <Select
                     value={modelSortBy}
                     onChange={(val) => {
@@ -3297,7 +3297,7 @@ aider --model openai/glm-5.3
                       setModelCatalogPage(1);
                     }}
                     options={MODEL_SORT_OPTIONS}
-                    className="py-1.5 px-3 text-xs rounded-xl font-medium"
+                    className="h-10 py-0 px-3 text-xs rounded-xl font-medium"
                   />
                 </div>
               </div>
@@ -3772,7 +3772,7 @@ aider --model openai/glm-5.3
                           { value: -1, label: `All (${filteredModels.length})` },
                         ]}
                         direction="up"
-                        className="py-1 px-2.5 text-xs font-semibold rounded-lg"
+                        className="h-10 py-0 px-2.5 text-xs font-semibold rounded-xl"
                       />
                     </div>
                   </div>
@@ -3995,7 +3995,7 @@ aider --model openai/glm-5.3
                           { value: -1, label: `All (${imageModels.length})` },
                         ]}
                         direction="up"
-                        className="py-1 px-2.5 text-xs font-semibold rounded-lg"
+                        className="h-10 py-0 px-2.5 text-xs font-semibold rounded-xl"
                       />
                     </div>
                   </div>
