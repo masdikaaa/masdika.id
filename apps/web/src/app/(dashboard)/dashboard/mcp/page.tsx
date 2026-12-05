@@ -737,7 +737,7 @@ export default function McpDashboardPage() {
               {/* API Key Selector Custom Reinstall-style Dropdown */}
               <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
                 <span className={cn("text-xs font-bold uppercase tracking-wider shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>Key:</span>
-                <div className="flex-1 min-w-0 sm:w-auto sm:max-w-[260px] sm:flex-initial">
+                <div className="flex-1 min-w-0 sm:w-64 sm:flex-initial">
                   <Select
                     value={selectedKey}
                     onChange={(val) => setSelectedKey(String(val))}
@@ -756,7 +756,7 @@ export default function McpDashboardPage() {
                         : [{ value: "", label: <span className="text-xs">No keys found (Demo Key)</span> }]
                     }
                     placeholder="Select API Key"
-                    className="py-1.5 px-3 text-xs rounded-xl w-full"
+                    className="h-10 py-0 px-3 text-xs rounded-xl w-full"
                   />
                 </div>
                 {(() => {
@@ -965,7 +965,7 @@ export default function McpDashboardPage() {
                     };
                   })}
                   placeholder="Select Tool to Test"
-                  className="py-2.5 px-3.5 text-xs rounded-xl"
+                  className="h-10 py-0 px-3.5 text-xs rounded-xl"
                 />
               </div>
 

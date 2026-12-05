@@ -168,7 +168,7 @@ export function Select({
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
         className={cn(
-          "w-full flex items-center justify-between border rounded-xl px-4 py-3 text-sm text-left focus:outline-none transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+          "w-full h-10 flex items-center justify-between border rounded-xl px-3.5 py-0 text-sm text-left focus:outline-none transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
           isDark
             ? "bg-black/40 border-white/10 text-white focus:border-cyan-500 hover:border-cyan-500/50"
             : "bg-white border-slate-200 text-slate-900 focus:border-cyan-400 hover:border-cyan-400",

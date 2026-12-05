@@ -1304,8 +1304,8 @@ export async function triggerAppPlatformBuild(
               command: ['sh', '-c'],
               args: [
                 commitHash && /^[a-fA-F0-9]{4,40}$/.test(commitHash.trim())
-                  ? `echo "Cloning $MASDIKA_SAFE_URL and checking out commit ${commitHash.trim()}..." && git clone "$MASDIKA_GIT_URL" /workspace/src && cd /workspace/src && git checkout "${commitHash.trim()}" && cp -rf /workspace/src/. /workspace/ && cd /workspace && rm -rf /workspace/src${dockerfilePrepHook} && chmod -R 777 /workspace /masdika-df && echo "Commit ${commitHash.trim()} checked out. Handing off to BuildKit..."`
-                  : `echo "Cloning $MASDIKA_SAFE_URL (branch: $MASDIKA_GIT_BRANCH)..." && (git clone --depth=1 --branch "$MASDIKA_GIT_BRANCH" "$MASDIKA_GIT_URL" /workspace/src || git clone --depth=1 "$MASDIKA_GIT_URL" /workspace/src) && cp -rf /workspace/src/. /workspace/ && cd /workspace && rm -rf /workspace/src${dockerfilePrepHook} && chmod -R 777 /workspace /masdika-df && echo "Clone completed. Handing off to BuildKit..."`,
+                  ? `echo "Cloning $MASDIKA_SAFE_URL and checking out commit ${commitHash.trim()}..." && rm -rf /tmp/repo-clone && git clone "$MASDIKA_GIT_URL" /tmp/repo-clone && cd /tmp/repo-clone && git checkout "${commitHash.trim()}" && cp -rf /tmp/repo-clone/. /workspace/ && cd /workspace && rm -rf /tmp/repo-clone${dockerfilePrepHook} && chmod -R 777 /workspace /masdika-df && echo "Commit ${commitHash.trim()} checked out. Handing off to BuildKit..."`
+                  : `echo "Cloning $MASDIKA_SAFE_URL (branch: $MASDIKA_GIT_BRANCH)..." && rm -rf /tmp/repo-clone && (git clone --depth=1 --branch "$MASDIKA_GIT_BRANCH" "$MASDIKA_GIT_URL" /tmp/repo-clone || git clone --depth=1 "$MASDIKA_GIT_URL" /tmp/repo-clone) && cp -rf /tmp/repo-clone/. /workspace/ && cd /workspace && rm -rf /tmp/repo-clone${dockerfilePrepHook} && chmod -R 777 /workspace /masdika-df && echo "Clone completed. Handing off to BuildKit..."`,
               ],
               volumeMounts: [
                 {

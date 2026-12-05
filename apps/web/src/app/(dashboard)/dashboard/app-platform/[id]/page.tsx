@@ -214,6 +214,8 @@ export default function AppPlatformDetailPage({
   const [settingsBuildCache, setSettingsBuildCache] = useState(true);
   const [settingsPrPreview, setSettingsPrPreview] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [showQuickDockerfileEditor, setShowQuickDockerfileEditor] = useState(false);
+  const [savingQuickDockerfile, setSavingQuickDockerfile] = useState(false);
   const [upgradePlanCode, setUpgradePlanCode] = useState("1C1G");
   const [upgradingPlan, setUpgradingPlan] = useState(false);
 
@@ -633,6 +635,41 @@ export default function AppPlatformDetailPage({
     }
   };
 
+  const handleQuickDockerfileRebuild = async () => {
+    if (settingsDockerfileSource === "INLINE" && !settingsBuildCmd.trim()) {
+      toast.error("Please enter Dockerfile instructions before rebuilding.");
+      return;
+    }
+    setSavingQuickDockerfile(true);
+    const toastId = toast.loading("Saving Dockerfile & queuing rebuild...");
+    try {
+      const res = await fetch(`/api/user/app-platform/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          buildType: "DOCKERFILE",
+          buildMode: "DOCKERFILE",
+          dockerfilePath: settingsDockerfileSource === "REPO" ? (settingsDockerfilePath.trim() || "Dockerfile") : "Dockerfile",
+          buildCommand: settingsDockerfileSource === "INLINE" ? settingsBuildCmd.trim() : null,
+          appPort: Number(settingsAppPort) || 3000,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Dockerfile saved. Starting rebuild...", { id: toastId });
+        setShowQuickDockerfileEditor(false);
+        await fetchAppDetail();
+        handlePowerAction("rebuild");
+      } else {
+        toast.error(data.error || "Failed to save Dockerfile", { id: toastId });
+      }
+    } catch {
+      toast.error("Failed to save Dockerfile", { id: toastId });
+    } finally {
+      setSavingQuickDockerfile(false);
+    }
+  };
+
   const getStatusBadge = (status: string, buildStatus?: string | null) => {
     const s = (status || "").toUpperCase();
     if (buildStatus === "BUILDING" || s === "PROVISIONING") {
@@ -706,6 +743,7 @@ export default function AppPlatformDetailPage({
   const isRunning = app.status === "RUNNING";
   const isStopped = app.status === "STOPPED";
   const isSuspended = app.status === "SUSPENDED";
+  const isBuildFailed = app.status === "ERROR" || app.lastBuildStatus === "FAILED";
 
   return (
     <div className="space-y-6 max-w-full pb-16">
@@ -918,6 +956,58 @@ export default function AppPlatformDetailPage({
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (
         <div className="space-y-6">
+          {isBuildFailed && settingsSourceType === "GIT" && (
+            <div
+              className={cn(
+                "rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs",
+                isDark
+                  ? "bg-red-500/[0.07] border-red-500/25 text-red-100"
+                  : "bg-red-50/90 border-red-200 text-red-900"
+              )}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div className={cn(
+                  "p-2 rounded-xl border shrink-0 mt-0.5",
+                  isDark ? "bg-red-500/15 border-red-500/30 text-red-400" : "bg-white border-red-200 text-red-600"
+                )}>
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold">Latest Build Failed</h3>
+                  <p className={cn("text-xs mt-0.5 leading-relaxed", isDark ? "text-red-200/80" : "text-red-700")}>
+                    Inspect the build logs or edit your Dockerfile directly to fix the error and trigger a new build.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("build-logs")}
+                  className={cn(
+                    "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all text-center cursor-pointer",
+                    isDark
+                      ? "bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10"
+                      : "bg-white border-red-200 text-red-700 hover:bg-red-100/60"
+                  )}
+                >
+                  View Build Logs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsDockerfileSource("INLINE");
+                    setShowQuickDockerfileEditor(true);
+                    setActiveTab("build-logs");
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span>Edit Dockerfile &amp; Rebuild</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Primary Application Domain */}
           <div className={cn("rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1544,10 +1634,281 @@ export default function AppPlatformDetailPage({
 
       {/* TAB 2: BUILD LOGS */}
       {activeTab === "build-logs" && (
-        <div className={cn(
-          "rounded-2xl border overflow-hidden shadow-sm transition-all",
-          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
-        )}>
+        <div className="space-y-4">
+          {settingsSourceType === "GIT" && (isBuildFailed || showQuickDockerfileEditor) && (
+            <div
+              className={cn(
+                "rounded-2xl border overflow-hidden shadow-sm transition-all",
+                isBuildFailed
+                  ? isDark
+                    ? "bg-[#09090b] border-red-500/30"
+                    : "bg-white border-red-200"
+                  : isDark
+                  ? "bg-[#09090b] border-white/[0.08]"
+                  : "bg-white border-slate-200"
+              )}
+            >
+              {/* Banner Header */}
+              <div
+                className={cn(
+                  "px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                  isBuildFailed
+                    ? isDark
+                      ? "bg-red-500/[0.08] border-b border-red-500/20"
+                      : "bg-red-50/80 border-b border-red-200/80"
+                    : isDark
+                    ? "bg-white/[0.02] border-b border-white/[0.08]"
+                    : "bg-slate-50 border-b border-slate-200"
+                )}
+              >
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <div
+                    className={cn(
+                      "p-2 rounded-xl border shrink-0",
+                      isBuildFailed
+                        ? isDark
+                          ? "bg-red-500/15 border-red-500/30 text-red-400"
+                          : "bg-white border-red-200 text-red-600"
+                        : isDark
+                        ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+                        : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                    )}
+                  >
+                    {isBuildFailed ? <AlertTriangle className="w-4 h-4" /> : <Code2 className="w-4 h-4" />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {isBuildFailed ? "Build Failed — Edit Dockerfile & Rebuild" : "Quick Dockerfile Editor"}
+                      </h3>
+                      <span
+                        className={cn(
+                          "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border",
+                          settingsDockerfileSource === "INLINE"
+                            ? isDark
+                              ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                              : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                            : isDark
+                            ? "bg-white/5 border-white/10 text-zinc-400"
+                            : "bg-white border-slate-200 text-slate-600"
+                        )}
+                      >
+                        {settingsDockerfileSource === "INLINE" ? "Inline Dockerfile" : "Git Repo Dockerfile"}
+                      </span>
+                    </div>
+                    <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      Fix build instructions directly here and trigger a fresh BuildKit image build.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!showQuickDockerfileEditor && settingsDockerfileSource === "REPO" && !settingsBuildCmd.trim()) {
+                        setSettingsDockerfileSource("INLINE");
+                      }
+                      setShowQuickDockerfileEditor((prev) => !prev);
+                    }}
+                    className={cn(
+                      "w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer",
+                      showQuickDockerfileEditor
+                        ? isDark
+                          ? "bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10"
+                          : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                        : "bg-cyan-500 hover:bg-cyan-400 border-cyan-500 text-slate-950 shadow-xs"
+                    )}
+                  >
+                    <Code2 className="w-3.5 h-3.5" />
+                    <span>{showQuickDockerfileEditor ? "Hide Editor" : "Edit Dockerfile"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Collapsible Responsive Editor Body */}
+              {showQuickDockerfileEditor && (
+                <div className="p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div
+                      className={cn(
+                        "grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border w-full sm:w-auto",
+                        isDark ? "border-white/10 bg-[#0a0a0c]" : "border-slate-200 bg-slate-50"
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSettingsDockerfileSource("INLINE")}
+                        className={cn(
+                          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
+                          settingsDockerfileSource === "INLINE"
+                            ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                            : isDark
+                            ? "text-zinc-400 hover:text-white"
+                            : "text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        Inline Dockerfile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSettingsDockerfileSource("REPO")}
+                        className={cn(
+                          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
+                          settingsDockerfileSource === "REPO"
+                            ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                            : isDark
+                            ? "text-zinc-400 hover:text-white"
+                            : "text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        From Git Repo
+                      </button>
+                    </div>
+
+                    {settingsDockerfileSource === "INLINE" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSettingsBuildCmd(
+                            [
+                              "FROM node:22-alpine AS builder",
+                              "WORKDIR /app",
+                              "COPY package*.json ./",
+                              "RUN npm ci --ignore-scripts",
+                              "COPY . .",
+                              "RUN npm run build",
+                              "",
+                              "FROM node:22-alpine AS runner",
+                              "WORKDIR /app",
+                              "ENV NODE_ENV=production",
+                              "COPY --from=builder /app ./",
+                              "EXPOSE 3000",
+                              'CMD ["npm", "start"]',
+                            ].join("\n")
+                          )
+                        }
+                        className={cn(
+                          "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer self-start sm:self-auto",
+                          isDark
+                            ? "bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10 hover:text-white"
+                            : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                        )}
+                      >
+                        Load Node.js / Next.js Template
+                      </button>
+                    )}
+                  </div>
+
+                  {settingsDockerfileSource === "INLINE" ? (
+                    <div className="space-y-3">
+                      <MacCodeEditor
+                        value={settingsBuildCmd}
+                        onChange={setSettingsBuildCmd}
+                        filename="Dockerfile"
+                        badge="BuildKit"
+                        placeholder={"FROM node:22-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --ignore-scripts\nCOPY . .\nRUN npm run build\nEXPOSE 3000\nCMD [\"npm\", \"start\"]"}
+                        rows={12}
+                        isDark={isDark}
+                        textColorClassName={isDark ? "text-emerald-300 placeholder-zinc-600" : "text-slate-800 placeholder-slate-400"}
+                      />
+                      <div className="w-full sm:w-56">
+                        <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                          Container Exposed Port
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={65535}
+                          value={settingsAppPort}
+                          onChange={(e) => setSettingsAppPort(parseInt(e.target.value, 10) || 3000)}
+                          placeholder="3000"
+                          className={cn(
+                            "w-full h-10 px-3.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                            isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                          )}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                          Dockerfile Path in Repository
+                        </label>
+                        <input
+                          type="text"
+                          value={settingsDockerfilePath}
+                          onChange={(e) => setSettingsDockerfilePath(e.target.value)}
+                          placeholder="Dockerfile"
+                          className={cn(
+                            "w-full h-10 px-3.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                            isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                          )}
+                        />
+                      </div>
+                      <div>
+                        <label className={cn("text-[11px] font-semibold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                          Container Exposed Port
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={65535}
+                          value={settingsAppPort}
+                          onChange={(e) => setSettingsAppPort(parseInt(e.target.value, 10) || 3000)}
+                          placeholder="3000"
+                          className={cn(
+                            "w-full h-10 px-3.5 rounded-xl text-xs font-mono border transition-colors focus:outline-none focus:border-cyan-400",
+                            isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                          )}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-dashed border-white/10">
+                    <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      Saves your Dockerfile configuration and immediately triggers a new cluster build.
+                    </p>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickDockerfileEditor(false)}
+                        disabled={savingQuickDockerfile}
+                        className={cn(
+                          "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
+                          isDark
+                            ? "bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10"
+                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                        )}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleQuickDockerfileRebuild}
+                        disabled={savingQuickDockerfile || actionLoading}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        {savingQuickDockerfile ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Rocket className="w-3.5 h-3.5" />
+                        )}
+                        <span>{savingQuickDockerfile ? "Saving & Rebuilding..." : "Save & Rebuild"}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={cn(
+            "rounded-2xl border overflow-hidden shadow-sm transition-all",
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
+          )}>
           {/* macOS Title Bar */}
           <div className={cn(
             "px-4 py-3 border-b flex items-center justify-between gap-3 select-none",
@@ -1627,6 +1988,7 @@ export default function AppPlatformDetailPage({
             <pre className={cn("font-mono text-xs leading-relaxed whitespace-pre-wrap", isDark ? "text-emerald-400" : "text-slate-800")}>
               {cleanTerminalLogs(buildLogs || app.lastBuildLog) || "No build logs available yet. Trigger a rebuild to see pipeline execution."}
             </pre>
+          </div>
           </div>
         </div>
       )}
