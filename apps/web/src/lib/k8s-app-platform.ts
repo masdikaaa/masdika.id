@@ -1454,24 +1454,34 @@ export async function applyAppPlatformResources(
     ? (app.healthCheckPath.trim().startsWith('/') ? app.healthCheckPath.trim() : `/${app.healthCheckPath.trim()}`)
     : null;
 
+  const targetPort = app.appPort || 3000;
   const probes = cleanHealthPath
     ? {
         readinessProbe: {
-          httpGet: { path: cleanHealthPath, port: app.appPort || 3000 },
+          httpGet: { path: cleanHealthPath, port: targetPort },
           initialDelaySeconds: 5,
           periodSeconds: 5,
           timeoutSeconds: 3,
           failureThreshold: 6,
         },
         livenessProbe: {
-          httpGet: { path: cleanHealthPath, port: app.appPort || 3000 },
+          httpGet: { path: cleanHealthPath, port: targetPort },
           initialDelaySeconds: 25,
           periodSeconds: 15,
           timeoutSeconds: 5,
           failureThreshold: 4,
         },
       }
-    : {};
+    : {
+        // Universal TCP port readiness probe for all languages/frameworks so Traefik never routes before the app binds its port
+        readinessProbe: {
+          tcpSocket: { port: targetPort },
+          initialDelaySeconds: 3,
+          periodSeconds: 3,
+          timeoutSeconds: 2,
+          failureThreshold: 15,
+        },
+      };
 
   // 1. Create or Update Deployment
   const replicas = app.status === 'STOPPED' || app.status === 'SUSPENDED' ? 0 : 1;
@@ -3032,5 +3042,175 @@ export async function testAppPlatformClusterConnection(customConfig?: {
       message: `Connection failed: ${error?.message || 'Unable to connect to Cloud Apps Kubernetes API'}`,
       latencyMs: Date.now() - startTime,
     };
+  }
+}
+
+export interface AppPlatformLiveReadiness {
+  ready: boolean;
+  stage: 'STARTING_CONTAINER' | 'WARMING_ROUTE' | 'READY' | 'CRASH_LOOP';
+  readyReplicas: number;
+  desiredReplicas: number;
+  podPhase: string | null;
+  httpStatus: number | null;
+  message: string;
+}
+
+/**
+ * Checks real-time Kubernetes Deployment readiness (readyReplicas >= 1) and
+ * public HTTPS endpoint reachability (ensuring no 502/503/504 or Traefik 404).
+ */
+export async function getAppPlatformLiveReadiness(
+  app: {
+    subdomain: string;
+    status: string;
+    k8sNamespace?: string | null;
+    k8sDeployment?: string | null;
+    appPort?: number | null;
+  },
+  httpsUrl?: string | null
+): Promise<AppPlatformLiveReadiness | null> {
+  if (app.status !== 'RUNNING') {
+    return null;
+  }
+
+  try {
+    const { appsApi, coreApi } = await getAppPlatformK8sClients();
+    const namespace = app.k8sNamespace || 'app-platform';
+    const deploymentName = app.k8sDeployment || `app-${app.subdomain}`;
+
+    let desiredReplicas = 1;
+    let readyReplicas = 0;
+
+    try {
+      const depRes: any = await (appsApi as any).readNamespacedDeployment({
+        name: deploymentName,
+        namespace,
+      });
+      const dep = depRes?.body || depRes;
+      desiredReplicas = dep?.spec?.replicas ?? 1;
+      readyReplicas = dep?.status?.readyReplicas ?? 0;
+    } catch {
+      return {
+        ready: false,
+        stage: 'STARTING_CONTAINER',
+        readyReplicas: 0,
+        desiredReplicas: 1,
+        podPhase: 'Pending',
+        httpStatus: null,
+        message: 'Scheduling application deployment in cluster...',
+      };
+    }
+
+    if (readyReplicas < 1) {
+      let podPhase: string | null = 'Pending';
+      let waitingReason: string | null = null;
+
+      try {
+        const podsRes: any = await (coreApi as any).listNamespacedPod({
+          namespace,
+          labelSelector: `app=${app.subdomain}`,
+        });
+        const pods = (podsRes?.items || podsRes?.body?.items || []).filter((p: any) =>
+          p.spec?.containers?.some((c: any) => c.name === 'app')
+        );
+        const latestPod = pods[0];
+        if (latestPod) {
+          podPhase = latestPod?.status?.phase || 'Pending';
+          const appCs = latestPod?.status?.containerStatuses?.find((c: any) => c.name === 'app');
+          waitingReason = appCs?.state?.waiting?.reason || null;
+        }
+      } catch {
+        // ignore pod lookup failure
+      }
+
+      const isCrash =
+        waitingReason === 'CrashLoopBackOff' ||
+        waitingReason === 'ImagePullBackOff' ||
+        waitingReason === 'ErrImagePull' ||
+        waitingReason === 'CreateContainerConfigError';
+
+      return {
+        ready: false,
+        stage: isCrash ? 'CRASH_LOOP' : 'STARTING_CONTAINER',
+        readyReplicas,
+        desiredReplicas,
+        podPhase: waitingReason || podPhase,
+        httpStatus: null,
+        message: isCrash
+          ? `Container issue detected (${waitingReason}). Check Runtime Logs for details.`
+          : `Starting container & waiting for port ${app.appPort || 3000} (${waitingReason || podPhase})...`,
+      };
+    }
+
+    // Container is Ready in K8s; verify Traefik public route is live (no 502/503/504 or Traefik 404)
+    if (httpsUrl) {
+      try {
+        const res = await fetch(httpsUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: AbortSignal.timeout(1800),
+        });
+        const status = res.status;
+
+        if (status === 502 || status === 503 || status === 504) {
+          return {
+            ready: false,
+            stage: 'WARMING_ROUTE',
+            readyReplicas,
+            desiredReplicas,
+            podPhase: 'Running',
+            httpStatus: status,
+            message: `Container is up. Waiting for gateway route to sync (HTTP ${status})...`,
+          };
+        }
+
+        if (status === 404) {
+          const snippet = (await res.text().catch(() => '')).slice(0, 64).trim();
+          if (snippet === '404 page not found') {
+            return {
+              ready: false,
+              stage: 'WARMING_ROUTE',
+              readyReplicas,
+              desiredReplicas,
+              podPhase: 'Running',
+              httpStatus: 404,
+              message: 'Container is up. Waiting for ingress route propagation (404)...',
+            };
+          }
+        }
+
+        return {
+          ready: true,
+          stage: 'READY',
+          readyReplicas,
+          desiredReplicas,
+          podPhase: 'Running',
+          httpStatus: status,
+          message: 'Application is live and accepting traffic.',
+        };
+      } catch {
+        return {
+          ready: false,
+          stage: 'WARMING_ROUTE',
+          readyReplicas,
+          desiredReplicas,
+          podPhase: 'Running',
+          httpStatus: null,
+          message: 'Container is up. Warming up HTTPS gateway & TLS route...',
+        };
+      }
+    }
+
+    return {
+      ready: true,
+      stage: 'READY',
+      readyReplicas,
+      desiredReplicas,
+      podPhase: 'Running',
+      httpStatus: null,
+      message: 'Application container is ready.',
+    };
+  } catch {
+    return null;
   }
 }

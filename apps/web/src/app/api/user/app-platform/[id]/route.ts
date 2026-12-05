@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth-middleware";
 import {
   deleteAppPlatformResources,
   getAppPlatformClusterConfig,
+  getAppPlatformLiveReadiness,
   applyAppPlatformResources,
   syncAppPlatformBuildProgress,
   validateExternalDockerImage,
@@ -73,7 +74,12 @@ export async function GET(
     const baseDomain = clusterConfig?.publicDomain || "app.masdikacloud.my.id";
     const publicIp = clusterConfig?.publicIp || "206.237.98.230";
     const fullDomain = `${app.subdomain}.${baseDomain}`;
+    const httpsUrl = `https://${fullDomain}`;
     const plan = getAppPlatformPlan(app.planName);
+    const liveReadiness =
+      app.status === "RUNNING"
+        ? await getAppPlatformLiveReadiness(app, httpsUrl).catch(() => null)
+        : null;
 
     const { registryPassword: _rawRegPwd, ...safeApp } = app as any;
     return NextResponse.json({
@@ -84,9 +90,10 @@ export async function GET(
         gitUrl: stripGitUrlCredentials(app.gitUrl),
         fullDomain,
         publicIp,
-        httpsUrl: `https://${fullDomain}`,
+        httpsUrl,
         nodePortUrl: `http://${publicIp}:${app.port}`,
         plan,
+        liveReadiness,
       },
     });
   } catch (error: any) {

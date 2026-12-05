@@ -183,6 +183,7 @@ export default function AppPlatformDetailPage({
   const buildLogsContainerRef = useRef<HTMLDivElement>(null);
   const runtimeLogsContainerRef = useRef<HTMLDivElement>(null);
   const depLogsPreRef = useRef<HTMLPreElement>(null);
+  const wasWarmingUpRef = useRef(false);
 
   // Settings edit state
   const [settingsGitUrl, setSettingsGitUrl] = useState("");
@@ -331,21 +332,30 @@ export default function AppPlatformDetailPage({
     }
   }, [app?.name]);
 
-  // Poll app status every 4 seconds if queued, building or provisioning
+  // Poll app status if building, provisioning, or waiting for container/route readiness
   useEffect(() => {
+    const isWarming = Boolean(app?.status === "RUNNING" && app?.liveReadiness && !app.liveReadiness.ready);
+    if (isWarming) {
+      wasWarmingUpRef.current = true;
+    } else if (wasWarmingUpRef.current && app?.status === "RUNNING" && app?.liveReadiness?.ready) {
+      wasWarmingUpRef.current = false;
+      toast.success("Application is live and ready to access!");
+    }
+
     const shouldPoll =
       app?.lastBuildStatus === "BUILDING" ||
       app?.lastBuildStatus === "QUEUED" ||
       app?.status === "BUILDING" ||
-      app?.status === "PROVISIONING";
+      app?.status === "PROVISIONING" ||
+      isWarming;
     if (!shouldPoll) return;
 
     const interval = setInterval(() => {
       fetchAppDetail();
       if (activeTab === "build-logs") fetchLogs("build");
-    }, 4000);
+    }, isWarming ? 2500 : 4000);
     return () => clearInterval(interval);
-  }, [app?.lastBuildStatus, app?.status, activeTab]);
+  }, [app?.lastBuildStatus, app?.status, app?.liveReadiness?.ready, activeTab]);
 
   // Fetch logs when user switches tabs
   useEffect(() => {
@@ -670,7 +680,11 @@ export default function AppPlatformDetailPage({
     }
   };
 
-  const getStatusBadge = (status: string, buildStatus?: string | null) => {
+  const getStatusBadge = (
+    status: string,
+    buildStatus?: string | null,
+    liveReadiness?: { ready?: boolean; stage?: string } | null
+  ) => {
     const s = (status || "").toUpperCase();
     if (buildStatus === "BUILDING" || s === "PROVISIONING") {
       return (
@@ -682,6 +696,22 @@ export default function AppPlatformDetailPage({
     }
     switch (s) {
       case "RUNNING":
+        if (liveReadiness && !liveReadiness.ready) {
+          if (liveReadiness.stage === "CRASH_LOOP") {
+            return (
+              <span className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border", isDark ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200")}>
+                <AlertTriangle className="w-3 h-3" />
+                UNHEALTHY
+              </span>
+            );
+          }
+          return (
+            <span className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border", isDark ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              STARTING UP
+            </span>
+          );
+        }
         return (
           <span className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border", isDark ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -786,7 +816,7 @@ export default function AppPlatformDetailPage({
                 <h1 className={cn("text-xl sm:text-2xl font-black tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
                   {app.name}
                 </h1>
-                {getStatusBadge(app.status, app.lastBuildStatus)}
+                {getStatusBadge(app.status, app.lastBuildStatus, app.liveReadiness)}
                 <span className={cn("text-xs font-bold px-2.5 py-0.5 rounded-full border", isDark ? "bg-white/5 border-white/10 text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700")}>
                   {app.buildType}
                 </span>
@@ -1008,6 +1038,91 @@ export default function AppPlatformDetailPage({
             </div>
           )}
 
+          {/* Live Container & Gateway Readiness Banner (prevents premature 502/404 clicks) */}
+          {isRunning && app.liveReadiness && !app.liveReadiness.ready && (
+            <div
+              className={cn(
+                "rounded-2xl border p-4 sm:p-5 space-y-3.5 shadow-2xs",
+                app.liveReadiness.stage === "CRASH_LOOP"
+                  ? isDark
+                    ? "bg-red-500/[0.07] border-red-500/25 text-red-100"
+                    : "bg-red-50/90 border-red-200 text-red-900"
+                  : isDark
+                  ? "bg-cyan-500/[0.06] border-cyan-500/25 text-cyan-50"
+                  : "bg-cyan-50/80 border-cyan-200 text-slate-900"
+              )}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className={cn(
+                      "p-2 rounded-xl border shrink-0 mt-0.5",
+                      app.liveReadiness.stage === "CRASH_LOOP"
+                        ? isDark
+                          ? "bg-red-500/15 border-red-500/30 text-red-400"
+                          : "bg-white border-red-200 text-red-600"
+                        : isDark
+                        ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                        : "bg-white border-cyan-200 text-cyan-600"
+                    )}
+                  >
+                    {app.liveReadiness.stage === "CRASH_LOOP" ? (
+                      <AlertTriangle className="w-4 h-4" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold">
+                      {app.liveReadiness.stage === "CRASH_LOOP"
+                        ? "Container Failed to Start"
+                        : "Warming Up Container & Public Route..."}
+                    </h3>
+                    <p className={cn("text-xs mt-0.5 leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+                      {app.liveReadiness.message}
+                    </p>
+                  </div>
+                </div>
+
+                {app.liveReadiness.stage === "CRASH_LOOP" && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("runtime-logs")}
+                    className={cn(
+                      "px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0",
+                      isDark
+                        ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
+                        : "bg-white border-red-200 text-red-700 hover:bg-red-100/60"
+                    )}
+                  >
+                    View Runtime Logs
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div className={cn("px-3 py-2 rounded-xl border text-xs flex items-center gap-2", isDark ? "bg-black/30 border-white/[0.08]" : "bg-white/80 border-slate-200")}>
+                  <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="font-semibold truncate">1. Image Built</span>
+                </div>
+                <div className={cn("px-3 py-2 rounded-xl border text-xs flex items-center gap-2", isDark ? "bg-black/30 border-white/[0.08]" : "bg-white/80 border-slate-200")}>
+                  {app.liveReadiness.readyReplicas >= 1 ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5 text-cyan-500 animate-spin shrink-0" />
+                  )}
+                  <span className="font-semibold truncate">
+                    2. Container Port {app.appPort || 3000} {app.liveReadiness.readyReplicas >= 1 ? "Ready" : "Starting"}
+                  </span>
+                </div>
+                <div className={cn("px-3 py-2 rounded-xl border text-xs flex items-center gap-2", isDark ? "bg-black/30 border-white/[0.08]" : "bg-white/80 border-slate-200")}>
+                  <RefreshCw className="w-3.5 h-3.5 text-cyan-500 animate-spin shrink-0" />
+                  <span className="font-semibold truncate">3. HTTPS Gateway Syncing</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Primary Application Domain */}
           <div className={cn("rounded-2xl border p-5 sm:p-6 shadow-2xs space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1016,10 +1131,17 @@ export default function AppPlatformDetailPage({
                   <Globe className="w-4 h-4 text-cyan-500 shrink-0" />
                   <span>Primary Application Domain</span>
                 </span>
-                <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  SSL ACTIVE
-                </span>
+                {isRunning && app.liveReadiness && !app.liveReadiness.ready ? (
+                  <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                    WARMING UP
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    SSL ACTIVE
+                  </span>
+                )}
               </div>
               <div className={cn("text-xs flex items-center gap-1.5 font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
                 <span>Subdomain:</span>
@@ -1033,15 +1155,28 @@ export default function AppPlatformDetailPage({
             )}>
               <span className="truncate font-semibold text-cyan-500">{app.httpsUrl}</span>
               <div className="flex items-center gap-1.5 shrink-0">
-                <a
-                  href={app.httpsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn("p-1.5 rounded-lg border transition-all cursor-pointer", isDark ? "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5" : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100")}
-                  title="Open in new tab"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
+                {isRunning && app.liveReadiness && !app.liveReadiness.ready ? (
+                  <span
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg border text-[11px] font-sans font-semibold inline-flex items-center gap-1.5",
+                      isDark ? "border-amber-500/25 bg-amber-500/10 text-amber-300" : "border-amber-200 bg-amber-50 text-amber-700"
+                    )}
+                    title="Waiting for container and Traefik gateway to become ready"
+                  >
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                    <span className="hidden sm:inline">Waiting Ready...</span>
+                  </span>
+                ) : (
+                  <a
+                    href={app.httpsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={cn("p-1.5 rounded-lg border transition-all cursor-pointer", isDark ? "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5" : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100")}
+                    title="Open in new tab"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
                 <button
                   onClick={() => copyToClipboard(app.httpsUrl, "httpsUrl")}
                   className={cn("p-1.5 rounded-lg border transition-all cursor-pointer", isDark ? "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5" : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100")}
