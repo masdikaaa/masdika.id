@@ -216,7 +216,11 @@ export async function POST(
         data: { rootPassword: encryptedPwd },
       });
       if (vps.status === 'RUNNING') {
-        await execNatVpsCommand(vps, `echo 'root:${newPlain.replace(/'/g, "'\\''")}' | chpasswd`).catch(() => {});
+        const chpasswdB64 = Buffer.from(`root:${newPlain}\n`, 'utf8').toString('base64');
+        await execNatVpsCommand(
+          vps,
+          `printf '%s' '${chpasswdB64}' | base64 -d | chpasswd && passwd -u root >/dev/null 2>&1 || true`
+        ).catch(() => {});
         await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }).catch(() => {});
       }
       return NextResponse.json({

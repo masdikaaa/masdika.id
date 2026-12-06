@@ -412,31 +412,42 @@ export default function NatVpsDetailPage() {
         const stageLabel = stageLabelMap[stage] || stage;
 
         return (
-          <div className="p-4 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 space-y-3">
+          <div className={cn(
+            "p-4 rounded-2xl border space-y-3",
+            isDark ? "border-cyan-500/30 bg-cyan-500/10" : "border-cyan-300 bg-cyan-50/90"
+          )}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center shrink-0">
-                  <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                <div className={cn(
+                  "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+                  isDark ? "bg-cyan-500/15 border-cyan-400/30" : "bg-cyan-100 border-cyan-300"
+                )}>
+                  <Loader2 className={cn("w-5 h-5 animate-spin", isDark ? "text-cyan-400" : "text-cyan-700")} />
                 </div>
-                <div className="text-xs text-cyan-100 space-y-0.5 min-w-0">
-                  <p className="font-bold text-cyan-300">Building Container &amp; Configuring SSH Access</p>
-                  <p className="text-cyan-200/80 leading-relaxed">
+                <div className="text-xs space-y-0.5 min-w-0">
+                  <p className={cn("font-bold", isDark ? "text-cyan-300" : "text-cyan-950")}>
+                    Building Container &amp; Configuring SSH Access
+                  </p>
+                  <p className={cn("leading-relaxed", isDark ? "text-cyan-200/80" : "text-cyan-900")}>
                     {vps.buildMessage || "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready."}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                <span className="px-2.5 py-1 rounded-lg bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold">
+                <span className={cn(
+                  "px-2.5 py-1 rounded-lg border font-mono text-[10px] font-bold",
+                  isDark ? "bg-cyan-400/15 border-cyan-400/30 text-cyan-300" : "bg-cyan-100 border-cyan-300 text-cyan-900"
+                )}>
                   {stageLabel}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 font-mono text-[11px] font-extrabold">
+                <span className="px-2.5 py-1 rounded-lg bg-cyan-500 text-white dark:bg-cyan-400 dark:text-slate-950 font-mono text-[11px] font-extrabold">
                   {progressPct}%
                 </span>
               </div>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-cyan-950/60 overflow-hidden">
+            <div className={cn("w-full h-1.5 rounded-full overflow-hidden", isDark ? "bg-cyan-950/60" : "bg-cyan-200")}>
               <div
-                className="h-full rounded-full bg-cyan-400 transition-all duration-500"
+                className={cn("h-full rounded-full transition-all duration-500", isDark ? "bg-cyan-400" : "bg-cyan-600")}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -445,11 +456,14 @@ export default function NatVpsDetailPage() {
       })()}
 
       {isSuspended && (
-        <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className={cn(
+          "p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+          isDark ? "border-rose-500/30 bg-rose-500/10" : "border-rose-300 bg-rose-50"
+        )}>
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-rose-200 space-y-0.5">
-              <p className="font-bold text-rose-300">Instance Suspended (3-Day Grace Period Active)</p>
+            <AlertTriangle className={cn("w-5 h-5 shrink-0 mt-0.5", isDark ? "text-rose-400" : "text-rose-600")} />
+            <div className={cn("text-xs space-y-0.5", isDark ? "text-rose-200" : "text-rose-900")}>
+              <p className={cn("font-bold", isDark ? "text-rose-300" : "text-rose-950")}>Instance Suspended (3-Day Grace Period Active)</p>
               <p>{vps.suspendReason || "Insufficient balance for hourly billing. Top up your wallet to auto-reactivate your container without data loss."}</p>
             </div>
           </div>
@@ -510,18 +524,28 @@ export default function NatVpsDetailPage() {
               </div>
 
               <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
                   Root Password
                 </span>
-                <div className="flex items-center justify-between gap-2">
-                  <code className={cn("text-xs font-mono", isDark ? "text-white" : "text-slate-900")}>
-                    {showPassword ? vps.rootPassword : "••••••••••••••••••••"}
-                  </code>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => setShowPassword(!showPassword)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+                    <code className={cn("text-xs font-mono break-all", isDark ? "text-white" : "text-slate-900")}>
+                      {showPassword ? vps.rootPassword : "••••••••••••••••••••"}
+                    </code>
+                    <div className="flex items-center gap-1 shrink-0 sm:hidden">
+                      <button onClick={() => setShowPassword(!showPassword)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                      <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                        {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:flex items-center gap-1.5 shrink-0">
+                    <button onClick={() => setShowPassword(!showPassword)} className="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
-                    <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                    <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
                       {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                     </button>
                     <button
@@ -531,14 +555,29 @@ export default function NatVpsDetailPage() {
                         setShowChangePwdModal(true);
                       }}
                       disabled={!!actionLoading}
-                      className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/15 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+                      className={cn(
+                        "px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] sm:text-[10px] font-bold cursor-pointer flex items-center justify-center gap-1",
+                        isDark
+                          ? "bg-white/5 hover:bg-white/10 text-zinc-200 border-white/15"
+                          : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                      )}
                     >
                       <KeyRound className="w-3 h-3" /> Change
                     </button>
                     <button
-                      onClick={() => runAction("reset-password", {}, "Root password reset and applied")}
+                      onClick={() =>
+                        setConfirmModal({
+                          open: true,
+                          title: "Reset Root Password",
+                          message: "Generate a new random 16-character root password and apply it to this container? Your current root password will stop working.",
+                          variant: "warning",
+                          onConfirm: async () => {
+                            await runAction("reset-password", {}, "Root password reset and applied");
+                          },
+                        })
+                      }
                       disabled={!!actionLoading}
-                      className="px-2 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+                      className="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-[11px] sm:text-[10px] font-bold cursor-pointer flex items-center justify-center gap-1"
                     >
                       <RotateCw className="w-3 h-3" /> Reset
                     </button>
@@ -1080,15 +1119,15 @@ export default function NatVpsDetailPage() {
       {/* REINSTALL OS MODAL */}
       {showReinstallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className={cn("w-full max-w-lg rounded-2xl border p-6 space-y-4", isDark ? "bg-[#111116] border-white/[0.1]" : "bg-white border-slate-200")}>
+          <div className={cn("w-full max-w-lg rounded-2xl border p-6 space-y-4", isDark ? "bg-[#0c0c0e] border-white/[0.1]" : "bg-white border-slate-200 shadow-xl")}>
             <div className="flex items-center justify-between">
               <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Reinstall Operating System</h3>
-              <button onClick={() => setShowReinstallModal(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+              <button onClick={() => setShowReinstallModal(false)} className="text-zinc-400 hover:text-cyan-400 cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
-            <p className={cn("text-xs text-amber-400")}>
+            <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-600")}>
               Reinstalling replaces the container root OS image and resets your root password. Your NodePort and Traefik domains remain configured.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
               {Object.entries(
                 ((vps.osTemplates || []) as any[]).reduce<Record<string, any[]>>((acc, os) => {
                   const key = os.family || "linux";
@@ -1139,14 +1178,19 @@ export default function NatVpsDetailPage() {
               })}
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setShowReinstallModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
+              <button
+                onClick={() => setShowReinstallModal(false)}
+                className={cn("px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-50")}
+              >
+                Cancel
+              </button>
               <button
                 onClick={async () => {
                   const res = await runAction("reinstall", { osId: reinstallOsId }, "OS reinstalled successfully");
                   if (res) setShowReinstallModal(false);
                 }}
                 disabled={!!actionLoading || !reinstallOsId}
-                className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 Reinstall Now
               </button>

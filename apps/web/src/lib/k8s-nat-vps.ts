@@ -326,7 +326,7 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
     tpl.packageManager === 'apk'
       ? 'apk update -q && apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
       : tpl.packageManager === 'dnf'
-      ? 'dnf install -y -q openssh-server passwd sudo curl iproute procps-ng'
+      ? 'dnf install -y -q openssh-server passwd shadow-utils sudo curl iproute procps-ng'
       : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
 
   return `#!/bin/sh
@@ -343,10 +343,13 @@ else
 fi
 chmod 600 /etc/ssh/ssh_host_*_key 2>/dev/null || true
 if [ -n "$NAT_ROOT_PASSWORD" ]; then
-  echo "root:$NAT_ROOT_PASSWORD" | chpasswd
+  passwd -u root >/dev/null 2>&1 || true
+  printf 'root:%s\n' "$NAT_ROOT_PASSWORD" | chpasswd
 fi
-sed -i 's/^#*PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config || echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
-sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+mkdir -p /etc/ssh/sshd_config.d
+printf 'PermitRootLogin yes\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\n' > /etc/ssh/sshd_config.d/00-masdika.conf
+grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config || echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
 SSHD_BIN=$(command -v sshd || echo "/usr/sbin/sshd")
 exec "$SSHD_BIN" -D -e
