@@ -23,6 +23,8 @@ import {
   Gauge,
   AlertTriangle,
   X,
+  Terminal,
+  Shield,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,7 @@ interface AdminNatVpsItem {
   memoryLimitMb: number;
   memoryPercent: number;
   isHighUsage: boolean;
+  abuseStreakMinutes?: number;
   portForwards?: Array<{ id: number; publicPort: number; internalPort: number; protocol: string }>;
   domains?: Array<{ id: number; domain: string; targetPort: number; isDefault: boolean }>;
   createdAt: string;
@@ -85,6 +88,7 @@ interface NatVpsClusterStats {
   maxDiskGb: number;
   maxBandwidthMbps: number;
   publicIp: string;
+  autoSuspendEnabled?: boolean;
 }
 
 const SUSPEND_REASON_PRESETS = [
@@ -144,6 +148,61 @@ export default function AdminNatVpsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<AdminNatVpsItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [inspectTarget, setInspectTarget] = useState<AdminNatVpsItem | null>(null);
+  const [inspectLoading, setInspectLoading] = useState(false);
+  const [inspectData, setInspectData] = useState<{
+    sockets: Array<{ proto: string; state: string; localAddr: string; process: string }>;
+    processes: Array<{ pid: string; cpu: string; mem: string; comm: string; args: string }>;
+    rawSs: string;
+    rawPs: string;
+    topOffender: string | null;
+  } | null>(null);
+  const [showRawInspect, setShowRawInspect] = useState(false);
+
+  const handleInspectPod = async (svc: AdminNatVpsItem) => {
+    setInspectTarget(svc);
+    setInspectLoading(true);
+    setInspectData(null);
+    setShowRawInspect(false);
+    try {
+      const res = await fetch("/api/admin/nat-vps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: svc.id, action: "inspect" }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setInspectData(json.data);
+      } else {
+        toast.error(json.error || "Failed to inspect pod");
+      }
+    } catch {
+      toast.error("Failed to inspect pod");
+    } finally {
+      setInspectLoading(false);
+    }
+  };
+
+  const handleToggleAutoSuspend = async () => {
+    const nextVal = !(stats?.autoSuspendEnabled ?? true);
+    try {
+      const res = await fetch("/api/admin/nat-vps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle-auto-suspend", enabled: nextVal }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(json.message);
+        fetchAll(true);
+      } else {
+        toast.error(json.error || "Failed to update setting");
+      }
+    } catch {
+      toast.error("Failed to update auto-suspend setting");
+    }
+  };
 
   const fetchAll = useCallback(async (silent = false) => {
     try {
@@ -373,6 +432,12 @@ export default function AdminNatVpsPage() {
             />
           </div>
         </div>
+        {(svc.cpuPercent >= 95 || (svc.abuseStreakMinutes ?? 0) > 0) && (
+          <div className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400 inline-flex items-center gap-1">
+            <Flame className="w-3 h-3" />
+            <span>CPU &ge;95%: {svc.abuseStreakMinutes ?? 0}m / 10m auto-suspend</span>
+          </div>
+        )}
       </div>
     );
   };
@@ -396,6 +461,25 @@ export default function AdminNatVpsPage() {
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={handleToggleAutoSuspend}
+            className={cn(
+              "h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 border cursor-pointer",
+              (stats?.autoSuspendEnabled ?? true)
+                ? isDark
+                  ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                  : "bg-rose-50 border-rose-200 text-rose-700"
+                : isDark
+                  ? "border-white/10 bg-white/5 text-zinc-400"
+                  : "border-slate-200 bg-white text-slate-600"
+            )}
+            title="Auto-suspend pods running >=95% CPU for 10 consecutive minutes"
+          >
+            <Shield className="w-3.5 h-3.5" />
+            <span>{(stats?.autoSuspendEnabled ?? true) ? "Auto-Guard: ON" : "Auto-Guard: OFF"}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setLiveAutoRefresh((v) => !v)}
@@ -819,6 +903,15 @@ export default function AdminNatVpsPage() {
                                 <button
                                   type="button"
                                   disabled={busy}
+                                  onClick={() => handleInspectPod(svc)}
+                                  className="p-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 cursor-pointer disabled:opacity-50"
+                                  title="Inspect Processes & ss -tulpn"
+                                >
+                                  <Terminal className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
                                   onClick={() => setActionModal({ svc, action: "restart" })}
                                   className={cn(
                                     "p-2 rounded-xl border cursor-pointer disabled:opacity-50",
@@ -954,6 +1047,14 @@ export default function AdminNatVpsPage() {
                     <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                       {svc.status === "RUNNING" && (
                         <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleInspectPod(svc)}
+                            className="px-3 py-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Terminal className="w-3.5 h-3.5" /> Inspect (ss)
+                          </button>
                           <button
                             type="button"
                             disabled={busy}
@@ -1155,6 +1256,192 @@ export default function AdminNatVpsPage() {
           description={`Permanently terminate "${deleteTarget.name}" and delete its Kubernetes pod, PVC storage, NodePorts, and Ingress rules?`}
           variant="danger"
         />
+      )}
+
+      {/* Pod Process & ss -tulpn Inspector Modal */}
+      {inspectTarget && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-3xl rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto",
+              isDark ? "bg-[#0c0c0e] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0">
+                  <Terminal className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold truncate">
+                    Pod Inspector (ss -tulpn &amp; Top Processes)
+                  </h3>
+                  <p className="text-xs text-zinc-400 truncate">
+                    {inspectTarget.name} • {inspectTarget.customerName} • Out-of-band K8s Exec (Password-Independent)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectTarget(null)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {inspectLoading ? (
+              <div className="py-12 flex items-center justify-center gap-2 text-xs text-zinc-400">
+                <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
+                <span>Executing ss -tulpn &amp; ps inside Kubernetes pod...</span>
+              </div>
+            ) : inspectData ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs">
+                    {inspectData.topOffender ? (
+                      <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 font-semibold">
+                        Top Process: {inspectData.topOffender}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-400">No heavy processes detected</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowRawInspect((v) => !v)}
+                      className={cn(
+                        "px-3 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer",
+                        isDark ? "border-white/10 bg-white/5 text-zinc-300" : "border-slate-200 bg-slate-50 text-slate-700"
+                      )}
+                    >
+                      {showRawInspect ? "Table View" : "Raw Output"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleInspectPod(inspectTarget)}
+                      className="px-3 py-1.5 rounded-lg border border-cyan-500/25 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Refresh
+                    </button>
+                  </div>
+                </div>
+
+                {showRawInspect ? (
+                  <div className="space-y-3">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase text-zinc-400 mb-1">ss -tulpn</div>
+                      <pre className="p-3 rounded-xl bg-black/70 border border-white/[0.08] text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-48">
+                        {inspectData.rawSs || "(empty)"}
+                      </pre>
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-bold uppercase text-zinc-400 mb-1">Top Processes (ps)</div>
+                      <pre className="p-3 rounded-xl bg-black/70 border border-white/[0.08] text-[11px] font-mono text-cyan-300 overflow-x-auto max-h-48">
+                        {inspectData.rawPs || "(empty)"}
+                      </pre>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                        Running Processes (Sorted by CPU)
+                      </h4>
+                      <div className="rounded-xl border border-white/[0.08] overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className={cn("text-[10px] uppercase border-b", isDark ? "bg-white/[0.03] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+                            <tr>
+                              <th className="p-2.5">PID</th>
+                              <th className="p-2.5">App / Binary</th>
+                              <th className="p-2.5">CPU</th>
+                              <th className="p-2.5">RAM</th>
+                              <th className="p-2.5">Command</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/[0.05] font-mono text-[11px]">
+                            {inspectData.processes.length === 0 ? (
+                              <tr><td colSpan={5} className="p-3 text-center text-zinc-500">No processes returned</td></tr>
+                            ) : inspectData.processes.map((p, idx) => (
+                              <tr key={`${p.pid}-${idx}`}>
+                                <td className="p-2.5 text-zinc-400">{p.pid}</td>
+                                <td className="p-2.5 font-bold text-cyan-400">{p.comm}</td>
+                                <td className="p-2.5 text-amber-400">{p.cpu}</td>
+                                <td className="p-2.5 text-zinc-300">{p.mem}</td>
+                                <td className="p-2.5 text-zinc-400 truncate max-w-[260px]" title={p.args}>{p.args}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                        Active Listening Sockets (ss -tulpn)
+                      </h4>
+                      <div className="rounded-xl border border-white/[0.08] overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className={cn("text-[10px] uppercase border-b", isDark ? "bg-white/[0.03] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+                            <tr>
+                              <th className="p-2.5">Proto</th>
+                              <th className="p-2.5">State</th>
+                              <th className="p-2.5">Local Address : Port</th>
+                              <th className="p-2.5">Process</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/[0.05] font-mono text-[11px]">
+                            {inspectData.sockets.length === 0 ? (
+                              <tr><td colSpan={4} className="p-3 text-center text-zinc-500">No listening sockets found</td></tr>
+                            ) : inspectData.sockets.map((s, idx) => (
+                              <tr key={idx}>
+                                <td className="p-2.5 uppercase text-cyan-400 font-bold">{s.proto}</td>
+                                <td className="p-2.5 text-emerald-400">{s.state}</td>
+                                <td className="p-2.5">{s.localAddr}</td>
+                                <td className="p-2.5 text-zinc-300">{s.process}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setInspectTarget(null)}
+                    className={cn("px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer", isDark ? "border-white/10 text-zinc-300" : "border-slate-200 text-slate-700")}
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = inspectTarget;
+                      const offenderNote = inspectData.topOffender
+                        ? `High CPU / Resource Abuse — Offending application: ${inspectData.topOffender}`
+                        : SUSPEND_REASON_PRESETS[0];
+                      setInspectTarget(null);
+                      setSuspendReason(offenderNote);
+                      setSuspendTarget(target);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    <span>Suspend for Abuse</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="py-8 text-center text-xs text-rose-400">
+                Could not retrieve live process data from pod.
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

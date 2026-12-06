@@ -1232,3 +1232,94 @@ export async function getAllNatVpsLiveUsage(): Promise<Record<string, NatVpsPodU
   }
   return result;
 }
+
+export interface NatVpsSocketEntry {
+  proto: string;
+  state: string;
+  localAddr: string;
+  process: string;
+}
+
+export interface NatVpsProcessEntry {
+  pid: string;
+  cpu: string;
+  mem: string;
+  comm: string;
+  args: string;
+}
+
+export interface NatVpsPodInspection {
+  sockets: NatVpsSocketEntry[];
+  processes: NatVpsProcessEntry[];
+  rawSs: string;
+  rawPs: string;
+  topOffender: string | null;
+}
+
+export async function inspectNatVpsPod(vps: {
+  subdomain: string;
+  k8sNamespace?: string | null;
+}): Promise<NatVpsPodInspection> {
+  const sep = '___MASDIKA_INSPECT_SEP___';
+  const script = [
+    '(ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null || echo "ss/netstat unavailable")',
+    `printf '\\n${sep}\\n'`,
+    '(ps -eo pid,%cpu,%mem,comm,args --sort=-%cpu 2>/dev/null | head -n 16 || ps -o pid,comm,args 2>/dev/null | head -n 16)',
+  ].join('\n');
+
+  const { stdout } = await execNatVpsCommand(vps, script);
+  const parts = stdout.split(sep);
+  const rawSs = (parts[0] || '').trim();
+  const rawPs = (parts[1] || '').trim();
+
+  const sockets: NatVpsSocketEntry[] = [];
+  for (const line of rawSs.split('\n').slice(1)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const cols = trimmed.split(/\s+/);
+    if (cols.length < 5) continue;
+    const proto = cols[0];
+    const state = cols[1];
+    const localAddr = cols[4] || cols[3] || '';
+    const procMatch = trimmed.match(/users:\(\("([^"]+)",pid=(\d+)/);
+    const process = procMatch ? `${procMatch[1]} (pid ${procMatch[2]})` : cols.slice(6).join(' ') || '-';
+    sockets.push({ proto, state, localAddr, process });
+  }
+
+  const processes: NatVpsProcessEntry[] = [];
+  for (const line of rawPs.split('\n').slice(1)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const cols = trimmed.split(/\s+/);
+    if (cols.length >= 5 && !isNaN(Number(cols[1]))) {
+      processes.push({
+        pid: cols[0],
+        cpu: `${cols[1]}%`,
+        mem: `${cols[2]}%`,
+        comm: cols[3],
+        args: cols.slice(4).join(' '),
+      });
+    } else if (cols.length >= 2) {
+      processes.push({
+        pid: cols[0],
+        cpu: '-',
+        mem: '-',
+        comm: cols[1],
+        args: cols.slice(2).join(' ') || cols[1],
+      });
+    }
+  }
+
+  const topProc = processes.find((p) => p.comm !== 'ps' && p.comm !== 'sh' && p.comm !== 'head');
+  const topOffender = topProc
+    ? `${topProc.comm}${topProc.cpu !== '-' ? ` (${topProc.cpu} CPU)` : ''}`
+    : null;
+
+  return {
+    sockets,
+    processes,
+    rawSs,
+    rawPs,
+    topOffender,
+  };
+}

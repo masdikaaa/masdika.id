@@ -8,8 +8,13 @@ import {
   deleteNatVpsResources,
   getAllNatVpsLiveUsage,
   getNatVpsClusterConfig,
+  inspectNatVpsPod,
   scaleNatVpsDeployment,
 } from '@/lib/k8s-nat-vps';
+import {
+  evaluateNatVpsAbuseStreaks,
+  setNatVpsAutoSuspendEnabled,
+} from '@/lib/nat-vps-abuse';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +38,14 @@ export async function GET() {
       getAllNatVpsLiveUsage().catch(() => ({} as Record<string, any>)),
     ]);
 
+    const abuseResult = await evaluateNatVpsAbuseStreaks(services, liveUsageMap).catch(() => ({
+      streaks: {} as Record<string, { firstHighAt: number; lastSeenAt: number; lastCpu: number }>,
+      autoSuspendEnabled: true,
+      autoSuspendedIds: [] as number[],
+    }));
+    const suspendedSet = new Set(abuseResult.autoSuspendedIds);
+    const nowTs = Date.now();
+
     let runningCount = 0;
     let buildingCount = 0;
     let stoppedCount = 0;
@@ -46,19 +59,22 @@ export async function GET() {
     let liveMemoryUsedMb = 0;
 
     const safe = services.map(({ rootPassword: _p, user, ...rest }) => {
+      const effectiveStatus = suspendedSet.has(rest.id) ? 'SUSPENDED' : rest.status;
       const usage = liveUsageMap[rest.subdomain];
       const cpuLimitMillicores = Math.max(250, Math.round((rest.cpuShares || 1) * 1000));
       const memoryLimitMb = Math.max(256, rest.memoryMb || 512);
-      const cpuMillicores = rest.status === 'RUNNING' ? Number(usage?.cpuMillicores || 0) : 0;
-      const memoryUsedMb = rest.status === 'RUNNING' ? Number(usage?.memoryUsedMb || 0) : 0;
+      const cpuMillicores = effectiveStatus === 'RUNNING' ? Number(usage?.cpuMillicores || 0) : 0;
+      const memoryUsedMb = effectiveStatus === 'RUNNING' ? Number(usage?.memoryUsedMb || 0) : 0;
       const cpuPercent = Math.min(100, Number(((cpuMillicores / cpuLimitMillicores) * 100).toFixed(1)));
       const memoryPercent = Math.min(100, Number(((memoryUsedMb / memoryLimitMb) * 100).toFixed(1)));
-      const isHighUsage = rest.status === 'RUNNING' && (cpuPercent >= 80 || memoryPercent >= 80);
+      const isHighUsage = effectiveStatus === 'RUNNING' && (cpuPercent >= 80 || memoryPercent >= 80);
+      const streak = abuseResult.streaks[String(rest.id)];
+      const abuseStreakMinutes = streak ? Math.max(0, Math.floor((nowTs - streak.firstHighAt) / 60000)) : 0;
 
-      if (rest.status === 'RUNNING') runningCount++;
-      else if (rest.status === 'BUILDING' || rest.status === 'PROVISIONING') buildingCount++;
-      else if (rest.status === 'STOPPED') stoppedCount++;
-      else if (rest.status === 'SUSPENDED') suspendedCount++;
+      if (effectiveStatus === 'RUNNING') runningCount++;
+      else if (effectiveStatus === 'BUILDING' || effectiveStatus === 'PROVISIONING') buildingCount++;
+      else if (effectiveStatus === 'STOPPED') stoppedCount++;
+      else if (effectiveStatus === 'SUSPENDED') suspendedCount++;
 
       if (isHighUsage) highUsageCount++;
 
@@ -67,16 +83,17 @@ export async function GET() {
       totalStorageGb += Number(rest.storageGb || 0);
       liveCpuMillicores += cpuMillicores;
       liveMemoryUsedMb += memoryUsedMb;
-      if (rest.status !== 'SUSPENDED' && rest.status !== 'TERMINATED') {
+      if (effectiveStatus !== 'SUSPENDED' && effectiveStatus !== 'TERMINATED') {
         totalMonthlyRunRate += Number(rest.monthlyPrice || 0);
       }
 
       return {
         ...rest,
+        status: effectiveStatus,
         publicIp: cfg?.publicIp || rest.host,
         customerName: user?.name ? decryptDeterministic(user.name) || user.name : 'Customer',
         customerEmail: user?.email ? decryptDeterministic(user.email) || user.email : '-',
-        podPhase: usage?.podPhase || (rest.status === 'RUNNING' ? 'Unknown' : 'Stopped'),
+        podPhase: usage?.podPhase || (effectiveStatus === 'RUNNING' ? 'Unknown' : 'Stopped'),
         podReady: Boolean(usage?.podReady),
         cpuMillicores,
         cpuLimitMillicores,
@@ -85,6 +102,7 @@ export async function GET() {
         memoryLimitMb,
         memoryPercent,
         isHighUsage,
+        abuseStreakMinutes,
       };
     });
 
@@ -107,6 +125,7 @@ export async function GET() {
       maxDiskGb: cfg?.maxDiskGb || capacity?.maxDiskGb || 145,
       maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
       publicIp: cfg?.publicIp || '202.10.40.24',
+      autoSuspendEnabled: abuseResult.autoSuspendEnabled,
     };
 
     return NextResponse.json({ success: true, services: safe, data: safe, stats, capacity });
@@ -126,8 +145,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid payload.' }, { status: 400 });
     }
 
-    const id = parseInt(String(body.id || ''), 10);
     const action = String(body.action || '');
+    if (action === 'toggle-auto-suspend') {
+      const enabled = Boolean(body.enabled);
+      await setNatVpsAutoSuspendEnabled(enabled);
+      return NextResponse.json({
+        success: true,
+        autoSuspendEnabled: enabled,
+        message: enabled
+          ? 'Auto-suspend (>=95% CPU for 10m) enabled.'
+          : 'Auto-suspend (>=95% CPU for 10m) paused.',
+      });
+    }
+
+    const id = parseInt(String(body.id || ''), 10);
     if (isNaN(id)) return NextResponse.json({ error: 'Invalid NAT VPS ID.' }, { status: 400 });
 
     const vps = await prisma.natVpsService.findUnique({
@@ -191,6 +222,13 @@ export async function POST(req: NextRequest) {
         await sendAdminServiceReactivatedEmail(customerName, customerEmail, vps.name, 'NAT VPS').catch(() => {});
       }
       return NextResponse.json({ success: true, message: 'NAT VPS reactivated.' });
+    }
+    if (action === 'inspect') {
+      if (vps.status !== 'RUNNING') {
+        return NextResponse.json({ error: 'Container is not running.' }, { status: 400 });
+      }
+      const inspection = await inspectNatVpsPod(vps);
+      return NextResponse.json({ success: true, data: inspection });
     }
     if (action === 'delete') {
       await deleteNatVpsResources(vps).catch(() => {});

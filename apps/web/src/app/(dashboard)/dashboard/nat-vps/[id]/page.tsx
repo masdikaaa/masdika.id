@@ -175,6 +175,20 @@ export default function NatVpsDetailPage() {
 
   const runAction = async (action: string, payload: Record<string, any> = {}, successMsg?: string) => {
     setActionLoading(action);
+    const triggersRebuild = ["reinstall", "restart", "reset-password", "change-password", "scale", "start"].includes(action);
+    if (triggersRebuild) {
+      setVps((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              status: "PROVISIONING",
+              podReady: false,
+              buildStage: "PROVISIONING",
+              buildMessage: "Applying configuration & provisioning container on Kubernetes...",
+            }
+          : prev
+      );
+    }
     const toastId = toast.loading(`Processing ${action}...`);
     try {
       const res = await fetch(`/api/user/nat-vps/${vpsId}`, {
@@ -185,6 +199,7 @@ export default function NatVpsDetailPage() {
       const json = await res.json();
       if (!res.ok) {
         toast.error(json.error || `Failed to run ${action}`, { id: toastId });
+        await fetchDetail();
         return null;
       }
       toast.success(successMsg || json.message || `${action} completed`, { id: toastId });
@@ -1196,8 +1211,8 @@ export default function NatVpsDetailPage() {
               </button>
               <button
                 onClick={async () => {
-                  const res = await runAction("reinstall", { osId: reinstallOsId }, "OS reinstalled successfully");
-                  if (res) setShowReinstallModal(false);
+                  setShowReinstallModal(false);
+                  await runAction("reinstall", { osId: reinstallOsId }, "OS reinstalled successfully");
                 }}
                 disabled={!!actionLoading || !reinstallOsId}
                 className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
