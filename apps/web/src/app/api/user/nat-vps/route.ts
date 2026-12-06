@@ -30,7 +30,7 @@ export async function GET() {
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const user = auth.user!;
 
-    const [services, clusterConfig, capacity] = await Promise.all([
+    const [services, clusterConfig, capacity, dbUser, commitment] = await Promise.all([
       prisma.natVpsService.findMany({
         where: { userId: user.id, status: { not: 'TERMINATED' } },
         orderBy: { createdAt: 'desc' },
@@ -41,6 +41,8 @@ export async function GET() {
       }),
       getNatVpsClusterConfig().catch(() => null),
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
+      prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
+      getUserServicesCommitment(user.id).catch(() => ({ totalMonthly: 0 })),
     ]);
 
     const safeServices = services.map(({ rootPassword: _pwd, ...rest }) => ({
@@ -55,6 +57,8 @@ export async function GET() {
         services: safeServices,
         plans: NAT_VPS_PLANS,
         osTemplates: NAT_VPS_OS_TEMPLATES,
+        userBalance: dbUser?.balance ?? 0,
+        servicesCommitment: commitment?.totalMonthly ?? 0,
         cluster: {
           publicDomain: clusterConfig?.publicDomain || 'nat.masdika.id',
         },
@@ -116,7 +120,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Balance & Commitment Check
+    // 2. Balance & Commitment Check (Consistent with Managed DB & Managed App)
     const upfrontAmount = billingMode === 'MONTHLY' ? pricing.monthlyPrice : pricing.hourlyRate;
     const [dbUser, commitment] = await Promise.all([
       prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
@@ -124,13 +128,12 @@ export async function POST(req: NextRequest) {
     ]);
 
     const currentBalance = dbUser?.balance ?? 0;
-    const availableBalance = Math.max(0, currentBalance - commitment.totalMonthly);
-    const requiredBalance = billingMode === 'MONTHLY' ? pricing.monthlyPrice : pricing.hourlyRate;
+    const totalRequiredBalance = commitment.totalMonthly + pricing.monthlyPrice;
 
-    if (currentBalance < requiredBalance || (billingMode === 'MONTHLY' && availableBalance < pricing.monthlyPrice)) {
+    if (currentBalance < totalRequiredBalance) {
       return NextResponse.json(
         {
-          error: `Insufficient balance. Required Rp ${requiredBalance.toLocaleString('id-ID')}. Please top up your balance first.`,
+          error: `Insufficient balance for monthly commitment. Required balance: Rp ${totalRequiredBalance.toLocaleString('id-ID')}. Please top up your balance first.`,
         },
         { status: 402 }
       );

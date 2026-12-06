@@ -1,0 +1,445 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle } from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
+import { cn } from "@/lib/utils";
+import { formatRupiah } from "@/lib/billing";
+import { toast } from "sonner";
+
+interface NatVpsPlan {
+  code: string;
+  name: string;
+  description: string;
+  cpuShares: number;
+  memoryMb: number;
+  storageGb: number;
+  storageType: "HDD";
+  monthlyPrice: number;
+  hourlyRate: number;
+  maxPortForwards: number;
+  maxDomains: number;
+  popular?: boolean;
+}
+
+interface NatVpsOsTemplate {
+  id: string;
+  label: string;
+  family: string;
+  version: string;
+  image: string;
+}
+
+const EXTRA_HDD_PRICE_PER_GB_MO = 1000;
+
+export default function NewNatVpsPage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [plans, setPlans] = useState<NatVpsPlan[]>([]);
+  const [osTemplates, setOsTemplates] = useState<NatVpsOsTemplate[]>([]);
+  const [userBalance, setUserBalance] = useState(0);
+  const [servicesCommitment, setServicesCommitment] = useState(0);
+
+  const [name, setName] = useState("");
+  const [selectedPlanCode, setSelectedPlanCode] = useState("NAT-1C512M");
+  const [selectedOsId, setSelectedOsId] = useState("ubuntu-24.04");
+  const [storageGb, setStorageGb] = useState(10);
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        const res = await fetch("/api/user/nat-vps");
+        const json = await res.json();
+        if (json.success) {
+          setPlans(json.data.plans || []);
+          setOsTemplates(json.data.osTemplates || []);
+          setUserBalance(Number(json.data.userBalance || 0));
+          setServicesCommitment(Number(json.data.servicesCommitment || 0));
+        } else {
+          toast.error(json.error || "Failed to load NAT VPS configuration");
+        }
+      } catch {
+        toast.error("Failed to fetch NAT VPS configuration");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadConfig();
+  }, []);
+
+  const selectedPlan = plans.find((p) => p.code === selectedPlanCode) || plans[0];
+  const selectedOs = osTemplates.find((o) => o.id === selectedOsId) || osTemplates[0];
+  const baseStorage = selectedPlan?.storageGb || 10;
+  const effectiveStorageGb = Math.max(baseStorage, storageGb);
+  const extraStorageGb = Math.max(0, effectiveStorageGb - baseStorage);
+  const extraStorageCost = extraStorageGb * EXTRA_HDD_PRICE_PER_GB_MO;
+  const totalMonthly = (selectedPlan?.monthlyPrice || 10000) + extraStorageCost;
+  const estimatedHourly = Math.max(14, Math.ceil(totalMonthly / 720));
+  const totalRequiredBalance = servicesCommitment + totalMonthly;
+  const hasSufficientBalance = userBalance >= totalRequiredBalance;
+
+  const handleSelectPlan = (plan: NatVpsPlan) => {
+    setSelectedPlanCode(plan.code);
+    if (storageGb < plan.storageGb) {
+      setStorageGb(plan.storageGb);
+    }
+  };
+
+  const handleDeploy = async () => {
+    if (!name.trim()) {
+      toast.error("Please enter an instance hostname");
+      return;
+    }
+    if (!hasSufficientBalance) {
+      toast.error("Insufficient balance for monthly commitment. Please top up first.");
+      return;
+    }
+
+    setSubmitting(true);
+    const toastId = toast.loading("Provisioning NAT VPS container...");
+    try {
+      const res = await fetch("/api/user/nat-vps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          planCode: selectedPlanCode,
+          osTemplate: selectedOsId,
+          storageGb: effectiveStorageGb,
+          billingMode: "PAYG",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed to deploy NAT VPS", { id: toastId });
+        return;
+      }
+      toast.success("NAT VPS deployed successfully!", { id: toastId });
+      if (json.data?.id) {
+        router.push(`/dashboard/nat-vps/${json.data.id}`);
+      } else {
+        router.push("/dashboard/nat-vps");
+      }
+    } catch {
+      toast.error("Deployment request failed", { id: toastId });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const panelClass = cn(
+    "rounded-2xl border p-6 shadow-2xs",
+    isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center gap-3">
+        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+        <p className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+          Loading NAT VPS configurator...
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 pb-16 max-w-full">
+      {/* Header */}
+      <div className="flex flex-col gap-2">
+        <Link
+          href="/dashboard/nat-vps"
+          className={cn(
+            "text-xs font-semibold inline-flex items-center gap-1.5 w-fit hover:text-cyan-400 transition-colors",
+            isDark ? "text-zinc-400" : "text-slate-500"
+          )}
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to NAT VPS</span>
+        </Link>
+        <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+          Deploy Container NAT VPS
+        </h1>
+        <p className={cn("text-xs sm:text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+          Configure your Linux container flavor, persistent HDD storage, and OS image on Sidoarjo (ID-SDA).
+        </p>
+      </div>
+
+      {/* 2-Column Configurator Grid (Consistent with Managed DB & App) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Selectors */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Instance Hostname */}
+          <div className={panelClass}>
+            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Instance Details
+            </h2>
+            <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Choose a unique hostname identifier for your container VPS.
+            </p>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. my-nat-server"
+              className={cn(
+                "w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-cyan-500 transition-colors",
+                isDark ? "bg-[#050507] border-white/[0.1] text-white placeholder-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+              )}
+            />
+          </div>
+
+          {/* Select Flavor Table */}
+          <div className={panelClass}>
+            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Select Flavor
+            </h2>
+            <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Reserved vCPU &amp; RAM for this container instance. Additional HDD storage can be adjusted below.
+            </p>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className={cn("border-b text-[10px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.08] text-zinc-500" : "border-slate-200 text-slate-500")}>
+                    <th className="py-2.5 px-3 w-10"></th>
+                    <th className="py-2.5 px-3">Flavor</th>
+                    <th className="py-2.5 px-3">vCPU</th>
+                    <th className="py-2.5 px-3">RAM</th>
+                    <th className="py-2.5 px-3">Base HDD</th>
+                    <th className="py-2.5 px-3 text-right">Price</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06] text-xs">
+                  {plans.map((p) => {
+                    const active = selectedPlanCode === p.code;
+                    return (
+                      <tr
+                        key={p.code}
+                        onClick={() => handleSelectPlan(p)}
+                        className={cn(
+                          "cursor-pointer transition-colors",
+                          active
+                            ? isDark ? "bg-cyan-500/10" : "bg-cyan-50"
+                            : isDark ? "hover:bg-white/[0.03]" : "hover:bg-slate-50"
+                        )}
+                      >
+                        <td className="py-3.5 px-3">
+                          <span
+                            className={cn(
+                              "w-4 h-4 rounded-full border flex items-center justify-center",
+                              active ? "border-cyan-400" : "border-zinc-600"
+                            )}
+                          >
+                            {active && <span className="w-2 h-2 rounded-full bg-cyan-400" />}
+                          </span>
+                        </td>
+                        <td className={cn("py-3.5 px-3 font-bold", isDark ? "text-white" : "text-slate-900")}>
+                          <div className="flex items-center gap-2">
+                            <Server className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                            <span>{p.name}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-semibold border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700")}>
+                            {p.cpuShares} vCPU
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-semibold border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700")}>
+                            {p.memoryMb >= 1024 ? `${p.memoryMb / 1024} GB` : `${p.memoryMb} MB`}
+                          </span>
+                        </td>
+                        <td className={cn("py-3.5 px-3 font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>
+                          {p.storageGb} GB HDD
+                        </td>
+                        <td className={cn("py-3.5 px-3 text-right font-bold", active ? "text-cyan-400" : isDark ? "text-white" : "text-slate-900")}>
+                          {formatRupiah(p.monthlyPrice)}/mo
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Storage Size Slider */}
+          <div className={panelClass}>
+            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Storage Size (HDD)
+            </h2>
+            <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Freely adjustable persistent HDD storage (+{formatRupiah(EXTRA_HDD_PRICE_PER_GB_MO)}/GB/mo above base flavor disk).
+            </p>
+            <div className="flex items-center justify-between text-xs mb-2">
+              <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                Storage: <span className="text-cyan-400 font-bold text-sm">{effectiveStorageGb} GB HDD</span>
+              </span>
+              <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                Max: 200 GB
+              </span>
+            </div>
+            <input
+              type="range"
+              min={baseStorage}
+              max={200}
+              step={5}
+              value={effectiveStorageGb}
+              onChange={(e) => setStorageGb(Number(e.target.value))}
+              className="w-full accent-cyan-400 cursor-pointer"
+            />
+          </div>
+
+          {/* OS Template */}
+          <div className={panelClass}>
+            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Operating System Template
+            </h2>
+            <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Select your preferred Linux distribution. You can reinstall anytime without changing your SSH port or domains.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {osTemplates.map((os) => {
+                const active = selectedOsId === os.id;
+                return (
+                  <button
+                    key={os.id}
+                    type="button"
+                    onClick={() => setSelectedOsId(os.id)}
+                    className={cn(
+                      "p-3 rounded-xl border text-left transition-all cursor-pointer",
+                      active
+                        ? "border-cyan-400 bg-cyan-500/10"
+                        : isDark ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20" : "border-slate-200 bg-slate-50 hover:border-slate-300"
+                    )}
+                  >
+                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{os.label}</div>
+                    <div className={cn("text-[10px] mt-0.5 uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      {os.family} {os.version}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Sticky Summary & Commitment Card */}
+        <div className="lg:col-span-4 lg:sticky lg:top-6">
+          <div className={cn(panelClass, "space-y-4")}>
+            <div className="space-y-3 pb-4 border-b border-white/[0.08]">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">OS &amp; VERSION</span>
+                <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                  {selectedOs?.label || "Ubuntu 24.04 LTS"}
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">FLAVOR</span>
+                <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                  {selectedPlan?.cpuShares || 1} vCPU / {selectedPlan && selectedPlan.memoryMb >= 1024 ? `${selectedPlan.memoryMb / 1024} GB RAM` : `${selectedPlan?.memoryMb || 512} MB RAM`}
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">STORAGE SIZE</span>
+                <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                  {effectiveStorageGb} GB HDD
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">REGION</span>
+                <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                  Sidoarjo (ID-SDA)
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-xs pb-4 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">
+                  Flavor ({selectedPlan?.cpuShares || 1} vCPU / {selectedPlan && selectedPlan.memoryMb >= 1024 ? `${selectedPlan.memoryMb / 1024} GB` : `${selectedPlan?.memoryMb || 512} MB`})
+                </span>
+                <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>
+                  {formatRupiah(selectedPlan?.monthlyPrice || 10000)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">
+                  Extra Storage ({extraStorageGb} GB × {formatRupiah(EXTRA_HDD_PRICE_PER_GB_MO)})
+                </span>
+                <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>
+                  {formatRupiah(extraStorageCost)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-baseline justify-between pb-4 border-b border-white/[0.08]">
+              <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Total</span>
+              <div className="text-right">
+                <div className="text-xl font-extrabold text-cyan-400">
+                  {formatRupiah(totalMonthly)}/month
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                  ~{formatRupiah(estimatedHourly)} / hr (PAYG)
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Account Balance:</span>
+                <span className="font-bold text-emerald-400">{formatRupiah(userBalance)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Active Services Commitment:</span>
+                <span className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-700")}>
+                  {formatRupiah(servicesCommitment)}/mo
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">New NAT VPS Estimate:</span>
+                <span className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-700")}>
+                  {formatRupiah(totalMonthly)}/mo
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
+                <span className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>Total Required Balance:</span>
+                <span className="font-bold text-cyan-400">{formatRupiah(totalRequiredBalance)}</span>
+              </div>
+            </div>
+
+            {!hasSufficientBalance && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-300 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                <span>
+                  Insufficient balance to cover monthly commitment. Please{" "}
+                  <Link href="/dashboard/billing" className="underline font-bold text-amber-300">
+                    Top Up Balance
+                  </Link>{" "}
+                  first.
+                </span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDeploy}
+              disabled={submitting || !hasSufficientBalance}
+              className="w-full h-11 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50"
+            >
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
+              <span>{submitting ? "Deploying NAT VPS..." : "Create NAT VPS"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

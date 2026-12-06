@@ -81,6 +81,7 @@ export default function NatVpsDetailPage() {
   // Modals
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlanId, setUpgradePlanId] = useState("");
+  const [upgradeStorageGb, setUpgradeStorageGb] = useState(10);
   const [showReinstallModal, setShowReinstallModal] = useState(false);
   const [reinstallOsId, setReinstallOsId] = useState("");
   const [confirmModal, setConfirmModal] = useState<{
@@ -102,6 +103,7 @@ export default function NatVpsDetailPage() {
       const data = json.data;
       setVps(data);
       if (!upgradePlanId && data.planName) setUpgradePlanId(data.planName);
+      if (data.storageGb) setUpgradeStorageGb((prev) => Math.max(prev, data.storageGb));
       if (!reinstallOsId && data.osTemplates?.length) setReinstallOsId(data.osTemplates[0].id);
 
       if (data.metrics) {
@@ -750,54 +752,123 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* UPGRADE MODAL */}
-      {showUpgradeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className={cn("w-full max-w-lg rounded-2xl border p-6 space-y-4", isDark ? "bg-[#111116] border-white/[0.1]" : "bg-white border-slate-200")}>
-            <div className="flex items-center justify-between">
-              <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Upgrade Spec (Zero Data Loss)</h3>
-              <button onClick={() => setShowUpgradeModal(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
-            </div>
-            <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Scale CPU, RAM, and HDD volume capacity seamlessly without wiping your persistent data.
-            </p>
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {(vps.plans || []).map((p: any) => (
-                <button
-                  key={p.code}
-                  type="button"
-                  onClick={() => setUpgradePlanId(p.code)}
-                  className={cn(
-                    "w-full p-3 rounded-xl border text-left cursor-pointer transition-all",
-                    upgradePlanId === p.code ? "border-cyan-400 bg-cyan-500/10" : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{p.name}</span>
-                    <span className="text-xs font-bold text-cyan-400">{formatRupiah(p.monthlyPrice)}/mo ({formatRupiah(p.hourlyRate)}/hr)</span>
-                  </div>
-                  <p className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    {p.cpuShares} vCPU • {p.memoryMb} MB RAM • {p.storageGb} GB {p.storageType}
+      {/* UPGRADE MODAL (Consistent Commitment Summary) */}
+      {showUpgradeModal && (() => {
+        const upgPlan = (vps.plans || []).find((p: any) => p.code === upgradePlanId) || (vps.plans || [])[0];
+        const minDisk = Math.max(vps.storageGb || 10, upgPlan?.storageGb || 10);
+        const effDisk = Math.max(minDisk, upgradeStorageGb);
+        const extraDiskCost = Math.max(0, effDisk - (upgPlan?.storageGb || 10)) * 1000;
+        const estMonthly = (upgPlan?.monthlyPrice || vps.monthlyPrice) + extraDiskCost;
+        const estHourly = Math.max(14, Math.ceil(estMonthly / 720));
+        const userBal = Number(vps.userBalance || 0);
+        const curCommit = Number(vps.servicesCommitment || 0);
+        const totalReq = Math.max(0, curCommit - Number(vps.monthlyPrice || 0) + estMonthly);
+        const canUpgrade = userBal >= totalReq;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+            <div className={cn("w-full max-w-xl rounded-2xl border p-6 space-y-4 max-h-[90vh] overflow-y-auto", isDark ? "bg-[#09090b] border-white/[0.1]" : "bg-white border-slate-200")}>
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <div>
+                  <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Upgrade Spec (Zero Data Loss)</h3>
+                  <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Scale CPU, RAM, and persistent HDD capacity without wiping `/data`.
                   </p>
+                </div>
+                <button onClick={() => setShowUpgradeModal(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+              </div>
+
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {(vps.plans || []).map((p: any) => {
+                  const disabledDowngrade = p.cpuShares < vps.cpuShares || p.memoryMb < vps.memoryMb;
+                  const active = upgradePlanId === p.code;
+                  return (
+                    <button
+                      key={p.code}
+                      type="button"
+                      disabled={disabledDowngrade}
+                      onClick={() => {
+                        setUpgradePlanId(p.code);
+                        if (upgradeStorageGb < p.storageGb) setUpgradeStorageGb(p.storageGb);
+                      }}
+                      className={cn(
+                        "w-full p-3 rounded-xl border text-left transition-all",
+                        disabledDowngrade
+                          ? "opacity-40 cursor-not-allowed border-white/[0.05]"
+                          : active
+                          ? "border-cyan-400 bg-cyan-500/10 cursor-pointer"
+                          : isDark ? "border-white/[0.08] bg-white/[0.02] cursor-pointer hover:border-white/20" : "border-slate-200 bg-slate-50 cursor-pointer"
+                      )}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{p.name}</span>
+                        <span className="text-xs font-bold text-cyan-400">{formatRupiah(p.monthlyPrice)}/mo</span>
+                      </div>
+                      <p className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        {p.cpuShares} vCPU • {p.memoryMb} MB RAM • {p.storageGb} GB HDD
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={cn("p-3.5 rounded-xl border space-y-2", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                    Storage Size: <span className="text-cyan-400 font-bold">{effDisk} GB HDD</span>
+                  </span>
+                  <span className="text-[11px] text-zinc-500">Min {minDisk} GB</span>
+                </div>
+                <input
+                  type="range"
+                  min={minDisk}
+                  max={200}
+                  step={5}
+                  value={effDisk}
+                  onChange={(e) => setUpgradeStorageGb(Number(e.target.value))}
+                  className="w-full accent-cyan-400 cursor-pointer"
+                />
+              </div>
+
+              <div className={cn("p-4 rounded-xl border space-y-2 text-xs", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-baseline justify-between pb-2 border-b border-white/[0.06]">
+                  <span className="font-bold">New Monthly Estimate</span>
+                  <div className="text-right">
+                    <div className="text-base font-extrabold text-cyan-400">{formatRupiah(estMonthly)}/month</div>
+                    <div className="text-[10px] text-zinc-500">~{formatRupiah(estHourly)} / hr (PAYG)</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Account Balance:</span>
+                  <span className="font-bold text-emerald-400">{formatRupiah(userBal)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Active Services Commitment:</span>
+                  <span className="font-semibold">{formatRupiah(curCommit)}/mo</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">Total Required Balance:</span>
+                  <span className="font-bold text-cyan-400">{formatRupiah(totalReq)}</span>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setShowUpgradeModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
+                <button
+                  onClick={async () => {
+                    const res = await runAction("scale", { planCode: upgradePlanId, storageGb: effDisk }, "NAT VPS upgraded with zero data loss");
+                    if (res) setShowUpgradeModal(false);
+                  }}
+                  disabled={!!actionLoading || !upgradePlanId || !canUpgrade}
+                  className="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                >
+                  Apply Upgrade
                 </button>
-              ))}
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setShowUpgradeModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
-              <button
-                onClick={async () => {
-                  const res = await runAction("scale", { planId: upgradePlanId }, "NAT VPS upgraded with zero data loss");
-                  if (res) setShowUpgradeModal(false);
-                }}
-                disabled={!!actionLoading || !upgradePlanId}
-                className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
-              >
-                Apply Upgrade
-              </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* REINSTALL OS MODAL */}
       {showReinstallModal && (

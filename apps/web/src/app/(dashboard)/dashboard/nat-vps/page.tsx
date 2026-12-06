@@ -56,15 +56,6 @@ export default function NatVpsDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [services, setServices] = useState<any[]>([]);
-  const [plans, setPlans] = useState<NatVpsPlan[]>([]);
-  const [osTemplates, setOsTemplates] = useState<NatVpsOsTemplate[]>([]);
-
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [name, setName] = useState("");
-  const [selectedPlanId, setSelectedPlanId] = useState("NAT-1C512M");
-  const [selectedOsId, setSelectedOsId] = useState("ubuntu-24.04");
-  const [billingMode, setBillingMode] = useState<"PAYG" | "MONTHLY">("PAYG");
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const fetchList = async () => {
@@ -74,8 +65,6 @@ export default function NatVpsDashboardPage() {
       const json = await res.json();
       if (json.success) {
         setServices(json.data.services || []);
-        setPlans(json.data.plans || []);
-        setOsTemplates(json.data.osTemplates || []);
       } else {
         toast.error(json.error || "Failed to load NAT VPS instances");
       }
@@ -91,7 +80,6 @@ export default function NatVpsDashboardPage() {
     fetchList();
   }, []);
 
-  const selectedPlan = plans.find((p) => p.code === selectedPlanId) || plans[0];
   const runningCount = services.filter((s) => s.status === "RUNNING").length;
   const totalMonthlySpend = services.reduce((sum, s) => {
     if (s.status === "TERMINATED") return sum;
@@ -103,46 +91,6 @@ export default function NatVpsDashboardPage() {
     setCopiedId(id);
     toast.success("SSH command copied to clipboard");
     setTimeout(() => setCopiedId(null), 1800);
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      toast.error("Please enter an instance name");
-      return;
-    }
-
-    setSubmitting(true);
-    const toastId = toast.loading("Provisioning container-based NAT VPS on Kubernetes...");
-    try {
-      const res = await fetch("/api/user/nat-vps", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          planId: selectedPlanId,
-          osId: selectedOsId,
-          billingMode,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error || "Failed to deploy NAT VPS", { id: toastId });
-        return;
-      }
-      toast.success("NAT VPS deployed successfully!", { id: toastId });
-      setShowCreateModal(false);
-      setName("");
-      if (json.data?.id) {
-        router.push(`/dashboard/nat-vps/${json.data.id}`);
-      } else {
-        fetchList();
-      }
-    } catch {
-      toast.error("Deployment request failed", { id: toastId });
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const cardClass = cn(
@@ -181,13 +129,13 @@ export default function NatVpsDashboardPage() {
             <RefreshCw className={cn("w-3.5 h-3.5", (refreshing || loading) && "animate-spin text-cyan-400")} />
             <span>Refresh</span>
           </button>
-          <button
-            onClick={() => setShowCreateModal(true)}
+          <Link
+            href="/dashboard/nat-vps/new"
             className="h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-md cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Deploy NAT VPS</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -289,13 +237,13 @@ export default function NatVpsDashboardPage() {
           <p className={cn("text-xs sm:text-sm max-w-md mx-auto mb-6 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
             Launch a container-based NAT VPS starting at {formatRupiah(10000)}/mo (1 vCPU, 512 MB RAM, 10 GB HDD) with instant SSH, Web Terminal, and Traefik HTTPS domains.
           </p>
-          <button
-            onClick={() => setShowCreateModal(true)}
+          <Link
+            href="/dashboard/nat-vps/new"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Deploy Your First NAT VPS</span>
-          </button>
+          </Link>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -389,176 +337,6 @@ export default function NatVpsDashboardPage() {
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Create NAT VPS Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className={cn("w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border p-6 space-y-5", isDark ? "bg-[#111116] border-white/[0.1]" : "bg-white border-slate-200 shadow-2xl")}>
-            <div className="flex items-center justify-between border-b border-inherit pb-4">
-              <div>
-                <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                  <Zap className="w-5 h-5 text-cyan-400" /> Deploy Container NAT VPS
-                </h2>
-                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Persistent HDD volume with SSH NodePort, Web Terminal, Traefik HTTPS domains, and extra port forwards.
-                </p>
-              </div>
-              <button onClick={() => setShowCreateModal(false)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="space-y-5">
-              {/* Instance Name */}
-              <div>
-                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  Instance Hostname *
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. my-nat-server"
-                  required
-                  className={cn("w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-                />
-              </div>
-
-              {/* Plan Selection */}
-              <div>
-                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  Select Compute &amp; HDD Plan
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {plans.map((p) => {
-                    const active = selectedPlanId === p.code;
-                    return (
-                      <button
-                        type="button"
-                        key={p.code}
-                        onClick={() => setSelectedPlanId(p.code)}
-                        className={cn(
-                          "p-3.5 rounded-xl border text-left transition-all cursor-pointer",
-                          active
-                            ? "border-cyan-400 bg-cyan-500/10"
-                            : isDark
-                            ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
-                            : "border-slate-200 bg-slate-50 hover:border-slate-300"
-                        )}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{p.name}</span>
-                          {p.popular && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-400 text-slate-950">
-                              Popular
-                            </span>
-                          )}
-                        </div>
-                        <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-600")}>
-                          {p.cpuShares} vCPU • {p.memoryMb >= 1024 ? `${p.memoryMb / 1024} GB` : `${p.memoryMb} MB`} RAM • {p.storageGb} GB {p.storageType}
-                        </p>
-                        <div className="mt-2 flex items-baseline gap-2">
-                          <span className="text-sm font-bold text-cyan-400">{formatRupiah(p.monthlyPrice)}/mo</span>
-                          <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                            ({formatRupiah(p.hourlyRate)}/hr PAYG)
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* OS Selection */}
-              <div>
-                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  Operating System Template
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto pr-1">
-                  {osTemplates.map((os) => {
-                    const active = selectedOsId === os.id;
-                    return (
-                      <button
-                        type="button"
-                        key={os.id}
-                        onClick={() => setSelectedOsId(os.id)}
-                        className={cn(
-                          "p-2.5 rounded-xl border text-left transition-all cursor-pointer",
-                          active
-                            ? "border-cyan-400 bg-cyan-500/10"
-                            : isDark
-                            ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
-                            : "border-slate-200 bg-slate-50 hover:border-slate-300"
-                        )}
-                      >
-                        <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{os.label}</div>
-                        <div className={cn("text-[10px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>{os.family} {os.version}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Billing Mode */}
-              <div>
-                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
-                  Billing Cycle
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setBillingMode("PAYG")}
-                    className={cn(
-                      "p-3 rounded-xl border text-left cursor-pointer transition-all",
-                      billingMode === "PAYG"
-                        ? "border-cyan-400 bg-cyan-500/10"
-                        : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
-                    )}
-                  >
-                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>Pay-As-You-Go (Hourly)</div>
-                    <div className="text-xs text-cyan-400 font-semibold mt-0.5">
-                      {selectedPlan ? `${formatRupiah(selectedPlan.hourlyRate)}/hour` : ""}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingMode("MONTHLY")}
-                    className={cn(
-                      "p-3 rounded-xl border text-left cursor-pointer transition-all",
-                      billingMode === "MONTHLY"
-                        ? "border-cyan-400 bg-cyan-500/10"
-                        : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
-                    )}
-                  >
-                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>Monthly Upfront</div>
-                    <div className="text-xs text-cyan-400 font-semibold mt-0.5">
-                      {selectedPlan ? `${formatRupiah(selectedPlan.monthlyPrice)}/month` : ""}
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-inherit">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className={cn("px-4 py-2.5 rounded-xl border text-xs font-bold cursor-pointer", isDark ? "border-white/[0.1] text-zinc-300" : "border-slate-200 text-slate-600")}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{submitting ? "Deploying..." : "Deploy NAT VPS Now"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
     </div>
