@@ -439,12 +439,14 @@ export default function NatVpsDetailPage() {
 
               <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  Default Traefik HTTPS URL
+                  Public IP Address (For SSH, TCP Ports &amp; DNS A Record)
                 </span>
-                <a href={vps.defaultWebUrl} target="_blank" rel="noreferrer" className="text-xs font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5">
-                  <span>{vps.defaultWebUrl}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                <div className="flex items-center justify-between gap-2">
+                  <code className="text-xs font-mono text-cyan-400">{vps.publicIp || vps.host}</code>
+                  <button onClick={() => copyText("pubip", vps.publicIp || vps.host, "Public IP")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer shrink-0">
+                    {copiedKey === "pubip" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -570,7 +572,7 @@ export default function NatVpsDetailPage() {
               <Globe className="w-4 h-4 text-cyan-400" /> Add Custom Domain or Web Route (Traefik HTTPS 443)
             </h2>
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Point your domain CNAME record to <code className="font-mono text-cyan-400">{vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port without exposing random ports in the URL.
+              Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port without exposing random ports in the URL.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input
@@ -638,7 +640,7 @@ export default function NatVpsDetailPage() {
               <Network className="w-4 h-4 text-cyan-400" /> Add Extra Port Forward (Non-HTTP / TCP &amp; UDP)
             </h2>
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.host}</code> mapped directly to an internal port inside your container (ideal for bots, game servers, or custom TCP/UDP services).
+              Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code> mapped directly to an internal port inside your container (ideal for bots, game servers, or custom TCP/UDP services).
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input
@@ -681,7 +683,7 @@ export default function NatVpsDetailPage() {
             <div className="space-y-2.5">
               <div className={cn("p-3.5 rounded-xl border flex items-center justify-between", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <div>
-                  <span className="text-sm font-bold font-mono text-cyan-400">{vps.host}:{vps.sshPort} -&gt; :22 (TCP)</span>
+                  <span className="text-sm font-bold font-mono text-cyan-400">{vps.publicIp || vps.host}:{vps.sshPort} -&gt; :22 (TCP)</span>
                   <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>Primary System SSH Port (Reserved)</p>
                 </div>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">SYSTEM</span>
@@ -691,7 +693,7 @@ export default function NatVpsDetailPage() {
                 <div key={pf.id} className={cn("p-3.5 rounded-xl border flex items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                   <div>
                     <span className="text-sm font-bold font-mono text-cyan-400">
-                      {vps.host}:{pf.publicPort} -&gt; :{pf.internalPort} ({pf.protocol})
+                      {vps.publicIp || vps.host}:{pf.publicPort} -&gt; :{pf.internalPort} ({pf.protocol})
                     </span>
                     <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                       {pf.label || "Custom Port Forward"}

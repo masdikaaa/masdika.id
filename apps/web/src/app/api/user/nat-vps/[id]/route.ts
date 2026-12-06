@@ -75,8 +75,8 @@ export async function GET(
       data: {
         ...vps,
         rootPassword: plainPassword,
-        sshCommand: `ssh root@${vps.host || cfg?.publicDomain || 'nat.masdika.id'} -p ${vps.sshPort}`,
-        defaultWebUrl: `https://${vps.subdomain}.${vps.host || cfg?.publicDomain || 'nat.masdika.id'}`,
+        sshCommand: `ssh root@${vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24'} -p ${vps.sshPort}`,
+        defaultWebUrl: null,
         metrics,
         plans: NAT_VPS_PLANS,
         osTemplates: NAT_VPS_OS_TEMPLATES,

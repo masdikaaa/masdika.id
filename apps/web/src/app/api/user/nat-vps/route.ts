@@ -48,8 +48,8 @@ export async function GET() {
 
     const safeServices = services.map(({ rootPassword: _pwd, ...rest }) => ({
       ...rest,
-      sshCommand: `ssh root@${rest.host || clusterConfig?.publicDomain || 'nat.masdika.id'} -p ${rest.sshPort}`,
-      defaultWebUrl: `https://${rest.subdomain}.${rest.host || clusterConfig?.publicDomain || 'nat.masdika.id'}`,
+      sshCommand: `ssh root@${rest.publicIp || rest.host || clusterConfig?.publicIp || '202.10.40.24'} -p ${rest.sshPort}`,
+      defaultWebUrl: null,
     }));
 
     return NextResponse.json({
@@ -159,9 +159,8 @@ export async function POST(req: NextRequest) {
     const subdomain = `${hostnameSlug}-${uniqueSuffix}`.slice(0, 32);
     const plainPassword = generateNatVpsPassword(16);
     const encryptedPassword = encryptDeterministic(plainPassword);
-    const defaultDomain = `${subdomain}.${cfg.publicDomain}`;
 
-    // 3. Atomic DB transaction (lock balance against race-condition commitment bypass + create NatVpsService + default domain + uniform invoice)
+    // 3. Atomic DB transaction (lock balance against race-condition commitment bypass + create NatVpsService + uniform invoice)
     const created = await prisma.$transaction(async (tx) => {
       const txCommitment = await getUserServicesCommitment(user.id, tx);
       const txRequiredBalance = txCommitment.totalMonthly + pricing.monthlyPrice;
@@ -185,7 +184,7 @@ export async function POST(req: NextRequest) {
           osTemplate: osTemplate.id,
           planName: plan.code,
           region: 'Sidoarjo',
-          host: cfg.publicDomain,
+          host: cfg.publicIp,
           publicIp: cfg.publicIp,
           localIp: cfg.localIp,
           sshPort,
@@ -211,18 +210,6 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      const defDom = await tx.natVpsDomain.create({
-        data: {
-          natVpsId: vps.id,
-          domain: defaultDomain,
-          targetPort: 80,
-          isDefault: true,
-          sslEnabled: true,
-          k8sService: `nat-dom-svc-${subdomain}-default`,
-          k8sIngress: `nat-dom-ing-${subdomain}-default`,
-        },
-      });
-
       await createServiceOrderInvoice(tx, {
         userId: user.id,
         serviceIdField: 'natVpsServiceId',
@@ -244,17 +231,12 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return { vps, defDom };
+      return { vps };
     });
 
     // 4. Provision on Kubernetes with full rollback on failure
     try {
       await applyNatVpsResources(created.vps);
-      const { svcName, ingName } = await applyNatVpsDomainIngress(created.vps, created.defDom);
-      await prisma.natVpsDomain.update({
-        where: { id: created.defDom.id },
-        data: { k8sService: svcName, k8sIngress: ingName },
-      });
     } catch (k8sErr: any) {
       console.error('[NAT VPS Provisioning Rollback] K8s error:', k8sErr);
       await deleteNatVpsResources(created.vps).catch(() => {});

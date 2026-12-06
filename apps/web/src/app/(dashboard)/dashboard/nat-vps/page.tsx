@@ -432,7 +432,7 @@ export default function NatVpsDashboardPage() {
                   const isSuspended = nv.status === "SUSPENDED";
                   const isRunning = nv.status === "RUNNING";
                   const isChecked = selectedIds.includes(nv.id);
-                  const endpoint = `${nv.host}:${nv.sshPort}`;
+                  const endpoint = `${nv.publicIp || nv.host}:${nv.sshPort}`;
                   return (
                     <tr key={nv.id} className={cn(isChecked ? "bg-cyan-500/[0.04]" : "", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50")}>
                       <td className="py-4 px-4">
