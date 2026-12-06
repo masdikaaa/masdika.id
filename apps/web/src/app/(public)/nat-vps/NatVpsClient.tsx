@@ -132,13 +132,12 @@ export default function NatVpsClient() {
                 NodePort SSH, up to 20 TCP/UDP port forwards, auto Let&apos;s Encrypt HTTPS routes, and live Web Terminal.
               </p>
 
-              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <Button
                   variant="primary"
                   size="lg"
                   href="#pricing"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
-                  className="justify-center"
                 >
                   View NAT VPS Plans
                 </Button>
@@ -147,7 +146,6 @@ export default function NatVpsClient() {
                   size="lg"
                   href="/dashboard/nat-vps/new"
                   leftIcon={<Terminal className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />}
-                  className="justify-center"
                 >
                   Deploy Instance
                 </Button>
@@ -264,7 +262,7 @@ export default function NatVpsClient() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 {[
                   { icon: Zap, label: "Starting From", value: "Rp 10.000/mo", sub: "Or Rp 14/hr PAYG" },
                   { icon: Network, label: "Port Quota", value: "20 Ports", sub: "TCP & UDP NodePorts" },
@@ -273,13 +271,13 @@ export default function NatVpsClient() {
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] space-y-1.5"
+                    className="p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] space-y-1.5 h-full"
                   >
                     <stat.icon className="w-5 h-5 text-cyan-500" />
                     <div className="text-[11px] uppercase tracking-wider font-bold text-[var(--text-secondary)]">
                       {stat.label}
                     </div>
-                    <div className="text-base sm:text-lg font-black text-[var(--text-primary)]">
+                    <div className="text-base sm:text-lg font-black text-[var(--text-primary)] whitespace-nowrap">
                       {stat.value}
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)]">{stat.sub}</div>
@@ -302,10 +300,13 @@ export default function NatVpsClient() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {SUPPORTED_OS_CARDS.map((os) => (
+            {SUPPORTED_OS_CARDS.map((os, idx) => (
               <div
                 key={os.name}
-                className="p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 hover:border-cyan-500/40 transition-colors"
+                className={cn(
+                  "p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 hover:border-cyan-500/40 transition-colors",
+                  idx === SUPPORTED_OS_CARDS.length - 1 && "col-span-2 sm:col-span-1"
+                )}
               >
                 <img referrerPolicy="no-referrer" src={os.icon} alt={os.name} className="w-9 h-9 object-contain" />
                 <div>
@@ -509,13 +510,12 @@ export default function NatVpsClient() {
                   Launch your NAT VPS in seconds starting at Rp 10.000/month with 20 extra port forwards and automatic HTTPS routing.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Button
                   variant="primary"
                   size="lg"
                   href="/dashboard/nat-vps/new"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
-                  className="justify-center"
                 >
                   Deploy NAT VPS
                 </Button>
@@ -523,7 +523,6 @@ export default function NatVpsClient() {
                   variant="secondary"
                   size="lg"
                   href="/vps"
-                  className="justify-center"
                 >
                   Compare Cloud VPS
                 </Button>
