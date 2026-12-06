@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
@@ -366,8 +366,9 @@ export default function NewNatVpsPage() {
 
           {/* Storage Size Slider */}
           <div className={panelClass}>
-            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-              Storage Size (HDD)
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Storage Size (HDD)</span>
             </h2>
             <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Freely adjustable persistent HDD storage (+{formatRupiah(EXTRA_HDD_PRICE_PER_GB_MO)}/GB/mo above base flavor disk).
@@ -393,8 +394,9 @@ export default function NewNatVpsPage() {
 
           {/* Bandwidth Limit Selector (100 Mbps Free + 50 Mbps steps) */}
           <div className={panelClass}>
-            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-              Network Bandwidth Limit
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Gauge className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Network Bandwidth Limit</span>
             </h2>
             <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               100 Mbps is included free with every plan. Upgrade in 50 Mbps increments (+{formatRupiah(EXTRA_BW_PRICE_PER_50MBPS_MO)}/50 Mbps/mo), enforced via Kubernetes CNI shaping.
