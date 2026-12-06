@@ -485,17 +485,40 @@ export async function applyNatVpsResources(
   const memReqMi = Math.max(128, Math.round(vps.memoryMb * 0.5));
   const memLimMi = Math.max(256, vps.memoryMb);
   const bootScript = buildNatVpsBootstrapScript(vps.osTemplate);
+  const bwMbps = Math.max(100, Number(vps.bandwidthMbps || 100));
+  const tcScript = [
+    'apk add --no-cache -q iproute2 >/dev/null 2>&1 || true',
+    `tc qdisc replace dev eth0 root tbf rate ${bwMbps}mbit burst 256k latency 50ms || true`,
+    'tc qdisc del dev eth0 ingress 2>/dev/null || true',
+    'if tc qdisc add dev eth0 handle ffff: ingress 2>/dev/null; then',
+    `  tc filter add dev eth0 parent ffff: matchall police rate ${bwMbps}mbit burst 256k drop 2>/dev/null || tc filter add dev eth0 parent ffff: protocol ip prio 1 u32 match u32 0 0 police rate ${bwMbps}mbit burst 256k drop flowid :1 || true`,
+    'fi',
+  ].join('\n');
 
-  const initContainers: k8s.V1Container[] = options?.cleanReinstall
-    ? [
-        {
-          name: 'clean-pvc',
-          image: 'alpine:3.21',
-          command: ['sh', '-c', 'rm -rf /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'],
-          volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
+  const initContainers: k8s.V1Container[] = [
+    {
+      name: 'bandwidth-shaper',
+      image: 'alpine:3.21',
+      imagePullPolicy: 'IfNotPresent',
+      command: ['sh', '-c', tcScript],
+      securityContext: {
+        capabilities: {
+          add: ['NET_ADMIN'],
         },
-      ]
-    : [];
+      },
+    },
+    ...(options?.cleanReinstall
+      ? [
+          {
+            name: 'clean-pvc',
+            image: 'alpine:3.21',
+            imagePullPolicy: 'IfNotPresent',
+            command: ['sh', '-c', 'rm -rf /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'],
+            volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
+          },
+        ]
+      : []),
+  ];
 
   const depBody: k8s.V1Deployment = {
     apiVersion: 'apps/v1',
@@ -525,8 +548,8 @@ export async function applyNatVpsResources(
           },
           annotations: {
             'masdika.id/restarted-at': new Date().toISOString(),
-            'kubernetes.io/ingress-bandwidth': `${Math.max(100, Number(vps.bandwidthMbps || 100))}M`,
-            'kubernetes.io/egress-bandwidth': `${Math.max(100, Number(vps.bandwidthMbps || 100))}M`,
+            'kubernetes.io/ingress-bandwidth': `${bwMbps}M`,
+            'kubernetes.io/egress-bandwidth': `${bwMbps}M`,
           },
         },
         spec: {
