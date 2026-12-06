@@ -44,6 +44,15 @@ async function settleAdminTerminatedInvoice(type: string, id: number, record: an
         type: 'APP_PLATFORM',
       });
       break;
+    case 'nat-vps':
+      await settleServicePaygInvoices(prisma, {
+        userId,
+        serviceIdField: 'natVpsServiceId',
+        serviceId: id,
+        serviceName: record?.name,
+        type: 'NAT_VPS',
+      });
+      break;
     case 'object-storage':
       await settleServicePaygInvoices(prisma, {
         userId,
@@ -170,6 +179,19 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
             }
           }
           result = await prisma.appPlatformService.delete({ where: { id } });
+          break;
+        }
+        case 'nat-vps': {
+          const vpsHard = await prisma.natVpsService.findUnique({ where: { id } });
+          if (vpsHard) {
+            try {
+              const { deleteNatVpsResources } = await import('@/lib/k8s-nat-vps');
+              await deleteNatVpsResources(vpsHard as any);
+            } catch (k8sErr) {
+              console.warn(`[K8s-Cleanup] Failed to delete NAT VPS ${id} resources:`, k8sErr);
+            }
+          }
+          result = await prisma.natVpsService.delete({ where: { id } });
           break;
         }
         case 'object-storage': {
@@ -376,6 +398,33 @@ export async function DELETE(req: Request, props: { params: Promise<{ type: stri
             appSoft.user.name || 'Customer',
             appSoft.planName,
             appSoft.name
+          ).catch(console.error);
+        }
+        break;
+      }
+      case 'nat-vps': {
+        const vpsSoft = await prisma.natVpsService.findUnique({
+          where: { id },
+          include: { user: true }
+        });
+        if (vpsSoft) {
+          try {
+            const { deleteNatVpsResources } = await import('@/lib/k8s-nat-vps');
+            await deleteNatVpsResources(vpsSoft as any);
+          } catch (k8sErr) {
+            console.warn(`[K8s-Cleanup] Failed to delete NAT VPS ${id} resources:`, k8sErr);
+          }
+        }
+        result = await prisma.natVpsService.update({
+          where: { id },
+          data: { status: statusValue, terminationDate: new Date() }
+        });
+        if (vpsSoft?.user) {
+          sendTerminationEmail(
+            vpsSoft.user.email,
+            vpsSoft.user.name || 'Customer',
+            vpsSoft.planName,
+            vpsSoft.name
           ).catch(console.error);
         }
         break;

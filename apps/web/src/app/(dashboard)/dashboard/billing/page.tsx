@@ -30,6 +30,9 @@ export default function CustomerBillingPage() {
           appServices: json.data.appServices || [],
           appPlatformServices: json.data.appPlatformServices || [],
           objectStorageServices: json.data.objectStorageServices || [],
+          emailServices: json.data.emailServices || [],
+          whatsappServices: json.data.whatsappServices || [],
+          natVpsServices: json.data.natVpsServices || [],
           balance: json.data.balance || 0
         });
       }
@@ -49,6 +52,9 @@ export default function CustomerBillingPage() {
     appServices: any[];
     appPlatformServices: any[];
     objectStorageServices: any[];
+    emailServices?: any[];
+    whatsappServices?: any[];
+    natVpsServices?: any[];
     balance: number;
   }>({
     subscriptions: [],
@@ -59,6 +65,9 @@ export default function CustomerBillingPage() {
     appServices: [],
     appPlatformServices: [],
     objectStorageServices: [],
+    emailServices: [],
+    whatsappServices: [],
+    natVpsServices: [],
     balance: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -150,8 +159,9 @@ export default function CustomerBillingPage() {
   const activeObjStorages = ((data as any).objectStorageServices || []).filter((o: any) => o.status === 'RUNNING' || o.status === 'STOPPED' || o.status === 'SUSPENDED');
   const activeEmailServices = ((data as any).emailServices || []).filter((m: any) => m.status === 'RUNNING' || m.status === 'STOPPED' || m.status === 'SUSPENDED');
   const activeWaServices = ((data as any).whatsappServices || []).filter((w: any) => w.status === 'RUNNING' || w.status === 'STOPPED' || w.status === 'SUSPENDED');
+  const activeNatVps = ((data as any).natVpsServices || []).filter((n: any) => n.status === 'RUNNING' || n.status === 'STOPPED' || n.status === 'SUSPENDED');
   const activeIps = data.reservedIps;
-  const totalActive = activeSubscriptions.length + activeVps.length + activeDbs.length + activeApps.length + activeAppPlatforms.length + activeObjStorages.length + activeEmailServices.length + activeWaServices.length + activeIps.length;
+  const totalActive = activeSubscriptions.length + activeVps.length + activeDbs.length + activeApps.length + activeAppPlatforms.length + activeObjStorages.length + activeEmailServices.length + activeWaServices.length + activeNatVps.length + activeIps.length;
 
   const paygRunningItems = [
     ...activeVps,
@@ -161,6 +171,7 @@ export default function CustomerBillingPage() {
     ...activeObjStorages,
     ...activeEmailServices,
     ...activeWaServices,
+    ...activeNatVps,
     ...activeIps,
   ].filter((item: any) => item.status !== 'SUSPENDED' && item.status !== 'STOPPED' && Number(item.hourlyRate || 0) > 0);
   const totalHourlyBurn = paygRunningItems.reduce((sum: number, item: any) => sum + Number(item.hourlyRate || 0), 0);
@@ -181,6 +192,7 @@ export default function CustomerBillingPage() {
     ...activeObjStorages.map((obj: any) => ({ type: 'OBJECT_STORAGE', data: obj, key: `obj-${obj.id}` })),
     ...activeEmailServices.map((mailSvc: any) => ({ type: 'EMAIL_SMTP', data: mailSvc, key: `email-${mailSvc.id}` })),
     ...activeWaServices.map((waSvc: any) => ({ type: 'WHATSAPP_OTP', data: waSvc, key: `wa-${waSvc.id}` })),
+    ...activeNatVps.map((nv: any) => ({ type: 'NAT_VPS', data: nv, key: `nat-vps-${nv.id}` })),
     ...activeIps.map(ip => ({ type: 'RESERVED_IP', data: ip, key: `ip-${ip.id}` }))
   ];
   
@@ -391,6 +403,46 @@ export default function CustomerBillingPage() {
                           <div className="flex items-center gap-2 shrink-0 pl-2">
                             <Link
                               href={`/dashboard/apps/${app.id}`}
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
+                            >
+                              Manage
+                            </Link>
+                          </div>
+                        </div>
+                      );
+
+                    } else if (type === 'NAT_VPS') {
+                      const nv = item.data;
+                      const isSuspended = nv.status === 'SUSPENDED';
+                      return (
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <Server className="w-4 h-4 text-cyan-400 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{nv.name}</span>
+                                {isSuspended && (
+                                  <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                    Suspended (3-Day Grace Period)
+                                  </span>
+                                )}
+                              </div>
+                              <div className={cn("text-xs truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                                {nv.osTemplate} ({nv.planName}) • {nv.billingMode === 'MONTHLY' ? `${formatRupiah(nv.monthlyPrice)}/mo` : `${formatRupiah(nv.hourlyRate)}/hr (PAYG)`}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 pl-2">
+                            {isSuspended && (
+                              <button
+                                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-400 text-slate-950"
+                              >
+                                Top Up
+                              </button>
+                            )}
+                            <Link
+                              href={`/dashboard/nat-vps/${nv.id}`}
                               className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
                             >
                               Manage

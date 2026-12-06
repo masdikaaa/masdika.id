@@ -1,0 +1,292 @@
+import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth-middleware';
+import { encryptDeterministic } from '@/lib/encryption';
+import { getUserServicesCommitment } from '@/lib/billing-commitment';
+import { createServiceOrderInvoice } from '@/lib/payg-invoice';
+import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
+import {
+  calculateNatVpsPrice,
+  getNatVpsOsTemplate,
+  NAT_VPS_OS_TEMPLATES,
+  NAT_VPS_PLANS,
+} from '@/lib/nat-vps-plans';
+import {
+  allocateNatVpsNodePort,
+  applyNatVpsDomainIngress,
+  applyNatVpsResources,
+  checkNatVpsCapacity,
+  deleteNatVpsResources,
+  generateNatVpsPassword,
+  getNatVpsClusterConfig,
+} from '@/lib/k8s-nat-vps';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  try {
+    const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const user = auth.user!;
+
+    const [services, clusterConfig, capacity] = await Promise.all([
+      prisma.natVpsService.findMany({
+        where: { userId: user.id, status: { not: 'TERMINATED' } },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          portForwards: { orderBy: { createdAt: 'asc' } },
+          domains: { orderBy: { createdAt: 'asc' } },
+        },
+      }),
+      getNatVpsClusterConfig().catch(() => null),
+      checkNatVpsCapacity(0, 0, 0).catch(() => null),
+    ]);
+
+    const safeServices = services.map(({ rootPassword: _pwd, ...rest }) => ({
+      ...rest,
+      sshCommand: `ssh root@${rest.host || clusterConfig?.publicDomain || 'nat.masdika.id'} -p ${rest.sshPort}`,
+      defaultWebUrl: `https://${rest.subdomain}.${rest.host || clusterConfig?.publicDomain || 'nat.masdika.id'}`,
+    }));
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        services: safeServices,
+        plans: NAT_VPS_PLANS,
+        osTemplates: NAT_VPS_OS_TEMPLATES,
+        cluster: {
+          publicDomain: clusterConfig?.publicDomain || 'nat.masdika.id',
+        },
+        capacity,
+      },
+    });
+  } catch (error: any) {
+    console.error('[NAT VPS GET] Error:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const user = auth.user!;
+
+    const featureSetting = await prisma.setting.findUnique({ where: { key: 'enable_nat_vps' } });
+    if (featureSetting?.value === 'false') {
+      return NextResponse.json({ error: 'NAT VPS service is currently disabled by administrator.' }, { status: 403 });
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 });
+    }
+
+    const rawName = String(body.name || body.hostname || '').trim();
+    const safeName = rawName.replace(/[^a-zA-Z0-9-_\s]/g, '').trim() || `nat-vps-${Date.now().toString().slice(-4)}`;
+    const hostnameSlug =
+      safeName
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 24) || 'natvps';
+
+    const planCode = String(body.planCode || body.planId || 'NAT-1C512M').trim().toUpperCase();
+    const osTemplate = getNatVpsOsTemplate(String(body.osTemplate || body.osId || 'ubuntu-24.04'));
+    const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const requestedStorageGb = body.storageGb !== undefined ? Number(body.storageGb) : 0;
+    if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0 || requestedStorageGb > 2000) {
+      return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
+    }
+
+    const { plan, monthlyPrice, hourlyRate } = calculateNatVpsPrice(
+      planCode,
+      requestedStorageGb > 0 ? Math.max(requestedStorageGb, getNatVpsOsTemplate(osTemplate.id) ? 10 : 10) : 0
+    );
+    const finalStorageGb = Math.max(plan.storageGb, requestedStorageGb || plan.storageGb);
+    const pricing = calculateNatVpsPrice(plan.code, finalStorageGb);
+
+    // 1. Pre-flight capacity check BEFORE creating any DB record
+    const capacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb);
+    if (!capacity.available) {
+      return NextResponse.json(
+        { error: capacity.reason || 'NAT VPS cluster capacity is currently full.' },
+        { status: 503 }
+      );
+    }
+
+    // 2. Balance & Commitment Check
+    const upfrontAmount = billingMode === 'MONTHLY' ? pricing.monthlyPrice : pricing.hourlyRate;
+    const [dbUser, commitment] = await Promise.all([
+      prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
+      getUserServicesCommitment(user.id),
+    ]);
+
+    const currentBalance = dbUser?.balance ?? 0;
+    const availableBalance = Math.max(0, currentBalance - commitment.totalMonthly);
+    const requiredBalance = billingMode === 'MONTHLY' ? pricing.monthlyPrice : pricing.hourlyRate;
+
+    if (currentBalance < requiredBalance || (billingMode === 'MONTHLY' && availableBalance < pricing.monthlyPrice)) {
+      return NextResponse.json(
+        {
+          error: `Insufficient balance. Required Rp ${requiredBalance.toLocaleString('id-ID')}. Please top up your balance first.`,
+        },
+        { status: 402 }
+      );
+    }
+
+    const cfg = await getNatVpsClusterConfig();
+    const sshPort = await allocateNatVpsNodePort();
+    const uniqueSuffix = crypto.randomBytes(2).toString('hex');
+    const subdomain = `${hostnameSlug}-${uniqueSuffix}`.slice(0, 32);
+    const plainPassword = generateNatVpsPassword(16);
+    const encryptedPassword = encryptDeterministic(plainPassword);
+    const defaultDomain = `${subdomain}.${cfg.publicDomain}`;
+
+    // 3. Atomic DB transaction (deduct balance + create NatVpsService + default domain + uniform invoice)
+    const created = await prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: { id: user.id, balance: { gte: upfrontAmount } },
+        data: { balance: { decrement: upfrontAmount } },
+      });
+      if (updated.count !== 1) {
+        throw new Error('INSUFFICIENT_BALANCE');
+      }
+
+      const terminationDate =
+        billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+
+      const vps = await tx.natVpsService.create({
+        data: {
+          userId: user.id,
+          name: safeName,
+          hostname: subdomain,
+          subdomain,
+          osTemplate: osTemplate.id,
+          planName: plan.code,
+          region: 'Sidoarjo',
+          host: cfg.publicDomain,
+          publicIp: cfg.publicIp,
+          localIp: cfg.localIp,
+          sshPort,
+          rootPassword: encryptedPassword,
+          cpuShares: plan.cpuShares,
+          memoryMb: plan.memoryMb,
+          storageGb: finalStorageGb,
+          storageType: 'HDD',
+          maxPortForwards: plan.maxPortForwards,
+          maxDomains: plan.maxDomains,
+          billingMode,
+          monthlyPrice: pricing.monthlyPrice,
+          hourlyRate: pricing.hourlyRate,
+          accumulatedCost: billingMode === 'PAYG' ? upfrontAmount : 0,
+          lastBilledAt: new Date(),
+          status: 'RUNNING',
+          terminationDate,
+          k8sNamespace: cfg.namespace,
+          k8sDeployment: `nat-${subdomain}`,
+          k8sService: `nat-ssh-${subdomain}`,
+          k8sPvc: `nat-pvc-${subdomain}`,
+        },
+      });
+
+      const defDom = await tx.natVpsDomain.create({
+        data: {
+          natVpsId: vps.id,
+          domain: defaultDomain,
+          targetPort: 80,
+          isDefault: true,
+          sslEnabled: true,
+          k8sService: `nat-dom-svc-${subdomain}-default`,
+          k8sIngress: `nat-dom-ing-${subdomain}-default`,
+        },
+      });
+
+      await createServiceOrderInvoice(tx, {
+        userId: user.id,
+        serviceIdField: 'natVpsServiceId',
+        serviceId: vps.id,
+        type: 'NAT_VPS',
+        amount: upfrontAmount,
+        billingMode,
+        serviceName: safeName,
+        extraDetails: {
+          planName: plan.code,
+          osTemplate: osTemplate.label,
+          cpuShares: plan.cpuShares,
+          memoryMb: plan.memoryMb,
+          storageGb: finalStorageGb,
+          storageType: 'HDD',
+          sshPort,
+          billingMode,
+        },
+      });
+
+      return { vps, defDom };
+    });
+
+    // 4. Provision on Kubernetes with full rollback on failure
+    try {
+      await applyNatVpsResources(created.vps);
+      const { svcName, ingName } = await applyNatVpsDomainIngress(created.vps, created.defDom);
+      await prisma.natVpsDomain.update({
+        where: { id: created.defDom.id },
+        data: { k8sService: svcName, k8sIngress: ingName },
+      });
+    } catch (k8sErr: any) {
+      console.error('[NAT VPS Provisioning Rollback] K8s error:', k8sErr);
+      await deleteNatVpsResources(created.vps).catch(() => {});
+      await prisma.$transaction(async (tx) => {
+        await tx.natVpsService.delete({ where: { id: created.vps.id } }).catch(() => {});
+        await tx.user.update({
+          where: { id: user.id },
+          data: { balance: { increment: upfrontAmount } },
+        });
+      });
+      return NextResponse.json(
+        { error: `Failed to provision NAT VPS container on cluster: ${k8sErr?.message || 'Cluster error'}` },
+        { status: 500 }
+      );
+    }
+
+    // 5. Symmetrical customer & admin order emails
+    sendCustomerPaymentSuccessEmail({
+      toEmail: user.email,
+      customerName: user.name,
+      type: 'SUBSCRIPTION',
+      invoiceNumber: `NAT-VPS-${created.vps.id}`,
+      planName: `${plan.name} (${plan.cpuShares} vCPU / ${plan.memoryMb} MB / ${finalStorageGb} GB HDD)`,
+      serviceName: `NAT VPS - ${safeName}`,
+      amount: upfrontAmount,
+      billingMode,
+    }).catch(() => {});
+
+    sendAdminNewOrderEmail({
+      customerName: user.name,
+      customerEmail: user.email,
+      type: 'SUBSCRIPTION',
+      planName: plan.code,
+      serviceName: 'NAT_VPS',
+      amount: upfrontAmount,
+      paymentMethod: 'Account Balance',
+      invoiceNumber: `NAT-VPS-${created.vps.id}`,
+    }).catch(() => {});
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: created.vps.id,
+        subdomain: created.vps.subdomain,
+        sshPort: created.vps.sshPort,
+        sshCommand: `ssh root@${cfg.publicDomain} -p ${created.vps.sshPort}`,
+      },
+    });
+  } catch (error: any) {
+    if (error?.message === 'INSUFFICIENT_BALANCE') {
+      return NextResponse.json({ error: 'Insufficient account balance.' }, { status: 402 });
+    }
+    console.error('[NAT VPS POST] Error:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

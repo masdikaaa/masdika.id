@@ -1,0 +1,858 @@
+"use client";
+
+import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Server,
+  Play,
+  Square,
+  RotateCw,
+  Trash2,
+  Terminal,
+  Globe,
+  Network,
+  Activity,
+  Cpu,
+  Layers,
+  HardDrive,
+  ArrowUpCircle,
+  RefreshCw,
+  Copy,
+  Check,
+  Eye,
+  EyeOff,
+  Plus,
+  KeyRound,
+  AlertTriangle,
+  ExternalLink,
+  Loader2,
+  X,
+} from "lucide-react";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { useTheme } from "@/components/ThemeProvider";
+import { cn } from "@/lib/utils";
+import { formatRupiah } from "@/lib/billing";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { toast } from "sonner";
+
+type TabId = "overview" | "monitoring" | "domains" | "ports" | "terminal";
+
+export default function NatVpsDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const vpsId = params?.id as string;
+
+  const [loading, setLoading] = useState(true);
+  const [vps, setVps] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Metrics history for graphs
+  const [metricsHistory, setMetricsHistory] = useState<any[]>([]);
+
+  // Domains form
+  const [newDomain, setNewDomain] = useState("");
+  const [newDomainPort, setNewDomainPort] = useState("80");
+
+  // Port forward form
+  const [newPortInternal, setNewPortInternal] = useState("8080");
+  const [newPortProtocol, setNewPortProtocol] = useState<"TCP" | "UDP">("TCP");
+  const [newPortLabel, setNewPortLabel] = useState("");
+
+  // Web Terminal
+  const [terminalCmd, setTerminalCmd] = useState("");
+  const [terminalLogs, setTerminalLogs] = useState<Array<{ cmd: string; output: string; ts: string }>>([]);
+  const [runningCmd, setRunningCmd] = useState(false);
+
+  // Modals
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradePlanId, setUpgradePlanId] = useState("");
+  const [showReinstallModal, setShowReinstallModal] = useState(false);
+  const [reinstallOsId, setReinstallOsId] = useState("");
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    variant: "danger" | "warning" | "success";
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+
+  const fetchDetail = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/user/nat-vps/${vpsId}`);
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed to load NAT VPS details");
+        return;
+      }
+      const data = json.data;
+      setVps(data);
+      if (!upgradePlanId && data.planName) setUpgradePlanId(data.planName);
+      if (!reinstallOsId && data.osTemplates?.length) setReinstallOsId(data.osTemplates[0].id);
+
+      if (data.metrics) {
+        const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setMetricsHistory((prev) => {
+          const next = [
+            ...prev,
+            {
+              time: nowLabel,
+              cpuPct: data.metrics.cpuPercent ?? 0,
+              ramMb: data.metrics.memoryUsedMb ?? 0,
+              ramPct: data.metrics.memoryPercent ?? 0,
+              diskPct: data.metrics.diskPercent ?? 0,
+              rxKbps: data.metrics.networkRxKbps ?? 0,
+              txKbps: data.metrics.networkTxKbps ?? 0,
+            },
+          ];
+          return next.slice(-20);
+        });
+      }
+    } catch {
+      toast.error("Failed to connect to NAT VPS API");
+    } finally {
+      setLoading(false);
+    }
+  }, [vpsId, upgradePlanId, reinstallOsId]);
+
+  useEffect(() => {
+    fetchDetail();
+    const timer = setInterval(fetchDetail, 12000);
+    return () => clearInterval(timer);
+  }, [fetchDetail]);
+
+  const copyText = (key: string, value: string, label: string) => {
+    navigator.clipboard.writeText(value);
+    setCopiedKey(key);
+    toast.success(`${label} copied`);
+    setTimeout(() => setCopiedKey(null), 1800);
+  };
+
+  const runAction = async (action: string, payload: Record<string, any> = {}, successMsg?: string) => {
+    setActionLoading(action);
+    const toastId = toast.loading(`Processing ${action}...`);
+    try {
+      const res = await fetch(`/api/user/nat-vps/${vpsId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...payload }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || `Failed to run ${action}`, { id: toastId });
+        return null;
+      }
+      toast.success(successMsg || json.message || `${action} completed`, { id: toastId });
+      await fetchDetail();
+      return json;
+    } catch {
+      toast.error(`Error executing ${action}`, { id: toastId });
+      return null;
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleExecTerminal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!terminalCmd.trim() || runningCmd) return;
+    const cmd = terminalCmd.trim();
+    setTerminalCmd("");
+    setRunningCmd(true);
+    try {
+      const res = await fetch(`/api/user/nat-vps/${vpsId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "exec", command: cmd }),
+      });
+      const json = await res.json();
+      const rawOut =
+        typeof json.data === "string"
+          ? json.data
+          : json.output || [json.data?.stdout, json.data?.stderr].filter(Boolean).join("\n");
+      setTerminalLogs((prev) => [
+        ...prev,
+        {
+          cmd,
+          output: res.ok ? rawOut || "(no output)" : `Error: ${json.error || "Command failed"}`,
+          ts: new Date().toLocaleTimeString(),
+        },
+      ]);
+    } catch {
+      setTerminalLogs((prev) => [
+        ...prev,
+        { cmd, output: "Error: Network failure executing command", ts: new Date().toLocaleTimeString() },
+      ]);
+    } finally {
+      setRunningCmd(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setConfirmModal({
+      open: true,
+      title: "Terminate NAT VPS",
+      message: `Are you sure you want to permanently terminate "${vps.name}"? All container data, persistent disk, NodePorts, and custom domains will be deleted.`,
+      variant: "danger",
+      onConfirm: async () => {
+        const toastId = toast.loading("Terminating NAT VPS and cleaning Kubernetes resources...");
+        try {
+          const res = await fetch(`/api/user/nat-vps/${vpsId}`, { method: "DELETE" });
+          const json = await res.json();
+          if (!res.ok) {
+            toast.error(json.error || "Failed to terminate", { id: toastId });
+            return;
+          }
+          toast.success("NAT VPS terminated", { id: toastId });
+          router.push("/dashboard/nat-vps");
+        } catch {
+          toast.error("Failed to terminate instance", { id: toastId });
+        }
+      },
+    });
+  };
+
+  const cardClass = cn(
+    "rounded-2xl border p-5",
+    isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+  );
+
+  if (loading && !vps) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-3">
+        <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+        <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>Loading NAT VPS console...</p>
+      </div>
+    );
+  }
+
+  if (!vps) {
+    return (
+      <div className={cn(cardClass, "text-center py-14 space-y-3")}>
+        <p className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>NAT VPS Not Found</p>
+        <Link href="/dashboard/nat-vps" className="text-xs text-cyan-400 hover:underline inline-flex items-center gap-1">
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to NAT VPS List
+        </Link>
+      </div>
+    );
+  }
+
+  const isSuspended = vps.status === "SUSPENDED";
+  const isRunning = vps.status === "RUNNING";
+  const currentMetrics = vps.metrics || {};
+
+  return (
+    <div className="space-y-6">
+      {/* Top Breadcrumb & Controls */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <Link href="/dashboard/nat-vps" className={cn("text-xs inline-flex items-center gap-1.5 hover:text-cyan-400 transition-colors", isDark ? "text-zinc-400" : "text-slate-500")}>
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to NAT VPS
+          </Link>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className={cn("text-2xl font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Server className="w-6 h-6 text-cyan-400" />
+              <span>{vps.name}</span>
+            </h1>
+            <span
+              className={cn(
+                "px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border",
+                isRunning
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                  : isSuspended
+                  ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                  : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+              )}
+            >
+              {isSuspended ? "SUSPENDED (3-Day Grace Period)" : vps.status}
+            </span>
+          </div>
+          <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+            {vps.osTemplate} • Plan {vps.planName} ({vps.cpuShares} vCPU, {vps.memoryMb} MB RAM, {vps.storageGb} GB HDD) • NodePort {vps.sshPort}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!isSuspended && (
+            <>
+              <button
+                onClick={() => runAction(isRunning ? "stop" : "start")}
+                disabled={!!actionLoading}
+                className={cn(
+                  "px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                  isRunning
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                )}
+              >
+                {isRunning ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <span>{isRunning ? "Stop" : "Start"}</span>
+              </button>
+
+              <button
+                onClick={() => runAction("restart")}
+                disabled={!!actionLoading || !isRunning}
+                className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>Restart</span>
+              </button>
+
+              <button
+                onClick={() => setShowUpgradeModal(true)}
+                className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowUpCircle className="w-3.5 h-3.5" />
+                <span>Upgrade Spec</span>
+              </button>
+
+              <button
+                onClick={() => setShowReinstallModal(true)}
+                className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reinstall OS</span>
+              </button>
+            </>
+          )}
+
+          <button
+            onClick={handleDelete}
+            className="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Terminate</span>
+          </button>
+        </div>
+      </div>
+
+      {isSuspended && (
+        <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-rose-200 space-y-0.5">
+              <p className="font-bold text-rose-300">Instance Suspended (3-Day Grace Period Active)</p>
+              <p>{vps.suspendReason || "Insufficient balance for hourly billing. Top up your wallet to auto-reactivate your container without data loss."}</p>
+            </div>
+          </div>
+          <Link href="/dashboard/billing" className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs shrink-0 text-center">
+            Top Up Balance
+          </Link>
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <div className={cn("flex flex-wrap gap-2 p-1.5 rounded-2xl border", isDark ? "bg-[#0d0d11] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        {[
+          { id: "overview" as const, label: "Overview & SSH", icon: Server },
+          { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
+          { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
+          { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
+          { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer",
+                active
+                  ? "bg-cyan-400 text-slate-950 shadow"
+                  : isDark ? "text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "text-slate-600 hover:text-slate-900 hover:bg-white"
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB: OVERVIEW */}
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className={cn(cardClass, "space-y-4")}>
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Terminal className="w-4 h-4 text-cyan-400" /> SSH &amp; Root Credentials
+            </h2>
+
+            <div className="space-y-3">
+              <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                  SSH Command (NodePort {vps.sshPort} -&gt; 22)
+                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <code className="text-xs font-mono text-cyan-400 break-all">{vps.sshCommand}</code>
+                  <button onClick={() => copyText("ssh", vps.sshCommand, "SSH command")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer shrink-0">
+                    {copiedKey === "ssh" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                  Root Password
+                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <code className={cn("text-xs font-mono", isDark ? "text-white" : "text-slate-900")}>
+                    {showPassword ? vps.rootPassword : "••••••••••••••••••••"}
+                  </code>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => setShowPassword(!showPassword)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                    <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                      {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                    <button
+                      onClick={() => runAction("reset-password", {}, "Root password reset and applied")}
+                      disabled={!!actionLoading}
+                      className="px-2 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+                    >
+                      <KeyRound className="w-3 h-3" /> Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                  Default Traefik HTTPS URL
+                </span>
+                <a href={vps.defaultWebUrl} target="_blank" rel="noreferrer" className="text-xs font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5">
+                  <span>{vps.defaultWebUrl}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className={cn(cardClass, "space-y-4")}>
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Cpu className="w-4 h-4 text-cyan-400" /> Resource Allocation &amp; Billing
+            </h2>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>vCPU Shares</span>
+                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.cpuShares} Core(s)</p>
+              </div>
+              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Memory Limit</span>
+                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.memoryMb} MB RAM</p>
+              </div>
+              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Persistent Storage</span>
+                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.storageGb} GB HDD (/data)</p>
+              </div>
+              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Billing Rate</span>
+                <p className="text-sm font-bold mt-1 text-cyan-400">
+                  {vps.billingMode === "MONTHLY" ? `${formatRupiah(vps.monthlyPrice)}/mo` : `${formatRupiah(vps.hourlyRate)}/hr`}
+                </p>
+              </div>
+            </div>
+            <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+              Spec upgrades preserve your `/data` persistent volume without losing files. OS reinstall reprovisions rootfs while keeping your NodePort and domain configuration intact.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: MONITORING & BANDWIDTH */}
+      {activeTab === "monitoring" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className={cardClass}>
+              <div className="flex items-center justify-between text-xs">
+                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>CPU Usage</span>
+                <Cpu className="w-4 h-4 text-cyan-400" />
+              </div>
+              <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
+                {currentMetrics.cpuPercent ?? 0}%
+              </p>
+            </div>
+            <div className={cardClass}>
+              <div className="flex items-center justify-between text-xs">
+                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Memory Used</span>
+                <Layers className="w-4 h-4 text-cyan-400" />
+              </div>
+              <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
+                {currentMetrics.memoryUsedMb ?? 0} <span className="text-xs font-normal text-zinc-500">/ {vps.memoryMb} MB</span>
+              </p>
+            </div>
+            <div className={cardClass}>
+              <div className="flex items-center justify-between text-xs">
+                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Disk Space</span>
+                <HardDrive className="w-4 h-4 text-cyan-400" />
+              </div>
+              <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
+                {currentMetrics.diskPercent ?? 0}% <span className="text-xs font-normal text-zinc-500">of {vps.storageGb} GB</span>
+              </p>
+            </div>
+            <div className={cardClass}>
+              <div className="flex items-center justify-between text-xs">
+                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Bandwidth RX / TX</span>
+                <Activity className="w-4 h-4 text-cyan-400" />
+              </div>
+              <p className={cn("text-xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
+                {currentMetrics.networkRxKbps ?? 0} / {currentMetrics.networkTxKbps ?? 0} <span className="text-xs font-normal text-zinc-500">Kbps</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className={cardClass}>
+              <h3 className={cn("text-sm font-bold mb-4", isDark ? "text-white" : "text-slate-900")}>CPU &amp; Memory Utilization (%)</h3>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
+                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                    <Tooltip contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }} />
+                    <Area type="monotone" dataKey="cpuPct" name="CPU %" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.2} />
+                    <Area type="monotone" dataKey="ramPct" name="RAM %" stroke="#10b981" fill="#10b981" fillOpacity={0.15} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className={cardClass}>
+              <h3 className={cn("text-sm font-bold mb-4", isDark ? "text-white" : "text-slate-900")}>Network Bandwidth Traffic (Kbps RX / TX)</h3>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
+                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                    <YAxis tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                    <Tooltip contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }} />
+                    <Area type="monotone" dataKey="rxKbps" name="Inbound (RX Kbps)" stroke="#38bdf8" fill="#38bdf8" fillOpacity={0.2} />
+                    <Area type="monotone" dataKey="txKbps" name="Outbound (TX Kbps)" stroke="#a855f7" fill="#a855f7" fillOpacity={0.15} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: DOMAINS & WEB ROUTES */}
+      {activeTab === "domains" && (
+        <div className="space-y-6">
+          <div className={cardClass}>
+            <h2 className={cn("text-base font-bold mb-1 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Globe className="w-4 h-4 text-cyan-400" /> Add Custom Domain or Web Route (Traefik HTTPS 443)
+            </h2>
+            <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Point your domain CNAME record to <code className="font-mono text-cyan-400">{vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port without exposing random ports in the URL.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input
+                type="text"
+                value={newDomain}
+                onChange={(e) => setNewDomain(e.target.value)}
+                placeholder="app.yourdomain.com"
+                className={cn("sm:col-span-2 rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              />
+              <input
+                type="number"
+                value={newDomainPort}
+                onChange={(e) => setNewDomainPort(e.target.value)}
+                placeholder="Internal port (e.g. 80, 3000)"
+                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              />
+              <button
+                onClick={async () => {
+                  const res = await runAction("add-domain", { domain: newDomain.trim(), targetPort: Number(newDomainPort) || 80 }, "Web route created");
+                  if (res) setNewDomain("");
+                }}
+                disabled={!!actionLoading || !newDomain.trim()}
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Domain
+              </button>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h3 className={cn("text-sm font-bold mb-3", isDark ? "text-white" : "text-slate-900")}>Active Web Routes</h3>
+            <div className="space-y-2.5">
+              {(vps.domains || []).map((dom: any) => (
+                <div key={dom.id} className={cn("p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                  <div>
+                    <a href={`https://${dom.domain}`} target="_blank" rel="noreferrer" className="text-sm font-bold font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5">
+                      <span>https://{dom.domain}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      Forwards HTTPS (443) -&gt; Container Port {dom.targetPort} {dom.isDefault ? "(Default Subdomain)" : "(Custom Domain)"}
+                    </p>
+                  </div>
+                  {!dom.isDefault && (
+                    <button
+                      onClick={() => runAction("remove-domain", { domainId: dom.id }, "Domain removed")}
+                      disabled={!!actionLoading}
+                      className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold cursor-pointer self-start sm:self-auto"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: PORT FORWARDING */}
+      {activeTab === "ports" && (
+        <div className="space-y-6">
+          <div className={cardClass}>
+            <h2 className={cn("text-base font-bold mb-1 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Network className="w-4 h-4 text-cyan-400" /> Add Extra Port Forward (Non-HTTP / TCP &amp; UDP)
+            </h2>
+            <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.host}</code> mapped directly to an internal port inside your container (ideal for bots, game servers, or custom TCP/UDP services).
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input
+                type="number"
+                value={newPortInternal}
+                onChange={(e) => setNewPortInternal(e.target.value)}
+                placeholder="Internal port (e.g. 25565)"
+                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              />
+              <select
+                value={newPortProtocol}
+                onChange={(e) => setNewPortProtocol(e.target.value as "TCP" | "UDP")}
+                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              >
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+              </select>
+              <input
+                type="text"
+                value={newPortLabel}
+                onChange={(e) => setNewPortLabel(e.target.value)}
+                placeholder="Label (optional, e.g. Game)"
+                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+              />
+              <button
+                onClick={async () => {
+                  const res = await runAction("add-port", { internalPort: Number(newPortInternal), protocol: newPortProtocol, label: newPortLabel.trim() }, "Port forward created");
+                  if (res) setNewPortLabel("");
+                }}
+                disabled={!!actionLoading}
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Plus className="w-3.5 h-3.5" /> Allocate NodePort
+              </button>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h3 className={cn("text-sm font-bold mb-3", isDark ? "text-white" : "text-slate-900")}>Allocated Port Forwards</h3>
+            <div className="space-y-2.5">
+              <div className={cn("p-3.5 rounded-xl border flex items-center justify-between", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <div>
+                  <span className="text-sm font-bold font-mono text-cyan-400">{vps.host}:{vps.sshPort} -&gt; :22 (TCP)</span>
+                  <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>Primary System SSH Port (Reserved)</p>
+                </div>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">SYSTEM</span>
+              </div>
+
+              {(vps.portForwards || []).map((pf: any) => (
+                <div key={pf.id} className={cn("p-3.5 rounded-xl border flex items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                  <div>
+                    <span className="text-sm font-bold font-mono text-cyan-400">
+                      {vps.host}:{pf.publicPort} -&gt; :{pf.internalPort} ({pf.protocol})
+                    </span>
+                    <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      {pf.label || "Custom Port Forward"}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => runAction("remove-port", { portId: pf.id }, "Port forward removed")}
+                    disabled={!!actionLoading}
+                    className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold cursor-pointer"
+                  >
+                    Release
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: WEB TERMINAL */}
+      {activeTab === "terminal" && (
+        <div className={cn(cardClass, "space-y-4")}>
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                <Terminal className="w-4 h-4 text-cyan-400" /> Container Web Terminal
+              </h2>
+              <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Execute root shell commands directly inside your container pod without an external SSH client.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#070709] border border-white/[0.08] p-4 font-mono text-xs text-zinc-200 h-80 overflow-y-auto space-y-3">
+            {terminalLogs.length === 0 ? (
+              <p className="text-zinc-500">Connected to {vps.name}. Enter a command below (e.g. uname -a, df -h, free -m).</p>
+            ) : (
+              terminalLogs.map((entry, idx) => (
+                <div key={idx} className="space-y-1">
+                  <div className="text-cyan-400">
+                    <span className="text-zinc-500 mr-2">[{entry.ts}]</span>root@{vps.name}:~# {entry.cmd}
+                  </div>
+                  <pre className="whitespace-pre-wrap text-zinc-300 pl-2 border-l border-white/10">{entry.output}</pre>
+                </div>
+              ))
+            )}
+          </div>
+
+          <form onSubmit={handleExecTerminal} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={terminalCmd}
+              onChange={(e) => setTerminalCmd(e.target.value)}
+              placeholder="Enter shell command (e.g. ls -la /data)"
+              disabled={!isRunning || runningCmd}
+              className={cn("flex-1 rounded-xl border px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+            />
+            <button
+              type="submit"
+              disabled={!isRunning || runningCmd || !terminalCmd.trim()}
+              className="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+            >
+              {runningCmd ? "Running..." : "Execute"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* UPGRADE MODAL */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className={cn("w-full max-w-lg rounded-2xl border p-6 space-y-4", isDark ? "bg-[#111116] border-white/[0.1]" : "bg-white border-slate-200")}>
+            <div className="flex items-center justify-between">
+              <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Upgrade Spec (Zero Data Loss)</h3>
+              <button onClick={() => setShowUpgradeModal(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Scale CPU, RAM, and HDD volume capacity seamlessly without wiping your persistent data.
+            </p>
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {(vps.plans || []).map((p: any) => (
+                <button
+                  key={p.code}
+                  type="button"
+                  onClick={() => setUpgradePlanId(p.code)}
+                  className={cn(
+                    "w-full p-3 rounded-xl border text-left cursor-pointer transition-all",
+                    upgradePlanId === p.code ? "border-cyan-400 bg-cyan-500/10" : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{p.name}</span>
+                    <span className="text-xs font-bold text-cyan-400">{formatRupiah(p.monthlyPrice)}/mo ({formatRupiah(p.hourlyRate)}/hr)</span>
+                  </div>
+                  <p className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    {p.cpuShares} vCPU • {p.memoryMb} MB RAM • {p.storageGb} GB {p.storageType}
+                  </p>
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setShowUpgradeModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
+              <button
+                onClick={async () => {
+                  const res = await runAction("scale", { planId: upgradePlanId }, "NAT VPS upgraded with zero data loss");
+                  if (res) setShowUpgradeModal(false);
+                }}
+                disabled={!!actionLoading || !upgradePlanId}
+                className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                Apply Upgrade
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* REINSTALL OS MODAL */}
+      {showReinstallModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className={cn("w-full max-w-lg rounded-2xl border p-6 space-y-4", isDark ? "bg-[#111116] border-white/[0.1]" : "bg-white border-slate-200")}>
+            <div className="flex items-center justify-between">
+              <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Reinstall Operating System</h3>
+              <button onClick={() => setShowReinstallModal(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <p className={cn("text-xs text-amber-400")}>
+              Reinstalling replaces the container root OS image and resets your root password. Your NodePort and Traefik domains remain configured.
+            </p>
+            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto">
+              {(vps.osTemplates || []).map((os: any) => (
+                <button
+                  key={os.id}
+                  type="button"
+                  onClick={() => setReinstallOsId(os.id)}
+                  className={cn(
+                    "p-2.5 rounded-xl border text-left cursor-pointer",
+                    reinstallOsId === os.id ? "border-cyan-400 bg-cyan-500/10" : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{os.label}</div>
+                  <div className="text-[10px] text-zinc-500">{os.family} {os.version}</div>
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setShowReinstallModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
+              <button
+                onClick={async () => {
+                  const res = await runAction("reinstall", { osId: reinstallOsId }, "OS reinstalled successfully");
+                  if (res) setShowReinstallModal(false);
+                }}
+                disabled={!!actionLoading || !reinstallOsId}
+                className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                Reinstall Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmModal && (
+        <ConfirmModal
+          isOpen={confirmModal.open}
+          onClose={() => setConfirmModal(null)}
+          onConfirm={confirmModal.onConfirm}
+          title={confirmModal.title}
+          description={confirmModal.message}
+          variant={confirmModal.variant}
+        />
+      )}
+    </div>
+  );
+}

@@ -49,6 +49,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
         objectStorageServices: true,
         emailServices: true,
         whatsappServices: true,
+        natVpsServices: true,
       }
     });
 
@@ -311,6 +312,21 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
       }
     }
     await prisma.appPlatformService.deleteMany({ where: { userId: user.id } });
+
+    const userNatVps = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({ where: { userId: user.id } })
+      : [];
+    for (const nv of userNatVps) {
+      try {
+        const { deleteNatVpsResources } = await import('@/lib/k8s-nat-vps');
+        await deleteNatVpsResources(nv as any);
+      } catch (err) {
+        console.warn(`[K8s-Cleanup] Failed to delete NAT VPS ${nv.id} during user deletion:`, err);
+      }
+    }
+    if (prisma.natVpsService?.deleteMany) {
+      await prisma.natVpsService.deleteMany({ where: { userId: user.id } });
+    }
 
     await prisma.vpcNetwork.deleteMany({ where: { userId: user.id } });
     await prisma.kubernetesCluster.deleteMany({ where: { userId: user.id } });

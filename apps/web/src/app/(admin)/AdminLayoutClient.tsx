@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, FolderGit2, FileText, MessageSquare, Settings, LogOut, Search, Bell, MessageCircle, Briefcase, ShieldBan, ShieldAlert, Heart, Mail, Users, HardDrive, Calendar, BookOpen, LayoutList, Bot, Key, Receipt, CreditCard, Ticket, Network, Terminal, Activity, Gift, Wallet, Sun, Moon, Globe, Star, UploadCloud, Boxes, AppWindow, Send, ChevronDown, Database, Sparkles, Smartphone } from "lucide-react";
+import { LayoutDashboard, FolderGit2, FileText, MessageSquare, Settings, LogOut, Search, Bell, MessageCircle, Briefcase, ShieldBan, ShieldAlert, Heart, Mail, Users, HardDrive, Calendar, BookOpen, LayoutList, Bot, Key, Receipt, CreditCard, Ticket, Network, Terminal, Server, Activity, Gift, Wallet, Sun, Moon, Globe, Star, UploadCloud, Boxes, AppWindow, Send, ChevronDown, Database, Sparkles, Smartphone } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
@@ -29,6 +29,7 @@ const SIDEBAR_LINKS = [
   { name: "Media Reviews", href: "/admin/media-reviews", icon: Star, color: "text-cyan-400", group: "Engagement & Community" },
 
   { name: "Proxmox VPS", href: "/admin/vps", icon: Terminal, color: "text-cyan-400", group: "Cloud Services" },
+  { name: "NAT VPS", href: "/admin/nat-vps", icon: Server, color: "text-cyan-400", group: "Cloud Services" },
   { name: "Resource Finding", href: "/admin/resource-finding", icon: Activity, color: "text-cyan-400", group: "Cloud Services" },
   { name: "Managed Database", href: "/admin/database", icon: Database, color: "text-cyan-400", group: "Cloud Services" },
   { name: "Managed Apps", href: "/admin/apps", icon: Boxes, color: "text-cyan-400", group: "Cloud Services" },

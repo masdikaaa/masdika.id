@@ -34,7 +34,7 @@ export async function getUserServicesCommitment(
   userId: number,
   tx: any = prisma
 ): Promise<UserServicesCommitment> {
-  const [activeVps, activeDb, activeApps, activeSubs, activeIps, activeObj, activeAppPlatforms, activeEmails, activeWa] = await Promise.all([
+  const [activeVps, activeDb, activeApps, activeSubs, activeIps, activeObj, activeAppPlatforms, activeEmails, activeWa, activeNatVps] = await Promise.all([
     tx.vpsService.findMany({
       where: {
         userId,
@@ -104,6 +104,15 @@ export async function getUserServicesCommitment(
           select: { monthlyPrice: true, hourlyRate: true, billingMode: true },
         })
       : Promise.resolve([]),
+    tx.natVpsService?.findMany
+      ? tx.natVpsService.findMany({
+          where: {
+            userId,
+            status: { notIn: ["TERMINATED"] },
+          },
+          select: { monthlyPrice: true, hourlyRate: true, billingMode: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const vpsMonthly = activeVps.reduce(
@@ -151,8 +160,8 @@ export async function getUserServicesCommitment(
     return sum + (cost || 0);
   }, 0);
 
-  const totalMonthly = vpsMonthly + dbMonthly + appMonthly + subMonthly + reservedIpMonthly + objectStorageMonthly + appPlatformMonthly + emailMonthly + waMonthly;
-  const totalActiveCount = activeVps.length + activeDb.length + activeApps.length + activeSubs.length + activeIps.length + activeObj.length + activeAppPlatforms.length + activeEmails.length + activeWa.length;
+  const totalMonthly = vpsMonthly + dbMonthly + appMonthly + subMonthly + reservedIpMonthly + objectStorageMonthly + appPlatformMonthly + emailMonthly + waMonthly + (activeNatVps || []).reduce((sum: number, n: any) => sum + (n.monthlyPrice || Math.round((n.hourlyRate || 0) * 720)), 0);
+  const totalActiveCount = activeVps.length + activeDb.length + activeApps.length + activeSubs.length + activeIps.length + activeObj.length + activeAppPlatforms.length + activeEmails.length + activeWa.length + (activeNatVps || []).length;
 
   return {
     vpsMonthly,

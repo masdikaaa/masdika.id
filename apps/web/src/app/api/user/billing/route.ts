@@ -83,6 +83,13 @@ export async function GET(req: NextRequest) {
         })
       : [];
 
+    const natVpsServices = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({
+          where: { userId, status: { not: "TERMINATED" } },
+          orderBy: { createdAt: "desc" },
+        })
+      : [];
+
     const commitment = await getUserServicesCommitment(userId);
 
     const user = await prisma.user.findUnique({
@@ -102,6 +109,7 @@ export async function GET(req: NextRequest) {
         objectStorageServices,
         emailServices,
         whatsappServices,
+        natVpsServices,
         commitment,
         activeMonthlyCommitment: commitment.totalMonthly,
         reservedIps,

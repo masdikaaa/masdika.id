@@ -623,6 +623,39 @@ export default function ClientProfile({ userId }: { userId: string }) {
       createdAt: app.createdAt,
       rawData: app
     })) || []),
+    ...(user.natVpsServices?.map((nv: any) => ({
+      id: nv.id,
+      category: 'NAT VPS',
+      type: 'nat-vps',
+      name: nv.name || `NAT VPS #${nv.id}`,
+      detail: (
+        <div className="flex flex-col gap-0.5 mt-0.5">
+          <div className="text-sm font-medium truncate">
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-800")}>
+                  {nv.billingMode === 'PAYG' ? 'Pay As You Go' : 'Monthly'}
+                </span>
+              </div>
+              <span className={cn(isDark ? "text-zinc-300" : "text-slate-600")}>
+                Expires: {nv.terminationDate ? new Date(nv.terminationDate).toLocaleDateString() : 'N/A'}
+              </span>
+              <span className={cn("text-[11px] font-normal font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Registration Date: {nv.createdAt ? new Date(nv.createdAt).toLocaleDateString() : 'N/A'}
+              </span>
+            </div>
+          </div>
+          <div className={cn("text-[11px] font-mono truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+            {nv.osTemplate} ({nv.planName}) • {nv.cpuShares} vCPU • {nv.memoryMb} MB RAM • {nv.storageGb} GB HDD • {nv.host}:{nv.sshPort}
+          </div>
+        </div>
+      ),
+      status: nv.status,
+      suspendReason: nv.suspendReason,
+      icon: <Terminal className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
+      createdAt: nv.createdAt,
+      rawData: nv
+    })) || []),
     ...(user.objectStorageServices?.map((obj: any) => ({
       id: obj.id,
       category: 'Object Storage',

@@ -123,6 +123,18 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
       },
     });
 
+    // Category G2: NAT VPS Services (Running or Stopped with hourlyRate > 0)
+    const activeNatVps = await prisma.natVpsService.findMany({
+      where: {
+        status: { in: ["RUNNING", "STOPPED"] },
+        hourlyRate: { gt: 0 },
+        user: { isSuspended: false },
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, balance: true } },
+      },
+    });
+
     // Category H: Email & SMTP Relay Services (Running or Stopped with hourlyRate > 0)
     const activeEmailServices = await prisma.emailService.findMany({
       where: {
@@ -294,6 +306,17 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
         hourlyRate: app.hourlyRate,
         ipAddress: app.port ? `${appHost}:${app.port}` : appHost,
         publicIp: appHost || null,
+      });
+    }
+
+    for (const nv of activeNatVps) {
+      const nvHost = nv.subdomain ? `${nv.subdomain}.${nv.host}` : nv.host;
+      addService(nv.user, {
+        name: `${nv.name} (${nv.osTemplate})`,
+        type: "NAT VPS",
+        hourlyRate: nv.hourlyRate,
+        ipAddress: nv.sshPort ? `${nvHost}:${nv.sshPort}` : nvHost,
+        publicIp: nv.publicIp || nvHost || null,
       });
     }
 

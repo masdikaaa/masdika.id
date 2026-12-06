@@ -12,7 +12,8 @@ export type PaygServiceInvoiceType =
   | 'OBJECT_STORAGE'
   | 'APP_PLATFORM'
   | 'EMAIL_SMTP'
-  | 'WHATSAPP_OTP';
+  | 'WHATSAPP_OTP'
+  | 'NAT_VPS';
 
 export type ServiceIdField =
   | 'appServiceId'
@@ -20,7 +21,8 @@ export type ServiceIdField =
   | 'objectStorageServiceId'
   | 'appPlatformServiceId'
   | 'emailServiceId'
-  | 'whatsappServiceId';
+  | 'whatsappServiceId'
+  | 'natVpsServiceId';
 
 function normalizeInvoiceNumberToPayg(invoiceNumber: string): string {
   if (invoiceNumber.startsWith('INV-S3-')) {
@@ -298,7 +300,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
 
   const activeStatuses = ['PROVISIONING', 'RUNNING', 'STOPPED', 'SUSPENDED', 'ACTIVE'];
 
-  const [apps, dbs, s3s, appPlatforms, emailServices, whatsappServices, reservedIps, vpsServices, subscriptions, existingInvoices] = await Promise.all([
+  const [apps, dbs, s3s, appPlatforms, emailServices, whatsappServices, natVpsList, reservedIps, vpsServices, subscriptions, existingInvoices] = await Promise.all([
     prisma.appService.findMany({
       where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
     }),
@@ -321,6 +323,11 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
           where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
         })
       : Promise.resolve([]),
+    prisma.natVpsService?.findMany
+      ? prisma.natVpsService.findMany({
+          where: { userId, billingMode: 'PAYG', status: { in: activeStatuses } },
+        })
+      : Promise.resolve([]),
     prisma.reservedIp.findMany({
       where: { userId, hourlyRate: { gt: 0 } },
     }),
@@ -340,7 +347,7 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
       where: {
         userId,
         OR: [
-          { type: { in: ['MANAGED_APP', 'MANAGED_DATABASE', 'OBJECT_STORAGE', 'APP_PLATFORM', 'EMAIL_SMTP', 'IP_RESERVATION'] } },
+          { type: { in: ['MANAGED_APP', 'MANAGED_DATABASE', 'OBJECT_STORAGE', 'APP_PLATFORM', 'EMAIL_SMTP', 'WHATSAPP_OTP', 'NAT_VPS', 'IP_RESERVATION'] } },
           { invoiceNumber: { startsWith: 'INV-S3-' } },
           { reference: 'PAYG_RUNNING' },
           { status: 'PAYG_RUNNING' },
@@ -449,6 +456,25 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     });
   }
 
+  for (const nv of natVpsList) {
+    await reconcileItem({
+      serviceIdField: 'natVpsServiceId',
+      serviceId: nv.id,
+      type: 'NAT_VPS',
+      serviceName: nv.name,
+      accumulatedCost: nv.accumulatedCost || 0,
+      paidAt: nv.lastBilledAt || nv.createdAt,
+      extraDetails: {
+        planName: nv.planName,
+        os: nv.osTemplate,
+        cpuShares: nv.cpuShares,
+        memoryMb: nv.memoryMb,
+        storageGb: nv.storageGb,
+        billingMode: nv.billingMode,
+      },
+    });
+  }
+
   for (const mailSvc of emailServices) {
     await reconcileItem({
       serviceIdField: 'emailServiceId',
@@ -538,6 +564,25 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
         memoryMb: app.memoryMb,
         storageGb: app.storageGb,
         billingMode: app.billingMode,
+      },
+    });
+  }
+
+  for (const nv of natVpsList) {
+    await reconcileItem({
+      serviceIdField: 'natVpsServiceId',
+      serviceId: nv.id,
+      type: 'NAT_VPS',
+      serviceName: nv.name,
+      accumulatedCost: nv.accumulatedCost || 0,
+      paidAt: nv.lastBilledAt || nv.createdAt,
+      extraDetails: {
+        planName: nv.planName,
+        os: nv.osTemplate,
+        cpuShares: nv.cpuShares,
+        memoryMb: nv.memoryMb,
+        storageGb: nv.storageGb,
+        billingMode: nv.billingMode,
       },
     });
   }

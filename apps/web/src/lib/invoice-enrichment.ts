@@ -14,6 +14,7 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
   const dbIds = new Set<number>();
   const s3Ids = new Set<number>();
   const waIds = new Set<number>();
+  const natIds = new Set<number>();
 
   const parsedMap = new Map<number, Record<string, any>>();
 
@@ -29,13 +30,14 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
     if (typeof d.databaseServiceId === 'number') dbIds.add(d.databaseServiceId);
     if (typeof d.objectStorageServiceId === 'number') s3Ids.add(d.objectStorageServiceId);
     if (typeof d.whatsappServiceId === 'number') waIds.add(d.whatsappServiceId);
+    if (typeof d.natVpsServiceId === 'number') natIds.add(d.natVpsServiceId);
   });
 
-  if (appIds.size === 0 && dbIds.size === 0 && s3Ids.size === 0 && waIds.size === 0) {
+  if (appIds.size === 0 && dbIds.size === 0 && s3Ids.size === 0 && waIds.size === 0 && natIds.size === 0) {
     return invoices;
   }
 
-  const [apps, dbs, s3s, was] = await Promise.all([
+  const [apps, dbs, s3s, was, nats] = await Promise.all([
     appIds.size > 0
       ? prisma.appService.findMany({
           where: { id: { in: Array.from(appIds) } },
@@ -60,12 +62,19 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
           select: { id: true, name: true, planName: true, maxDevices: true, dailySendLimit: true, billingMode: true },
         })
       : Promise.resolve([]),
+    natIds.size > 0
+      ? prisma.natVpsService.findMany({
+          where: { id: { in: Array.from(natIds) } },
+          select: { id: true, name: true, planName: true, osTemplate: true, cpuShares: true, memoryMb: true, storageGb: true, billingMode: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const appById = new Map(apps.map((a) => [a.id, a]));
   const dbById = new Map(dbs.map((d) => [d.id, d]));
   const s3ById = new Map(s3s.map((s) => [s.id, s]));
   const waById = new Map(was.map((w) => [w.id, w]));
+  const natById = new Map(nats.map((n) => [n.id, n]));
 
   return invoices.map((inv, idx) => {
     const d = parsedMap.get(idx);
@@ -116,6 +125,18 @@ export async function enrichInvoicesWithServiceDetails<T extends { type?: string
         maxDevices: d.maxDevices ?? wa.maxDevices,
         dailySendLimit: d.dailySendLimit ?? wa.dailySendLimit,
         billingMode: d.billingMode || wa.billingMode,
+      };
+    } else if (typeof d.natVpsServiceId === 'number' && natById.has(d.natVpsServiceId)) {
+      const nv = natById.get(d.natVpsServiceId)!;
+      enriched = {
+        ...d,
+        name: d.name || nv.name,
+        planName: d.planName || nv.planName,
+        os: d.os || nv.osTemplate,
+        cpuShares: d.cpuShares ?? nv.cpuShares,
+        memoryMb: d.memoryMb ?? nv.memoryMb,
+        storageGb: d.storageGb ?? nv.storageGb,
+        billingMode: d.billingMode || nv.billingMode,
       };
     }
 

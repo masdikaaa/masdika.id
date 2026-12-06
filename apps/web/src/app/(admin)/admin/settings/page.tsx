@@ -3,7 +3,7 @@ import { useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from "react";
-import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe, Mail, Smartphone } from "lucide-react";
+import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe, Mail, Smartphone, Terminal } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,7 +21,7 @@ export default function SettingsPage() {
   const isDark = theme === "dark";
   const inputClass = isDark ? inputClassDark : inputClassLight;
   const labelClass = isDark ? labelClassDark : labelClassLight;
-  const [activeTab, setActiveTab] = useUrlTab<'profile' | 'contact' | 'website' | 'seo' | 'security' | 'services' | 'storage' | 'customer-storage' | 'database' | 'apps' | 'cloud-apps' | 'powerdns' | 'smtp' | 'whatsapp'>('profile', { allowed: ['profile', 'contact', 'website', 'seo', 'security', 'services', 'storage', 'customer-storage', 'database', 'apps', 'cloud-apps', 'powerdns', 'smtp', 'whatsapp'] as const });
+  const [activeTab, setActiveTab] = useUrlTab<'profile' | 'contact' | 'website' | 'seo' | 'security' | 'services' | 'storage' | 'customer-storage' | 'database' | 'apps' | 'cloud-apps' | 'nat-vps' | 'powerdns' | 'smtp' | 'whatsapp'>('profile', { allowed: ['profile', 'contact', 'website', 'seo', 'security', 'services', 'storage', 'customer-storage', 'database', 'apps', 'cloud-apps', 'nat-vps', 'powerdns', 'smtp', 'whatsapp'] as const });
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User, desc: 'Manage personal info' },
@@ -35,6 +35,7 @@ export default function SettingsPage() {
     { id: 'database', label: 'Managed DB (Kubernetes)', icon: Database, desc: 'Kubernetes Cluster, PMA, pgAdmin & Mongo' },
     { id: 'apps', label: 'Managed Apps (Kubernetes)', icon: Boxes, desc: 'Kubernetes Cluster & Let\'s Encrypt SSL for Apps' },
     { id: 'cloud-apps', label: 'Cloud Apps (Kubernetes)', icon: Boxes, desc: 'Kubernetes Cluster & Let\'s Encrypt SSL for Cloud Apps' },
+    { id: 'nat-vps', label: 'NAT VPS (Kubernetes)', icon: Terminal, desc: 'Container NAT VPS Cluster, 202.10.40.24 & NodePorts' },
     { id: 'powerdns', label: 'PowerDNS (DNS)', icon: Globe, desc: 'Authoritative DNS & Public Resolver' },
     { id: 'smtp', label: 'SMTP / KumoMTA', icon: Mail, desc: 'Email Relay, Dovecot IMAP & Webmail' },
     { id: 'whatsapp', label: 'WhatsApp OTP', icon: Smartphone, desc: 'Go whatsmeow Multi-Session Gateway' },
@@ -99,6 +100,10 @@ export default function SettingsPage() {
   const [testingCloudAppsK3s, setTestingCloudAppsK3s] = useState(false);
   const [cloudAppsK3sTestResult, setCloudAppsK3sTestResult] = useState<{ success: boolean; message: string; latencyMs?: number; nodes?: string[] } | null>(null);
 
+  // NAT VPS (K8s) State
+  const [testingNatVpsK3s, setTestingNatVpsK3s] = useState(false);
+  const [natVpsK3sTestResult, setNatVpsK3sTestResult] = useState<{ success: boolean; message: string; latencyMs?: number; nodes?: string[] } | null>(null);
+
   // PowerDNS State
   const [testingPowerDns, setTestingPowerDns] = useState(false);
   const [powerDnsTestResult, setPowerDnsTestResult] = useState<{ success: boolean; message: string; latencyMs?: number } | null>(null);
@@ -157,6 +162,7 @@ export default function SettingsPage() {
     reserved_ip_enabled: true,
     vpc_enabled: true,
     app_platform_enabled: true,
+    nat_vps_enabled: true,
     tax_rate: "0",
 
     rustfs_endpoint: "",
@@ -213,6 +219,21 @@ export default function SettingsPage() {
     app_platform_max_cpu: "8.0",
     app_platform_max_ram_gb: "16",
     app_platform_max_disk_gb: "96",
+
+    // NAT VPS Container (Kubernetes API) Cluster Settings
+    nat_vps_auth_mode: "KUBECONFIG",
+    nat_vps_api_server: "https://192.168.79.24:6443",
+    nat_vps_kubeconfig: "",
+    nat_vps_service_token: "",
+    nat_vps_skip_tls: true,
+    nat_vps_namespace: "nat-vps",
+    nat_vps_public_domain: "nat.masdika.id",
+    nat_vps_public_ip: "202.10.40.24",
+    nat_vps_local_ip: "192.168.79.24",
+    nat_vps_max_instances: "60",
+    nat_vps_max_cpu: "16.0",
+    nat_vps_max_ram_gb: "32",
+    nat_vps_max_disk_gb: "500",
 
     // PowerDNS Authoritative & Resolver Settings
     powerdns_enabled: true,
@@ -287,6 +308,7 @@ export default function SettingsPage() {
             reserved_ip_enabled: data.settings?.reserved_ip_enabled !== "false",
             vpc_enabled: data.settings?.vpc_enabled !== "false",
             app_platform_enabled: data.settings?.app_platform_enabled !== "false",
+            nat_vps_enabled: data.settings?.nat_vps_enabled !== "false",
             tax_rate: data.settings?.tax_rate || "0",
 
             rustfs_endpoint: data.settings?.rustfs_endpoint || "",
@@ -342,6 +364,20 @@ export default function SettingsPage() {
             app_platform_max_cpu: data.settings?.app_platform_max_cpu || "8.0",
             app_platform_max_ram_gb: data.settings?.app_platform_max_ram_gb || "16",
             app_platform_max_disk_gb: data.settings?.app_platform_max_disk_gb || "96",
+
+            nat_vps_auth_mode: data.settings?.nat_vps_auth_mode || "KUBECONFIG",
+            nat_vps_api_server: data.settings?.nat_vps_api_server || "https://192.168.79.24:6443",
+            nat_vps_kubeconfig: data.settings?.nat_vps_kubeconfig || "",
+            nat_vps_service_token: data.settings?.nat_vps_service_token || "",
+            nat_vps_skip_tls: data.settings?.nat_vps_skip_tls !== undefined ? (data.settings.nat_vps_skip_tls === "true" || data.settings.nat_vps_skip_tls === true) : true,
+            nat_vps_namespace: data.settings?.nat_vps_namespace || "nat-vps",
+            nat_vps_public_domain: data.settings?.nat_vps_public_domain || "nat.masdika.id",
+            nat_vps_public_ip: data.settings?.nat_vps_public_ip || "202.10.40.24",
+            nat_vps_local_ip: data.settings?.nat_vps_local_ip || "192.168.79.24",
+            nat_vps_max_instances: data.settings?.nat_vps_max_instances || "60",
+            nat_vps_max_cpu: data.settings?.nat_vps_max_cpu || "16.0",
+            nat_vps_max_ram_gb: data.settings?.nat_vps_max_ram_gb || "32",
+            nat_vps_max_disk_gb: data.settings?.nat_vps_max_disk_gb || "500",
 
             powerdns_enabled: data.settings?.powerdns_enabled !== "false",
             powerdns_api_url: data.settings?.powerdns_api_url || "",
@@ -658,6 +694,37 @@ export default function SettingsPage() {
       setCloudAppsK3sTestResult({ success: false, message: e?.message || "Connection failed" });
     } finally {
       setTestingCloudAppsK3s(false);
+    }
+  };
+
+  const handleTestNatVpsK3s = async () => {
+    setTestingNatVpsK3s(true);
+    setNatVpsK3sTestResult(null);
+    const toastId = toast.loading("Connecting to NAT VPS Kubernetes API (port 6443) & verifying cluster nodes...");
+    try {
+      const res = await fetch('/api/admin/nat-vps/test-connection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apiServer: formData.nat_vps_api_server,
+          kubeconfig: formData.nat_vps_kubeconfig,
+          serviceToken: formData.nat_vps_service_token,
+          skipTlsVerify: formData.nat_vps_skip_tls,
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(data.message, { id: toastId });
+        setNatVpsK3sTestResult({ success: true, message: data.message, latencyMs: data.latencyMs, nodes: data.nodes });
+      } else {
+        toast.error(data.message || "Connection failed", { id: toastId });
+        setNatVpsK3sTestResult({ success: false, message: data.message || "Failed to connect to NAT VPS cluster", latencyMs: data.latencyMs });
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Connection failed", { id: toastId });
+      setNatVpsK3sTestResult({ success: false, message: e?.message || "Connection failed" });
+    } finally {
+      setTestingNatVpsK3s(false);
     }
   };
 
@@ -1743,6 +1810,11 @@ export default function SettingsPage() {
                         key: "app_platform_enabled" as const,
                         title: "Enable App Platform",
                         description: "When disabled, customers cannot deploy new Git-to-Web PaaS applications (Node.js, Python, Go, PHP, Static HTML, Dockerfile).",
+                      },
+                      {
+                        key: "nat_vps_enabled" as const,
+                        title: "Enable NAT VPS (Container)",
+                        description: "When disabled, customers cannot provision new container-based NAT VPS instances.",
                       },
                       {
                         key: "email_smtp_enabled" as const,
@@ -3000,6 +3072,222 @@ export default function SettingsPage() {
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save Cloud Apps Settings"}</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+
+            {/* NAT VPS (Kubernetes) Tab */}
+            {activeTab === 'nat-vps' && (
+              <motion.div
+                key="nat-vps"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-6"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn(
+                    "p-6 rounded-2xl border backdrop-blur-xl space-y-6 relative overflow-hidden",
+                    isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+                  )}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                    <div>
+                      <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                        <Terminal className="w-5 h-5 text-cyan-400" /> NAT VPS Kubernetes Cluster &amp; NodePort Pool
+                      </h2>
+                      <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        Configure the dedicated Kubernetes cluster for container-based NAT VPS with NodePort SSH/TCP forwarding (30000 - 32767) and Traefik HTTPS domains.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleTestNatVpsK3s}
+                      disabled={testingNatVpsK3s}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                    >
+                      <RefreshCw className={cn("w-3.5 h-3.5", testingNatVpsK3s && "animate-spin")} />
+                      <span>{testingNatVpsK3s ? "Testing Connection..." : "Test Cluster Connection"}</span>
+                    </button>
+                  </div>
+
+                  {natVpsK3sTestResult && (
+                    <div className={cn(
+                      "p-4 rounded-xl border text-xs flex items-start gap-3 transition-all",
+                      natVpsK3sTestResult.success
+                        ? isDark ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : isDark ? "bg-red-500/10 border-red-500/20 text-red-400" : "bg-red-50 border-red-200 text-red-800"
+                    )}>
+                      {natVpsK3sTestResult.success ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      )}
+                      <div className="space-y-1 w-full">
+                        <div className="flex items-center justify-between">
+                          <p className="font-semibold">{natVpsK3sTestResult.message}</p>
+                          {natVpsK3sTestResult.latencyMs !== undefined && (
+                            <span className="font-mono text-[11px] opacity-80">{natVpsK3sTestResult.latencyMs}ms</span>
+                          )}
+                        </div>
+                        {natVpsK3sTestResult.nodes && natVpsK3sTestResult.nodes.length > 0 && (
+                          <div className="font-mono text-[11px] opacity-90 pt-1">
+                            {natVpsK3sTestResult.nodes.map((n, i) => (
+                              <div key={i}>• Node: {n} (Ready)</div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-6 relative z-20">
+                    <div>
+                      <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        <Server className="w-4 h-4" /> 1. Native Kubernetes API Access (Port 6443)
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2 md:col-span-2">
+                          <label className={labelClass}>Kubernetes API Server URL *</label>
+                          <input
+                            type="text"
+                            name="nat_vps_api_server"
+                            value={formData.nat_vps_api_server}
+                            onChange={handleChange}
+                            placeholder="https://192.168.79.24:6443"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="space-y-2 md:col-span-2">
+                          <label className={labelClass}>Kubeconfig YAML (Encrypted at Rest)</label>
+                          <textarea
+                            name="nat_vps_kubeconfig"
+                            value={formData.nat_vps_kubeconfig}
+                            onChange={handleChange}
+                            rows={4}
+                            placeholder={formData.nat_vps_kubeconfig === "••••••••" ? "•••••••• (Configured and encrypted)" : "apiVersion: v1\nclusters:\n- cluster: ..."}
+                            className={cn(inputClass, "font-mono text-xs")}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className={labelClass}>Service Account Token (Optional Fallback)</label>
+                          <input
+                            type="password"
+                            name="nat_vps_service_token"
+                            value={formData.nat_vps_service_token}
+                            onChange={handleChange}
+                            placeholder="Bearer token..."
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className={labelClass}>Target Kubernetes Namespace</label>
+                          <input
+                            type="text"
+                            name="nat_vps_namespace"
+                            value={formData.nat_vps_namespace}
+                            onChange={handleChange}
+                            placeholder="nat-vps"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="md:col-span-2">
+                          <AdminCheckbox
+                            label="Skip TLS Certificate Verification (for self-signed K3s/kubeadm cluster certs)"
+                            checked={formData.nat_vps_skip_tls}
+                            onChange={(checked) => setFormData(prev => ({ ...prev, nat_vps_skip_tls: checked }))}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-inherit">
+                      <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        <Globe className="w-4 h-4" /> 2. Public IP, Local Node IP &amp; Traefik Routing
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <label className={labelClass}>Public Domain Base *</label>
+                          <input
+                            type="text"
+                            name="nat_vps_public_domain"
+                            value={formData.nat_vps_public_domain}
+                            onChange={handleChange}
+                            placeholder="nat.masdika.id"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className={labelClass}>Public IP (NAT / NodePort) *</label>
+                          <input
+                            type="text"
+                            name="nat_vps_public_ip"
+                            value={formData.nat_vps_public_ip}
+                            onChange={handleChange}
+                            placeholder="202.10.40.24"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className={labelClass}>Local Cluster IP</label>
+                          <input
+                            type="text"
+                            name="nat_vps_local_ip"
+                            value={formData.nat_vps_local_ip}
+                            onChange={handleChange}
+                            placeholder="192.168.79.24"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-inherit">
+                      <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        <Database className="w-4 h-4" /> 3. Pre-Flight Capacity Limits
+                      </h3>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="space-y-2">
+                          <label className={labelClass}>Max Instances</label>
+                          <input type="number" name="nat_vps_max_instances" value={formData.nat_vps_max_instances} onChange={handleChange} className={inputClass} />
+                        </div>
+                        <div className="space-y-2">
+                          <label className={labelClass}>Max vCPU Cores</label>
+                          <input type="number" step="0.5" name="nat_vps_max_cpu" value={formData.nat_vps_max_cpu} onChange={handleChange} className={inputClass} />
+                        </div>
+                        <div className="space-y-2">
+                          <label className={labelClass}>Max RAM (GB)</label>
+                          <input type="number" name="nat_vps_max_ram_gb" value={formData.nat_vps_max_ram_gb} onChange={handleChange} className={inputClass} />
+                        </div>
+                        <div className="space-y-2">
+                          <label className={labelClass}>Max HDD Storage (GB)</label>
+                          <input type="number" name="nat_vps_max_disk_gb" value={formData.nat_vps_max_disk_gb} onChange={handleChange} className={inputClass} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={cn("pt-6 border-t flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{saving ? "Saving Changes..." : "Save NAT VPS Settings"}</span>
                     </button>
                   </div>
                 </motion.div>

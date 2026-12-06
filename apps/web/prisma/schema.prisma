@@ -68,6 +68,7 @@ model User {
   databaseServices      DatabaseService[]
   appServices           AppService[]
   appPlatformServices   AppPlatformService[]
+  natVpsServices        NatVpsService[]
   cdnBuckets            CdnBucket[]
   cdnApiKeys            CdnApiKey[]
   objectStorageServices ObjectStorageService[]
@@ -1809,5 +1810,88 @@ model WhatsAppDeliveryLog {
   @@index([userId])
   @@index([eventTime])
 }
+
+model NatVpsService {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  name            String
+  hostname        String
+  subdomain       String    @unique
+  osTemplate      String    @default("ubuntu-24.04")
+  planName        String    @default("NAT-1C512M")
+  region          String    @default("Sidoarjo")
+  host            String    @default("nat.masdika.id")
+  publicIp        String    @default("202.10.40.24")
+  localIp         String    @default("192.168.79.24")
+  sshPort         Int       @unique // Allocated NodePort (30000..32767) mapped -> 22
+  rootPassword    String
+
+  // Resource Specs (HDD Persistent Storage)
+  cpuShares       Float     @default(1.0)
+  memoryMb        Int       @default(512)
+  storageGb       Int       @default(10)
+  storageType     String    @default("HDD")
+  maxPortForwards Int       @default(5)
+  maxDomains      Int       @default(5)
+
+  // Billing Fields (AGENTS.md Standard)
+  billingMode     String    @default("PAYG") // "PAYG" | "MONTHLY"
+  monthlyPrice    Int       @default(10000)
+  hourlyRate      Int       @default(14)
+  accumulatedCost Int       @default(0)
+  lastBilledAt    DateTime?
+
+  // Lifecycle Management (AGENTS.md Standard)
+  status          String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
+  suspendReason   String?
+  terminationDate DateTime?
+
+  // Kubernetes Metadata
+  k8sNamespace    String    @default("nat-vps")
+  k8sDeployment   String?
+  k8sService      String?
+  k8sPvc          String?
+  k8sIngress      String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portForwards    NatVpsPortForward[]
+  domains         NatVpsDomain[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model NatVpsPortForward {
+  id           Int           @id @default(autoincrement())
+  natVpsId     Int
+  label        String        @default("Custom TCP")
+  protocol     String        @default("TCP") // "TCP" | "UDP"
+  publicPort   Int           @unique // Allocated NodePort (30000..32767)
+  internalPort Int
+  k8sService   String?
+  createdAt    DateTime      @default(now())
+  natVps       NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
+
+  @@unique([natVpsId, internalPort])
+  @@index([natVpsId])
+}
+
+model NatVpsDomain {
+  id          Int           @id @default(autoincrement())
+  natVpsId    Int
+  domain      String        @unique
+  targetPort  Int           @default(80)
+  isDefault   Boolean       @default(false)
+  sslEnabled  Boolean       @default(true)
+  k8sService  String?
+  k8sIngress  String?
+  createdAt   DateTime      @default(now())
+  natVps      NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
+
+  @@index([natVpsId])
+}
+
 
 

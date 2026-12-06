@@ -165,6 +165,8 @@ export default function PaygMonitorPage() {
         return <Database className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
       case 'App Platform':
         return <AppWindow className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
+      case 'NAT VPS':
+        return <Terminal className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
       case 'Managed App':
       case 'Managed Apps':
         return <Boxes className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;

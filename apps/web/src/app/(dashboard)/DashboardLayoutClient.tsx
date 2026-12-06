@@ -77,6 +77,7 @@ const SIDEBAR_LINKS = [
   { name: "My Services", href: "/dashboard/services", icon: Layers, color: "text-cyan-400", group: "Main" },
 
   { name: "Cloud VPS", href: "/dashboard/vps", icon: Terminal, color: "text-cyan-400", group: "Infrastructure (IaaS)" },
+  { name: "NAT VPS", href: "/dashboard/nat-vps", icon: Server, color: "text-cyan-400", group: "Infrastructure (IaaS)", badge: "New" },
   { name: "App Catalog", href: "/dashboard/catalog-apps", icon: Rocket, color: "text-cyan-400", group: "Infrastructure (IaaS)" },
 
   { name: "Metric & Alert", href: "/dashboard/alerts", icon: Activity, color: "text-cyan-400", group: "IaaS Configuration" },

@@ -1,0 +1,406 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth-middleware';
+import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
+import { getUserServicesCommitment } from '@/lib/billing-commitment';
+import {
+  calculateNatVpsPrice,
+  getNatVpsOsTemplate,
+  NAT_VPS_OS_TEMPLATES,
+  NAT_VPS_PLANS,
+} from '@/lib/nat-vps-plans';
+import {
+  allocateNatVpsNodePort,
+  applyNatVpsDomainIngress,
+  applyNatVpsPortForwardService,
+  applyNatVpsResources,
+  checkNatVpsCapacity,
+  deleteNatVpsDomainIngress,
+  deleteNatVpsPortForwardService,
+  deleteNatVpsResources,
+  execNatVpsCommand,
+  generateNatVpsPassword,
+  getNatVpsClusterConfig,
+  getNatVpsMetrics,
+  scaleNatVpsDeployment,
+} from '@/lib/k8s-nat-vps';
+
+export const dynamic = 'force-dynamic';
+
+const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+export async function GET(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const user = auth.user!;
+
+    const { id } = await context.params;
+    const vpsId = parseInt(id, 10);
+    if (isNaN(vpsId)) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+
+    const vps = await prisma.natVpsService.findUnique({
+      where: { id: vpsId },
+      include: {
+        portForwards: { orderBy: { createdAt: 'asc' } },
+        domains: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+
+    if (!vps) return NextResponse.json({ error: 'NAT VPS not found' }, { status: 404 });
+    if (user.role !== 'ADMIN' && vps.userId !== user.id) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    let plainPassword = vps.rootPassword;
+    try {
+      plainPassword = decryptDeterministic(vps.rootPassword) || vps.rootPassword;
+    } catch {
+      // leave as is
+    }
+
+    const [cfg, metrics, dbUser, commitment] = await Promise.all([
+      getNatVpsClusterConfig().catch(() => null),
+      vps.status === 'RUNNING' ? getNatVpsMetrics(vps).catch(() => null) : Promise.resolve(null),
+      prisma.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
+      getUserServicesCommitment(vps.userId).catch(() => null),
+    ]);
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...vps,
+        rootPassword: plainPassword,
+        sshCommand: `ssh root@${vps.host || cfg?.publicDomain || 'nat.masdika.id'} -p ${vps.sshPort}`,
+        defaultWebUrl: `https://${vps.subdomain}.${vps.host || cfg?.publicDomain || 'nat.masdika.id'}`,
+        metrics,
+        plans: NAT_VPS_PLANS,
+        osTemplates: NAT_VPS_OS_TEMPLATES,
+        userBalance: dbUser?.balance ?? 0,
+        servicesCommitment: commitment?.totalMonthly ?? 0,
+      },
+    });
+  } catch (error: any) {
+    console.error('[NAT VPS Detail GET] Error:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const user = auth.user!;
+
+    const { id } = await context.params;
+    const vpsId = parseInt(id, 10);
+    if (isNaN(vpsId)) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+
+    const vps = await prisma.natVpsService.findUnique({
+      where: { id: vpsId },
+      include: { portForwards: true, domains: true },
+    });
+
+    if (!vps) return NextResponse.json({ error: 'NAT VPS not found' }, { status: 404 });
+    if (user.role !== 'ADMIN' && vps.userId !== user.id) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+    if (vps.status === 'TERMINATED') {
+      return NextResponse.json({ error: 'This NAT VPS has been terminated.' }, { status: 400 });
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 });
+    }
+
+    const action = String(body.action || '');
+
+    if (action === 'start' || action === 'stop' || action === 'restart') {
+      if (vps.status === 'SUSPENDED') {
+        return NextResponse.json(
+          { error: 'Service is suspended. Please top up your balance to reactivate.' },
+          { status: 403 }
+        );
+      }
+      if (action === 'start') {
+        await scaleNatVpsDeployment(vps, 1);
+        await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } });
+        return NextResponse.json({ success: true, message: 'NAT VPS container started.' });
+      }
+      if (action === 'stop') {
+        await scaleNatVpsDeployment(vps, 0);
+        await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'STOPPED' } });
+        return NextResponse.json({ success: true, message: 'NAT VPS container stopped.' });
+      }
+      await applyNatVpsResources({ ...vps, status: 'RUNNING' });
+      await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } });
+      return NextResponse.json({ success: true, message: 'NAT VPS container restarted.' });
+    }
+
+    if (action === 'reinstall') {
+      if (vps.status === 'SUSPENDED') {
+        return NextResponse.json({ error: 'Cannot reinstall while suspended.' }, { status: 403 });
+      }
+      const tpl = getNatVpsOsTemplate(String(body.osTemplate || body.osId || vps.osTemplate));
+      const cleanReinstall = Boolean(body.cleanReinstall);
+      const newPlain = body.resetPassword ? generateNatVpsPassword(16) : null;
+      const encryptedPwd = newPlain ? encryptDeterministic(newPlain) : vps.rootPassword;
+
+      await applyNatVpsResources(
+        {
+          ...vps,
+          osTemplate: tpl.id,
+          rootPassword: encryptedPwd,
+          status: 'RUNNING',
+        },
+        { cleanReinstall }
+      );
+
+      await prisma.natVpsService.update({
+        where: { id: vps.id },
+        data: { osTemplate: tpl.id, rootPassword: encryptedPwd, status: 'RUNNING' },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: `OS reinstalled to ${tpl.label}${cleanReinstall ? ' (clean disk)' : ' (data preserved)'}.`,
+      });
+    }
+
+    if (action === 'reset-password') {
+      const newPlain = generateNatVpsPassword(16);
+      const encryptedPwd = encryptDeterministic(newPlain);
+      await prisma.natVpsService.update({
+        where: { id: vps.id },
+        data: { rootPassword: encryptedPwd },
+      });
+      if (vps.status === 'RUNNING') {
+        await execNatVpsCommand(vps, `echo 'root:${newPlain.replace(/'/g, "'\\''")}' | chpasswd`).catch(() => {});
+        await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }).catch(() => {});
+      }
+      return NextResponse.json({ success: true, message: 'Root password reset successfully.', rootPassword: newPlain });
+    }
+
+    if (action === 'scale') {
+      if (vps.status === 'SUSPENDED') {
+        return NextResponse.json({ error: 'Cannot upgrade while suspended.' }, { status: 403 });
+      }
+      const targetPlanCode = String(body.planCode || body.planId || vps.planName).toUpperCase();
+      const rawStorage = body.storageGb !== undefined ? Number(body.storageGb) : vps.storageGb;
+      if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb || rawStorage > 2000) {
+        return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
+      }
+      const targetStorageGb = Math.max(vps.storageGb, rawStorage);
+      const { plan, monthlyPrice, hourlyRate } = calculateNatVpsPrice(targetPlanCode, targetStorageGb);
+      if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb) {
+        return NextResponse.json({ error: 'Spec downgrade is not supported on persistent NAT VPS.' }, { status: 400 });
+      }
+
+      const deltaCpu = Math.max(0, plan.cpuShares - vps.cpuShares);
+      const deltaRam = Math.max(0, plan.memoryMb - vps.memoryMb);
+      const deltaDisk = Math.max(0, targetStorageGb - vps.storageGb);
+      const cap = await checkNatVpsCapacity(deltaCpu, deltaRam, deltaDisk);
+      if (!cap.available) {
+        return NextResponse.json({ error: cap.reason || 'Cluster capacity full for upgrade.' }, { status: 503 });
+      }
+
+      const [dbUser, commitment] = await Promise.all([
+        prisma.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
+        getUserServicesCommitment(vps.userId),
+      ]);
+      const bal = dbUser?.balance ?? 0;
+      const newTotalCommitment = Math.max(0, commitment.totalMonthly - vps.monthlyPrice + monthlyPrice);
+      if (bal < newTotalCommitment) {
+        return NextResponse.json(
+          { error: `Insufficient balance for upgrade. Required balance: Rp ${newTotalCommitment.toLocaleString('id-ID')}.` },
+          { status: 402 }
+        );
+      }
+
+      await applyNatVpsResources({
+        ...vps,
+        cpuShares: plan.cpuShares,
+        memoryMb: plan.memoryMb,
+        storageGb: targetStorageGb,
+      });
+
+      await prisma.natVpsService.update({
+        where: { id: vps.id },
+        data: {
+          planName: plan.code,
+          cpuShares: plan.cpuShares,
+          memoryMb: plan.memoryMb,
+          storageGb: targetStorageGb,
+          maxPortForwards: plan.maxPortForwards,
+          maxDomains: plan.maxDomains,
+          monthlyPrice,
+          hourlyRate,
+        },
+      });
+
+      return NextResponse.json({ success: true, message: 'NAT VPS specs upgraded with zero data loss.' });
+    }
+
+    if (action === 'exec') {
+      if (vps.status !== 'RUNNING') {
+        return NextResponse.json({ error: 'NAT VPS must be RUNNING to execute commands.' }, { status: 400 });
+      }
+      const cmd = String(body.command || '').trim();
+      if (!cmd) return NextResponse.json({ error: 'Command is required.' }, { status: 400 });
+      const res = await execNatVpsCommand(vps, cmd);
+      return NextResponse.json({ success: true, data: res });
+    }
+
+    if (action === 'add-port') {
+      if (vps.portForwards.length >= vps.maxPortForwards) {
+        return NextResponse.json(
+          { error: `Port forward quota reached (${vps.maxPortForwards} max for your plan).` },
+          { status: 400 }
+        );
+      }
+      const internalPort = parseInt(String(body.internalPort || ''), 10);
+      const protocol = String(body.protocol || 'TCP').toUpperCase() === 'UDP' ? 'UDP' : 'TCP';
+      const label = String(body.label || `Port ${internalPort}`).trim().slice(0, 40);
+
+      if (isNaN(internalPort) || internalPort < 1 || internalPort > 65535 || internalPort === 22) {
+        return NextResponse.json(
+          { error: 'Internal port must be between 1 and 65535 (excluding SSH port 22).' },
+          { status: 400 }
+        );
+      }
+      if (vps.portForwards.some((p) => p.internalPort === internalPort)) {
+        return NextResponse.json({ error: `Internal port ${internalPort} is already forwarded.` }, { status: 409 });
+      }
+
+      const publicPort = await allocateNatVpsNodePort();
+      const pf = await prisma.natVpsPortForward.create({
+        data: { natVpsId: vps.id, label, protocol, publicPort, internalPort },
+      });
+
+      try {
+        const svcName = await applyNatVpsPortForwardService(vps, pf);
+        const updatedPf = await prisma.natVpsPortForward.update({
+          where: { id: pf.id },
+          data: { k8sService: svcName },
+        });
+        return NextResponse.json({ success: true, data: updatedPf });
+      } catch (err: any) {
+        await prisma.natVpsPortForward.delete({ where: { id: pf.id } }).catch(() => {});
+        return NextResponse.json({ error: err?.message || 'Failed to apply port forward service.' }, { status: 500 });
+      }
+    }
+
+    if (action === 'remove-port') {
+      const pfId = parseInt(String(body.portForwardId || body.portId || ''), 10);
+      const pf = vps.portForwards.find((p) => p.id === pfId);
+      if (!pf) return NextResponse.json({ error: 'Port forward rule not found.' }, { status: 404 });
+      if (pf.k8sService) {
+        await deleteNatVpsPortForwardService(vps, pf.k8sService).catch(() => {});
+      }
+      await prisma.natVpsPortForward.delete({ where: { id: pf.id } });
+      return NextResponse.json({ success: true, message: 'Port forward removed.' });
+    }
+
+    if (action === 'add-domain') {
+      if (vps.domains.length >= vps.maxDomains) {
+        return NextResponse.json(
+          { error: `Domain quota reached (${vps.maxDomains} max for your plan).` },
+          { status: 400 }
+        );
+      }
+      const domain = String(body.domain || '').trim().toLowerCase();
+      const targetPort = parseInt(String(body.targetPort || '80'), 10);
+
+      if (!DOMAIN_REGEX.test(domain) || domain.endsWith('.local') || domain.endsWith('.internal')) {
+        return NextResponse.json({ error: 'Please enter a valid domain name (e.g. app.yourdomain.com).' }, { status: 400 });
+      }
+      if (isNaN(targetPort) || targetPort < 1 || targetPort > 65535) {
+        return NextResponse.json({ error: 'Target port must be between 1 and 65535.' }, { status: 400 });
+      }
+      const existingDom = await prisma.natVpsDomain.findUnique({ where: { domain } });
+      if (existingDom) {
+        return NextResponse.json({ error: 'This domain is already bound to a service.' }, { status: 409 });
+      }
+
+      const dom = await prisma.natVpsDomain.create({
+        data: { natVpsId: vps.id, domain, targetPort, isDefault: false, sslEnabled: true },
+      });
+
+      try {
+        const { svcName, ingName } = await applyNatVpsDomainIngress(vps, dom);
+        const updatedDom = await prisma.natVpsDomain.update({
+          where: { id: dom.id },
+          data: { k8sService: svcName, k8sIngress: ingName },
+        });
+        return NextResponse.json({ success: true, data: updatedDom });
+      } catch (err: any) {
+        await prisma.natVpsDomain.delete({ where: { id: dom.id } }).catch(() => {});
+        return NextResponse.json({ error: err?.message || 'Failed to create domain ingress.' }, { status: 500 });
+      }
+    }
+
+    if (action === 'remove-domain') {
+      const domId = parseInt(String(body.domainId || ''), 10);
+      const dom = vps.domains.find((d) => d.id === domId);
+      if (!dom) return NextResponse.json({ error: 'Domain route not found.' }, { status: 404 });
+      if (dom.isDefault) {
+        return NextResponse.json({ error: 'Default subdomain route cannot be deleted.' }, { status: 400 });
+      }
+      await deleteNatVpsDomainIngress(vps, dom.k8sService, dom.k8sIngress).catch(() => {});
+      await prisma.natVpsDomain.delete({ where: { id: dom.id } });
+      return NextResponse.json({ success: true, message: 'Domain route removed.' });
+    }
+
+    return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
+  } catch (error: any) {
+    console.error('[NAT VPS Detail POST] Error:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const user = auth.user!;
+
+    const { id } = await context.params;
+    const vpsId = parseInt(id, 10);
+    if (isNaN(vpsId)) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+
+    const vps = await prisma.natVpsService.findUnique({ where: { id: vpsId } });
+    if (!vps) return NextResponse.json({ error: 'NAT VPS not found' }, { status: 404 });
+    if (user.role !== 'ADMIN' && vps.userId !== user.id) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    await deleteNatVpsResources(vps).catch((err) => console.error('[NAT VPS DELETE K8s]', err));
+    await prisma.natVpsService.update({
+      where: { id: vps.id },
+      data: { status: 'TERMINATED', terminationDate: new Date() },
+    });
+    const { settleServicePaygInvoices } = await import('@/lib/payg-invoice');
+    await settleServicePaygInvoices(prisma, {
+      userId: vps.userId,
+      serviceIdField: 'natVpsServiceId',
+      serviceId: vps.id,
+      serviceName: vps.name,
+      type: 'NAT_VPS',
+    }).catch(() => {});
+
+    return NextResponse.json({ success: true, message: 'NAT VPS terminated successfully.' });
+  } catch (error: any) {
+    console.error('[NAT VPS DELETE] Error:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

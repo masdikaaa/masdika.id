@@ -1,0 +1,209 @@
+export interface NatVpsPlan {
+  code: string;
+  name: string;
+  description: string;
+  cpuShares: number;
+  memoryMb: number;
+  storageGb: number;
+  storageType: 'HDD';
+  monthlyPrice: number;
+  hourlyRate: number;
+  maxPortForwards: number;
+  maxDomains: number;
+  popular?: boolean;
+}
+
+export interface NatVpsOsTemplate {
+  id: string;
+  label: string;
+  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'alpine';
+  version: string;
+  image: string;
+  packageManager: 'apt' | 'dnf' | 'apk';
+  badge?: string;
+}
+
+export const NAT_VPS_DISK_PRICE_PER_GB_MO = 1000; // Rp 1.000 / GB / mo (HDD)
+export const NAT_VPS_NODEPORT_MIN = 30000;
+export const NAT_VPS_NODEPORT_MAX = 32767;
+
+export const NAT_VPS_PLANS: NatVpsPlan[] = [
+  {
+    code: 'NAT-1C512M',
+    name: 'Starter NAT',
+    description: 'Lightweight container VPS for bots, tunnels, and microservices.',
+    cpuShares: 1.0,
+    memoryMb: 512,
+    storageGb: 10,
+    storageType: 'HDD',
+    monthlyPrice: 10000,
+    hourlyRate: 14,
+    maxPortForwards: 5,
+    maxDomains: 5,
+  },
+  {
+    code: 'NAT-1C1G',
+    name: 'Basic NAT',
+    description: 'Ideal for Node.js, Python, Go APIs, and small web apps.',
+    cpuShares: 1.0,
+    memoryMb: 1024,
+    storageGb: 20,
+    storageType: 'HDD',
+    monthlyPrice: 20000,
+    hourlyRate: 28,
+    maxPortForwards: 8,
+    maxDomains: 8,
+    popular: true,
+  },
+  {
+    code: 'NAT-2C2G',
+    name: 'Standard NAT',
+    description: 'Balanced compute for production sites, databases, and workers.',
+    cpuShares: 2.0,
+    memoryMb: 2048,
+    storageGb: 30,
+    storageType: 'HDD',
+    monthlyPrice: 40000,
+    hourlyRate: 56,
+    maxPortForwards: 10,
+    maxDomains: 10,
+  },
+  {
+    code: 'NAT-2C4G',
+    name: 'Pro NAT',
+    description: 'High-memory container VPS for multi-service stacks and builds.',
+    cpuShares: 2.0,
+    memoryMb: 4096,
+    storageGb: 50,
+    storageType: 'HDD',
+    monthlyPrice: 75000,
+    hourlyRate: 104,
+    maxPortForwards: 15,
+    maxDomains: 15,
+  },
+  {
+    code: 'NAT-4C8G',
+    name: 'Enterprise NAT',
+    description: 'Maximum container compute with generous port and domain quotas.',
+    cpuShares: 4.0,
+    memoryMb: 8192,
+    storageGb: 80,
+    storageType: 'HDD',
+    monthlyPrice: 140000,
+    hourlyRate: 195,
+    maxPortForwards: 20,
+    maxDomains: 20,
+  },
+];
+
+export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
+  {
+    id: 'ubuntu-24.04',
+    label: 'Ubuntu 24.04 LTS',
+    family: 'ubuntu',
+    version: '24.04',
+    image: 'ubuntu:24.04',
+    packageManager: 'apt',
+    badge: 'LTS',
+  },
+  {
+    id: 'ubuntu-25.10',
+    label: 'Ubuntu 25.10',
+    family: 'ubuntu',
+    version: '25.10',
+    image: 'ubuntu:25.10',
+    packageManager: 'apt',
+  },
+  {
+    id: 'ubuntu-26.04',
+    label: 'Ubuntu 26.04 LTS',
+    family: 'ubuntu',
+    version: '26.04',
+    image: 'ubuntu:26.04',
+    packageManager: 'apt',
+    badge: 'Latest',
+  },
+  {
+    id: 'debian-12',
+    label: 'Debian 12 (Bookworm)',
+    family: 'debian',
+    version: '12',
+    image: 'debian:12',
+    packageManager: 'apt',
+    badge: 'Stable',
+  },
+  {
+    id: 'debian-13',
+    label: 'Debian 13 (Trixie)',
+    family: 'debian',
+    version: '13',
+    image: 'debian:13',
+    packageManager: 'apt',
+    badge: 'New',
+  },
+  {
+    id: 'debian-14',
+    label: 'Debian 14 (Forky)',
+    family: 'debian',
+    version: '14',
+    image: 'debian:testing',
+    packageManager: 'apt',
+    badge: 'Testing',
+  },
+  {
+    id: 'almalinux-9',
+    label: 'AlmaLinux 9',
+    family: 'almalinux',
+    version: '9',
+    image: 'almalinux:9',
+    packageManager: 'dnf',
+  },
+  {
+    id: 'almalinux-10',
+    label: 'AlmaLinux 10',
+    family: 'almalinux',
+    version: '10',
+    image: 'almalinux:10',
+    packageManager: 'dnf',
+    badge: 'New',
+  },
+  {
+    id: 'rockylinux-9',
+    label: 'Rocky Linux 9',
+    family: 'rockylinux',
+    version: '9',
+    image: 'rockylinux:9',
+    packageManager: 'dnf',
+  },
+  {
+    id: 'alpine-3.21',
+    label: 'Alpine Linux 3.21',
+    family: 'alpine',
+    version: '3.21',
+    image: 'alpine:3.21',
+    packageManager: 'apk',
+    badge: 'Ultra Light',
+  },
+];
+
+export function getNatVpsPlan(planCode: string): NatVpsPlan {
+  return (
+    NAT_VPS_PLANS.find((p) => p.code.toUpperCase() === (planCode || '').toUpperCase()) ||
+    NAT_VPS_PLANS[0]
+  );
+}
+
+export function getNatVpsOsTemplate(osId: string): NatVpsOsTemplate {
+  return (
+    NAT_VPS_OS_TEMPLATES.find((t) => t.id.toLowerCase() === (osId || '').toLowerCase()) ||
+    NAT_VPS_OS_TEMPLATES[0]
+  );
+}
+
+export function calculateNatVpsPrice(planCode: string, storageGb: number) {
+  const plan = getNatVpsPlan(planCode);
+  const extraGb = Math.max(0, storageGb - plan.storageGb);
+  const monthlyPrice = plan.monthlyPrice + extraGb * NAT_VPS_DISK_PRICE_PER_GB_MO;
+  const hourlyRate = Math.max(1, Math.round(monthlyPrice / 720));
+  return { plan, monthlyPrice, hourlyRate, extraGb };
+}

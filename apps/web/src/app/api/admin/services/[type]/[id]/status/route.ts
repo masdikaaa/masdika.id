@@ -298,6 +298,48 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
         }
         break;
       }
+      case 'nat-vps': {
+        const vps = await prisma.natVpsService.findUnique({
+          where: { id },
+          include: { user: true }
+        });
+        if (!vps) return NextResponse.json({ error: 'NAT VPS service not found' }, { status: 404 });
+
+        try {
+          const { scaleNatVpsDeployment } = await import('@/lib/k8s-nat-vps');
+          await scaleNatVpsDeployment(vps as any, suspend ? 0 : 1);
+        } catch (k8sErr) {
+          console.error(`Failed to update K8s deployment for NAT VPS ${vps.id}:`, k8sErr);
+        }
+
+        result = await prisma.natVpsService.update({
+          where: { id },
+          data: {
+            status: suspend ? 'SUSPENDED' : 'RUNNING',
+            suspendReason: suspendReasonValue,
+            terminationDate: gracePeriodDeadline
+          }
+        });
+
+        if (vps.user) {
+          if (suspend) {
+            sendAppSuspendedGracePeriodEmail({
+              email: vps.user.email,
+              userName: vps.user.name || 'Customer',
+              appName: vps.name,
+              appType: `NAT VPS (${vps.osTemplate})`,
+              terminationDate: gracePeriodDeadline!,
+              hourlyRate: vps.hourlyRate,
+              reason: suspendReasonValue || 'Administrative suspension'
+            }).catch(console.error);
+            sendAdminServiceSuspendedEmail(vps.user.name || 'Customer', vps.user.email, vps.name, 'NAT VPS').catch(console.error);
+          } else {
+            sendReactivatedEmail(vps.user.email, vps.user.name || 'Customer', vps.planName, vps.name).catch(console.error);
+            sendAdminServiceReactivatedEmail(vps.user.name || 'Customer', vps.user.email, vps.name, 'NAT VPS').catch(console.error);
+          }
+        }
+        break;
+      }
 
       case 'object-storage': {
         const obj = await prisma.objectStorageService.findUnique({

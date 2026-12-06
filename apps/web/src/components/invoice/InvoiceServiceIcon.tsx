@@ -59,6 +59,9 @@ export function getInvoiceServiceIcon(serviceOrInvoice?: any, className = "w-4 h
     if (t === 'APP_PLATFORM') {
       return <AppWindow className={cn(className, "text-cyan-400")} />;
     }
+    if (t === 'NAT_VPS') {
+      return <Terminal className={cn(className, "text-cyan-400")} />;
+    }
     if (t === 'MANAGED_DATABASE') {
       return <Database className={cn(className, "text-cyan-400")} />;
     }
@@ -82,6 +85,9 @@ export function getInvoiceServiceIcon(serviceOrInvoice?: any, className = "w-4 h
 }
 
 function getServiceIconByString(s: string, className = "w-4 h-4 shrink-0") {
+  if (s.includes('NAT_VPS')) {
+    return <Terminal className={cn(className, "text-cyan-400")} />;
+  }
   if (s.includes('VPS')) {
     return <Terminal className={cn(className, "text-cyan-400")} />;
   }

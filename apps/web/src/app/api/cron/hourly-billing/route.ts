@@ -1424,6 +1424,137 @@ export async function GET(req: Request) {
     }
 
     // ----------------------------------------------------
+    // PROCESS NAT VPS HOURLY BILLING (PAYG + 3-DAY GRACE)
+    // ----------------------------------------------------
+    let natVpsProcessed = 0;
+    let natVpsSuspended = 0;
+    let natVpsTerminated = 0;
+
+    const activeNatVps = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({
+          where: {
+            status: { in: ['RUNNING', 'STOPPED'] },
+            hourlyRate: { gt: 0 },
+          },
+          include: { user: true },
+        })
+      : [];
+
+    for (const nv of activeNatVps) {
+      const costThisHour = nv.hourlyRate;
+
+      try {
+        await prisma.$transaction(async (tx) => {
+          const updateResult = await tx.user.updateMany({
+            where: { id: nv.userId, balance: { gte: costThisHour } },
+            data: { balance: { decrement: costThisHour } },
+          });
+          if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+          await tx.natVpsService.update({
+            where: { id: nv.id },
+            data: {
+              accumulatedCost: { increment: costThisHour },
+              lastBilledAt: now,
+            },
+          });
+
+          const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
+          await upsertPaygRunningInvoice(tx, {
+            userId: nv.userId,
+            serviceIdField: 'natVpsServiceId',
+            serviceId: nv.id,
+            type: 'NAT_VPS',
+            amountToAdd: costThisHour,
+            serviceName: nv.name,
+            fallbackAmount: (nv.accumulatedCost || 0) + costThisHour,
+          });
+        });
+        natVpsProcessed++;
+      } catch (e: any) {
+        if (e.message === 'INSUFFICIENT_BALANCE') {
+          natVpsSuspended++;
+          const defaultTermination = new Date(now);
+          defaultTermination.setDate(defaultTermination.getDate() + 3);
+
+          await prisma.natVpsService.update({
+            where: { id: nv.id },
+            data: {
+              status: 'SUSPENDED',
+              suspendReason: 'Insufficient balance for hourly billing',
+              terminationDate: defaultTermination,
+            },
+          });
+
+          try {
+            const { scaleNatVpsDeployment } = await import('@/lib/k8s-nat-vps');
+            await scaleNatVpsDeployment(nv as any, 0);
+          } catch (stopErr) {
+            console.error(`Failed to stop pod for NAT VPS ${nv.id}:`, stopErr);
+          }
+
+          try {
+            const { sendAppSuspendedGracePeriodEmail, sendAdminServiceSuspendedEmail } = await import('@/lib/email');
+            const email = decryptDeterministic(nv.user.email) || nv.user.email;
+            const name = decryptDeterministic(nv.user.name) || nv.user.name;
+            await sendAppSuspendedGracePeriodEmail({
+              email,
+              userName: name,
+              appName: nv.name,
+              appType: `NAT VPS (${nv.osTemplate})`,
+              terminationDate: defaultTermination,
+              hourlyRate: nv.hourlyRate,
+              reason: 'Insufficient balance for Pay as You Go hourly NAT VPS billing',
+            });
+            await sendAdminServiceSuspendedEmail(name, email, nv.name, 'NAT VPS').catch((err) => console.error(err));
+          } catch (emailErr) {
+            console.error(`Failed to send NAT VPS suspension email for ${nv.id}:`, emailErr);
+          }
+        }
+      }
+    }
+
+    const expiredNatVps = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({
+          where: {
+            status: 'SUSPENDED',
+            terminationDate: { lte: now },
+          },
+          include: { user: true },
+        })
+      : [];
+
+    for (const expNv of expiredNatVps) {
+      try {
+        const { deleteNatVpsResources } = await import('@/lib/k8s-nat-vps');
+        await deleteNatVpsResources(expNv as any);
+        await prisma.natVpsService.update({
+          where: { id: expNv.id },
+          data: { status: 'TERMINATED' },
+        });
+        await settleServicePaygInvoices(prisma, {
+          userId: expNv.userId,
+          serviceIdField: 'natVpsServiceId',
+          serviceId: expNv.id,
+          serviceName: expNv.name,
+          type: 'NAT_VPS',
+        });
+        natVpsTerminated++;
+
+        try {
+          const { sendTerminationEmail } = await import('@/lib/email');
+          const email = decryptDeterministic(expNv.user.email) || expNv.user.email;
+          const name = decryptDeterministic(expNv.user.name) || expNv.user.name;
+          await sendTerminationEmail(email, name, expNv.name, 'NAT VPS');
+        } catch (emailErr) {
+          console.error('Failed to send NAT VPS termination email:', emailErr);
+        }
+      } catch (termErr) {
+        console.error(`Failed to terminate expired NAT VPS ${expNv.id}:`, termErr);
+      }
+    }
+
+    // ----------------------------------------------------
     // LOW BALANCE NOTIFICATIONS (ALL PAYG SERVICES)
     // Checks all active services (VPS, IPs, Subscriptions)
     // and sends warning email to customers with remaining runtime <= 24 hours.
@@ -1452,6 +1583,7 @@ export async function GET(req: Request) {
       apps: { processed: appProcessed, suspended: appSuspended, terminated: appTerminated },
       appPlatform: { processed: appPlatformProcessed, suspended: appPlatformSuspended, terminated: appPlatformTerminated },
       objectStorage: { processed: objProcessed, suspended: objSuspended, terminated: objTerminated },
+      natVps: { processed: natVpsProcessed, suspended: natVpsSuspended, terminated: natVpsTerminated },
       lowBalanceAlerts: lowBalanceSummary
     };
 

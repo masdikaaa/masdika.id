@@ -9,6 +9,7 @@ export type InvoiceDisplayCategory =
   | 'MANAGED_APP'
   | 'MANAGED_DATABASE'
   | 'APP_PLATFORM'
+  | 'NAT_VPS'
   | 'EMAIL_SMTP'
   | 'WHATSAPP_OTP'
   | 'SUBSCRIPTION'
@@ -355,6 +356,34 @@ export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
       title: `App Platform • ${pkgText}`,
       subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
       description: `Git-to-Web PaaS deployment ${buildType}${planLabel ? ` (${planLabel} Plan)` : ''}${instanceName ? ` — app "${instanceName}"` : ''}.`,
+      billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
+      specs,
+      parsedDetails: details,
+    };
+  }
+
+  if (type === 'NAT_VPS') {
+    const osLabel = details?.os ? `${details.os}` : 'Linux';
+    const planLabel = details?.planName || '';
+    const instanceName = details?.name || '';
+    const pkgText = [
+      osLabel,
+      planLabel ? `(${planLabel})` : '',
+      instanceName ? `- ${instanceName}` : '',
+    ].filter(Boolean).join(' ');
+
+    const specs: InvoiceSpecBadge[] = [];
+    if (details?.cpuShares) specs.push({ kind: 'cpu', label: `${details.cpuShares} vCPU` });
+    const ramLabel = formatMemoryLabel(details?.memoryMb, null);
+    if (ramLabel) specs.push({ kind: 'ram', label: ramLabel });
+    if (details?.storageGb) specs.push({ kind: 'disk', label: `${details.storageGb} GB HDD` });
+    if (planLabel) specs.push({ kind: 'plan', label: `Plan: ${planLabel}` });
+
+    return {
+      category: 'NAT_VPS',
+      title: `NAT VPS • ${pkgText}`,
+      subtitle: payg ? 'Pay-As-You-Go' : 'Monthly Plan',
+      description: `Container-based NAT VPS ${osLabel}${planLabel ? ` (${planLabel} Plan)` : ''}${instanceName ? ` - instance "${instanceName}"` : ''}.`,
       billingTypeLabel: payg ? 'Hourly Metered' : 'Monthly Cycle',
       specs,
       parsedDetails: details,

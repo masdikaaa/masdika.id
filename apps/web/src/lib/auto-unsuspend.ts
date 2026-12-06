@@ -857,6 +857,68 @@ export async function attemptAutoUnsuspendAppPlatform(appId: number) {
   }
 }
 
+/**
+ * Attempts to unsuspend a NAT VPS service if user has sufficient balance.
+ */
+export async function attemptAutoUnsuspendNatVps(natVpsId: number) {
+  try {
+    const vps = await prisma.natVpsService.findUnique({
+      where: { id: natVpsId },
+      include: { user: true }
+    });
+
+    if (!vps) return { success: false, message: 'NAT VPS service not found' };
+    if (vps.status !== 'SUSPENDED') return { success: false, message: 'NAT VPS is not suspended' };
+
+    if (!isBillingSuspension(vps.suspendReason)) {
+      return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
+    }
+
+    const hourlyRate = vps.hourlyRate || 14;
+    if (vps.user.balance < hourlyRate) {
+      return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const lockVps = await tx.natVpsService.updateMany({
+        where: { id: vps.id, status: 'SUSPENDED' },
+        data: {
+          status: 'RUNNING',
+          suspendReason: null,
+          terminationDate: null,
+          accumulatedCost: { increment: hourlyRate },
+          lastBilledAt: new Date()
+        }
+      });
+      if (lockVps.count === 0) throw new Error('ALREADY_UNSUSPENDED');
+
+      const updateResult = await tx.user.updateMany({
+        where: { id: vps.userId, balance: { gte: hourlyRate } },
+        data: { balance: { decrement: hourlyRate } }
+      });
+      if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+    });
+
+    try {
+      const { scaleNatVpsDeployment } = await import('@/lib/k8s-nat-vps');
+      await scaleNatVpsDeployment(vps as any, 1);
+    } catch (startErr) {
+      console.error(`[Auto-Unsuspend] Failed to start pod for NAT VPS ${vps.id}:`, startErr);
+    }
+
+    const email = decryptDeterministic(vps.user.email) || vps.user.email;
+    const name = decryptDeterministic(vps.user.name) || vps.user.name;
+    if (email) {
+      sendReactivatedEmail(email, name, vps.name, 'NAT VPS').catch(console.error);
+      sendAdminServiceReactivatedEmail(name, email, vps.name, 'NAT VPS').catch(console.error);
+    }
+
+    return { success: true, unsuspended: true };
+  } catch (err: any) {
+    return { success: false, message: err.message };
+  }
+}
+
 export async function attemptAutoUnsuspendAllForUser(userId: number) {
   let vpsCount = 0;
   let subCount = 0;
@@ -864,6 +926,7 @@ export async function attemptAutoUnsuspendAllForUser(userId: number) {
   let appCount = 0;
   let objCount = 0;
   let appPlatformCount = 0;
+  let natVpsCount = 0;
   const errors: any[] = [];
 
   try {
@@ -970,12 +1033,23 @@ export async function attemptAutoUnsuspendAllForUser(userId: number) {
     for (const waSvc of suspendedWa) {
       await attemptAutoUnsuspendWhatsAppService(waSvc.id);
     }
+
+    const suspendedNatVps = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({
+          where: { userId, status: 'SUSPENDED' },
+          select: { id: true },
+        })
+      : [];
+    for (const nv of suspendedNatVps) {
+      const res = await attemptAutoUnsuspendNatVps(nv.id);
+      if (res.unsuspended) natVpsCount++;
+    }
   } catch (err) {
     console.error(`[Auto-Unsuspend] Failed to auto-unsuspend all for user ${userId}:`, err);
     errors.push(err);
   }
 
-  return { vpsCount, subCount, dbCount, appCount, objCount, appPlatformCount, errors };
+  return { vpsCount, subCount, dbCount, appCount, objCount, appPlatformCount, natVpsCount, errors };
 }
 
 /**
@@ -989,6 +1063,7 @@ export async function attemptAutoUnsuspendAll() {
   let appCount = 0;
   let objCount = 0;
   let appPlatformCount = 0;
+  let natVpsCount = 0;
   const errors: any[] = [];
 
   try {
@@ -1076,10 +1151,21 @@ export async function attemptAutoUnsuspendAll() {
     for (const waSvc of suspendedWa) {
       await attemptAutoUnsuspendWhatsAppService(waSvc.id);
     }
+
+    const suspendedNatVps = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({
+          where: { status: 'SUSPENDED' },
+          select: { id: true },
+        })
+      : [];
+    for (const nv of suspendedNatVps) {
+      const res = await attemptAutoUnsuspendNatVps(nv.id);
+      if (res.unsuspended) natVpsCount++;
+    }
   } catch (err) {
     console.error('[Auto-Unsuspend] Global auto-unsuspend batch failed:', err);
     errors.push(err);
   }
 
-  return { vpsCount, subCount, dbCount, appCount, objCount, appPlatformCount, errors };
+  return { vpsCount, subCount, dbCount, appCount, objCount, appPlatformCount, natVpsCount, errors };
 }

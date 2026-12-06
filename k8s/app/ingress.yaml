@@ -78,7 +78,7 @@ spec:
     - web
     - websecure
   routes:
-    - match: (Method(`POST`) || Method(`PUT`) || Method(`DELETE`) || Method(`PATCH`)) && (Path(`/vps`) || Path(`/whatsapp-otp`) || Path(`/email`) || Path(`/ai-gateway`) || Path(`/object-storage`) || Path(`/managed-db`) || Path(`/managed-apps`) || Path(`/app-platform`) || Path(`/app-catalog`))
+    - match: (Method(`POST`) || Method(`PUT`) || Method(`DELETE`) || Method(`PATCH`)) && (Path(`/vps`) || Path(`/nat-vps`) || Path(`/whatsapp-otp`) || Path(`/email`) || Path(`/ai-gateway`) || Path(`/object-storage`) || Path(`/managed-db`) || Path(`/managed-apps`) || Path(`/app-platform`) || Path(`/app-catalog`))
       kind: Rule
       priority: 1000
       middlewares:

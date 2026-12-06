@@ -119,6 +119,18 @@ export async function GET(req: NextRequest) {
         })
       : [];
 
+    const activeNatVps = prisma.natVpsService?.findMany
+      ? await prisma.natVpsService.findMany({
+          where: {
+            status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
+            hourlyRate: { gt: 0 }
+          },
+          include: {
+            user: { select: { id: true, name: true, email: true, image: true, balance: true } }
+          }
+        })
+      : [];
+
     // 3. Group by customer
     const customersMap = new Map<number, any>();
 
@@ -287,6 +299,22 @@ export async function GET(req: NextRequest) {
         accumulatedCost: app.accumulatedCost || 0,
         status: app.status,
         createdAt: app.createdAt
+      });
+    }
+
+    for (const nv of activeNatVps) {
+      const endpoint = `${nv.host || 'nat.masdika.id'}:${nv.sshPort}`;
+      addServiceToCustomer(nv.user.id, nv.user, {
+        id: `nat-vps-${nv.id}`,
+        type: 'NAT VPS',
+        name: `${nv.name} (${nv.osTemplate})`,
+        ipAddress: endpoint,
+        publicIp: nv.publicIp || nv.host || null,
+        hourlyRate: nv.status === 'SUSPENDED' ? 0 : nv.hourlyRate,
+        fullHourlyRate: nv.hourlyRate,
+        accumulatedCost: nv.accumulatedCost || 0,
+        status: nv.status,
+        createdAt: nv.createdAt
       });
     }
 

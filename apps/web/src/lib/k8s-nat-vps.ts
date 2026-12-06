@@ -1,0 +1,991 @@
+import * as k8s from '@kubernetes/client-node';
+import crypto from 'crypto';
+import { prisma } from './prisma';
+import { decryptDeterministic } from './encryption';
+import {
+  getNatVpsOsTemplate,
+  NAT_VPS_NODEPORT_MAX,
+  NAT_VPS_NODEPORT_MIN,
+} from './nat-vps-plans';
+
+export interface NatVpsClusterConfig {
+  authMode: 'KUBECONFIG' | 'TOKEN';
+  apiServer: string;
+  kubeconfig?: string;
+  serviceToken?: string;
+  skipTlsVerify: boolean;
+  publicDomain: string;
+  publicIp: string;
+  localIp: string;
+  namespace: string;
+  storageClass?: string;
+  maxInstances: number;
+  maxCpu: number;
+  maxRamGb: number;
+  maxDiskGb: number;
+}
+
+export function generateNatVpsPassword(length = 16): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*';
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+}
+
+export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
+  const keys = [
+    'nat_vps_auth_mode',
+    'nat_vps_api_server',
+    'nat_vps_kubeconfig',
+    'nat_vps_service_token',
+    'nat_vps_skip_tls',
+    'nat_vps_public_domain',
+    'nat_vps_public_ip',
+    'nat_vps_local_ip',
+    'nat_vps_namespace',
+    'nat_vps_storage_class',
+    'nat_vps_max_instances',
+    'nat_vps_max_cpu',
+    'nat_vps_max_ram_gb',
+    'nat_vps_max_disk_gb',
+    // Fallback to App Platform cluster settings if NAT VPS kubeconfig isn't set separately
+    'app_platform_kubeconfig',
+    'app_platform_service_token',
+    'app_platform_auth_mode',
+  ];
+
+  const rows = await prisma.setting.findMany({ where: { key: { in: keys } } });
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+
+  let kubeconfig = map.get('nat_vps_kubeconfig');
+  if (kubeconfig) {
+    try {
+      kubeconfig = decryptDeterministic(kubeconfig);
+    } catch {
+      // leave raw
+    }
+  }
+
+  let serviceToken = map.get('nat_vps_service_token');
+  if (serviceToken) {
+    try {
+      serviceToken = decryptDeterministic(serviceToken);
+    } catch {
+      // leave raw
+    }
+  }
+
+  return {
+    authMode: (map.get('nat_vps_auth_mode') as 'KUBECONFIG' | 'TOKEN') || 'KUBECONFIG',
+    apiServer: map.get('nat_vps_api_server') || 'https://192.168.79.24:6443',
+    kubeconfig,
+    serviceToken,
+    skipTlsVerify: map.get('nat_vps_skip_tls') !== 'false',
+    publicDomain: map.get('nat_vps_public_domain') || 'nat.masdika.id',
+    publicIp: map.get('nat_vps_public_ip') || '202.10.40.24',
+    localIp: map.get('nat_vps_local_ip') || '192.168.79.24',
+    namespace: map.get('nat_vps_namespace') || 'nat-vps',
+    storageClass: map.get('nat_vps_storage_class') || undefined,
+    maxInstances: parseInt(map.get('nat_vps_max_instances') || '80', 10),
+    maxCpu: parseFloat(map.get('nat_vps_max_cpu') || '16.0'),
+    maxRamGb: parseFloat(map.get('nat_vps_max_ram_gb') || '32.0'),
+    maxDiskGb: parseFloat(map.get('nat_vps_max_disk_gb') || '500.0'),
+  };
+}
+
+export async function getNatVpsKubeConfig(): Promise<k8s.KubeConfig> {
+  const config = await getNatVpsClusterConfig();
+  const kc = new k8s.KubeConfig();
+
+  if (config.authMode === 'KUBECONFIG' && config.kubeconfig && config.kubeconfig.trim().length > 0) {
+    kc.loadFromString(config.kubeconfig.trim());
+    const cluster = kc.getCurrentCluster();
+    if (cluster && config.apiServer) {
+      (cluster as any).server = config.apiServer.trim();
+      if (config.skipTlsVerify) (cluster as any).skipTLSVerify = true;
+    }
+  } else if (config.serviceToken && config.apiServer) {
+    kc.loadFromClusterAndUser(
+      {
+        name: 'nat-vps-cluster',
+        server: config.apiServer.trim(),
+        skipTLSVerify: config.skipTlsVerify,
+      },
+      {
+        name: 'nat-vps-user',
+        token: config.serviceToken.trim(),
+      }
+    );
+  } else {
+    throw new Error('Kubernetes API configuration is missing for NAT VPS cluster.');
+  }
+
+  return kc;
+}
+
+export async function getNatVpsK8sClients() {
+  const kc = await getNatVpsKubeConfig();
+  return {
+    kc,
+    coreApi: kc.makeApiClient(k8s.CoreV1Api),
+    appsApi: kc.makeApiClient(k8s.AppsV1Api),
+    netApi: kc.makeApiClient(k8s.NetworkingV1Api),
+    customApi: kc.makeApiClient(k8s.CustomObjectsApi),
+  };
+}
+
+export async function testNatVpsClusterConnection(overrideConfig?: Partial<NatVpsClusterConfig>) {
+  const startTime = Date.now();
+  try {
+    const saved = await getNatVpsClusterConfig();
+    const cfg = { ...saved, ...overrideConfig };
+    const kc = new k8s.KubeConfig();
+
+    if (cfg.authMode === 'KUBECONFIG' && cfg.kubeconfig && cfg.kubeconfig !== '••••••••') {
+      kc.loadFromString(cfg.kubeconfig.trim());
+      const cluster = kc.getCurrentCluster();
+      if (cluster && cfg.apiServer) {
+        (cluster as any).server = cfg.apiServer.trim();
+        if (cfg.skipTlsVerify) (cluster as any).skipTLSVerify = true;
+      }
+    } else if (cfg.authMode === 'TOKEN' && cfg.serviceToken && cfg.serviceToken !== '••••••••' && cfg.apiServer) {
+      kc.loadFromClusterAndUser(
+        { name: 'nat-vps-test', server: cfg.apiServer.trim(), skipTLSVerify: cfg.skipTlsVerify },
+        { name: 'nat-vps-test-user', token: cfg.serviceToken.trim() }
+      );
+    } else {
+      const fallback = await getNatVpsKubeConfig();
+      const core = fallback.makeApiClient(k8s.CoreV1Api);
+      const nodeRes = await core.listNode();
+      const items = (nodeRes as any).items || (nodeRes as any).body?.items || [];
+      return {
+        success: true,
+        latencyMs: Date.now() - startTime,
+        nodes: items.map((n: any) => n.metadata?.name || 'unknown'),
+        message: `Connected to NAT VPS Kubernetes cluster (${Date.now() - startTime}ms). Found ${items.length} node(s).`,
+      };
+    }
+
+    const core = kc.makeApiClient(k8s.CoreV1Api);
+    const nodeRes = await core.listNode();
+    const items = (nodeRes as any).items || (nodeRes as any).body?.items || [];
+    const latencyMs = Date.now() - startTime;
+    return {
+      success: true,
+      latencyMs,
+      nodes: items.map((n: any) => n.metadata?.name || 'unknown'),
+      message: `Connected to NAT VPS Kubernetes cluster (${latencyMs}ms). Found ${items.length} node(s).`,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      latencyMs: Date.now() - startTime,
+      message: error?.message || 'Failed to connect to NAT VPS Kubernetes API',
+    };
+  }
+}
+
+// Atomic queue + 120s reservation map so concurrent orders/port-forwards never collide on 30000..32767
+let natPortQueue: Promise<any> = Promise.resolve();
+const reservedNatPorts = new Map<number, number>();
+
+export async function allocateNatVpsNodePort(
+  min = NAT_VPS_NODEPORT_MIN,
+  max = NAT_VPS_NODEPORT_MAX
+): Promise<number> {
+  return new Promise<number>((resolve, reject) => {
+    natPortQueue = natPortQueue
+      .then(async () => {
+        const now = Date.now();
+        for (const [p, exp] of reservedNatPorts.entries()) {
+          if (exp < now) reservedNatPorts.delete(p);
+        }
+
+        const usedPorts = new Set<number>(reservedNatPorts.keys());
+
+        const [natSsh, natPf, appPlats, apps, dbs] = await Promise.all([
+          prisma.natVpsService.findMany({
+            where: { status: { not: 'TERMINATED' } },
+            select: { sshPort: true },
+          }),
+          prisma.natVpsPortForward.findMany({
+            select: { publicPort: true },
+          }),
+          prisma.appPlatformService.findMany({
+            where: { status: { not: 'TERMINATED' } },
+            select: { port: true },
+          }),
+          prisma.appService.findMany({
+            where: { status: { not: 'TERMINATED' } },
+            select: { port: true },
+          }),
+          prisma.databaseService.findMany({
+            where: { status: { not: 'TERMINATED' } },
+            select: { port: true },
+          }),
+        ]);
+
+        for (const row of natSsh) if (row.sshPort) usedPorts.add(row.sshPort);
+        for (const row of natPf) if (row.publicPort) usedPorts.add(row.publicPort);
+        for (const row of appPlats) if (row.port) usedPorts.add(row.port);
+        for (const row of apps) if (row.port) usedPorts.add(row.port);
+        for (const row of dbs) if (row.port) usedPorts.add(row.port);
+
+        // Also inspect live Services in the NAT VPS Kubernetes cluster so no orphan NodePort collides
+        try {
+          const { coreApi } = await getNatVpsK8sClients();
+          const svcList: any = await (coreApi as any).listServiceForAllNamespaces();
+          const items = svcList?.items || svcList?.body?.items || [];
+          for (const svc of items) {
+            for (const p of svc?.spec?.ports || []) {
+              if (typeof p?.nodePort === 'number') {
+                usedPorts.add(p.nodePort);
+              }
+            }
+          }
+        } catch {
+          // Cluster might not be reachable in local dev; DB checks still protect
+        }
+
+        const available: number[] = [];
+        for (let port = min; port <= max; port++) {
+          if (!usedPorts.has(port)) available.push(port);
+        }
+
+        if (available.length === 0) {
+          throw new Error(`No available NodePort remaining in range ${min}-${max}`);
+        }
+
+        const chosen = available[crypto.randomInt(0, available.length)];
+        reservedNatPorts.set(chosen, now + 120_000);
+        resolve(chosen);
+      })
+      .catch(reject);
+  });
+}
+
+export async function checkNatVpsCapacity(
+  requestedCpu = 0,
+  requestedRamMb = 0,
+  requestedDiskGb = 0
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const activeServices = await prisma.natVpsService.findMany({
+    where: { status: { notIn: ['TERMINATED'] } },
+    select: { cpuShares: true, memoryMb: true, storageGb: true, sshPort: true },
+  });
+
+  const activeInstances = activeServices.length;
+  const allocatedCpu = activeServices.reduce((s, r) => s + Number(r.cpuShares || 0), 0);
+  const allocatedRamMb = activeServices.reduce((s, r) => s + Number(r.memoryMb || 0), 0);
+  const allocatedDiskGb = activeServices.reduce((s, r) => s + Number(r.storageGb || 0), 0);
+
+  const pfCount = await prisma.natVpsPortForward.count();
+  const totalNodePorts = NAT_VPS_NODEPORT_MAX - NAT_VPS_NODEPORT_MIN + 1;
+  const usedPorts = activeInstances + pfCount;
+
+  const maxRamMb = cfg.maxRamGb * 1024;
+  const hasInstanceSlot = activeInstances + 1 <= cfg.maxInstances;
+  const hasCpu = allocatedCpu + requestedCpu <= cfg.maxCpu;
+  const hasRam = allocatedRamMb + requestedRamMb <= maxRamMb;
+  const hasDisk = allocatedDiskGb + requestedDiskGb <= cfg.maxDiskGb;
+  const hasPorts = usedPorts + 1 <= totalNodePorts;
+
+  const available = hasInstanceSlot && hasCpu && hasRam && hasDisk && hasPorts;
+  let reason = '';
+  if (!hasInstanceSlot) reason = 'Maximum NAT VPS container limit reached on cluster.';
+  else if (!hasCpu) reason = 'Cluster CPU capacity full.';
+  else if (!hasRam) reason = 'Cluster memory (RAM) capacity full.';
+  else if (!hasDisk) reason = 'Cluster HDD storage capacity full.';
+  else if (!hasPorts) reason = 'All NodePorts (30000-32767) are allocated.';
+
+  return {
+    available,
+    reason,
+    activeInstances,
+    maxInstances: cfg.maxInstances,
+    allocatedCpu,
+    maxCpu: cfg.maxCpu,
+    allocatedRamMb,
+    maxRamMb,
+    allocatedDiskGb,
+    maxDiskGb: cfg.maxDiskGb,
+    availablePorts: Math.max(0, totalNodePorts - usedPorts),
+  };
+}
+
+function buildNatVpsBootstrapScript(osTemplateId: string): string {
+  const tpl = getNatVpsOsTemplate(osTemplateId);
+  const installCmd =
+    tpl.packageManager === 'apk'
+      ? 'apk update && apk add --no-cache openssh bash curl sudo shadow procps iproute2'
+      : tpl.packageManager === 'dnf'
+      ? 'dnf install -y openssh-server passwd sudo curl iproute procps-ng && ssh-keygen -A'
+      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
+
+  return `#!/bin/sh
+set -e
+mkdir -p /var/run/sshd /run/sshd /root /home /var/www /opt /srv
+if ! command -v sshd >/dev/null 2>&1; then
+  ${installCmd}
+fi
+ssh-keygen -A >/dev/null 2>&1 || true
+if [ -n "$NAT_ROOT_PASSWORD" ]; then
+  echo "root:$NAT_ROOT_PASSWORD" | chpasswd
+fi
+sed -i 's/^#*PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config || echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
+SSHD_BIN=$(command -v sshd || echo "/usr/sbin/sshd")
+exec "$SSHD_BIN" -D -e
+`;
+}
+
+async function ensureNamespaceAndNetworkPolicy(coreApi: k8s.CoreV1Api, netApi: k8s.NetworkingV1Api, namespace: string) {
+  try {
+    await (coreApi as any).readNamespace({ name: namespace });
+  } catch {
+    await (coreApi as any).createNamespace({
+      body: {
+        apiVersion: 'v1',
+        kind: 'Namespace',
+        metadata: {
+          name: namespace,
+          labels: { 'app.kubernetes.io/managed-by': 'masdika-nat-vps' },
+        },
+      },
+    }).catch(() => {});
+  }
+
+  // Zero-trust egress policy: allow DNS + public internet, block cluster internal/metadata networks
+  const policyName = 'nat-vps-isolation';
+  const policyBody: k8s.V1NetworkPolicy = {
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'NetworkPolicy',
+    metadata: { name: policyName, namespace },
+    spec: {
+      podSelector: { matchLabels: { 'app.kubernetes.io/part-of': 'masdika-nat-vps' } },
+      policyTypes: ['Egress'],
+      egress: [
+        {
+          to: [
+            {
+              ipBlock: {
+                cidr: '0.0.0.0/0',
+                except: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16'],
+              },
+            },
+          ],
+        },
+        {
+          to: [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'kube-system' } } }],
+          ports: [
+            { protocol: 'UDP', port: 53 },
+            { protocol: 'TCP', port: 53 },
+          ],
+        },
+      ],
+    },
+  };
+
+  try {
+    await (netApi as any).readNamespacedNetworkPolicy({ name: policyName, namespace });
+    await (netApi as any).replaceNamespacedNetworkPolicy({ name: policyName, namespace, body: policyBody });
+  } catch {
+    await (netApi as any).createNamespacedNetworkPolicy({ namespace, body: policyBody }).catch(() => {});
+  }
+}
+
+export async function applyNatVpsResources(
+  vps: {
+    id: number;
+    subdomain: string;
+    hostname: string;
+    osTemplate: string;
+    sshPort: number;
+    rootPassword: string;
+    cpuShares: number;
+    memoryMb: number;
+    storageGb: number;
+    status: string;
+    k8sNamespace?: string | null;
+  },
+  options?: { cleanReinstall?: boolean }
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi, appsApi, netApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+
+  await ensureNamespaceAndNetworkPolicy(coreApi, netApi, namespace);
+
+  const depName = `nat-${vps.subdomain}`;
+  const pvcName = `nat-pvc-${vps.subdomain}`;
+  const sshSvcName = `nat-ssh-${vps.subdomain}`;
+  const tpl = getNatVpsOsTemplate(vps.osTemplate);
+  let plainPassword = vps.rootPassword;
+  try {
+    plainPassword = decryptDeterministic(vps.rootPassword) || vps.rootPassword;
+  } catch {
+    // already plain
+  }
+
+  // 1. Ensure PersistentVolumeClaim (HDD)
+  const pvcBody: k8s.V1PersistentVolumeClaim = {
+    apiVersion: 'v1',
+    kind: 'PersistentVolumeClaim',
+    metadata: {
+      name: pvcName,
+      namespace,
+      labels: {
+        'nat-vps/id': String(vps.id),
+        'nat-vps/subdomain': vps.subdomain,
+        'app.kubernetes.io/managed-by': 'masdika-nat-vps',
+      },
+    },
+    spec: {
+      accessModes: ['ReadWriteOnce'],
+      ...(cfg.storageClass ? { storageClassName: cfg.storageClass } : {}),
+      resources: {
+        requests: { storage: `${vps.storageGb}Gi` },
+      },
+    },
+  };
+
+  try {
+    const existingPvc: any = await (coreApi as any).readNamespacedPersistentVolumeClaim({ name: pvcName, namespace });
+    const currentSize = existingPvc?.spec?.resources?.requests?.storage || existingPvc?.body?.spec?.resources?.requests?.storage;
+    if (currentSize && parseInt(String(currentSize), 10) < vps.storageGb) {
+      await (coreApi as any).patchNamespacedPersistentVolumeClaim({
+        name: pvcName,
+        namespace,
+        body: { spec: { resources: { requests: { storage: `${vps.storageGb}Gi` } } } },
+      }).catch(() => {});
+    }
+  } catch {
+    await (coreApi as any).createNamespacedPersistentVolumeClaim({ namespace, body: pvcBody });
+  }
+
+  // 2. Create/Update Deployment (Zero Data Loss persistent subPaths)
+  const replicas = vps.status === 'STOPPED' || vps.status === 'SUSPENDED' || vps.status === 'TERMINATED' ? 0 : 1;
+  const cpuReqM = Math.max(100, Math.round(vps.cpuShares * 250));
+  const cpuLimM = Math.max(250, Math.round(vps.cpuShares * 1000));
+  const memReqMi = Math.max(128, Math.round(vps.memoryMb * 0.5));
+  const memLimMi = Math.max(256, vps.memoryMb);
+  const bootScript = buildNatVpsBootstrapScript(vps.osTemplate);
+
+  const initContainers: k8s.V1Container[] = options?.cleanReinstall
+    ? [
+        {
+          name: 'clean-pvc',
+          image: 'alpine:3.21',
+          command: ['sh', '-c', 'rm -rf /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'],
+          volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
+        },
+      ]
+    : [];
+
+  const depBody: k8s.V1Deployment = {
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: depName,
+      namespace,
+      labels: {
+        'nat-vps/id': String(vps.id),
+        'nat-vps/subdomain': vps.subdomain,
+        'app.kubernetes.io/part-of': 'masdika-nat-vps',
+        'app.kubernetes.io/managed-by': 'masdika-nat-vps',
+      },
+    },
+    spec: {
+      replicas,
+      strategy: { type: 'Recreate' },
+      selector: {
+        matchLabels: { 'nat-vps/subdomain': vps.subdomain },
+      },
+      template: {
+        metadata: {
+          labels: {
+            'nat-vps/id': String(vps.id),
+            'nat-vps/subdomain': vps.subdomain,
+            'app.kubernetes.io/part-of': 'masdika-nat-vps',
+          },
+          annotations: {
+            'masdika.id/restarted-at': new Date().toISOString(),
+          },
+        },
+        spec: {
+          hostname: vps.hostname.replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 63) || vps.subdomain,
+          ...(initContainers.length > 0 ? { initContainers } : {}),
+          volumes: [
+            {
+              name: 'vps-storage',
+              persistentVolumeClaim: { claimName: pvcName },
+            },
+          ],
+          containers: [
+            {
+              name: 'vps',
+              image: tpl.image,
+              imagePullPolicy: 'IfNotPresent',
+              command: ['sh', '-c', bootScript],
+              env: [
+                { name: 'NAT_ROOT_PASSWORD', value: plainPassword },
+                { name: 'TERM', value: 'xterm-256color' },
+              ],
+              ports: [{ name: 'ssh', containerPort: 22, protocol: 'TCP' }],
+              resources: {
+                requests: { cpu: `${cpuReqM}m`, memory: `${memReqMi}Mi` },
+                limits: { cpu: `${cpuLimM}m`, memory: `${memLimMi}Mi` },
+              },
+              volumeMounts: [
+                { name: 'vps-storage', mountPath: '/root', subPath: 'root' },
+                { name: 'vps-storage', mountPath: '/home', subPath: 'home' },
+                { name: 'vps-storage', mountPath: '/var/www', subPath: 'var-www' },
+                { name: 'vps-storage', mountPath: '/opt', subPath: 'opt' },
+                { name: 'vps-storage', mountPath: '/srv', subPath: 'srv' },
+              ],
+              readinessProbe: {
+                tcpSocket: { port: 22 },
+                initialDelaySeconds: 5,
+                periodSeconds: 5,
+                timeoutSeconds: 2,
+                failureThreshold: 12,
+              },
+            },
+          ],
+        },
+      },
+    },
+  };
+
+  try {
+    await (appsApi as any).readNamespacedDeployment({ name: depName, namespace });
+    await (appsApi as any).replaceNamespacedDeployment({ name: depName, namespace, body: depBody });
+  } catch {
+    await (appsApi as any).createNamespacedDeployment({ namespace, body: depBody });
+  }
+
+  // 3. Create/Update SSH NodePort Service (30000..32767 -> 22)
+  const sshSvcBody: k8s.V1Service = {
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: sshSvcName,
+      namespace,
+      labels: {
+        'nat-vps/id': String(vps.id),
+        'nat-vps/subdomain': vps.subdomain,
+        'app.kubernetes.io/managed-by': 'masdika-nat-vps',
+      },
+    },
+    spec: {
+      type: 'NodePort',
+      selector: { 'nat-vps/subdomain': vps.subdomain },
+      ports: [
+        {
+          name: 'ssh',
+          protocol: 'TCP',
+          port: 22,
+          targetPort: 22,
+          nodePort: vps.sshPort,
+        },
+      ],
+    },
+  };
+
+  try {
+    await (coreApi as any).readNamespacedService({ name: sshSvcName, namespace });
+    await (coreApi as any).patchNamespacedService({ name: sshSvcName, namespace, body: sshSvcBody });
+  } catch {
+    await (coreApi as any).createNamespacedService({ namespace, body: sshSvcBody });
+  }
+
+  return { namespace, depName, pvcName, sshSvcName };
+}
+
+export async function scaleNatVpsDeployment(
+  vps: { subdomain: string; k8sNamespace?: string | null; k8sDeployment?: string | null },
+  replicas: 0 | 1
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { appsApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  const name = vps.k8sDeployment || `nat-${vps.subdomain}`;
+  await (appsApi as any).patchNamespacedDeploymentScale({
+    name,
+    namespace,
+    body: { spec: { replicas } },
+  });
+}
+
+export async function applyNatVpsPortForwardService(
+  vps: { id: number; subdomain: string; k8sNamespace?: string | null },
+  pf: { id: number; protocol: string; publicPort: number; internalPort: number }
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  const svcName = `nat-pf-${vps.subdomain}-${pf.id}`;
+
+  const svcBody: k8s.V1Service = {
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: svcName,
+      namespace,
+      labels: {
+        'nat-vps/id': String(vps.id),
+        'nat-vps/subdomain': vps.subdomain,
+        'app.kubernetes.io/managed-by': 'masdika-nat-vps',
+      },
+    },
+    spec: {
+      type: 'NodePort',
+      selector: { 'nat-vps/subdomain': vps.subdomain },
+      ports: [
+        {
+          name: `pf-${pf.internalPort}`,
+          protocol: pf.protocol === 'UDP' ? 'UDP' : 'TCP',
+          port: pf.internalPort,
+          targetPort: pf.internalPort,
+          nodePort: pf.publicPort,
+        },
+      ],
+    },
+  };
+
+  try {
+    await (coreApi as any).readNamespacedService({ name: svcName, namespace });
+    await (coreApi as any).patchNamespacedService({ name: svcName, namespace, body: svcBody });
+  } catch {
+    await (coreApi as any).createNamespacedService({ namespace, body: svcBody });
+  }
+
+  return svcName;
+}
+
+export async function deleteNatVpsPortForwardService(
+  vps: { k8sNamespace?: string | null },
+  svcName: string
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  await (coreApi as any).deleteNamespacedService({ name: svcName, namespace }).catch(() => {});
+}
+
+export async function applyNatVpsDomainIngress(
+  vps: { id: number; subdomain: string; k8sNamespace?: string | null },
+  dom: { id: number; domain: string; targetPort: number }
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi, netApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  const svcName = `nat-dom-svc-${vps.subdomain}-${dom.id}`;
+  const ingName = `nat-dom-ing-${vps.subdomain}-${dom.id}`;
+
+  const svcBody: k8s.V1Service = {
+    apiVersion: 'v1',
+    kind: 'Service',
+    metadata: {
+      name: svcName,
+      namespace,
+      labels: {
+        'nat-vps/id': String(vps.id),
+        'nat-vps/subdomain': vps.subdomain,
+        'app.kubernetes.io/managed-by': 'masdika-nat-vps',
+      },
+    },
+    spec: {
+      type: 'ClusterIP',
+      selector: { 'nat-vps/subdomain': vps.subdomain },
+      ports: [
+        {
+          name: 'http',
+          protocol: 'TCP',
+          port: dom.targetPort,
+          targetPort: dom.targetPort,
+        },
+      ],
+    },
+  };
+
+  try {
+    await (coreApi as any).readNamespacedService({ name: svcName, namespace });
+    await (coreApi as any).patchNamespacedService({ name: svcName, namespace, body: svcBody });
+  } catch {
+    await (coreApi as any).createNamespacedService({ namespace, body: svcBody });
+  }
+
+  const ingBody: k8s.V1Ingress = {
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'Ingress',
+    metadata: {
+      name: ingName,
+      namespace,
+      labels: {
+        'nat-vps/id': String(vps.id),
+        'nat-vps/subdomain': vps.subdomain,
+        'app.kubernetes.io/managed-by': 'masdika-nat-vps',
+      },
+      annotations: {
+        'kubernetes.io/ingress.class': 'traefik',
+        'traefik.ingress.kubernetes.io/router.entrypoints': 'web,websecure',
+        'traefik.ingress.kubernetes.io/router.tls': 'true',
+        'cert-manager.io/cluster-issuer': 'letsencrypt-prod',
+      },
+    },
+    spec: {
+      ingressClassName: 'traefik',
+      tls: [
+        {
+          hosts: [dom.domain],
+          secretName: `tls-${ingName}`.slice(0, 63),
+        },
+      ],
+      rules: [
+        {
+          host: dom.domain,
+          http: {
+            paths: [
+              {
+                path: '/',
+                pathType: 'Prefix',
+                backend: {
+                  service: {
+                    name: svcName,
+                    port: { number: dom.targetPort },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  try {
+    await (netApi as any).readNamespacedIngress({ name: ingName, namespace });
+    await (netApi as any).replaceNamespacedIngress({ name: ingName, namespace, body: ingBody });
+  } catch {
+    await (netApi as any).createNamespacedIngress({ namespace, body: ingBody });
+  }
+
+  return { svcName, ingName };
+}
+
+export async function deleteNatVpsDomainIngress(
+  vps: { k8sNamespace?: string | null },
+  svcName?: string | null,
+  ingName?: string | null
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi, netApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  if (ingName) await (netApi as any).deleteNamespacedIngress({ name: ingName, namespace }).catch(() => {});
+  if (svcName) await (coreApi as any).deleteNamespacedService({ name: svcName, namespace }).catch(() => {});
+}
+
+export async function deleteNatVpsResources(vps: {
+  id: number;
+  subdomain: string;
+  k8sNamespace?: string | null;
+  k8sDeployment?: string | null;
+  k8sService?: string | null;
+  k8sPvc?: string | null;
+}) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi, appsApi, netApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  const selector = `nat-vps/subdomain=${vps.subdomain}`;
+
+  await (appsApi as any).deleteNamespacedDeployment({
+    name: vps.k8sDeployment || `nat-${vps.subdomain}`,
+    namespace,
+  }).catch(() => {});
+
+  const [svcsRes, ingsRes]: any[] = await Promise.all([
+    (coreApi as any).listNamespacedService({ namespace, labelSelector: selector }).catch(() => null),
+    (netApi as any).listNamespacedIngress({ namespace, labelSelector: selector }).catch(() => null),
+  ]);
+
+  for (const svc of svcsRes?.items || svcsRes?.body?.items || []) {
+    if (svc?.metadata?.name) {
+      await (coreApi as any).deleteNamespacedService({ name: svc.metadata.name, namespace }).catch(() => {});
+    }
+  }
+  for (const ing of ingsRes?.items || ingsRes?.body?.items || []) {
+    if (ing?.metadata?.name) {
+      await (netApi as any).deleteNamespacedIngress({ name: ing.metadata.name, namespace }).catch(() => {});
+    }
+  }
+
+  await (coreApi as any).deleteNamespacedPersistentVolumeClaim({
+    name: vps.k8sPvc || `nat-pvc-${vps.subdomain}`,
+    namespace,
+  }).catch(() => {});
+}
+
+export async function execNatVpsCommand(
+  vps: { subdomain: string; k8sNamespace?: string | null },
+  command: string
+): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+  const cfg = await getNatVpsClusterConfig();
+  const { kc, coreApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+
+  const podsRes: any = await (coreApi as any).listNamespacedPod({
+    namespace,
+    labelSelector: `nat-vps/subdomain=${vps.subdomain}`,
+  });
+  const pods = podsRes?.items || podsRes?.body?.items || [];
+  const pod = pods.find((p: any) => p?.status?.phase === 'Running') || pods[0];
+  if (!pod?.metadata?.name) {
+    throw new Error('No running NAT VPS container pod found.');
+  }
+
+  const exec = new k8s.Exec(kc);
+  let stdout = '';
+  let stderr = '';
+
+  const { Writable } = await import('stream');
+  const outStream = new Writable({
+    write(chunk, _enc, cb) {
+      stdout += chunk.toString();
+      cb();
+    },
+  });
+  const errStream = new Writable({
+    write(chunk, _enc, cb) {
+      stderr += chunk.toString();
+      cb();
+    },
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    exec
+      .exec(
+        namespace,
+        pod.metadata.name,
+        'vps',
+        ['sh', '-c', command],
+        outStream,
+        errStream,
+        null,
+        false,
+        (status) => {
+          if (status?.status === 'Failure') {
+            resolve();
+          } else {
+            resolve();
+          }
+        }
+      )
+      .catch(reject);
+  });
+
+  return { stdout, stderr, exitCode: stderr && !stdout ? 1 : 0 };
+}
+
+export async function getNatVpsMetrics(vps: {
+  subdomain: string;
+  cpuShares: number;
+  memoryMb: number;
+  storageGb: number;
+  k8sNamespace?: string | null;
+}) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi, customApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+
+  const podsRes: any = await (coreApi as any).listNamespacedPod({
+    namespace,
+    labelSelector: `nat-vps/subdomain=${vps.subdomain}`,
+  });
+  const pods = podsRes?.items || podsRes?.body?.items || [];
+  const pod = pods.find((p: any) => p?.status?.phase === 'Running') || pods[0];
+  if (!pod?.metadata?.name) {
+    return {
+      podStatus: 'Stopped',
+      cpuPercent: 0,
+      cpuMillicores: 0,
+      memoryUsedMb: 0,
+      memoryLimitMb: vps.memoryMb,
+      memoryPercent: 0,
+      diskUsedGb: 0,
+      diskTotalGb: vps.storageGb,
+      diskPercent: 0,
+      rxBytes: 0,
+      txBytes: 0,
+    };
+  }
+
+  let cpuMillicores = 0;
+  let memoryUsedMb = 0;
+  try {
+    const mRes: any = await (customApi as any).getNamespacedCustomObject({
+      group: 'metrics.k8s.io',
+      version: 'v1beta1',
+      namespace,
+      plural: 'pods',
+      name: pod.metadata.name,
+    });
+    const mBody = mRes?.body || mRes;
+    const container = (mBody?.containers || []).find((c: any) => c.name === 'vps') || mBody?.containers?.[0];
+    const cpuRaw = String(container?.usage?.cpu || '0');
+    const memRaw = String(container?.usage?.memory || '0');
+    if (cpuRaw.endsWith('n')) cpuMillicores = Math.round(parseInt(cpuRaw, 10) / 1_000_000);
+    else if (cpuRaw.endsWith('u')) cpuMillicores = Math.round(parseInt(cpuRaw, 10) / 1_000);
+    else if (cpuRaw.endsWith('m')) cpuMillicores = parseInt(cpuRaw, 10);
+
+    if (memRaw.endsWith('Ki')) memoryUsedMb = Math.round(parseInt(memRaw, 10) / 1024);
+    else if (memRaw.endsWith('Mi')) memoryUsedMb = parseInt(memRaw, 10);
+    else if (memRaw.endsWith('Gi')) memoryUsedMb = Math.round(parseInt(memRaw, 10) * 1024);
+  } catch {
+    // metrics-server optional
+  }
+
+  let diskUsedGb = 0;
+  let rxBytes = 0;
+  let txBytes = 0;
+  try {
+    const { stdout } = await execNatVpsCommand(
+      vps,
+      `df -B1 /root 2>/dev/null | awk 'NR==2{print $3}'; awk '/eth0|ens|enp/{gsub(/:/," "); print $2, $10}' /proc/net/dev 2>/dev/null | head -n 1`
+    );
+    const lines = stdout.trim().split('\n');
+    const diskBytes = parseInt(lines[0] || '0', 10);
+    if (!isNaN(diskBytes)) diskUsedGb = Number((diskBytes / (1024 * 1024 * 1024)).toFixed(2));
+    const netParts = (lines[1] || '').trim().split(/\s+/);
+    if (netParts.length >= 2) {
+      rxBytes = parseInt(netParts[0] || '0', 10) || 0;
+      txBytes = parseInt(netParts[1] || '0', 10) || 0;
+    }
+  } catch {
+    // pod exec optional
+  }
+
+  const cpuLimitM = Math.max(250, Math.round(vps.cpuShares * 1000));
+  const cpuPercent = Math.min(100, Number(((cpuMillicores / cpuLimitM) * 100).toFixed(1)));
+  const memoryPercent = Math.min(100, Number(((memoryUsedMb / Math.max(1, vps.memoryMb)) * 100).toFixed(1)));
+  const diskPercent = Math.min(100, Number(((diskUsedGb / Math.max(1, vps.storageGb)) * 100).toFixed(1)));
+
+  return {
+    podStatus: pod?.status?.phase || 'Running',
+    cpuPercent,
+    cpuMillicores,
+    memoryUsedMb,
+    memoryLimitMb: vps.memoryMb,
+    memoryPercent,
+    diskUsedGb,
+    diskTotalGb: vps.storageGb,
+    diskPercent,
+    rxBytes,
+    txBytes,
+  };
+}
