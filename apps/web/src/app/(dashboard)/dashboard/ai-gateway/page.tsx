@@ -3346,17 +3346,19 @@ aider --model openai/glm-5.3
                         </div>
 
                         <div>
-                          <button
-                            type="button"
-                            onClick={() => toggleExpandRequest(u.id)}
-                            className={cn(
-                              'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer',
-                              isDark ? 'bg-white/[0.03] border-white/10 text-zinc-300 hover:text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
-                            )}
-                          >
-                            <span>How it&apos;s calculated</span>
-                            {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                          </button>
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => toggleExpandRequest(u.id)}
+                              className={cn(
+                                'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer',
+                                isDark ? 'bg-white/[0.03] border-white/10 text-zinc-300 hover:text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                              )}
+                            >
+                              <span>How it&apos;s calculated</span>
+                              {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                            </button>
+                          </div>
 
                           {isExpanded && (
                             <div className={cn('mt-2 p-3 rounded-xl border text-[11px] font-mono space-y-1.5', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
