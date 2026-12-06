@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, ChevronDown } from "lucide-react";
+import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
@@ -33,6 +34,46 @@ interface NatVpsOsTemplate {
 }
 
 const EXTRA_HDD_PRICE_PER_GB_MO = 1000;
+
+const DISTRO_META: Record<string, { label: string }> = {
+  ubuntu: { label: "Ubuntu" },
+  debian: { label: "Debian" },
+  almalinux: { label: "AlmaLinux" },
+  rockylinux: { label: "Rocky Linux" },
+  alpine: { label: "Alpine Linux" },
+};
+
+function renderDistroIcon(family: string, className = "w-6 h-6") {
+  const f = (family || "").toLowerCase();
+  if (f.includes("ubuntu")) return <SiUbuntu className={cn(className, "text-[#E95420]")} />;
+  if (f.includes("debian")) return <SiDebian className={cn(className, "text-[#A81D33]")} />;
+  if (f.includes("alma")) {
+    return (
+      <img
+        referrerPolicy="no-referrer"
+        src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg"
+        alt="AlmaLinux"
+        className={className}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
+  if (f.includes("rocky")) return <SiRockylinux className={cn(className, "text-[#10B981]")} />;
+  if (f.includes("alpine")) {
+    return (
+      <img
+        referrerPolicy="no-referrer"
+        src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg"
+        alt="Alpine Linux"
+        className={className}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
+  return <Server className={cn(className, "text-cyan-400")} />;
+}
 
 export default function NewNatVpsPage() {
   const { theme } = useTheme();
@@ -297,34 +338,72 @@ export default function NewNatVpsPage() {
             />
           </div>
 
-          {/* OS Template */}
+          {/* OS Template (Grouped by Distro with Version Dropdown) */}
           <div className={panelClass}>
             <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
               Operating System Template
             </h2>
             <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Select your preferred Linux distribution. You can reinstall anytime without changing your SSH port or domains.
+              Select a Linux distribution and pick the exact version from the dropdown.
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {osTemplates.map((os) => {
-                const active = selectedOsId === os.id;
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {Object.entries(
+                osTemplates.reduce((acc: Record<string, NatVpsOsTemplate[]>, os) => {
+                  const key = os.family || "linux";
+                  if (!acc[key]) acc[key] = [];
+                  acc[key].push(os);
+                  return acc;
+                }, {})
+              ).map(([family, versions]) => {
+                const isGroupActive = versions.some((v) => v.id === selectedOsId);
+                const currentInGroup = versions.find((v) => v.id === selectedOsId) || versions[0];
                 return (
-                  <button
-                    key={os.id}
-                    type="button"
-                    onClick={() => setSelectedOsId(os.id)}
+                  <div
+                    key={family}
+                    onClick={() => setSelectedOsId(currentInGroup.id)}
                     className={cn(
-                      "p-3 rounded-xl border text-left transition-all cursor-pointer",
-                      active
+                      "p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-3",
+                      isGroupActive
                         ? "border-cyan-400 bg-cyan-500/10"
-                        : isDark ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20" : "border-slate-200 bg-slate-50 hover:border-slate-300"
+                        : isDark
+                        ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                        : "border-slate-200 bg-slate-50 hover:border-slate-300"
                     )}
                   >
-                    <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{os.label}</div>
-                    <div className={cn("text-[10px] mt-0.5 uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>
-                      {os.family} {os.version}
+                    <div className="flex items-center gap-2.5">
+                      <div className={cn("w-9 h-9 rounded-lg border flex items-center justify-center shrink-0", isDark ? "bg-black/40 border-white/[0.08]" : "bg-white border-slate-200")}>
+                        {renderDistroIcon(family, "w-5 h-5")}
+                      </div>
+                      <div className="min-w-0">
+                        <div className={cn("text-xs font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
+                          {DISTRO_META[family]?.label || family}
+                        </div>
+                        <div className={cn("text-[10px] truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                          {versions.length} {versions.length > 1 ? "versions" : "version"}
+                        </div>
+                      </div>
                     </div>
-                  </button>
+
+                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                      <select
+                        value={currentInGroup.id}
+                        onChange={(e) => setSelectedOsId(e.target.value)}
+                        className={cn(
+                          "w-full appearance-none rounded-lg border pl-3 pr-8 py-1.5 text-xs font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer",
+                          isDark
+                            ? "bg-[#050507] border-white/[0.1] text-white"
+                            : "bg-white border-slate-200 text-slate-900"
+                        )}
+                      >
+                        {versions.map((ver) => (
+                          <option key={ver.id} value={ver.id}>
+                            {ver.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -337,9 +416,12 @@ export default function NewNatVpsPage() {
             <div className="space-y-3 pb-4 border-b border-white/[0.08]">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">OS &amp; VERSION</span>
-                <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
-                  {selectedOs?.label || "Ubuntu 24.04 LTS"}
-                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  {renderDistroIcon(selectedOs?.family || "ubuntu", "w-5 h-5")}
+                  <p className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    {selectedOs?.label || "Ubuntu 24.04 LTS"}
+                  </p>
+                </div>
               </div>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">FLAVOR</span>

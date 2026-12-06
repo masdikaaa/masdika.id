@@ -29,7 +29,9 @@ import {
   ExternalLink,
   Loader2,
   X,
+  ChevronDown,
 } from "lucide-react";
+import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
 import {
   AreaChart,
   Area,
@@ -881,21 +883,57 @@ export default function NatVpsDetailPage() {
             <p className={cn("text-xs text-amber-400")}>
               Reinstalling replaces the container root OS image and resets your root password. Your NodePort and Traefik domains remain configured.
             </p>
-            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto">
-              {(vps.osTemplates || []).map((os: any) => (
-                <button
-                  key={os.id}
-                  type="button"
-                  onClick={() => setReinstallOsId(os.id)}
-                  className={cn(
-                    "p-2.5 rounded-xl border text-left cursor-pointer",
-                    reinstallOsId === os.id ? "border-cyan-400 bg-cyan-500/10" : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
-                  )}
-                >
-                  <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{os.label}</div>
-                  <div className="text-[10px] text-zinc-500">{os.family} {os.version}</div>
-                </button>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+              {Object.entries(
+                ((vps.osTemplates || []) as any[]).reduce<Record<string, any[]>>((acc, os) => {
+                  const key = os.family || "linux";
+                  if (!acc[key]) acc[key] = [];
+                  acc[key].push(os);
+                  return acc;
+                }, {})
+              ).map(([family, versions]) => {
+                const isGroupActive = versions.some((v) => v.id === reinstallOsId);
+                const currentInGroup = versions.find((v) => v.id === reinstallOsId) || versions[0];
+                const renderIcon = () => {
+                  if (family.includes("ubuntu")) return <SiUbuntu className="w-5 h-5 text-[#E95420]" />;
+                  if (family.includes("debian")) return <SiDebian className="w-5 h-5 text-[#A81D33]" />;
+                  if (family.includes("alma")) {
+                    return <img referrerPolicy="no-referrer" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg" alt="AlmaLinux" className="w-5 h-5" />;
+                  }
+                  if (family.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
+                  if (family.includes("alpine")) {
+                    return <img referrerPolicy="no-referrer" src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg" alt="Alpine Linux" className="w-5 h-5" />;
+                  }
+                  return <Server className="w-5 h-5 text-cyan-400" />;
+                };
+                return (
+                  <div
+                    key={family}
+                    onClick={() => setReinstallOsId(currentInGroup.id)}
+                    className={cn(
+                      "p-3 rounded-xl border cursor-pointer space-y-2",
+                      isGroupActive ? "border-cyan-400 bg-cyan-500/10" : isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      {renderIcon()}
+                      <span className={cn("text-xs font-bold capitalize", isDark ? "text-white" : "text-slate-900")}>{family}</span>
+                    </div>
+                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                      <select
+                        value={currentInGroup.id}
+                        onChange={(e) => setReinstallOsId(e.target.value)}
+                        className={cn("w-full appearance-none rounded-lg border pl-2.5 pr-7 py-1.5 text-xs font-semibold focus:outline-none", isDark ? "bg-[#050507] border-white/[0.1] text-white" : "bg-white border-slate-200 text-slate-900")}
+                      >
+                        {versions.map((v) => (
+                          <option key={v.id} value={v.id}>{v.label}</option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setShowReinstallModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
