@@ -80,8 +80,10 @@ export async function POST(req: NextRequest) {
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const user = auth.user!;
 
-    const featureSetting = await prisma.setting.findUnique({ where: { key: 'enable_nat_vps' } });
-    if (featureSetting?.value === 'false') {
+    const featureSettings = await prisma.setting.findMany({
+      where: { key: { in: ['nat_vps_enabled', 'enable_nat_vps'] } },
+    });
+    if (featureSettings.some((s) => s.value === 'false')) {
       return NextResponse.json({ error: 'NAT VPS service is currently disabled by administrator.' }, { status: 403 });
     }
 

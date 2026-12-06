@@ -105,6 +105,25 @@ export async function GET() {
     settingsObj['app_platform_max_ram_gb'] = settingsObj['app_platform_max_ram_gb'] || '16';
     settingsObj['app_platform_max_disk_gb'] = settingsObj['app_platform_max_disk_gb'] || '96';
 
+    // NAT VPS (Kubernetes API) Cluster Settings
+    const hasNatVpsKubeconfig = Boolean(settingsObj['nat_vps_kubeconfig'] || process.env.NAT_VPS_KUBECONFIG);
+    const hasNatVpsServiceToken = Boolean(settingsObj['nat_vps_service_token'] || process.env.NAT_VPS_SERVICE_TOKEN);
+    settingsObj['nat_vps_enabled'] = settingsObj['nat_vps_enabled'] ?? 'true';
+    settingsObj['nat_vps_auth_mode'] = settingsObj['nat_vps_auth_mode'] || 'KUBECONFIG';
+    settingsObj['nat_vps_api_server'] = settingsObj['nat_vps_api_server'] || process.env.NAT_VPS_API_SERVER || 'https://192.168.79.24:6443';
+    settingsObj['nat_vps_kubeconfig'] = hasNatVpsKubeconfig ? MASKED_SECRET : '';
+    settingsObj['nat_vps_service_token'] = hasNatVpsServiceToken ? MASKED_SECRET : '';
+    settingsObj['nat_vps_skip_tls'] = settingsObj['nat_vps_skip_tls'] ?? 'true';
+    settingsObj['nat_vps_namespace'] = settingsObj['nat_vps_namespace'] || 'nat-vps';
+    settingsObj['nat_vps_public_domain'] = settingsObj['nat_vps_public_domain'] || process.env.NAT_VPS_PUBLIC_DOMAIN || 'nat.masdika.id';
+    settingsObj['nat_vps_public_ip'] = settingsObj['nat_vps_public_ip'] || process.env.NAT_VPS_PUBLIC_IP || '202.10.40.24';
+    settingsObj['nat_vps_local_ip'] = settingsObj['nat_vps_local_ip'] || process.env.NAT_VPS_LOCAL_IP || '192.168.79.24';
+    settingsObj['nat_vps_max_instances'] = settingsObj['nat_vps_max_instances'] || '80';
+    settingsObj['nat_vps_max_cpu'] = settingsObj['nat_vps_max_cpu'] || '32.0';
+    settingsObj['nat_vps_max_ram_gb'] = settingsObj['nat_vps_max_ram_gb'] || '31';
+    settingsObj['nat_vps_max_disk_gb'] = settingsObj['nat_vps_max_disk_gb'] || '145';
+    settingsObj['nat_vps_max_bandwidth_mbps'] = settingsObj['nat_vps_max_bandwidth_mbps'] || '300';
+
     // PowerDNS Authoritative & Resolver Settings
     const hasPowerDnsApiKey = Boolean(settingsObj['powerdns_api_key'] || process.env.POWERDNS_API_KEY);
     settingsObj['powerdns_enabled'] = settingsObj['powerdns_enabled'] ?? (process.env.POWERDNS_ENABLED ?? 'true');
@@ -222,6 +241,9 @@ export async function PUT(req: Request) {
         settingsToUpdate.push({ key: serviceKey, value: String(body[serviceKey]) });
       }
     }
+    if (body.nat_vps_enabled !== undefined) {
+      settingsToUpdate.push({ key: 'nat_vps_enabled', value: String(body.nat_vps_enabled) });
+    }
     if (promo_banner_image !== undefined) settingsToUpdate.push({ key: 'promo_banner_image', value: promo_banner_image });
     if (promo_banner_url !== undefined) settingsToUpdate.push({ key: 'promo_banner_url', value: promo_banner_url });
     if (promo_banner_active !== undefined) settingsToUpdate.push({ key: 'promo_banner_active', value: String(promo_banner_active) });
@@ -324,6 +346,43 @@ export async function PUT(req: Request) {
     if (app_platform_max_ram_gb !== undefined) settingsToUpdate.push({ key: 'app_platform_max_ram_gb', value: String(app_platform_max_ram_gb).trim() });
     if (app_platform_max_disk_gb !== undefined) settingsToUpdate.push({ key: 'app_platform_max_disk_gb', value: String(app_platform_max_disk_gb).trim() });
 
+    // NAT VPS (Kubernetes API) Cluster Settings
+    const {
+      nat_vps_auth_mode,
+      nat_vps_api_server,
+      nat_vps_kubeconfig,
+      nat_vps_service_token,
+      nat_vps_skip_tls,
+      nat_vps_namespace,
+      nat_vps_public_domain,
+      nat_vps_public_ip,
+      nat_vps_local_ip,
+      nat_vps_max_instances,
+      nat_vps_max_cpu,
+      nat_vps_max_ram_gb,
+      nat_vps_max_disk_gb,
+      nat_vps_max_bandwidth_mbps,
+    } = body;
+
+    if (nat_vps_auth_mode !== undefined) settingsToUpdate.push({ key: 'nat_vps_auth_mode', value: String(nat_vps_auth_mode).trim() });
+    if (nat_vps_api_server !== undefined) settingsToUpdate.push({ key: 'nat_vps_api_server', value: String(nat_vps_api_server).trim() });
+    if (nat_vps_kubeconfig !== undefined && nat_vps_kubeconfig !== MASKED_SECRET && String(nat_vps_kubeconfig).trim() !== '') {
+      settingsToUpdate.push({ key: 'nat_vps_kubeconfig', value: encryptDeterministic(String(nat_vps_kubeconfig).trim()) });
+    }
+    if (nat_vps_service_token !== undefined && nat_vps_service_token !== MASKED_SECRET && String(nat_vps_service_token).trim() !== '') {
+      settingsToUpdate.push({ key: 'nat_vps_service_token', value: encryptDeterministic(String(nat_vps_service_token).trim()) });
+    }
+    if (nat_vps_skip_tls !== undefined) settingsToUpdate.push({ key: 'nat_vps_skip_tls', value: String(nat_vps_skip_tls) });
+    if (nat_vps_namespace !== undefined) settingsToUpdate.push({ key: 'nat_vps_namespace', value: String(nat_vps_namespace).trim() });
+    if (nat_vps_public_domain !== undefined) settingsToUpdate.push({ key: 'nat_vps_public_domain', value: String(nat_vps_public_domain).trim() });
+    if (nat_vps_public_ip !== undefined) settingsToUpdate.push({ key: 'nat_vps_public_ip', value: String(nat_vps_public_ip).trim() });
+    if (nat_vps_local_ip !== undefined) settingsToUpdate.push({ key: 'nat_vps_local_ip', value: String(nat_vps_local_ip).trim() });
+    if (nat_vps_max_instances !== undefined) settingsToUpdate.push({ key: 'nat_vps_max_instances', value: String(nat_vps_max_instances).trim() });
+    if (nat_vps_max_cpu !== undefined) settingsToUpdate.push({ key: 'nat_vps_max_cpu', value: String(nat_vps_max_cpu).trim() });
+    if (nat_vps_max_ram_gb !== undefined) settingsToUpdate.push({ key: 'nat_vps_max_ram_gb', value: String(nat_vps_max_ram_gb).trim() });
+    if (nat_vps_max_disk_gb !== undefined) settingsToUpdate.push({ key: 'nat_vps_max_disk_gb', value: String(nat_vps_max_disk_gb).trim() });
+    if (nat_vps_max_bandwidth_mbps !== undefined) settingsToUpdate.push({ key: 'nat_vps_max_bandwidth_mbps', value: String(nat_vps_max_bandwidth_mbps).trim() });
+
     // PowerDNS Authoritative & Resolver Settings
     const {
       powerdns_enabled,
@@ -408,6 +467,9 @@ export async function PUT(req: Request) {
       }
       if (app_platform_kubeconfig !== undefined && app_platform_kubeconfig !== MASKED_SECRET && String(app_platform_kubeconfig).trim() !== '') {
         await validateSafeKubeConfig(String(app_platform_kubeconfig).trim(), 'Cloud Apps Kubeconfig');
+      }
+      if (nat_vps_kubeconfig !== undefined && nat_vps_kubeconfig !== MASKED_SECRET && String(nat_vps_kubeconfig).trim() !== '') {
+        await validateSafeKubeConfig(String(nat_vps_kubeconfig).trim(), 'NAT VPS Kubeconfig');
       }
     } catch (validationErr: any) {
       return NextResponse.json({ error: validationErr?.message || 'Invalid endpoint or kubeconfig configuration.' }, { status: 400 });
