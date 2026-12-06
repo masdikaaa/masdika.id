@@ -149,8 +149,21 @@ export function scanBufferForMaliciousContent(
   }
 
   // 2. Scan head (up to 64KB) and tail (up to 8KB) for web shells & XSS payloads (catches polyglot images too)
+  const detectedMime = detectStrictMagicMime(headBuffer);
+  const isVerifiedBinaryMedia = Boolean(
+    detectedMime &&
+      (detectedMime.startsWith("image/") || detectedMime.startsWith("video/") || detectedMime.startsWith("audio/"))
+  );
+  // Verified binary images/media (which are also re-encoded by Sharp) should not trigger false positives on short HTML/SVG tag substrings in compressed pixels or XMP metadata
+  const activePatterns = isVerifiedBinaryMedia
+    ? MALICIOUS_TEXT_PATTERNS.filter((p) => {
+        const src = p.source;
+        return !src.includes("<svg") && !src.includes("<html") && !src.includes("<object") && !src.includes("<embed") && !src.includes("<iframe");
+      })
+    : MALICIOUS_TEXT_PATTERNS;
+
   const headText = headBuffer.subarray(0, Math.min(headBuffer.length, 65536)).toString("latin1");
-  for (const pattern of MALICIOUS_TEXT_PATTERNS) {
+  for (const pattern of activePatterns) {
     if (pattern.test(headText)) {
       return {
         safe: false,
@@ -161,7 +174,7 @@ export function scanBufferForMaliciousContent(
 
   if (tailBuffer && tailBuffer.length > 0) {
     const tailText = tailBuffer.subarray(Math.max(0, tailBuffer.length - 8192)).toString("latin1");
-    for (const pattern of MALICIOUS_TEXT_PATTERNS) {
+    for (const pattern of activePatterns) {
       if (pattern.test(tailText)) {
         return {
           safe: false,
