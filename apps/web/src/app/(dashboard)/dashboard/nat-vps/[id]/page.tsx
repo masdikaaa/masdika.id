@@ -731,11 +731,21 @@ export default function NatVpsDetailPage() {
       {activeTab === "domains" && (
         <div className="space-y-6">
           <div className={cardClass}>
-            <h2 className={cn("text-base font-bold mb-1 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-              <Globe className="w-4 h-4 text-cyan-400" /> Add Custom Domain or Web Route (Traefik HTTPS 443)
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
+              <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                <Globe className="w-4 h-4 text-cyan-400" /> Add Custom Domain or Web Route (Traefik HTTPS 443)
+              </h2>
+              <span className={cn(
+                "px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono w-fit shrink-0",
+                (vps.domains || []).length >= (vps.maxDomains || 5)
+                  ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                  : isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+              )}>
+                {(vps.domains || []).length} / {vps.maxDomains || 5} Domains Used
+              </span>
+            </div>
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port without exposing random ports in the URL.
+              Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port (up to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{vps.maxDomains || 5} domains</strong> for your plan).
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
               <input
@@ -757,8 +767,8 @@ export default function NatVpsDetailPage() {
                   const res = await runAction("add-domain", { domain: newDomain.trim(), targetPort: Number(newDomainPort) || 80 }, "Web route created");
                   if (res) setNewDomain("");
                 }}
-                disabled={!!actionLoading || !newDomain.trim()}
-                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                disabled={!!actionLoading || !newDomain.trim() || (vps.domains || []).length >= (vps.maxDomains || 5)}
+                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Domain
               </button>

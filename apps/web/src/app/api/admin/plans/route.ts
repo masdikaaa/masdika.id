@@ -8,11 +8,13 @@ import { ensureObjectStoragePlansExist } from "@/lib/object-storage-plans-server
 import { ensureEmailServicePlansExist } from "@/lib/email-service-plans-server";
 import { ensureCdnPlansExist } from "@/lib/cdn-plans-server";
 import { ensureWhatsAppPlansExist } from "@/lib/wa-plans-server";
+import { ensureNatVpsPlansExist } from "@/lib/nat-vps-plans-server";
 
 export const VALID_SERVICES = [
   'DATABASE',
   'APP',
   'APP_PLATFORM',
+  'NAT_VPS',
   'OBJECT_STORAGE',
   'EMAIL_SMTP',
   'WHATSAPP_OTP',
@@ -33,6 +35,7 @@ export async function GET(req: NextRequest) {
       ensureEmailServicePlansExist(),
       ensureWhatsAppPlansExist(),
       ensureCdnPlansExist(),
+      ensureNatVpsPlansExist(),
     ]);
 
     // Auto-purge any lingering obsolete plans outside the official active services (safe against FK constraints)

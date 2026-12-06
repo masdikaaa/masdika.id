@@ -44,6 +44,7 @@ const SERVICE_LABELS: Record<string, string> = {
   DATABASE: "Managed Database",
   APP: "Managed Apps",
   APP_PLATFORM: "App Platform",
+  NAT_VPS: "NAT VPS",
   OBJECT_STORAGE: "Object Storage (S3)",
   EMAIL_SMTP: "Email & SMTP Relay",
   WHATSAPP_OTP: "WhatsApp OTP",
@@ -278,7 +279,7 @@ export default function AdminPlansPage() {
           shared: parsed.shared !== undefined ? Boolean(parsed.shared) : true,
           engines: Array.isArray(parsed.engines) ? parsed.engines : ["MySQL", "MariaDB", "PostgreSQL", "MongoDB"]
         });
-      } else if (plan.service === "APP" || plan.service === "APP_PLATFORM") {
+      } else if (plan.service === "APP" || plan.service === "APP_PLATFORM" || plan.service === "NAT_VPS") {
         setAppLimits({
           cpu: parsed.cpu || "1 CPU",
           ram: parsed.ram || "1.0 GB RAM",
@@ -356,7 +357,7 @@ export default function AdminPlansPage() {
       limitsJsonString = JSON.stringify(customObj);
     } else if (formData.service === "DATABASE") {
       limitsJsonString = JSON.stringify(dbLimits);
-    } else if (formData.service === "APP" || formData.service === "APP_PLATFORM") {
+    } else if (formData.service === "APP" || formData.service === "APP_PLATFORM" || formData.service === "NAT_VPS") {
       const cpuVal = parseFloat(appLimits.cpu) || 1.0;
       const ramVal = appLimits.ram.toUpperCase().includes("MB")
         ? parseInt(appLimits.ram, 10)
@@ -514,6 +515,7 @@ export default function AdminPlansPage() {
       case "DATABASE": return <Database className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "APP": return <Boxes className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "APP_PLATFORM": return <AppWindow className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
+      case "NAT_VPS": return <Server className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "OBJECT_STORAGE": return <HardDrive className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "EMAIL_SMTP": return <Mail className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "WHATSAPP_OTP": return <Smartphone className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
@@ -630,7 +632,7 @@ export default function AdminPlansPage() {
         );
       }
 
-      if (plan.service === "APP" || plan.service === "APP_PLATFORM") {
+      if (plan.service === "APP" || plan.service === "APP_PLATFORM" || plan.service === "NAT_VPS") {
         return (
           <div className="flex flex-wrap items-center gap-1.5 max-w-[340px]">
             {parsed.cpu && (
@@ -1257,6 +1259,7 @@ export default function AdminPlansPage() {
                       { value: "DATABASE", label: "Managed Database (Kubernetes)" },
                       { value: "APP", label: "Managed Apps (Kubernetes)" },
                       { value: "APP_PLATFORM", label: "App Platform (Git PaaS)" },
+                      { value: "NAT_VPS", label: "NAT VPS (Container)" },
                       { value: "OBJECT_STORAGE", label: "Object Storage (S3)" },
                       { value: "EMAIL_SMTP", label: "Email & SMTP Relay (KumoMTA)" },
                       { value: "WHATSAPP_OTP", label: "WhatsApp OTP Gateway" },
@@ -1503,7 +1506,7 @@ export default function AdminPlansPage() {
                       </div>
                     </div>
                   </div>
-                ) : (formData.service === "APP" || formData.service === "APP_PLATFORM") ? (
+                ) : (formData.service === "APP" || formData.service === "APP_PLATFORM" || formData.service === "NAT_VPS") ? (
                   /* Form for Managed Apps & App Platform */
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
