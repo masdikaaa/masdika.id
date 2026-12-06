@@ -3215,21 +3215,9 @@ export default function SettingsPage() {
 
                     <div className={cn("pt-4 border-t", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                       <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                        <Globe className="w-4 h-4" /> 2. Public IP, Local Node IP &amp; Traefik Routing
+                        <Globe className="w-4 h-4" /> 2. Public IP &amp; Local Node IP Routing
                       </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                          <label className={labelClass}>Public Domain Base *</label>
-                          <input
-                            type="text"
-                            name="nat_vps_public_domain"
-                            value={formData.nat_vps_public_domain}
-                            onChange={handleChange}
-                            placeholder="nat.masdika.id"
-                            className={inputClass}
-                          />
-                        </div>
-
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className={labelClass}>Public IP (NAT / NodePort) *</label>
                           <input
