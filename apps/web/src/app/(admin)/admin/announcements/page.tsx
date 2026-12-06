@@ -940,7 +940,10 @@ export default function AdminAnnouncementsPage() {
 
                     <div className="space-y-1.5">
                       <label className={cn("text-sm font-medium", isDark ? "text-zinc-300" : "text-slate-600")}>Status</label>
-                      <label className={cn("flex items-center gap-3 cursor-pointer p-2.5 border rounded-xl hover: transition-colors w-fit", isDark ? "bg-cyan-500/10 border-cyan-500/20" : "bg-cyan-50 border-cyan-200")}>
+                      <label className={cn(
+                        "flex items-center gap-3 cursor-pointer p-3 rounded-xl border transition-colors select-none w-full sm:w-fit",
+                        isDark ? "bg-cyan-500/5 border-cyan-500/10 hover:bg-cyan-500/10" : "bg-cyan-50/50 border-cyan-200/60 hover:bg-cyan-50"
+                      )}>
                         <div className="relative shrink-0">
                           <input
                             type="checkbox"
@@ -948,9 +951,21 @@ export default function AdminAnnouncementsPage() {
                             checked={formData.isActive}
                             onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                           />
-                          <div className={cn("w-11 h-6 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-400", isDark ? "bg-slate-800" : "bg-slate-300")}></div>
+                          <div className={cn(
+                            "w-9 h-5 rounded-full peer peer-focus:outline-none transition-all",
+                            "after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all",
+                            "peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:bg-cyan-500",
+                            isDark ? "bg-black/50" : "bg-slate-300"
+                          )}></div>
                         </div>
-                        <span className={cn("text-sm font-medium", isDark ? "text-white" : "text-slate-900")}>{formData.isActive ? 'Active (Visible)' : 'Inactive (Hidden)'}</span>
+                        <div>
+                          <span className={cn("text-xs font-semibold block", isDark ? "text-white" : "text-slate-900")}>
+                            {formData.isActive ? 'Active (Visible)' : 'Inactive (Hidden)'}
+                          </span>
+                          <span className={cn("text-[11px] block", isDark ? "text-zinc-400" : "text-slate-500")}>
+                            {formData.isActive ? 'Banner is visible on the site' : 'Banner is hidden from public view'}
+                          </span>
+                        </div>
                       </label>
                     </div>
                   </>

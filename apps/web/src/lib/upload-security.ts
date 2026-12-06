@@ -33,7 +33,7 @@ const FORBIDDEN_EXTENSION_PARTS = new Set([
 // Suspicious text/script signatures scanned in file headers & tails (case-insensitive)
 const MALICIOUS_TEXT_PATTERNS: RegExp[] = [
   /<\?php/i,
-  /<\?=/,
+  /<\?=\s*(?:\$|echo\b|\w+\s*\()/i,
   /<script[\s>]/i,
   /<!doctype\s+html/i,
   /<html[\s>]/i,
@@ -41,7 +41,7 @@ const MALICIOUS_TEXT_PATTERNS: RegExp[] = [
   /<object[\s>]/i,
   /<embed[\s>]/i,
   /<svg[\s>]/i,
-  /<%\s*@/,
+  /<%\s*@\s*(?:Page|Import|Assembly|Control)\b/i,
   /\beval\s*\(\s*(?:base64_decode|gzinflate|str_rot13|gzuncompress|\$_)/i,
   /\b(?:shell_exec|passthru|proc_open|popen|pcntl_exec|assert)\s*\(/i,
   /\b(?:system|exec)\s*\(\s*\$(?:_GET|_POST|_REQUEST|_COOKIE|_SERVER)/i,
