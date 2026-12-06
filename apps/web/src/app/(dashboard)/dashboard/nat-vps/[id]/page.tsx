@@ -335,14 +335,14 @@ export default function NatVpsDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
           {!isSuspended && (
             <>
               <button
                 onClick={() => runAction(isRunning ? "stop" : "start")}
                 disabled={!!actionLoading}
                 className={cn(
-                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap",
+                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap",
                   isRunning
                     ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
                     : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
@@ -355,7 +355,7 @@ export default function NatVpsDetailPage() {
               <button
                 onClick={() => runAction("restart")}
                 disabled={!!actionLoading || !isRunning}
-                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Restart</span>
@@ -363,7 +363,7 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowUpgradeModal(true)}
-                className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 <span>Upgrade Spec</span>
@@ -371,7 +371,7 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowReinstallModal(true)}
-                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reinstall OS</span>
@@ -381,7 +381,10 @@ export default function NatVpsDetailPage() {
 
           <button
             onClick={handleDelete}
-            className="h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className={cn(
+              "h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
+              !isSuspended ? "col-span-2 sm:col-span-1" : "col-span-2 sm:col-span-1"
+            )}
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Terminate</span>
@@ -456,8 +459,8 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* Navigation Tabs - Horizontal Scrollable Strip (Consistent with App Platform) */}
-      <div className={cn("flex w-fit max-w-full items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      {/* Navigation Tabs - Horizontal Scrollable Strip (Scrollbar Hidden) */}
+      <div className={cn("flex w-fit max-w-full items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
         {[
           { id: "overview" as const, label: "Overview & SSH", icon: Server },
           { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
