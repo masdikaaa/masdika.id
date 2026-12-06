@@ -179,7 +179,7 @@ export function DatabaseScaleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       <div
         className="fixed inset-0 bg-black/75 backdrop-blur-sm"
         onClick={() => !submitting && onClose()}
@@ -187,15 +187,15 @@ export function DatabaseScaleModal({
 
       <div
         className={cn(
-          "relative border rounded-2xl w-full max-w-2xl my-6 p-5 sm:p-6 overflow-hidden shadow-2xl z-10 transition-all",
+          "relative border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl z-10 transition-all",
           isDark
             ? "bg-[#0c0c0e] border-white/10 text-white"
             : "bg-white border-slate-200 text-slate-900"
         )}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-          <div className="flex items-center gap-3">
+        {/* Header (Always Visible) */}
+        <div className={cn("shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-4 sm:px-6 sm:pt-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+          <div className="flex items-center gap-3 min-w-0">
             <div
               className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0",
@@ -206,11 +206,11 @@ export function DatabaseScaleModal({
             >
               <TrendingUp className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold tracking-tight">
-                Scale & Upgrade Database
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold tracking-tight truncate">
+                Scale &amp; Upgrade Database
               </h3>
-              <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+              <p className={cn("text-xs truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
                 Scale compute capacity and expand persistent storage with zero data loss.
               </p>
             </div>
@@ -219,8 +219,9 @@ export function DatabaseScaleModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
+            aria-label="Close modal"
             className={cn(
-              "p-2 rounded-xl transition-colors cursor-pointer",
+              "p-2 rounded-xl transition-colors cursor-pointer shrink-0",
               isDark
                 ? "text-zinc-400 hover:text-white hover:bg-white/5"
                 : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
@@ -230,7 +231,8 @@ export function DatabaseScaleModal({
           </button>
         </div>
 
-        <form onSubmit={handleScaleSubmit} className="space-y-5 pt-4">
+        <form onSubmit={handleScaleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-5">
           {/* Current Specification Callout */}
           <div
             className={cn(
@@ -529,8 +531,10 @@ export function DatabaseScaleModal({
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.08]">
+          </div>
+
+          {/* Action Buttons (Always Visible Footer) */}
+          <div className={cn("shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 px-5 py-4 sm:px-6 border-t", isDark ? "border-white/[0.08] bg-[#0c0c0e]" : "border-slate-200 bg-white")}>
             <button
               type="button"
               onClick={onClose}
