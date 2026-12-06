@@ -162,7 +162,7 @@ export default function PaygMonitorPage() {
       case 'Database':
       case 'Managed DB':
       case 'Managed Database':
-        return <Database className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-emerald-400" : "text-emerald-700")} />;
+        return <Database className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
       case 'App Platform':
         return <AppWindow className={cn("w-4 h-4 sm:w-5 sm:h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />;
       case 'Managed App':

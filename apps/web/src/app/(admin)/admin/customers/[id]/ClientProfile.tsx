@@ -553,7 +553,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
       ),
       status: db.status,
       suspendReason: db.suspendReason,
-      icon: <Database className={cn("w-4 h-4", isDark ? "text-emerald-400" : "text-emerald-700")} />,
+      icon: <Database className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />,
       createdAt: db.createdAt,
       rawData: db
     })) || []),

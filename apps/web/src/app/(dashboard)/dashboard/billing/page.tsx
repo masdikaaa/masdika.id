@@ -215,7 +215,7 @@ export default function CustomerBillingPage() {
             <Layers className="w-5 h-5 text-cyan-400" /> Services Summary
           </h2>
           <p className={cn("text-xs mb-5 relative z-10 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Manage your active and suspended services and their auto-renewal preferences. Services with auto-renew enabled will automatically bill your account balance or default payment method.
+            Manage your active and suspended services, billing commitments, and quick access controls. Services with insufficient balance are automatically suspended with a 3-day grace period.
           </p>
           <div className="flex-1 relative z-10">
             {loading ? (
@@ -228,7 +228,7 @@ export default function CustomerBillingPage() {
             ) : (
               <div className={cn("flex flex-col h-full rounded-xl border overflow-hidden", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                 <div className={cn("p-3.5 sm:p-4 border-b flex items-center justify-between", isDark ? "border-white/[0.08] bg-[#09090b]" : "border-slate-200/90 bg-slate-50/80")}>
-                  <span className={cn("text-xs font-bold uppercase tracking-widest", isDark ? "text-zinc-400" : "text-slate-500")}>Services & Auto-Renew</span>
+                  <span className={cn("text-xs font-bold uppercase tracking-widest", isDark ? "text-zinc-400" : "text-slate-500")}>Active Services</span>
                   <span className={cn("text-xs font-bold px-2.5 py-0.5 rounded-full border", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-800 bg-cyan-500/10 border-cyan-500/20")}>{totalActive} Total</span>
                 </div>
                 <div className="flex-1 overflow-y-auto max-h-[300px] custom-scrollbar p-2">
@@ -297,26 +297,21 @@ export default function CustomerBillingPage() {
                               <div className={cn("text-xs truncate", isDark ? "text-zinc-500" : "text-slate-500")}>{v.billingMode === 'PAYG' ? 'PAYG' : formatRupiah(v.monthlyPrice || (v.hourlyRate * 720))}</div>
                             </div>
                           </div>
-                          <div className="flex flex-col items-end shrink-0 pl-2">
-                            <button
-                              onClick={() => handleToggleAutoRenew(v.id, 'VPS', v.autoRenew)}
-                              disabled={toggling === `VPS-${v.id}`}
-                              className={cn(
-                                "group relative flex items-center justify-center w-10 h-5 rounded-full transition-all duration-300 border focus:outline-none",
-                                v.autoRenew ? "bg-cyan-500/20 border-cyan-500/50" : isDark ? "bg-zinc-800 border-zinc-700 hover:border-zinc-600" : "bg-slate-200 border-slate-300 hover:border-slate-400",
-                                toggling === `VPS-${v.id}` && "opacity-50 cursor-wait"
-                              )}
+                          <div className="flex items-center gap-2 shrink-0 pl-2">
+                            {isSuspended && (
+                              <button
+                                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-400 text-slate-950 cursor-pointer"
+                              >
+                                Top Up
+                              </button>
+                            )}
+                            <Link
+                              href={`/dashboard/vps/${v.id}`}
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
                             >
-                              <div className={cn(
-                                "absolute w-3.5 h-3.5 rounded-full transition-all duration-300 shadow-sm flex items-center justify-center",
-                                v.autoRenew ? "translate-x-2 bg-cyan-400" : isDark ? "-translate-x-2 bg-zinc-500 group-hover:bg-zinc-400" : "-translate-x-2 bg-slate-400 group-hover:bg-slate-500"
-                              )}>
-                                {toggling === `VPS-${v.id}` && <Loader2 className={cn("w-2.5 h-2.5 animate-spin", isDark ? "text-zinc-900" : "text-slate-900")} />}
-                              </div>
-                            </button>
-                            <span className={cn("text-[9px] mt-1.5 font-bold uppercase tracking-widest transition-colors duration-300", v.autoRenew ? "text-cyan-400" : "text-zinc-500")}>
-                              {v.autoRenew ? 'Auto' : 'Manual'}
-                            </span>
+                              Manage
+                            </Link>
                           </div>
                         </div>
                       );
@@ -327,7 +322,7 @@ export default function CustomerBillingPage() {
                       return (
                         <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
                           <div className="flex items-center gap-3 overflow-hidden">
-                            <Database className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <Database className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{db.name}</span>
@@ -345,7 +340,7 @@ export default function CustomerBillingPage() {
                           <div className="flex items-center gap-2 shrink-0 pl-2">
                             <Link
                               href={`/dashboard/database/${db.id}`}
-                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20"
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
                             >
                               Manage
                             </Link>
@@ -511,7 +506,7 @@ export default function CustomerBillingPage() {
                       return (
                         <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
                           <div className="flex items-center gap-3 overflow-hidden">
-                            <Terminal className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <Terminal className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{waSvc.name}</span>
