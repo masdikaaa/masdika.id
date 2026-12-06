@@ -348,9 +348,10 @@ if [ -n "$NAT_ROOT_PASSWORD" ]; then
   printf 'root:%s\n' "$NAT_ROOT_PASSWORD" | chpasswd
 fi
 mkdir -p /etc/ssh/sshd_config.d
-printf 'PermitRootLogin yes\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\n' > /etc/ssh/sshd_config.d/00-masdika.conf
+printf 'PermitRootLogin yes\nPasswordAuthentication yes\nKbdInteractiveAuthentication no\nUsePAM no\n' > /etc/ssh/sshd_config.d/00-masdika.conf
 grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config || echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
 grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+grep -q '^UsePAM ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^UsePAM.*/UsePAM no/' /etc/ssh/sshd_config || echo "UsePAM no" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
 SSHD_BIN=$(command -v sshd || echo "/usr/sbin/sshd")
 exec "$SSHD_BIN" -D -e
