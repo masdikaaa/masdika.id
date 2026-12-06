@@ -419,13 +419,23 @@ export default function NatVpsDashboardPage() {
               <thead>
                 <tr className={cn("border-b text-[10px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
                   <th className="py-3 px-4 w-10">
-                    <input
-                      type="checkbox"
-                      checked={filteredServices.length > 0 && selectedIds.length === filteredServices.length}
-                      onChange={toggleSelectAll}
+                    <button
+                      type="button"
+                      onClick={toggleSelectAll}
                       aria-label="Select all instances"
-                      className="w-4 h-4 rounded border-zinc-600 bg-transparent accent-cyan-400 cursor-pointer"
-                    />
+                      className={cn(
+                        "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border cursor-pointer",
+                        filteredServices.length > 0 && selectedIds.length === filteredServices.length
+                          ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                          : isDark
+                          ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
+                          : "bg-white border-slate-300 hover:border-cyan-500"
+                      )}
+                    >
+                      {filteredServices.length > 0 && selectedIds.length === filteredServices.length && (
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      )}
+                    </button>
                   </th>
                   <th className="py-3 px-3">INSTANCE &amp; NETWORK</th>
                   <th className="py-3 px-3">HARDWARE ALLOCATION</th>
@@ -444,13 +454,21 @@ export default function NatVpsDashboardPage() {
                   return (
                     <tr key={nv.id} className={cn(isChecked ? "bg-cyan-500/[0.04]" : "", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50")}>
                       <td className="py-4 px-4">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleSelect(nv.id)}
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(nv.id)}
                           aria-label={`Select ${nv.name}`}
-                          className="w-4 h-4 rounded border-zinc-600 bg-transparent accent-cyan-400 cursor-pointer"
-                        />
+                          className={cn(
+                            "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border cursor-pointer",
+                            isChecked
+                              ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                              : isDark
+                              ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
+                              : "bg-white border-slate-300 hover:border-cyan-500"
+                          )}
+                        >
+                          {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                        </button>
                       </td>
                       <td className="py-4 px-3">
                         <div className="flex items-center gap-3">
@@ -568,13 +586,21 @@ export default function NatVpsDashboardPage() {
                 <div key={nv.id} className="p-4 space-y-3.5">
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleSelect(nv.id)}
+                      <button
+                        type="button"
+                        onClick={() => toggleSelect(nv.id)}
                         aria-label={`Select ${nv.name}`}
-                        className="mt-2.5 w-4 h-4 rounded border-zinc-600 bg-transparent accent-cyan-400 cursor-pointer shrink-0"
-                      />
+                        className={cn(
+                          "mt-2.5 w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border cursor-pointer",
+                          isChecked
+                            ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                            : isDark
+                            ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
+                            : "bg-white border-slate-300 hover:border-cyan-500"
+                        )}
+                      >
+                        {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                      </button>
                       <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                         {renderOsIcon(nv.osTemplate)}
                       </div>

@@ -419,7 +419,7 @@ export default function NatVpsDetailPage() {
       )}
 
       {/* Navigation Tabs - Horizontal Scrollable Strip (Consistent with App Platform) */}
-      <div className={cn("flex items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      <div className={cn("flex w-fit max-w-full items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
         {[
           { id: "overview" as const, label: "Overview & SSH", icon: Server },
           { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
@@ -661,30 +661,52 @@ export default function NatVpsDetailPage() {
 
           <div className={cardClass}>
             <h3 className={cn("text-sm font-bold mb-3", isDark ? "text-white" : "text-slate-900")}>Active Web Routes</h3>
-            <div className="space-y-2.5">
-              {(vps.domains || []).map((dom: any) => (
-                <div key={dom.id} className={cn("p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                  <div>
-                    <a href={`https://${dom.domain}`} target="_blank" rel="noreferrer" className="text-sm font-bold font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5">
-                      <span>https://{dom.domain}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                    <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                      Forwards HTTPS (443) -&gt; Container Port {dom.targetPort} {dom.isDefault ? "(Default Subdomain)" : "(Custom Domain)"}
-                    </p>
-                  </div>
-                  {!dom.isDefault && (
-                    <button
-                      onClick={() => runAction("remove-domain", { domainId: dom.id }, "Domain removed")}
-                      disabled={!!actionLoading}
-                      className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold cursor-pointer self-start sm:self-auto"
-                    >
-                      Remove
-                    </button>
-                  )}
+            {(vps.domains || []).length === 0 ? (
+              <div className={cn(
+                "rounded-xl border border-dashed px-4 py-8 text-center flex flex-col items-center justify-center gap-2.5",
+                isDark ? "border-white/[0.08] bg-white/[0.015]" : "border-slate-200 bg-slate-50/70"
+              )}>
+                <div className={cn(
+                  "w-10 h-10 rounded-xl border flex items-center justify-center",
+                  isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600"
+                )}>
+                  <Globe className="w-5 h-5" />
                 </div>
-              ))}
-            </div>
+                <div>
+                  <p className={cn("text-sm font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>
+                    No Custom Domains Attached Yet
+                  </p>
+                  <p className={cn("text-xs mt-1 max-w-md mx-auto", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    Point your custom domain A record to <span className="font-mono text-cyan-400">{vps.publicIp || vps.host}</span> and add it above for automatic Let&apos;s Encrypt HTTPS.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {(vps.domains || []).map((dom: any) => (
+                  <div key={dom.id} className={cn("p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                    <div>
+                      <a href={`https://${dom.domain}`} target="_blank" rel="noreferrer" className="text-sm font-bold font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5">
+                        <span>https://{dom.domain}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        Forwards HTTPS (443) -&gt; Container Port {dom.targetPort} {dom.isDefault ? "(Default Subdomain)" : "(Custom Domain)"}
+                      </p>
+                    </div>
+                    {!dom.isDefault && (
+                      <button
+                        onClick={() => runAction("remove-domain", { domainId: dom.id }, "Domain removed")}
+                        disabled={!!actionLoading}
+                        className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold cursor-pointer self-start sm:self-auto"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -864,7 +886,7 @@ export default function NatVpsDetailPage() {
                         if (upgradeStorageGb < p.storageGb) setUpgradeStorageGb(p.storageGb);
                       }}
                       className={cn(
-                        "w-full p-3 rounded-xl border text-left transition-all",
+                        "w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3",
                         disabledDowngrade
                           ? "opacity-40 cursor-not-allowed border-white/[0.05]"
                           : active
@@ -872,13 +894,18 @@ export default function NatVpsDetailPage() {
                           : isDark ? "border-white/[0.08] bg-white/[0.02] cursor-pointer hover:border-white/20" : "border-slate-200 bg-slate-50 cursor-pointer"
                       )}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>{p.name}</span>
-                        <span className="text-xs font-bold text-cyan-400">{formatRupiah(p.monthlyPrice)}/mo</span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={cn("w-9 h-9 rounded-lg border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                          <Server className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className={cn("text-xs font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{p.name}</div>
+                          <p className={cn("text-[11px] mt-0.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+                            {p.cpuShares} vCPU • {p.memoryMb >= 1024 ? `${p.memoryMb / 1024} GB` : `${p.memoryMb} MB`} RAM • {p.storageGb} GB HDD
+                          </p>
+                        </div>
                       </div>
-                      <p className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                        {p.cpuShares} vCPU • {p.memoryMb} MB RAM • {p.storageGb} GB HDD
-                      </p>
+                      <span className="text-xs font-bold text-cyan-400 shrink-0">{formatRupiah(p.monthlyPrice)}/mo</span>
                     </button>
                   );
                 })}
