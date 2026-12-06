@@ -2243,122 +2243,26 @@ export default function AppPlatformDetailPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className={cn(
-                "inline-flex rounded-lg p-0.5 border",
-                isDark ? "bg-black/40 border-white/10" : "bg-slate-200/70 border-slate-300"
-              )}>
-                <button
-                  type="button"
-                  onClick={() => setTermMode("pty")}
-                  className={cn(
-                    "px-2.5 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer transition-colors",
-                    termMode === "pty"
-                      ? "bg-cyan-400 text-slate-950"
-                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  Live PTY
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTermMode("exec")}
-                  className={cn(
-                    "px-2.5 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer transition-colors",
-                    termMode === "exec"
-                      ? "bg-cyan-400 text-slate-950"
-                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  One-Shot
-                </button>
-              </div>
-              {termMode === "exec" && termHistory.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setTermHistory([])}
-                  className={cn("px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer", isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900")}
-                >
-                  Clear
-                </button>
-              )}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-400 text-slate-950">
+                Live PTY
+              </span>
             </div>
           </div>
 
-          {termMode === "pty" ? (
-            <>
-              <PodInteractiveTerminal
-                appId={id}
-                subdomain={app?.subdomain || "app"}
-                isRunning={app?.status === "RUNNING"}
-                isDark={isDark}
-                onSwitchToOneShot={() => setTermMode("exec")}
-              />
-              <div className={cn(
-                "px-4 py-2 border-t text-[11px] font-mono flex flex-wrap items-center justify-between gap-2",
-                isDark ? "border-white/[0.08] bg-[#0d111a] text-zinc-400" : "border-slate-200 bg-slate-50 text-slate-600"
-              )}>
-                <span>
-                  Tip: Run <code className="text-cyan-400">env</code> to inspect mounted Kubernetes variables (they override any static <code className="text-cyan-400">.env</code> file baked in the image).
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={cn(
-                "p-4 sm:p-5 font-mono text-xs min-h-[340px] max-h-[500px] overflow-y-auto space-y-3 transition-colors",
-                isDark ? "bg-[#090d16] text-emerald-400" : "bg-white text-slate-800"
-              )}>
-                {app?.status !== "RUNNING" ? (
-                  <div className={isDark ? "text-amber-400" : "text-amber-700 font-medium"}>
-                    Container must be RUNNING to open an interactive shell session. Current status: {app?.status}.
-                  </div>
-                ) : termHistory.length === 0 ? (
-                  <div className={isDark ? "text-zinc-500" : "text-slate-500"}>
-                    Connected to container pod ({app?.subdomain}). Run any shell command below (e.g. <code>ls -la</code>, <code>php artisan migrate</code>).
-                  </div>
-                ) : (
-                  termHistory.map((item, i) => (
-                    <div key={i} className="space-y-1">
-                      <div className={cn("font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                        $ {item.cmd}
-                      </div>
-                      {item.stdout && (
-                        <pre className={cn("whitespace-pre-wrap break-words leading-relaxed", isDark ? "text-emerald-400" : "text-slate-800")}>{item.stdout}</pre>
-                      )}
-                      {item.stderr && (
-                        <pre className={cn("whitespace-pre-wrap break-words leading-relaxed", isDark ? "text-rose-400" : "text-rose-600")}>{item.stderr}</pre>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <form onSubmit={(e) => handleRunTerminalCmd(e)} className={cn(
-                "p-3 border-t flex items-center gap-2 transition-colors",
-                isDark ? "border-white/[0.08] bg-[#0d111a]" : "border-slate-200 bg-slate-50/90"
-              )}>
-                <span className={cn("font-mono text-xs font-bold pl-1", isDark ? "text-cyan-400" : "text-cyan-700")}>$</span>
-                <input
-                  type="text"
-                  value={termCommand}
-                  onChange={(e) => setTermCommand(e.target.value)}
-                  disabled={termRunning || app?.status !== "RUNNING"}
-                  placeholder="Enter shell command (e.g. php artisan migrate --force)..."
-                  className={cn(
-                    "flex-1 bg-transparent text-xs font-mono focus:outline-none",
-                    isDark ? "text-white placeholder-zinc-500" : "text-slate-900 placeholder-slate-400"
-                  )}
-                />
-                <button
-                  type="submit"
-                  disabled={termRunning || !termCommand.trim() || app?.status !== "RUNNING"}
-                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-40"
-                >
-                  {termRunning ? "Running..." : "Run"}
-                </button>
-              </form>
-            </>
-          )}
+          <PodInteractiveTerminal
+            appId={id}
+            subdomain={app?.subdomain || "app"}
+            isRunning={app?.status === "RUNNING"}
+            isDark={isDark}
+          />
+          <div className={cn(
+            "px-4 py-2 border-t text-[11px] font-mono flex flex-wrap items-center justify-between gap-2",
+            isDark ? "border-white/[0.08] bg-[#0d111a] text-zinc-400" : "border-slate-200 bg-slate-50 text-slate-600"
+          )}>
+            <span>
+              Tip: Run <code className="text-cyan-400">env</code> to inspect mounted Kubernetes variables (they override any static <code className="text-cyan-400">.env</code> file baked in the image).
+            </span>
+          </div>
         </div>
       )}
 

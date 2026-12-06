@@ -4,6 +4,7 @@ import * as k8s from "@kubernetes/client-node";
 import { prisma } from "./prisma";
 import { getSessionPayload, verifySessionToken } from "./session";
 import { getAppPlatformK8sClients } from "./k8s-app-platform";
+import { getNatVpsK8sClients } from "./k8s-nat-vps";
 import { parseCookie } from "./vnc-proxy-handler";
 
 const podShellWss = new WebSocketServer({ noServer: true });
@@ -72,7 +73,9 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
 
     const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const appId = parseInt(reqUrl.searchParams.get("appId") || "", 10);
-    if (isNaN(appId) || appId <= 0) {
+    const natVpsId = parseInt(reqUrl.searchParams.get("natVpsId") || "", 10);
+    const isNatVps = !isNaN(natVpsId) && natVpsId > 0;
+    if (!isNatVps && (isNaN(appId) || appId <= 0)) {
       socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;
@@ -113,20 +116,21 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
       return;
     }
 
-    const app = await prisma.appPlatformService.findUnique({
-      where: { id: appId },
-    });
-    if (!app || app.status === "TERMINATED") {
+    const svc: any = isNatVps
+      ? await prisma.natVpsService.findUnique({ where: { id: natVpsId } })
+      : await prisma.appPlatformService.findUnique({ where: { id: appId } });
+
+    if (!svc || svc.status === "TERMINATED") {
       socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;
     }
-    if (dbUser.role !== "ADMIN" && app.userId !== dbUser.id) {
+    if (dbUser.role !== "ADMIN" && svc.userId !== dbUser.id) {
       socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;
     }
-    if (app.status !== "RUNNING") {
+    if (svc.status !== "RUNNING") {
       socket.write("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;
@@ -164,11 +168,14 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
       ws.on("error", cleanup);
 
       try {
-        const { kc, coreApi } = await getAppPlatformK8sClients();
-        const namespace = app.k8sNamespace || "app-platform";
+        const { kc, coreApi } = isNatVps
+          ? await getNatVpsK8sClients()
+          : await getAppPlatformK8sClients();
+        const namespace = svc.k8sNamespace || (isNatVps ? "nat-vps" : "app-platform");
+        const labelSelector = isNatVps ? `nat-vps/subdomain=${svc.subdomain}` : `app=${svc.subdomain}`;
         const podsRes: any = await (coreApi as any).listNamespacedPod({
           namespace,
-          labelSelector: `app=${app.subdomain}`,
+          labelSelector,
         });
         const pods = podsRes?.items || podsRes?.body?.items || [];
         const runningPod = pods.find((p: any) => p?.status?.phase === "Running") || pods[0];
@@ -180,7 +187,7 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
         }
 
         const podName = runningPod.metadata.name;
-        const containerName = runningPod.spec?.containers?.[0]?.name || "app";
+        const containerName = runningPod.spec?.containers?.[0]?.name || (isNatVps ? "vps" : "app");
 
         stdoutStream.on("data", (chunk: Buffer) => {
           sendJson({ type: "data", data: chunk.toString("utf8") });

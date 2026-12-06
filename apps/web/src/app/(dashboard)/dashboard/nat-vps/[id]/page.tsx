@@ -2,9 +2,15 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
+
+const PodInteractiveTerminal = dynamic(
+  () => import("@/components/app-platform/PodInteractiveTerminal"),
+  { ssr: false }
+);
 import {
-  ArrowLeft,
+  ChevronLeft,
   Server,
   Play,
   Square,
@@ -65,8 +71,11 @@ export default function NatVpsDetailPage() {
 
   // Metrics history for graphs
   const [metricsHistory, setMetricsHistory] = useState<any[]>([]);
-  const lastNetRef = React.useRef<{ rx: number; tx: number; ts: number } | null>(null);
-  const [liveNetRate, setLiveNetRate] = useState<{ rxKbps: number; txKbps: number }>({ rxKbps: 0, txKbps: 0 });
+  const latestSample = metricsHistory[metricsHistory.length - 1];
+  const liveNetRate = {
+    rxKbps: Number(latestSample?.rxKbps || 0),
+    txKbps: Number(latestSample?.txKbps || 0),
+  };
 
   // Domains form
   const [newDomain, setNewDomain] = useState("");
@@ -76,11 +85,6 @@ export default function NatVpsDetailPage() {
   const [newPortInternal, setNewPortInternal] = useState("8080");
   const [newPortProtocol, setNewPortProtocol] = useState<"TCP" | "UDP">("TCP");
   const [newPortLabel, setNewPortLabel] = useState("");
-
-  // Web Terminal
-  const [terminalCmd, setTerminalCmd] = useState("");
-  const [terminalLogs, setTerminalLogs] = useState<Array<{ cmd: string; output: string; ts: string }>>([]);
-  const [runningCmd, setRunningCmd] = useState(false);
 
   // Modals
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -116,18 +120,16 @@ export default function NatVpsDetailPage() {
         const nowTs = Date.now();
         const curRx = Number(data.metrics.rxBytes || 0);
         const curTx = Number(data.metrics.txBytes || 0);
-        let rxKbps = Number(data.metrics.networkRxKbps || 0);
-        let txKbps = Number(data.metrics.networkTxKbps || 0);
-        if (lastNetRef.current && nowTs > lastNetRef.current.ts) {
-          const secs = Math.max(1, (nowTs - lastNetRef.current.ts) / 1000);
-          rxKbps = Number((Math.max(0, curRx - lastNetRef.current.rx) * 8 / 1000 / secs).toFixed(1));
-          txKbps = Number((Math.max(0, curTx - lastNetRef.current.tx) * 8 / 1000 / secs).toFixed(1));
-        }
-        lastNetRef.current = { rx: curRx, tx: curTx, ts: nowTs };
-        setLiveNetRate({ rxKbps, txKbps });
-
         const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         setMetricsHistory((prev) => {
+          const last = prev[prev.length - 1];
+          let rxKbps = Number(data.metrics.networkRxKbps || 0);
+          let txKbps = Number(data.metrics.networkTxKbps || 0);
+          if (last && last._ts && nowTs > last._ts) {
+            const secs = Math.max(1, (nowTs - last._ts) / 1000);
+            rxKbps = Number((Math.max(0, curRx - Number(last._rx || 0)) * 8 / 1000 / secs).toFixed(1));
+            txKbps = Number((Math.max(0, curTx - Number(last._tx || 0)) * 8 / 1000 / secs).toFixed(1));
+          }
           const next = [
             ...prev,
             {
@@ -138,6 +140,9 @@ export default function NatVpsDetailPage() {
               diskPct: data.metrics.diskPercent ?? 0,
               rxKbps,
               txKbps,
+              _rx: curRx,
+              _tx: curTx,
+              _ts: nowTs,
             },
           ];
           return next.slice(-20);
@@ -190,41 +195,6 @@ export default function NatVpsDetailPage() {
     }
   };
 
-  const handleExecTerminal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!terminalCmd.trim() || runningCmd) return;
-    const cmd = terminalCmd.trim();
-    setTerminalCmd("");
-    setRunningCmd(true);
-    try {
-      const res = await fetch(`/api/user/nat-vps/${vpsId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "exec", command: cmd }),
-      });
-      const json = await res.json();
-      const rawOut =
-        typeof json.data === "string"
-          ? json.data
-          : json.output || [json.data?.stdout, json.data?.stderr].filter(Boolean).join("\n");
-      setTerminalLogs((prev) => [
-        ...prev,
-        {
-          cmd,
-          output: res.ok ? rawOut || "(no output)" : `Error: ${json.error || "Command failed"}`,
-          ts: new Date().toLocaleTimeString(),
-        },
-      ]);
-    } catch {
-      setTerminalLogs((prev) => [
-        ...prev,
-        { cmd, output: "Error: Network failure executing command", ts: new Date().toLocaleTimeString() },
-      ]);
-    } finally {
-      setRunningCmd(false);
-    }
-  };
-
   const handleDelete = async () => {
     setConfirmModal({
       open: true,
@@ -250,9 +220,37 @@ export default function NatVpsDetailPage() {
   };
 
   const cardClass = cn(
-    "rounded-2xl border p-5",
-    isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
+    "rounded-2xl border p-5 shadow-2xs",
+    isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
   );
+
+  const renderDistroBadgeIcon = (osTpl: string) => {
+    const lower = (osTpl || "").toLowerCase();
+    if (lower.includes("ubuntu")) return <SiUbuntu className="w-6 h-6 text-[#E95420]" />;
+    if (lower.includes("debian")) return <SiDebian className="w-6 h-6 text-[#A81D33]" />;
+    if (lower.includes("alma")) {
+      return (
+        <img
+          referrerPolicy="no-referrer"
+          src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg"
+          alt="AlmaLinux"
+          className="w-6 h-6"
+        />
+      );
+    }
+    if (lower.includes("rocky")) return <SiRockylinux className="w-6 h-6 text-[#10B981]" />;
+    if (lower.includes("alpine")) {
+      return (
+        <img
+          referrerPolicy="no-referrer"
+          src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg"
+          alt="Alpine Linux"
+          className="w-6 h-6"
+        />
+      );
+    }
+    return <Server className="w-6 h-6 text-cyan-400" />;
+  };
 
   if (loading && !vps) {
     return (
@@ -268,7 +266,7 @@ export default function NatVpsDetailPage() {
       <div className={cn(cardClass, "text-center py-14 space-y-3")}>
         <p className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>NAT VPS Not Found</p>
         <Link href="/dashboard/nat-vps" className="text-xs text-cyan-400 hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to NAT VPS List
+          <ChevronLeft className="w-3.5 h-3.5" /> Back to NAT VPS List
         </Link>
       </div>
     );
@@ -281,37 +279,57 @@ export default function NatVpsDetailPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link href="/dashboard/nat-vps" className={cn("text-xs inline-flex items-center gap-1.5 hover:text-cyan-400 transition-colors", isDark ? "text-zinc-400" : "text-slate-500")}>
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to NAT VPS
-          </Link>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className={cn("text-2xl font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-              <Server className="w-6 h-6 text-cyan-400" />
-              <span>{vps.name}</span>
-            </h1>
-            <span
-              className={cn(
-                "px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border inline-flex items-center gap-1.5",
-                isRunning
-                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                  : isProvisioning
-                  ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
-                  : isSuspended
-                  ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                  : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-              )}
-            >
-              {isProvisioning && <Loader2 className="w-3 h-3 animate-spin" />}
-              {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
-              {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : vps.status}
-            </span>
+      {/* Back Pill */}
+      <div>
+        <Link
+          href="/dashboard/nat-vps"
+          className={cn(
+            "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-colors",
+            isDark
+              ? "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 hover:text-white"
+              : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+          )}
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          <span>Back to NAT VPS</span>
+        </Link>
+      </div>
+
+      {/* Hero Header Card (Consistent with App Platform) */}
+      <div className={cn(cardClass, "flex flex-col lg:flex-row lg:items-center justify-between gap-4")}>
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div className={cn("w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/20" : "bg-cyan-50 border-cyan-200")}>
+            {renderDistroBadgeIcon(vps.osTemplate)}
           </div>
-          <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-            {vps.osTemplate} • Plan {vps.planName} ({vps.cpuShares} vCPU, {vps.memoryMb} MB RAM, {vps.storageGb} GB HDD) • NodePort {vps.sshPort}
-          </p>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
+                {vps.name}
+              </h1>
+              <span
+                className={cn(
+                  "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-flex items-center gap-1.5",
+                  isRunning
+                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                    : isProvisioning
+                    ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                    : isSuspended
+                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                    : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                )}
+              >
+                {isProvisioning && <Loader2 className="w-3 h-3 animate-spin" />}
+                {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
+                {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : vps.status}
+              </span>
+              <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700")}>
+                {vps.osTemplate}
+              </span>
+            </div>
+            <p className={cn("text-xs truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Plan {vps.planName} ({vps.cpuShares} vCPU / {vps.memoryMb} MB RAM / {vps.storageGb} GB HDD / {vps.bandwidthMbps || 100} Mbps) • Port {vps.sshPort}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -321,7 +339,7 @@ export default function NatVpsDetailPage() {
                 onClick={() => runAction(isRunning ? "stop" : "start")}
                 disabled={!!actionLoading}
                 className={cn(
-                  "px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap",
                   isRunning
                     ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
                     : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
@@ -334,7 +352,7 @@ export default function NatVpsDetailPage() {
               <button
                 onClick={() => runAction("restart")}
                 disabled={!!actionLoading || !isRunning}
-                className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Restart</span>
@@ -342,7 +360,7 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowUpgradeModal(true)}
-                className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 <span>Upgrade Spec</span>
@@ -350,7 +368,7 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowReinstallModal(true)}
-                className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reinstall OS</span>
@@ -360,7 +378,7 @@ export default function NatVpsDetailPage() {
 
           <button
             onClick={handleDelete}
-            className="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Terminate</span>
@@ -400,8 +418,8 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className={cn("flex flex-wrap gap-2 p-1.5 rounded-2xl border", isDark ? "bg-[#0d0d11] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      {/* Navigation Tabs - Horizontal Scrollable Strip (Consistent with App Platform) */}
+      <div className={cn("flex items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
         {[
           { id: "overview" as const, label: "Overview & SSH", icon: Server },
           { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
@@ -416,13 +434,13 @@ export default function NatVpsDetailPage() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer",
+                "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap border",
                 active
-                  ? "bg-cyan-400 text-slate-950 shadow"
-                  : isDark ? "text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "text-slate-600 hover:text-slate-900 hover:bg-white"
+                  ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/25"
+                  : isDark ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white"
               )}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{tab.label}</span>
             </button>
           );
@@ -613,20 +631,20 @@ export default function NatVpsDetailPage() {
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port without exposing random ports in the URL.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
               <input
                 type="text"
                 value={newDomain}
                 onChange={(e) => setNewDomain(e.target.value)}
                 placeholder="app.yourdomain.com"
-                className={cn("sm:col-span-2 rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                className={cn("sm:col-span-2 h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
               />
               <input
                 type="number"
                 value={newDomainPort}
                 onChange={(e) => setNewDomainPort(e.target.value)}
                 placeholder="Internal port (e.g. 80, 3000)"
-                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
               />
               <button
                 onClick={async () => {
@@ -634,7 +652,7 @@ export default function NatVpsDetailPage() {
                   if (res) setNewDomain("");
                 }}
                 disabled={!!actionLoading || !newDomain.trim()}
-                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Domain
               </button>
@@ -681,28 +699,28 @@ export default function NatVpsDetailPage() {
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code> mapped directly to an internal port inside your container (ideal for bots, game servers, or custom TCP/UDP services).
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
               <input
                 type="number"
                 value={newPortInternal}
                 onChange={(e) => setNewPortInternal(e.target.value)}
                 placeholder="Internal port (e.g. 25565)"
-                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
               />
-              <select
+              <Select
                 value={newPortProtocol}
-                onChange={(e) => setNewPortProtocol(e.target.value as "TCP" | "UDP")}
-                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-              >
-                <option value="TCP">TCP</option>
-                <option value="UDP">UDP</option>
-              </select>
+                onChange={(val) => setNewPortProtocol(val as "TCP" | "UDP")}
+                options={[
+                  { value: "TCP", label: "TCP" },
+                  { value: "UDP", label: "UDP" },
+                ]}
+              />
               <input
                 type="text"
                 value={newPortLabel}
                 onChange={(e) => setNewPortLabel(e.target.value)}
                 placeholder="Label (optional, e.g. Game)"
-                className={cn("rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
               />
               <button
                 onClick={async () => {
@@ -710,7 +728,7 @@ export default function NatVpsDetailPage() {
                   if (res) setNewPortLabel("");
                 }}
                 disabled={!!actionLoading}
-                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" /> Allocate NodePort
               </button>
@@ -752,52 +770,51 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* TAB: WEB TERMINAL */}
+      {/* TAB: WEB TERMINAL (macOS Live PTY) */}
       {activeTab === "terminal" && (
-        <div className={cn(cardClass, "space-y-4")}>
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                <Terminal className="w-4 h-4 text-cyan-400" /> Container Web Terminal
-              </h2>
-              <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                Execute root shell commands directly inside your container pod without an external SSH client.
-              </p>
+        <div className={cn(
+          "rounded-2xl border overflow-hidden shadow-sm transition-all",
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
+        )}>
+          <div className={cn(
+            "px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 select-none",
+            isDark ? "bg-[#14161f] border-white/[0.08]" : "bg-slate-50/90 border-slate-200"
+          )}>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="w-3 h-3 rounded-full bg-[#ff5f56] inline-block" />
+                <span className="w-3 h-3 rounded-full bg-[#ffbd2e] inline-block" />
+                <span className="w-3 h-3 rounded-full bg-[#27c93f] inline-block" />
+              </div>
+              <div className={cn(
+                "flex items-center gap-2 pl-2 border-l font-mono text-xs font-bold",
+                isDark ? "border-white/10 text-zinc-200" : "border-slate-300 text-slate-800"
+              )}>
+                <Terminal className="w-3.5 h-3.5 text-cyan-500" />
+                <span>pod-shell - bash / sh</span>
+              </div>
             </div>
+
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-400 text-slate-950">
+              Live PTY
+            </span>
           </div>
 
-          <div className="rounded-xl bg-[#070709] border border-white/[0.08] p-4 font-mono text-xs text-zinc-200 h-80 overflow-y-auto space-y-3">
-            {terminalLogs.length === 0 ? (
-              <p className="text-zinc-500">Connected to {vps.name}. Enter a command below (e.g. uname -a, df -h, free -m).</p>
-            ) : (
-              terminalLogs.map((entry, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="text-cyan-400">
-                    <span className="text-zinc-500 mr-2">[{entry.ts}]</span>root@{vps.name}:~# {entry.cmd}
-                  </div>
-                  <pre className="whitespace-pre-wrap text-zinc-300 pl-2 border-l border-white/10">{entry.output}</pre>
-                </div>
-              ))
-            )}
+          <PodInteractiveTerminal
+            appId={vpsId}
+            subdomain={vps.subdomain || vps.name || "nat-vps"}
+            isRunning={isRunning}
+            isDark={isDark}
+            wsEndpoint={`/api/nat-vps-shell?natVpsId=${encodeURIComponent(String(vpsId))}`}
+          />
+          <div className={cn(
+            "px-4 py-2 border-t text-[11px] font-mono flex flex-wrap items-center justify-between gap-2",
+            isDark ? "border-white/[0.08] bg-[#0d111a] text-zinc-400" : "border-slate-200 bg-slate-50 text-slate-600"
+          )}>
+            <span>
+              Interactive root PTY connected directly inside <code className="text-cyan-400">{vps.name}</code>. Supports vim, htop, nano, and SSH troubleshooting.
+            </span>
           </div>
-
-          <form onSubmit={handleExecTerminal} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={terminalCmd}
-              onChange={(e) => setTerminalCmd(e.target.value)}
-              placeholder="Enter shell command (e.g. ls -la /data)"
-              disabled={!isRunning || runningCmd}
-              className={cn("flex-1 rounded-xl border px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-            />
-            <button
-              type="submit"
-              disabled={!isRunning || runningCmd || !terminalCmd.trim()}
-              className="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
-            >
-              {runningCmd ? "Running..." : "Execute"}
-            </button>
-          </form>
         </div>
       )}
 

@@ -12,6 +12,7 @@ interface PodInteractiveTerminalProps {
   subdomain: string;
   isRunning: boolean;
   isDark: boolean;
+  wsEndpoint?: string;
   quickCommand?: { cmd: string; nonce: number } | null;
   onSwitchToOneShot?: () => void;
 }
@@ -21,8 +22,8 @@ export default function PodInteractiveTerminal({
   subdomain,
   isRunning,
   isDark,
+  wsEndpoint,
   quickCommand,
-  onSwitchToOneShot,
 }: PodInteractiveTerminalProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -98,7 +99,8 @@ export default function PodInteractiveTerminal({
     setStatusMsg(`Connecting to ${subdomain} Linux PTY...`);
 
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/api/app-platform-shell?appId=${encodeURIComponent(String(appId))}`;
+    const targetPath = wsEndpoint || `/api/app-platform-shell?appId=${encodeURIComponent(String(appId))}`;
+    const wsUrl = `${proto}//${window.location.host}${targetPath}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
@@ -290,20 +292,6 @@ export default function PodInteractiveTerminal({
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Reconnect PTY</span>
                   </button>
-                  {onSwitchToOneShot && (
-                    <button
-                      type="button"
-                      onClick={onSwitchToOneShot}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer",
-                        isDark
-                          ? "border-white/10 bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10"
-                          : "border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-                      )}
-                    >
-                      <span>Use One-Shot Mode</span>
-                    </button>
-                  )}
                 </div>
               </div>
             )}

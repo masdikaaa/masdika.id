@@ -371,7 +371,8 @@ app.prepare().then(async () => {
 
     if (
       normalizedPathname === "/api/app-platform-shell" ||
-      normalizedPathname === "/api/ws/app-platform/shell"
+      normalizedPathname === "/api/ws/app-platform/shell" ||
+      normalizedPathname === "/api/nat-vps-shell"
     ) {
       handlePodShellUpgrade(req, socket, head);
       return;
