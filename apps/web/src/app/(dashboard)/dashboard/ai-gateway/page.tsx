@@ -363,6 +363,10 @@ export default function CustomerAiGatewayPage() {
   const [usageRequestsPage, setUsageRequestsPage] = useState<number>(1);
   const [usageRequestsPageSize, setUsageRequestsPageSize] = useState<number>(10);
   const [copiedReqId, setCopiedReqId] = useState<string | null>(null);
+  const [expandedRequestIds, setExpandedRequestIds] = useState<Record<number, boolean>>({});
+  const toggleExpandRequest = (id: number) => {
+    setExpandedRequestIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   // Overview Tab: This Month Model Consumption Pagination & Search
   const [overviewModelSearch, setOverviewModelSearch] = useState<string>('');
@@ -922,6 +926,11 @@ export default function CustomerAiGatewayPage() {
       reqCount > 0
         ? Math.round(filteredUsageLogs.reduce((acc, r) => acc + r.latencyMs, 0) / reqCount)
         : 0;
+    const sortedLat = [...filteredUsageLogs].map((r) => r.latencyMs).sort((a, b) => a - b);
+    const p95Lat =
+      sortedLat.length > 0
+        ? sortedLat[Math.min(sortedLat.length - 1, Math.floor(sortedLat.length * 0.95))]
+        : 0;
     const totalPrompt = inTok + cacheTok;
     const cacheHitPct = totalPrompt > 0 ? Math.round((cacheTok / totalPrompt) * 100) : null;
     const successPct = reqCount > 0 ? Math.round((okCount / reqCount) * 100) : null;
@@ -936,10 +945,62 @@ export default function CustomerAiGatewayPage() {
       outTok,
       totalTok: inTok + cacheTok + outTok,
       avgLat,
+      p95Lat,
       cacheHitPct,
       successPct,
     };
   }, [filteredUsageLogs]);
+
+  const dailyUsageSeries = useMemo(() => {
+    const now = new Date();
+    const buckets: { key: string; label: string; spendRp: number; okCount: number; errCount: number }[] = [];
+    const map = new Map<string, { key: string; label: string; spendRp: number; okCount: number; errCount: number }>();
+
+    if (usageRange === '24h') {
+      for (let i = 23; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 3600 * 1000);
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}`;
+        const label = `${String(d.getHours()).padStart(2, '0')}:00`;
+        const b = { key, label, spendRp: 0, okCount: 0, errCount: 0 };
+        buckets.push(b);
+        map.set(key, b);
+      }
+      for (const r of filteredUsageLogs) {
+        const d = new Date(r.createdAt);
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}`;
+        const b = map.get(key);
+        if (b) {
+          b.spendRp += r.costRp;
+          if (r.statusCode >= 200 && r.statusCode < 300) b.okCount += 1;
+          else b.errCount += 1;
+        }
+      }
+    } else {
+      const days = usageRange === '7d' ? 7 : 30;
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        const label = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        const b = { key, label, spendRp: 0, okCount: 0, errCount: 0 };
+        buckets.push(b);
+        map.set(key, b);
+      }
+      for (const r of filteredUsageLogs) {
+        const d = new Date(r.createdAt);
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        const b = map.get(key);
+        if (b) {
+          b.spendRp += r.costRp;
+          if (r.statusCode >= 200 && r.statusCode < 300) b.okCount += 1;
+          else b.errCount += 1;
+        }
+      }
+    }
+
+    const maxSpend = Math.max(1, ...buckets.map((b) => b.spendRp));
+    const maxReqs = Math.max(1, ...buckets.map((b) => b.okCount + b.errCount));
+    return { buckets, maxSpend, maxReqs };
+  }, [filteredUsageLogs, usageRange]);
 
   const currentImageModel = useMemo(
     () => imageModels.find((m) => m.modelId === imgModelId) || imageModels[0],
@@ -2834,7 +2895,105 @@ aider --model openai/glm-5.3
               <span className={cn('text-xl font-black font-mono', isDark ? 'text-white' : 'text-slate-900')}>
                 {usageMetrics.avgLat} ms
               </span>
-              <span className="text-[10px] text-zinc-500 block mt-0.5">avg response time</span>
+              <span className="text-[10px] text-zinc-500 block mt-0.5 font-mono">
+                p95 {usageMetrics.p95Lat} ms
+              </span>
+            </div>
+          </div>
+
+          {/* Spend per day & Requests (OK / Errors) Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Spend Chart */}
+            <div className={cn('rounded-2xl border p-4 sm:p-5 space-y-3', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn('text-xs sm:text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                  {usageRange === '24h' ? 'Spend per hour' : 'Spend per day'}
+                </span>
+                <span className="text-[11px] font-mono font-bold text-cyan-400">
+                  {formatRupiah(usageMetrics.spend)}
+                </span>
+              </div>
+              <div className="flex items-end gap-1 sm:gap-1.5 h-36 pt-4">
+                {dailyUsageSeries.buckets.map((b, idx) => {
+                  const pct = b.spendRp > 0 ? Math.max(6, Math.round((b.spendRp / dailyUsageSeries.maxSpend) * 100)) : 0;
+                  const showLabel =
+                    usageRange === '7d' ||
+                    (usageRange === '24h' && idx % 4 === 0) ||
+                    (usageRange === '30d' && (idx % 5 === 0 || idx === dailyUsageSeries.buckets.length - 1));
+                  return (
+                    <div key={b.key} className="flex-1 min-w-0 flex flex-col items-center h-full justify-end group relative">
+                      <div className={cn(
+                        'w-full rounded-t-md transition-all',
+                        b.spendRp > 0
+                          ? 'bg-cyan-400 group-hover:bg-cyan-300'
+                          : isDark ? 'bg-white/[0.04] h-[2px]' : 'bg-slate-200 h-[2px]'
+                      )}
+                        style={b.spendRp > 0 ? { height: `${pct}%` } : undefined}
+                        title={`${b.label}: ${formatRupiah(b.spendRp)}`}
+                      />
+                      <span className={cn(
+                        'text-[9px] font-mono mt-1.5 truncate max-w-full',
+                        showLabel ? (isDark ? 'text-zinc-500' : 'text-slate-500') : 'opacity-0 select-none'
+                      )}>
+                        {b.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Requests OK vs Errors Chart */}
+            <div className={cn('rounded-2xl border p-4 sm:p-5 space-y-3', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn('text-xs sm:text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                  Requests
+                </span>
+                <div className="flex items-center gap-3 text-[11px] font-medium">
+                  <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                    OK ({usageMetrics.okCount})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                    <span className="w-2 h-2 rounded-full bg-rose-500" />
+                    Errors ({usageMetrics.errCount})
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-end gap-1 sm:gap-1.5 h-36 pt-4">
+                {dailyUsageSeries.buckets.map((b, idx) => {
+                  const total = b.okCount + b.errCount;
+                  const totalPct = total > 0 ? Math.max(6, Math.round((total / dailyUsageSeries.maxReqs) * 100)) : 0;
+                  const errShare = total > 0 ? Math.round((b.errCount / total) * 100) : 0;
+                  const okShare = 100 - errShare;
+                  const showLabel =
+                    usageRange === '7d' ||
+                    (usageRange === '24h' && idx % 4 === 0) ||
+                    (usageRange === '30d' && (idx % 5 === 0 || idx === dailyUsageSeries.buckets.length - 1));
+                  return (
+                    <div key={b.key} className="flex-1 min-w-0 flex flex-col items-center h-full justify-end group">
+                      {total > 0 ? (
+                        <div
+                          className="w-full rounded-t-md overflow-hidden flex flex-col justify-end"
+                          style={{ height: `${totalPct}%` }}
+                          title={`${b.label}: ${b.okCount} OK, ${b.errCount} Errors`}
+                        >
+                          {b.errCount > 0 && <div className="w-full bg-rose-500" style={{ height: `${Math.max(10, errShare)}%` }} />}
+                          {b.okCount > 0 && <div className="w-full bg-cyan-400 group-hover:bg-cyan-300" style={{ height: `${okShare}%` }} />}
+                        </div>
+                      ) : (
+                        <div className={cn('w-full h-[2px] rounded-t-md', isDark ? 'bg-white/[0.04]' : 'bg-slate-200')} />
+                      )}
+                      <span className={cn(
+                        'text-[9px] font-mono mt-1.5 truncate max-w-full',
+                        showLabel ? (isDark ? 'text-zinc-500' : 'text-slate-500') : 'opacity-0 select-none'
+                      )}>
+                        {b.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -2912,7 +3071,43 @@ aider --model openai/glm-5.3
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                {/* Mobile Card List for This Month by Model */}
+                <div className={cn('md:hidden divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+                  {paginatedMonthByModel.map((row) => (
+                    <div key={row.modelId} className="p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-mono font-bold text-cyan-400 truncate">{row.modelId}</span>
+                        <span className={cn('text-xs font-mono font-bold shrink-0', isDark ? 'text-white' : 'text-slate-900')}>
+                          {formatRupiah(row.costRp)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-zinc-500 font-mono">
+                        <span>{row.requests.toLocaleString('id-ID')} requests</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                          <div className="text-[10px] uppercase font-bold text-zinc-500">Input</div>
+                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{row.inputTokens.toLocaleString('id-ID')}</div>
+                        </div>
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                          <div className="text-[10px] uppercase font-bold text-zinc-500">Cached</div>
+                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>{row.cachedTokens.toLocaleString('id-ID')}</div>
+                        </div>
+                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                          <div className="text-[10px] uppercase font-bold text-zinc-500">Output</div>
+                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{row.outputTokens.toLocaleString('id-ID')}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  <div className={cn('px-4 py-3 flex items-center justify-between text-xs font-bold', isDark ? 'bg-white/[0.02] text-white' : 'bg-slate-50 text-slate-900')}>
+                    <span>Total (all models)</span>
+                    <span className="font-mono text-cyan-400">{formatRupiah(thisMonthByModel.reduce((acc, r) => acc + r.costRp, 0))}</span>
+                  </div>
+                </div>
+
+                {/* Desktop Table for This Month by Model */}
+                <div className="hidden md:block overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   <table className="w-full min-w-[540px] text-left text-xs border-collapse">
                     <thead>
                       <tr className={cn('border-b text-[10px] uppercase', isDark ? 'border-white/[0.06] text-zinc-400 bg-[#0a0a0c]' : 'border-slate-100 text-slate-500 bg-slate-50')}>
@@ -2936,6 +3131,18 @@ aider --model openai/glm-5.3
                         </tr>
                       ))}
                     </tbody>
+                    <tfoot>
+                      <tr className={cn('border-t font-bold', isDark ? 'border-white/[0.08] bg-white/[0.02] text-white' : 'border-slate-200 bg-slate-50 text-slate-900')}>
+                        <td className="px-5 py-3">Total (all models)</td>
+                        <td className="px-4 py-3 text-right font-mono">
+                          {thisMonthByModel.reduce((acc, r) => acc + r.requests, 0).toLocaleString('id-ID')}
+                        </td>
+                        <td className="px-4 py-3 text-right text-zinc-400 font-normal">
+                          {thisMonthByModel.length} models this month
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono text-cyan-400">{formatRupiah(thisMonthByModel.reduce((acc, r) => acc + r.costRp, 0))}</td>
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
 
@@ -3062,70 +3269,126 @@ aider --model openai/glm-5.3
               <>
                 {/* Mobile Card List (clean, zero horizontal clipping) */}
                 <div className={cn('md:hidden divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
-                  {paginatedUsageLogs.map((u) => (
-                    <div key={u.id} className="p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className={cn('text-xs font-bold font-mono truncate', isDark ? 'text-white' : 'text-slate-900')}>
-                            {u.modelId}
+                  {paginatedUsageLogs.map((u) => {
+                    const isExpanded = Boolean(expandedRequestIds[u.id]);
+                    const isOk = u.statusCode >= 200 && u.statusCode < 300;
+                    const modelMeta = models.find((m) => m.modelId === u.modelId);
+                    const inRate = modelMeta?.inputPricePer1M ?? 0;
+                    const cacheRate = modelMeta?.cachePricePer1M ?? 0;
+                    const outRate = modelMeta?.outputPricePer1M ?? 0;
+                    const inEst = (u.inputTokens / 1_000_000) * inRate;
+                    const cacheEst = (u.cachedTokens / 1_000_000) * cacheRate;
+                    const outEst = (u.outputTokens / 1_000_000) * outRate;
+                    return (
+                      <div key={u.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className={cn('text-xs font-bold font-mono truncate', isDark ? 'text-white' : 'text-slate-900')}>
+                                {u.modelId}
+                              </span>
+                              <span className={cn(
+                                'px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase shrink-0',
+                                isOk ? 'bg-cyan-500/15 text-cyan-400' : 'bg-rose-500/15 text-rose-400'
+                              )}>
+                                {isOk ? 'ok' : `err ${u.statusCode}`}
+                              </span>
+                            </div>
+                            <div className={cn('text-[11px] mt-0.5 truncate', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                              Key: <span className="font-medium">{u.apiKey?.name || 'Key'}</span>
+                            </div>
                           </div>
-                          <div className={cn('text-[11px] mt-0.5 truncate', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                            Key: <span className="font-medium">{u.apiKey?.name || 'Key'}</span>
+                          <div className="text-right shrink-0">
+                            <div className="text-xs font-mono font-bold text-cyan-400">
+                              {formatRupiah(u.costRp)}
+                            </div>
+                            <div className={cn('text-[10px] mt-0.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>
+                              {new Date(u.createdAt).toLocaleString('id-ID')}
+                            </div>
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-mono font-bold text-cyan-400">
-                            {formatRupiah(u.costRp)}
-                          </div>
-                          <div className={cn('text-[10px] mt-0.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>
-                            {new Date(u.createdAt).toLocaleString('id-ID')}
-                          </div>
-                        </div>
-                      </div>
 
-                      <div className={cn(
-                        'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono',
-                        isDark ? 'bg-white/[0.02] border-white/[0.06] text-zinc-400' : 'bg-slate-50 border-slate-200/80 text-slate-600'
-                      )}>
-                        <span className="truncate">{u.requestId}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyReqId(u.requestId)}
-                          className={cn(
-                            'p-1 rounded transition-colors cursor-pointer shrink-0',
-                            isDark ? 'hover:bg-white/10 text-zinc-400 hover:text-white' : 'hover:bg-slate-200 text-slate-500 hover:text-slate-900'
-                          )}
-                          title="Copy Request ID"
-                        >
-                          {copiedReqId === u.requestId ? (
-                            <Check className="w-3 h-3 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-3 h-3" />
-                          )}
-                        </button>
-                      </div>
+                        <div className={cn(
+                          'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono',
+                          isDark ? 'bg-white/[0.02] border-white/[0.06] text-zinc-400' : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                        )}>
+                          <span className="truncate">{u.requestId}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyReqId(u.requestId)}
+                            className={cn(
+                              'p-1 rounded transition-colors cursor-pointer shrink-0',
+                              isDark ? 'hover:bg-white/10 text-zinc-400 hover:text-white' : 'hover:bg-slate-200 text-slate-500 hover:text-slate-900'
+                            )}
+                            title="Copy Request ID"
+                          >
+                            {copiedReqId === u.requestId ? (
+                              <Check className="w-3 h-3 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
+                        </div>
 
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
-                          <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Input</div>
-                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{u.inputTokens.toLocaleString()}</div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                            <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Input</div>
+                            <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{u.inputTokens.toLocaleString('id-ID')}</div>
+                          </div>
+                          <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                            <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Cached</div>
+                            <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>{u.cachedTokens.toLocaleString('id-ID')}</div>
+                          </div>
+                          <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
+                            <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Output</div>
+                            <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{u.outputTokens.toLocaleString('id-ID')}</div>
+                          </div>
                         </div>
-                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
-                          <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Cached</div>
-                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>{u.cachedTokens.toLocaleString()}</div>
-                        </div>
-                        <div className={cn('px-2.5 py-1.5 rounded-lg border', isDark ? 'bg-[#0a0a0c] border-white/[0.06]' : 'bg-slate-50/70 border-slate-200/70')}>
-                          <div className={cn('text-[10px] uppercase font-bold tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Output</div>
-                          <div className={cn('text-xs font-mono font-semibold mt-0.5', isDark ? 'text-zinc-200' : 'text-slate-800')}>{u.outputTokens.toLocaleString()}</div>
+
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => toggleExpandRequest(u.id)}
+                            className={cn(
+                              'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer',
+                              isDark ? 'bg-white/[0.03] border-white/10 text-zinc-300 hover:text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                            )}
+                          >
+                            <span>How it&apos;s calculated</span>
+                            {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                          </button>
+
+                          {isExpanded && (
+                            <div className={cn('mt-2 p-3 rounded-xl border text-[11px] font-mono space-y-1.5', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-zinc-500">Input ({u.inputTokens.toLocaleString('id-ID')} x {formatRupiah(inRate)}/1M)</span>
+                                <span>Rp {inEst.toFixed(4)}</span>
+                              </div>
+                              {u.cachedTokens > 0 && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-zinc-500">Cached ({u.cachedTokens.toLocaleString('id-ID')} x {formatRupiah(cacheRate)}/1M)</span>
+                                  <span>Rp {cacheEst.toFixed(4)}</span>
+                                </div>
+                              )}
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-zinc-500">Output ({u.outputTokens.toLocaleString('id-ID')} x {formatRupiah(outRate)}/1M)</span>
+                                <span>Rp {outEst.toFixed(4)}</span>
+                              </div>
+                              <div className={cn('flex items-center justify-between gap-2 pt-1.5 border-t font-bold', isDark ? 'border-white/10 text-cyan-400' : 'border-slate-200 text-cyan-700')}>
+                                <span>Charged</span>
+                                <span>{formatRupiah(u.costRp)}</span>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                  <table className="w-full min-w-[680px] text-left border-collapse">
+                  <table className="w-full min-w-[740px] text-left border-collapse">
                     <thead>
                       <tr className={cn('text-[11px] font-bold uppercase tracking-wider border-b whitespace-nowrap', isDark ? 'text-zinc-400 border-white/[0.08] bg-[#0a0a0c]' : 'text-slate-500 border-slate-200 bg-slate-50')}>
                         <th className="px-5 py-3.5">Request ID</th>
@@ -3133,43 +3396,111 @@ aider --model openai/glm-5.3
                         <th className="px-4 py-3.5 text-right">Input</th>
                         <th className="px-4 py-3.5 text-right">Cached</th>
                         <th className="px-4 py-3.5 text-right">Output</th>
+                        <th className="px-4 py-3.5 text-center">Status</th>
                         <th className="px-4 py-3.5 text-right">Charge</th>
                         <th className="px-5 py-3.5 text-right">Time</th>
                       </tr>
                     </thead>
                     <tbody className={cn('divide-y text-xs', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
-                      {paginatedUsageLogs.map((u) => (
-                        <tr key={u.id} className={cn(isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50')}>
-                          <td className="px-5 py-3 font-mono text-zinc-400 whitespace-nowrap">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate max-w-[160px] lg:max-w-[210px]">{u.requestId}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyReqId(u.requestId)}
-                                className="p-1 rounded hover:bg-white/10 text-zinc-500 hover:text-white transition-colors cursor-pointer shrink-0"
-                                title="Copy Request ID"
-                              >
-                                {copiedReqId === u.requestId ? (
-                                  <Check className="w-3 h-3 text-emerald-400" />
-                                ) : (
-                                  <Copy className="w-3 h-3" />
-                                )}
-                              </button>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <div className={cn('font-bold font-mono', isDark ? 'text-white' : 'text-slate-900')}>{u.modelId}</div>
-                            <div className={cn('text-[11px]', isDark ? 'text-zinc-500' : 'text-slate-500')}>
-                              {u.apiKey?.name || 'Key'}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.inputTokens.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right font-mono text-zinc-400 whitespace-nowrap">{u.cachedTokens.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.outputTokens.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-right font-mono font-bold text-cyan-400 whitespace-nowrap">{formatRupiah(u.costRp)}</td>
-                          <td className="px-5 py-3 text-right text-zinc-400 whitespace-nowrap">{new Date(u.createdAt).toLocaleString('id-ID')}</td>
-                        </tr>
-                      ))}
+                      {paginatedUsageLogs.map((u) => {
+                        const isExpanded = Boolean(expandedRequestIds[u.id]);
+                        const isOk = u.statusCode >= 200 && u.statusCode < 300;
+                        const modelMeta = models.find((m) => m.modelId === u.modelId);
+                        const inRate = modelMeta?.inputPricePer1M ?? 0;
+                        const cacheRate = modelMeta?.cachePricePer1M ?? 0;
+                        const outRate = modelMeta?.outputPricePer1M ?? 0;
+                        const inEst = (u.inputTokens / 1_000_000) * inRate;
+                        const cacheEst = (u.cachedTokens / 1_000_000) * cacheRate;
+                        const outEst = (u.outputTokens / 1_000_000) * outRate;
+                        return (
+                          <Fragment key={u.id}>
+                            <tr className={cn(isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50')}>
+                              <td className="px-5 py-3 font-mono text-zinc-400 whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="truncate max-w-[160px] lg:max-w-[200px]">{u.requestId}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyReqId(u.requestId)}
+                                    className="p-1 rounded hover:bg-white/10 text-zinc-500 hover:text-white transition-colors cursor-pointer shrink-0"
+                                    title="Copy Request ID"
+                                  >
+                                    {copiedReqId === u.requestId ? (
+                                      <Check className="w-3 h-3 text-emerald-400" />
+                                    ) : (
+                                      <Copy className="w-3 h-3" />
+                                    )}
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <div className={cn('font-bold font-mono', isDark ? 'text-white' : 'text-slate-900')}>{u.modelId}</div>
+                                <div className={cn('text-[11px]', isDark ? 'text-zinc-500' : 'text-slate-500')}>
+                                  {u.apiKey?.name || 'Key'}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.inputTokens.toLocaleString('id-ID')}</td>
+                              <td className="px-4 py-3 text-right font-mono text-zinc-400 whitespace-nowrap">{u.cachedTokens.toLocaleString('id-ID')}</td>
+                              <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.outputTokens.toLocaleString('id-ID')}</td>
+                              <td className="px-4 py-3 text-center whitespace-nowrap">
+                                <span className={cn(
+                                  'px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase',
+                                  isOk ? 'bg-cyan-500/15 text-cyan-400' : 'bg-rose-500/15 text-rose-400'
+                                )}>
+                                  {isOk ? 'ok' : `err ${u.statusCode}`}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                <div className="font-mono font-bold text-cyan-400">{formatRupiah(u.costRp)}</div>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleExpandRequest(u.id)}
+                                  className={cn(
+                                    'mt-1 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border transition-colors cursor-pointer',
+                                    isDark ? 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                                  )}
+                                >
+                                  <span>How it&apos;s calculated</span>
+                                  {isExpanded ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                </button>
+                              </td>
+                              <td className="px-5 py-3 text-right text-zinc-400 whitespace-nowrap">{new Date(u.createdAt).toLocaleString('id-ID')}</td>
+                            </tr>
+                            {isExpanded && (
+                              <tr className={isDark ? 'bg-white/[0.015]' : 'bg-slate-50/70'}>
+                                <td colSpan={8} className="px-5 py-3">
+                                  <div className={cn('p-3.5 rounded-xl border text-xs font-mono space-y-1.5 max-w-2xl', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300' : 'bg-white border-slate-200 text-slate-700')}>
+                                    <div className="text-[11px] font-sans text-zinc-500 mb-1">
+                                      Cost calculation breakdown for {u.modelId} (token rates based on current model pricing).
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-2">
+                                      <span className="text-zinc-500">Input</span>
+                                      <span>{u.inputTokens.toLocaleString('id-ID')} tokens x {formatRupiah(inRate)} / 1M</span>
+                                      <span className="text-right">Rp {inEst.toFixed(4)}</span>
+                                    </div>
+                                    {u.cachedTokens > 0 && (
+                                      <div className="grid grid-cols-3 gap-2">
+                                        <span className="text-zinc-500">Cached input</span>
+                                        <span>{u.cachedTokens.toLocaleString('id-ID')} tokens x {formatRupiah(cacheRate)} / 1M</span>
+                                        <span className="text-right">Rp {cacheEst.toFixed(4)}</span>
+                                      </div>
+                                    )}
+                                    <div className="grid grid-cols-3 gap-2">
+                                      <span className="text-zinc-500">Output</span>
+                                      <span>{u.outputTokens.toLocaleString('id-ID')} tokens x {formatRupiah(outRate)} / 1M</span>
+                                      <span className="text-right">Rp {outEst.toFixed(4)}</span>
+                                    </div>
+                                    <div className={cn('grid grid-cols-3 gap-2 pt-1.5 border-t font-bold', isDark ? 'border-white/10 text-cyan-400' : 'border-slate-200 text-cyan-700')}>
+                                      <span>Charged</span>
+                                      <span />
+                                      <span className="text-right">{formatRupiah(u.costRp)}</span>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
