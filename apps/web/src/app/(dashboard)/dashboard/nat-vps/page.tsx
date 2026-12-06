@@ -11,16 +11,16 @@ import {
   HardDrive,
   Globe,
   RefreshCw,
-  ArrowRight,
   Copy,
   Check,
   AlertTriangle,
   ShieldCheck,
-  Loader2,
-  X,
-  Zap,
-  Layers,
+  Play,
+  Square,
+  Settings,
+  Activity,
 } from "lucide-react";
+import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
@@ -57,6 +57,9 @@ export default function NatVpsDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [services, setServices] = useState<any[]>([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "RUNNING" | "STOPPED">("ALL");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   const fetchList = async () => {
     setRefreshing(true);
@@ -81,6 +84,104 @@ export default function NatVpsDashboardPage() {
   }, []);
 
   const runningCount = services.filter((s) => s.status === "RUNNING").length;
+  const stoppedCount = services.filter((s) => s.status === "STOPPED" || s.status === "SUSPENDED").length;
+  const filteredServices = services.filter((s) => {
+    if (statusFilter === "RUNNING") return s.status === "RUNNING";
+    if (statusFilter === "STOPPED") return s.status === "STOPPED" || s.status === "SUSPENDED";
+    return true;
+  });
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAll = () => {
+    if (filteredServices.length > 0 && selectedIds.length === filteredServices.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredServices.map((s) => s.id));
+    }
+  };
+
+  const handlePowerAction = async (id: number, action: "start" | "stop") => {
+    setBusyAction(`${id}-${action}`);
+    const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} NAT VPS #${id}...`);
+    try {
+      const res = await fetch(`/api/user/nat-vps/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || `Failed to ${action}`, { id: toastId });
+        return;
+      }
+      toast.success(json.message || `Instance ${action}ed`, { id: toastId });
+      await fetchList();
+    } catch {
+      toast.error(`Failed to ${action} instance`, { id: toastId });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleBulkAction = async (action: "start" | "stop") => {
+    if (selectedIds.length === 0) return;
+    setBusyAction(`bulk-${action}`);
+    const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} ${selectedIds.length} instance(s)...`);
+    try {
+      await Promise.all(
+        selectedIds.map((id) =>
+          fetch(`/api/user/nat-vps/${id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action }),
+          })
+        )
+      );
+      toast.success(`Bulk ${action} completed`, { id: toastId });
+      setSelectedIds([]);
+      await fetchList();
+    } catch {
+      toast.error("Some instances failed to update", { id: toastId });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const renderOsIcon = (osTemplate: string) => {
+    const lower = (osTemplate || "").toLowerCase();
+    if (lower.includes("ubuntu")) return <SiUbuntu className="w-5 h-5 text-[#E95420]" />;
+    if (lower.includes("debian")) return <SiDebian className="w-5 h-5 text-[#A81D33]" />;
+    if (lower.includes("alma")) {
+      return (
+        <img
+          referrerPolicy="no-referrer"
+          src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg"
+          alt="AlmaLinux"
+          className="w-5 h-5"
+          loading="lazy"
+          decoding="async"
+        />
+      );
+    }
+    if (lower.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
+    if (lower.includes("alpine")) {
+      return (
+        <img
+          referrerPolicy="no-referrer"
+          src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg"
+          alt="Alpine Linux"
+          className="w-5 h-5"
+          loading="lazy"
+          decoding="async"
+        />
+      );
+    }
+    return <Server className="w-5 h-5 text-cyan-400" />;
+  };
+
   const totalMonthlySpend = services.reduce((sum, s) => {
     if (s.status === "TERMINATED") return sum;
     return sum + (s.billingMode === "MONTHLY" ? Number(s.monthlyPrice || 0) : Number(s.hourlyRate || 0) * 720);
@@ -246,97 +347,316 @@ export default function NatVpsDashboardPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {services.map((nv) => {
-            const isSuspended = nv.status === "SUSPENDED";
-            const isRunning = nv.status === "RUNNING";
-            return (
-              <div key={nv.id} className={cn(cardClass, "p-5 space-y-4 hover:border-cyan-500/30")}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className={cn("text-base font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
-                        {nv.name}
-                      </h3>
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border",
-                          isRunning
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                            : isSuspended
-                            ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                            : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                        )}
-                      >
-                        {isSuspended ? "SUSPENDED (3-Day Grace Period)" : nv.status}
-                      </span>
-                    </div>
-                    <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
-                      {nv.osTemplate} • Plan {nv.planName} • {nv.billingMode === "MONTHLY" ? `${formatRupiah(nv.monthlyPrice)}/mo` : `${formatRupiah(nv.hourlyRate)}/hr PAYG`}
-                    </p>
-                  </div>
-
-                  <Link
-                    href={`/dashboard/nat-vps/${nv.id}`}
-                    className="px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-xs font-bold flex items-center gap-1.5 shrink-0"
-                  >
-                    <span>Manage</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                {isSuspended && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs text-rose-300">
-                      <AlertTriangle className="w-4 h-4 shrink-0" />
-                      <span>{nv.suspendReason || "Suspended due to insufficient balance. Top up within 3 days to avoid termination."}</span>
-                    </div>
-                    <Link href="/dashboard/billing" className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold text-[10px] shrink-0">
-                      Top Up
-                    </Link>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-3 gap-2.5 text-xs">
-                  <div className={cn("p-2.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                    <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>CPU</span>
-                    <p className={cn("font-bold mt-0.5 flex items-center gap-1", isDark ? "text-white" : "text-slate-900")}>
-                      <Cpu className="w-3.5 h-3.5 text-cyan-400" /> {nv.cpuShares} vCPU
-                    </p>
-                  </div>
-                  <div className={cn("p-2.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                    <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Memory</span>
-                    <p className={cn("font-bold mt-0.5 flex items-center gap-1", isDark ? "text-white" : "text-slate-900")}>
-                      <Layers className="w-3.5 h-3.5 text-cyan-400" /> {nv.memoryMb >= 1024 ? `${(nv.memoryMb / 1024).toFixed(1)} GB` : `${nv.memoryMb} MB`}
-                    </p>
-                  </div>
-                  <div className={cn("p-2.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                    <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Storage</span>
-                    <p className={cn("font-bold mt-0.5 flex items-center gap-1", isDark ? "text-white" : "text-slate-900")}>
-                      <HardDrive className="w-3.5 h-3.5 text-cyan-400" /> {nv.storageGb} GB HDD
-                    </p>
-                  </div>
-                </div>
-
-                <div className={cn("p-3 rounded-xl border flex items-center justify-between gap-2", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                  <div className="min-w-0">
-                    <span className={cn("text-[10px] font-bold uppercase tracking-wider block", isDark ? "text-zinc-500" : "text-slate-500")}>
-                      SSH Access (NodePort {nv.sshPort})
-                    </span>
-                    <code className={cn("text-xs font-mono truncate block", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                      {nv.sshCommand}
-                    </code>
-                  </div>
+        <div className={cn("rounded-2xl border overflow-hidden shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          {/* Filter Tabs & Selection Bar */}
+          <div className={cn("p-4 border-b flex flex-wrap items-center justify-between gap-3", isDark ? "border-white/[0.06]" : "border-slate-200")}>
+            <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+              {[
+                { key: "ALL" as const, label: "All", count: services.length },
+                { key: "RUNNING" as const, label: "Running", count: runningCount },
+                { key: "STOPPED" as const, label: "Stopped", count: stoppedCount },
+              ].map((tab) => {
+                const active = statusFilter === tab.key;
+                return (
                   <button
-                    onClick={() => handleCopySsh(nv.id, nv.sshCommand)}
-                    className={cn("p-2 rounded-lg border cursor-pointer transition-colors shrink-0", isDark ? "border-white/[0.08] hover:bg-white/[0.06] text-zinc-300" : "border-slate-200 hover:bg-white text-slate-600")}
+                    key={tab.key}
+                    onClick={() => {
+                      setStatusFilter(tab.key);
+                      setSelectedIds([]);
+                    }}
+                    className={cn(
+                      "px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer",
+                      active
+                        ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
+                        : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600 hover:text-slate-900"
+                    )}
                   >
-                    {copiedId === nv.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{tab.label}</span>
+                    <span className={cn("px-1.5 py-0.2 rounded text-[10px] font-bold", active ? "bg-cyan-500/20 text-cyan-400" : "text-zinc-500")}>
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {selectedIds.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-cyan-400">{selectedIds.length} selected</span>
+                  <button
+                    onClick={() => handleBulkAction("start")}
+                    disabled={!!busyAction}
+                    className="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Start
+                  </button>
+                  <button
+                    onClick={() => handleBulkAction("stop")}
+                    disabled={!!busyAction}
+                    className="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Stop
                   </button>
                 </div>
-              </div>
-            );
-          })}
+              )}
+              <span className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Showing {filteredServices.length} of {services.length} instances
+              </span>
+            </div>
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className={cn("border-b text-[10px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
+                  <th className="py-3 px-4 w-10">
+                    <input
+                      type="checkbox"
+                      checked={filteredServices.length > 0 && selectedIds.length === filteredServices.length}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all instances"
+                      className="w-4 h-4 rounded border-zinc-600 bg-transparent accent-cyan-400 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-3 px-3">INSTANCE &amp; NETWORK</th>
+                  <th className="py-3 px-3">HARDWARE ALLOCATION</th>
+                  <th className="py-3 px-3">NODE &amp; ROLE</th>
+                  <th className="py-3 px-3">STATUS</th>
+                  <th className="py-3 px-4 text-right">CONTROLS &amp; CONSOLE</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06] text-xs">
+                {filteredServices.map((nv) => {
+                  const isSuspended = nv.status === "SUSPENDED";
+                  const isRunning = nv.status === "RUNNING";
+                  const isChecked = selectedIds.includes(nv.id);
+                  const endpoint = `${nv.host}:${nv.sshPort}`;
+                  return (
+                    <tr key={nv.id} className={cn(isChecked ? "bg-cyan-500/[0.04]" : "", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50")}>
+                      <td className="py-4 px-4">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleSelect(nv.id)}
+                          aria-label={`Select ${nv.name}`}
+                          className="w-4 h-4 rounded border-zinc-600 bg-transparent accent-cyan-400 cursor-pointer"
+                        />
+                      </td>
+                      <td className="py-4 px-3">
+                        <div className="flex items-center gap-3">
+                          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                            {renderOsIcon(nv.osTemplate)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className={cn("font-bold text-sm truncate", isDark ? "text-white" : "text-slate-900")}>{nv.name}</span>
+                              <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono", isDark ? "bg-white/[0.06] text-zinc-400" : "bg-slate-100 text-slate-600")}>
+                                #{nv.id}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-mono text-zinc-400">
+                              <span>{endpoint}</span>
+                              <button
+                                onClick={() => handleCopySsh(nv.id, nv.sshCommand)}
+                                className="hover:text-cyan-400 cursor-pointer"
+                                title="Copy SSH Command"
+                              >
+                                {copiedId === nv.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 px-3">
+                        <div className="flex flex-wrap gap-1.5 max-w-xs">
+                          <span className={cn("px-2 py-0.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                            <Cpu className="w-3 h-3 text-cyan-400" /> {nv.cpuShares} vCPU
+                          </span>
+                          <span className={cn("px-2 py-0.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                            <Activity className="w-3 h-3 text-cyan-400" /> {nv.memoryMb >= 1024 ? `${(nv.memoryMb / 1024).toFixed(0)} GB` : `${nv.memoryMb} MB`} RAM
+                          </span>
+                          <span className={cn("px-2 py-0.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                            <HardDrive className="w-3 h-3 text-cyan-400" /> {nv.storageGb} GB HDD
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-3">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                          • NAT VPS
+                        </span>
+                        <div className="text-[11px] text-zinc-500 mt-1">{nv.osTemplate}</div>
+                      </td>
+                      <td className="py-4 px-3">
+                        <span
+                          className={cn(
+                            "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border inline-flex items-center gap-1.5",
+                            isRunning
+                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                              : isSuspended
+                              ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                              : "bg-white/[0.04] text-zinc-400 border-white/[0.1]"
+                          )}
+                        >
+                          <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
+                          {isSuspended ? "SUSPENDED (3-Day Grace)" : nv.status}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          {!isSuspended && (
+                            <button
+                              onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
+                              disabled={!!busyAction}
+                              className={cn(
+                                "px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                                isRunning
+                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                              )}
+                            >
+                              {isRunning ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                              <span>{isRunning ? "Stop" : "Start"}</span>
+                            </button>
+                          )}
+                          <Link
+                            href={`/dashboard/nat-vps/${nv.id}`}
+                            className="px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
+                          >
+                            <Terminal className="w-3.5 h-3.5" />
+                            <span>Console</span>
+                          </Link>
+                          <Link
+                            href={`/dashboard/nat-vps/${nv.id}`}
+                            className={cn("px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5", isDark ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-white" : "border-slate-200 bg-white text-slate-700")}
+                          >
+                            <Settings className="w-3.5 h-3.5" />
+                            <span>Manage</span>
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Responsive Card View */}
+          <div className="lg:hidden divide-y divide-white/[0.06]">
+            {filteredServices.map((nv) => {
+              const isSuspended = nv.status === "SUSPENDED";
+              const isRunning = nv.status === "RUNNING";
+              const isChecked = selectedIds.includes(nv.id);
+              const endpoint = `${nv.host}:${nv.sshPort}`;
+              return (
+                <div key={nv.id} className="p-4 space-y-3.5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleSelect(nv.id)}
+                        aria-label={`Select ${nv.name}`}
+                        className="mt-2.5 w-4 h-4 rounded border-zinc-600 bg-transparent accent-cyan-400 cursor-pointer shrink-0"
+                      />
+                      <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                        {renderOsIcon(nv.osTemplate)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{nv.name}</span>
+                          <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono", isDark ? "bg-white/[0.06] text-zinc-400" : "bg-slate-100 text-slate-600")}>
+                            #{nv.id}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-400 mt-0.5">
+                          <span className="truncate">{endpoint}</span>
+                          <button onClick={() => handleCopySsh(nv.id, nv.sshCommand)} className="hover:text-cyan-400 cursor-pointer shrink-0">
+                            {copiedId === nv.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                          </button>
+                        </div>
+                        <div className="text-[11px] text-zinc-500 mt-0.5">{nv.osTemplate}</div>
+                      </div>
+                    </div>
+
+                    <span
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border inline-flex items-center gap-1.5 shrink-0",
+                        isRunning
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                          : isSuspended
+                          ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                          : "bg-white/[0.04] text-zinc-400 border-white/[0.1]"
+                      )}
+                    >
+                      <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
+                      {isSuspended ? "SUSPENDED" : nv.status}
+                    </span>
+                  </div>
+
+                  {isSuspended && (
+                    <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between gap-2 text-[11px] text-rose-300">
+                      <span className="flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Grace Period 3 Days</span>
+                      <Link href="/dashboard/billing" className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-[10px]">Top Up</Link>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className={cn("px-3 py-2 rounded-xl border flex items-center gap-2", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                      <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="font-semibold">{nv.cpuShares} vCPU</span>
+                    </div>
+                    <div className={cn("px-3 py-2 rounded-xl border flex items-center gap-2", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                      <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="font-semibold">{nv.memoryMb >= 1024 ? `${(nv.memoryMb / 1024).toFixed(0)} GB` : `${nv.memoryMb} MB`} RAM</span>
+                    </div>
+                    <div className={cn("px-3 py-2 rounded-xl border flex items-center gap-2", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                      <HardDrive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="font-semibold">{nv.storageGb} GB HDD</span>
+                    </div>
+                    <div className={cn("px-3 py-2 rounded-xl border flex items-center gap-2", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                      <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="font-semibold truncate">{nv.billingMode === "MONTHLY" ? `${formatRupiah(nv.monthlyPrice)}/mo` : `${formatRupiah(nv.hourlyRate)}/hr`}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!isSuspended && (
+                      <button
+                        onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
+                        disabled={!!busyAction}
+                        className={cn(
+                          "px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                          isRunning
+                            ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        )}
+                      >
+                        {isRunning ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        <span>{isRunning ? "Stop" : "Start"}</span>
+                      </button>
+                    )}
+                    <Link
+                      href={`/dashboard/nat-vps/${nv.id}`}
+                      className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <Terminal className="w-3.5 h-3.5" />
+                      <span>Console</span>
+                    </Link>
+                    <Link
+                      href={`/dashboard/nat-vps/${nv.id}`}
+                      className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5", isDark ? "border-white/[0.1] bg-white/[0.04] text-white" : "border-slate-200 bg-white text-slate-700")}
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Manage</span>
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
