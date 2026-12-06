@@ -153,6 +153,25 @@ export default function CustomerBillingPage() {
   const activeIps = data.reservedIps;
   const totalActive = activeSubscriptions.length + activeVps.length + activeDbs.length + activeApps.length + activeAppPlatforms.length + activeObjStorages.length + activeEmailServices.length + activeWaServices.length + activeIps.length;
 
+  const paygRunningItems = [
+    ...activeVps,
+    ...activeDbs,
+    ...activeApps,
+    ...activeAppPlatforms,
+    ...activeObjStorages,
+    ...activeEmailServices,
+    ...activeWaServices,
+    ...activeIps,
+  ].filter((item: any) => item.status !== 'SUSPENDED' && item.status !== 'STOPPED' && Number(item.hourlyRate || 0) > 0);
+  const totalHourlyBurn = paygRunningItems.reduce((sum: number, item: any) => sum + Number(item.hourlyRate || 0), 0);
+  const runwayHours = totalHourlyBurn > 0 ? Math.floor((data.balance || 0) / totalHourlyBurn) : null;
+  const runwayLabel =
+    runwayHours === null
+      ? 'No PAYG Burn'
+      : runwayHours >= 48
+      ? `~${Math.floor(runwayHours / 24)} Days`
+      : `~${runwayHours} Hours`;
+
   const unifiedServices = [
     ...activeSubscriptions.map(s => ({ type: 'SUBSCRIPTION', data: s, key: `sub-${s.id}` })),
     ...activeVps.map(v => ({ type: 'VPS', data: v, key: `vps-${v.id}` })),
@@ -610,9 +629,29 @@ export default function CustomerBillingPage() {
                  {loading ? <span className={cn("text-2xl", isDark ? "text-zinc-600" : "text-slate-900")}>Loading...</span> : formatRupiah(data.balance)}
                </div>
              </div>
-             <p className={cn("text-xs sm:text-sm mb-6 leading-relaxed max-w-sm", isDark ? "text-zinc-400" : "text-slate-500")}>
-               Use your balance to pay for new subscriptions, automatic renewals, or pay-as-you-go usage.
-             </p>
+              <div className="grid grid-cols-2 gap-3 mb-5">
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                  <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>Hourly Burn</div>
+                  <div className={cn("text-sm font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    {loading ? '...' : `${formatRupiah(totalHourlyBurn)}/hr`}
+                  </div>
+                  <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    {paygRunningItems.length} running PAYG
+                  </div>
+                </div>
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                  <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>Est. Runway</div>
+                  <div className={cn("text-sm font-mono font-bold", runwayHours !== null && runwayHours <= 24 ? "text-amber-400" : "text-cyan-400")}>
+                    {loading ? '...' : runwayLabel}
+                  </div>
+                  <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    Auto-alert &le; 24h
+                  </div>
+                </div>
+              </div>
+              <p className={cn("text-xs mb-5 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Use your balance to pay for new services, monthly renewals, or pay-as-you-go hourly usage. Services with insufficient balance enter a 3-day grace period before termination.
+              </p>
            </div>
            
            <Link
