@@ -597,10 +597,16 @@ export async function applyNatVpsResources(
     },
   };
 
+  let existingDep: any = null;
   try {
-    await (appsApi as any).readNamespacedDeployment({ name: depName, namespace });
-    await (appsApi as any).replaceNamespacedDeployment({ name: depName, namespace, body: depBody });
+    existingDep = await (appsApi as any).readNamespacedDeployment({ name: depName, namespace });
   } catch {
+    existingDep = null;
+  }
+
+  if (existingDep) {
+    await (appsApi as any).replaceNamespacedDeployment({ name: depName, namespace, body: depBody });
+  } else {
     await (appsApi as any).createNamespacedDeployment({ namespace, body: depBody });
   }
 
@@ -632,14 +638,66 @@ export async function applyNatVpsResources(
     },
   };
 
-  try {
-    await (coreApi as any).readNamespacedService({ name: sshSvcName, namespace });
-    await (coreApi as any).patchNamespacedService({ name: sshSvcName, namespace, body: sshSvcBody });
-  } catch {
-    await (coreApi as any).createNamespacedService({ namespace, body: sshSvcBody });
-  }
+  await upsertNamespacedService(coreApi, namespace, sshSvcName, sshSvcBody);
 
   return { namespace, depName, pvcName, sshSvcName };
+}
+
+async function upsertNamespacedService(
+  coreApi: k8s.CoreV1Api,
+  namespace: string,
+  name: string,
+  svcBody: k8s.V1Service
+) {
+  let existing: any = null;
+  try {
+    existing = await (coreApi as any).readNamespacedService({ name, namespace });
+  } catch {
+    existing = null;
+  }
+
+  if (!existing) {
+    await (coreApi as any).createNamespacedService({ namespace, body: svcBody });
+    return;
+  }
+
+  const existingSpec = existing?.spec || existing?.body?.spec || {};
+  const existingPorts: any[] = existingSpec.ports || [];
+  const desiredPorts = svcBody.spec?.ports || [];
+  const portsMatch =
+    existingPorts.length === desiredPorts.length &&
+    desiredPorts.every((dp, idx) => {
+      const ep = existingPorts[idx];
+      return (
+        ep &&
+        ep.port === dp.port &&
+        String(ep.targetPort) === String(dp.targetPort) &&
+        (ep.protocol || 'TCP') === (dp.protocol || 'TCP') &&
+        (dp.nodePort ? ep.nodePort === dp.nodePort : true)
+      );
+    });
+
+  if (portsMatch && existingSpec.type === svcBody.spec?.type) {
+    return;
+  }
+
+  const resourceVersion = existing?.metadata?.resourceVersion || existing?.body?.metadata?.resourceVersion;
+  const clusterIP = existingSpec.clusterIP;
+  await (coreApi as any).replaceNamespacedService({
+    name,
+    namespace,
+    body: {
+      ...svcBody,
+      metadata: {
+        ...svcBody.metadata,
+        ...(resourceVersion ? { resourceVersion } : {}),
+      },
+      spec: {
+        ...svcBody.spec,
+        ...(clusterIP ? { clusterIP } : {}),
+      },
+    },
+  });
 }
 
 export async function scaleNatVpsDeployment(
@@ -693,12 +751,7 @@ export async function applyNatVpsPortForwardService(
     },
   };
 
-  try {
-    await (coreApi as any).readNamespacedService({ name: svcName, namespace });
-    await (coreApi as any).patchNamespacedService({ name: svcName, namespace, body: svcBody });
-  } catch {
-    await (coreApi as any).createNamespacedService({ namespace, body: svcBody });
-  }
+  await upsertNamespacedService(coreApi, namespace, svcName, svcBody);
 
   return svcName;
 }
@@ -749,12 +802,7 @@ export async function applyNatVpsDomainIngress(
     },
   };
 
-  try {
-    await (coreApi as any).readNamespacedService({ name: svcName, namespace });
-    await (coreApi as any).patchNamespacedService({ name: svcName, namespace, body: svcBody });
-  } catch {
-    await (coreApi as any).createNamespacedService({ namespace, body: svcBody });
-  }
+  await upsertNamespacedService(coreApi, namespace, svcName, svcBody);
 
   const ingBody: k8s.V1Ingress = {
     apiVersion: 'networking.k8s.io/v1',

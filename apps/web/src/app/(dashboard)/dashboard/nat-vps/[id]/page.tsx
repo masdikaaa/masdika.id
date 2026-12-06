@@ -909,7 +909,12 @@ export default function NatVpsDetailPage() {
         const userBal = Number(vps.userBalance || 0);
         const curCommit = Number(vps.servicesCommitment || 0);
         const totalReq = Math.max(0, curCommit - Number(vps.monthlyPrice || 0) + estMonthly);
-        const canUpgrade = userBal >= totalReq;
+        const hasUpgradeChange =
+          upgradePlanId !== vps.planName ||
+          effDisk > Number(vps.storageGb || 10) ||
+          effBw > minBw;
+        const hasEnoughBalance = userBal >= totalReq;
+        const canUpgrade = hasUpgradeChange && hasEnoughBalance;
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
@@ -926,6 +931,7 @@ export default function NatVpsDetailPage() {
 
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {(vps.plans || []).map((p: any) => {
+                  const isCurrentPlan = p.code === vps.planName;
                   const disabledDowngrade = p.cpuShares < vps.cpuShares || p.memoryMb < vps.memoryMb;
                   const active = upgradePlanId === p.code;
                   return (
@@ -951,7 +957,14 @@ export default function NatVpsDetailPage() {
                           <Server className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className={cn("text-xs font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{p.name}</div>
+                          <div className="flex items-center gap-2">
+                            <span className={cn("text-xs font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{p.name}</span>
+                            {isCurrentPlan && (
+                              <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-[9px] font-bold uppercase text-zinc-300 shrink-0">
+                                Current
+                              </span>
+                            )}
+                          </div>
                           <p className={cn("text-[11px] mt-0.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
                             {p.cpuShares} vCPU • {p.memoryMb >= 1024 ? `${p.memoryMb / 1024} GB` : `${p.memoryMb} MB`} RAM • {p.storageGb} GB HDD
                           </p>
@@ -1036,7 +1049,17 @@ export default function NatVpsDetailPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              {!hasUpgradeChange ? (
+                <p className="text-[11px] text-amber-400 text-right">
+                  Select a higher tier, increase storage, or increase bandwidth to apply an upgrade.
+                </p>
+              ) : !hasEnoughBalance ? (
+                <p className="text-[11px] text-rose-400 text-right">
+                  Insufficient balance for this upgrade. Please top up first.
+                </p>
+              ) : null}
+
+              <div className="flex justify-end gap-2 pt-1">
                 <button onClick={() => setShowUpgradeModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
                 <button
                   onClick={async () => {
@@ -1044,7 +1067,7 @@ export default function NatVpsDetailPage() {
                     if (res) setShowUpgradeModal(false);
                   }}
                   disabled={!!actionLoading || !upgradePlanId || !canUpgrade}
-                  className="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Apply Upgrade
                 </button>

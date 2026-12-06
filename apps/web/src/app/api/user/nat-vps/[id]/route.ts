@@ -249,6 +249,12 @@ export async function POST(
       if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb || bandwidthMbps < currentBw) {
         return NextResponse.json({ error: 'Spec downgrade is not supported on persistent NAT VPS.' }, { status: 400 });
       }
+      if (plan.code === vps.planName && targetStorageGb === vps.storageGb && bandwidthMbps === currentBw) {
+        return NextResponse.json(
+          { error: 'Please select a higher tier, additional storage, or higher bandwidth to upgrade.' },
+          { status: 400 }
+        );
+      }
 
       const deltaCpu = Math.max(0, plan.cpuShares - vps.cpuShares);
       const deltaRam = Math.max(0, plan.memoryMb - vps.memoryMb);
