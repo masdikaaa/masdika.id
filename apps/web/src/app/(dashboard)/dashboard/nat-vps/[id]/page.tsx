@@ -84,6 +84,7 @@ export default function NatVpsDetailPage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradePlanId, setUpgradePlanId] = useState("");
   const [upgradeStorageGb, setUpgradeStorageGb] = useState(10);
+  const [upgradeBandwidthMbps, setUpgradeBandwidthMbps] = useState(100);
   const [showReinstallModal, setShowReinstallModal] = useState(false);
   const [reinstallOsId, setReinstallOsId] = useState("");
   const [confirmModal, setConfirmModal] = useState<{
@@ -106,6 +107,7 @@ export default function NatVpsDetailPage() {
       setVps(data);
       if (!upgradePlanId && data.planName) setUpgradePlanId(data.planName);
       if (data.storageGb) setUpgradeStorageGb((prev) => Math.max(prev, data.storageGb));
+      if (data.bandwidthMbps) setUpgradeBandwidthMbps((prev) => Math.max(prev, data.bandwidthMbps));
       if (!reinstallOsId && data.osTemplates?.length) setReinstallOsId(data.osTemplates[0].id);
 
       if (data.metrics) {
@@ -465,6 +467,10 @@ export default function NatVpsDetailPage() {
                 <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.storageGb} GB HDD (/data)</p>
               </div>
               <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Bandwidth Limit</span>
+                <p className={cn("text-sm font-bold mt-1 text-cyan-400")}>{vps.bandwidthMbps || 100} Mbps</p>
+              </div>
+              <div className={cn("p-3 rounded-xl border col-span-2", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Billing Rate</span>
                 <p className="text-sm font-bold mt-1 text-cyan-400">
                   {vps.billingMode === "MONTHLY" ? `${formatRupiah(vps.monthlyPrice)}/mo` : `${formatRupiah(vps.hourlyRate)}/hr`}
@@ -754,13 +760,19 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* UPGRADE MODAL (Consistent Commitment Summary) */}
+      {/* UPGRADE MODAL (Consistent Commitment Summary + Bandwidth Upgrade) */}
       {showUpgradeModal && (() => {
         const upgPlan = (vps.plans || []).find((p: any) => p.code === upgradePlanId) || (vps.plans || [])[0];
         const minDisk = Math.max(vps.storageGb || 10, upgPlan?.storageGb || 10);
         const effDisk = Math.max(minDisk, upgradeStorageGb);
+        const minBw = Math.max(100, Number(vps.bandwidthMbps || 100));
+        const effBw = Math.max(minBw, upgradeBandwidthMbps);
+        const bwOptions: number[] = Array.isArray(vps.bandwidthOptions) && vps.bandwidthOptions.length > 0
+          ? vps.bandwidthOptions
+          : [100, 150, 200, 250, 300];
         const extraDiskCost = Math.max(0, effDisk - (upgPlan?.storageGb || 10)) * 4000;
-        const estMonthly = (upgPlan?.monthlyPrice || vps.monthlyPrice) + extraDiskCost;
+        const extraBwCost = Math.max(0, Math.round((effBw - 100) / 50)) * 5000;
+        const estMonthly = (upgPlan?.monthlyPrice || vps.monthlyPrice) + extraDiskCost + extraBwCost;
         const estHourly = Math.max(14, Math.ceil(estMonthly / 720));
         const userBal = Number(vps.userBalance || 0);
         const curCommit = Number(vps.servicesCommitment || 0);
@@ -832,6 +844,39 @@ export default function NatVpsDetailPage() {
                 />
               </div>
 
+              <div className={cn("p-3.5 rounded-xl border space-y-2", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                    Bandwidth Limit: <span className="text-cyan-400 font-bold">{effBw} Mbps</span>
+                  </span>
+                  <span className="text-[11px] text-zinc-500">+Rp 5.000 / 50 Mbps</span>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {bwOptions.map((bw) => {
+                    const disabledBw = bw < minBw;
+                    const active = effBw === bw;
+                    return (
+                      <button
+                        key={bw}
+                        type="button"
+                        disabled={disabledBw}
+                        onClick={() => setUpgradeBandwidthMbps(bw)}
+                        className={cn(
+                          "py-1.5 px-2 rounded-lg border text-xs font-bold transition-all",
+                          disabledBw
+                            ? "opacity-35 cursor-not-allowed border-white/[0.05]"
+                            : active
+                            ? "border-cyan-400 bg-cyan-500/15 text-cyan-400 cursor-pointer"
+                            : isDark ? "border-white/[0.08] bg-black/30 text-zinc-300 cursor-pointer" : "border-slate-200 bg-white text-slate-700 cursor-pointer"
+                        )}
+                      >
+                        {bw}M
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className={cn("p-4 rounded-xl border space-y-2 text-xs", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                 <div className="flex items-baseline justify-between pb-2 border-b border-white/[0.06]">
                   <span className="font-bold">New Monthly Estimate</span>
@@ -858,7 +903,7 @@ export default function NatVpsDetailPage() {
                 <button onClick={() => setShowUpgradeModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
                 <button
                   onClick={async () => {
-                    const res = await runAction("scale", { planCode: upgradePlanId, storageGb: effDisk }, "NAT VPS upgraded with zero data loss");
+                    const res = await runAction("scale", { planCode: upgradePlanId, storageGb: effDisk, bandwidthMbps: effBw }, "NAT VPS upgraded with zero data loss");
                     if (res) setShowUpgradeModal(false);
                   }}
                   disabled={!!actionLoading || !upgradePlanId || !canUpgrade}

@@ -6,6 +6,7 @@ export interface NatVpsPlan {
   memoryMb: number;
   storageGb: number;
   storageType: 'HDD';
+  bandwidthMbps: number;
   monthlyPrice: number;
   hourlyRate: number;
   maxPortForwards: number;
@@ -24,8 +25,21 @@ export interface NatVpsOsTemplate {
 }
 
 export const NAT_VPS_DISK_PRICE_PER_GB_MO = 4000; // Rp 4.000 / GB / mo (HDD)
+export const NAT_VPS_BASE_BANDWIDTH_MBPS = 100;
+export const NAT_VPS_BANDWIDTH_STEP_MBPS = 50;
+export const NAT_VPS_DEFAULT_MAX_BANDWIDTH_MBPS = 300;
+export const NAT_VPS_BW_PRICE_PER_50MBPS_MO = 5000; // Rp 5.000 / 50 Mbps / mo
 export const NAT_VPS_NODEPORT_MIN = 30000;
 export const NAT_VPS_NODEPORT_MAX = 32767;
+
+export function getNatVpsBandwidthOptions(maxMbps = NAT_VPS_DEFAULT_MAX_BANDWIDTH_MBPS): number[] {
+  const safeMax = Math.max(NAT_VPS_BASE_BANDWIDTH_MBPS, Math.floor(maxMbps / NAT_VPS_BANDWIDTH_STEP_MBPS) * NAT_VPS_BANDWIDTH_STEP_MBPS);
+  const tiers: number[] = [];
+  for (let bw = NAT_VPS_BASE_BANDWIDTH_MBPS; bw <= safeMax; bw += NAT_VPS_BANDWIDTH_STEP_MBPS) {
+    tiers.push(bw);
+  }
+  return tiers;
+}
 
 export const NAT_VPS_PLANS: NatVpsPlan[] = [
   {
@@ -36,6 +50,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 512,
     storageGb: 10,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 10000,
     hourlyRate: 14,
     maxPortForwards: 5,
@@ -49,6 +64,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 1024,
     storageGb: 20,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 20000,
     hourlyRate: 28,
     maxPortForwards: 8,
@@ -63,6 +79,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 2048,
     storageGb: 30,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 40000,
     hourlyRate: 56,
     maxPortForwards: 10,
@@ -76,6 +93,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 4096,
     storageGb: 50,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 75000,
     hourlyRate: 104,
     maxPortForwards: 15,
@@ -89,6 +107,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 8192,
     storageGb: 80,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 140000,
     hourlyRate: 195,
     maxPortForwards: 20,
@@ -102,6 +121,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 12288,
     storageGb: 100,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 210000,
     hourlyRate: 292,
     maxPortForwards: 25,
@@ -115,6 +135,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 16384,
     storageGb: 120,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 280000,
     hourlyRate: 389,
     maxPortForwards: 30,
@@ -128,6 +149,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     memoryMb: 24576,
     storageGb: 140,
     storageType: 'HDD',
+    bandwidthMbps: 100,
     monthlyPrice: 420000,
     hourlyRate: 584,
     maxPortForwards: 40,
@@ -239,10 +261,24 @@ export function getNatVpsOsTemplate(osId: string): NatVpsOsTemplate {
   );
 }
 
-export function calculateNatVpsPrice(planCode: string, storageGb: number) {
+export function calculateNatVpsPrice(planCode: string, storageGb: number, bandwidthMbps?: number) {
   const plan = getNatVpsPlan(planCode);
   const extraGb = Math.max(0, storageGb - plan.storageGb);
-  const monthlyPrice = plan.monthlyPrice + extraGb * NAT_VPS_DISK_PRICE_PER_GB_MO;
+  const requestedBw = Number(bandwidthMbps || plan.bandwidthMbps);
+  const snappedBw = Math.max(
+    plan.bandwidthMbps,
+    Math.ceil(requestedBw / NAT_VPS_BANDWIDTH_STEP_MBPS) * NAT_VPS_BANDWIDTH_STEP_MBPS
+  );
+  const extraBwSteps = Math.max(0, Math.round((snappedBw - plan.bandwidthMbps) / NAT_VPS_BANDWIDTH_STEP_MBPS));
+  const extraBandwidthCost = extraBwSteps * NAT_VPS_BW_PRICE_PER_50MBPS_MO;
+  const monthlyPrice = plan.monthlyPrice + extraGb * NAT_VPS_DISK_PRICE_PER_GB_MO + extraBandwidthCost;
   const hourlyRate = Math.max(1, Math.round(monthlyPrice / 720));
-  return { plan, monthlyPrice, hourlyRate, extraGb };
+  return {
+    plan,
+    monthlyPrice,
+    hourlyRate,
+    extraGb,
+    bandwidthMbps: snappedBw,
+    extraBandwidthCost,
+  };
 }

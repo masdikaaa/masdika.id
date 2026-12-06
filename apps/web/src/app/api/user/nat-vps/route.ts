@@ -8,6 +8,7 @@ import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
 import {
   calculateNatVpsPrice,
+  getNatVpsBandwidthOptions,
   getNatVpsOsTemplate,
   NAT_VPS_OS_TEMPLATES,
   NAT_VPS_PLANS,
@@ -57,6 +58,8 @@ export async function GET() {
         services: safeServices,
         plans: NAT_VPS_PLANS,
         osTemplates: NAT_VPS_OS_TEMPLATES,
+        maxBandwidthMbps: clusterConfig?.maxBandwidthMbps || 300,
+        bandwidthOptions: getNatVpsBandwidthOptions(clusterConfig?.maxBandwidthMbps || 300),
         userBalance: dbUser?.balance ?? 0,
         servicesCommitment: commitment?.totalMonthly ?? 0,
         cluster: {
@@ -104,12 +107,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
     }
 
-    const { plan, monthlyPrice, hourlyRate } = calculateNatVpsPrice(
-      planCode,
-      requestedStorageGb > 0 ? Math.max(requestedStorageGb, getNatVpsOsTemplate(osTemplate.id) ? 10 : 10) : 0
-    );
-    const finalStorageGb = Math.max(plan.storageGb, requestedStorageGb || plan.storageGb);
-    const pricing = calculateNatVpsPrice(plan.code, finalStorageGb);
+    const cfg = await getNatVpsClusterConfig();
+    const { plan } = calculateNatVpsPrice(planCode, 0);
+    const finalStorageGb = Math.ceil(Math.max(plan.storageGb, requestedStorageGb || plan.storageGb));
+    const requestedBandwidthMbps =
+      body.bandwidthMbps !== undefined ? Number(body.bandwidthMbps) : plan.bandwidthMbps;
+    if (
+      !Number.isFinite(requestedBandwidthMbps) ||
+      requestedBandwidthMbps < plan.bandwidthMbps ||
+      requestedBandwidthMbps > cfg.maxBandwidthMbps
+    ) {
+      return NextResponse.json(
+        { error: `Bandwidth must be between ${plan.bandwidthMbps} Mbps and ${cfg.maxBandwidthMbps} Mbps.` },
+        { status: 400 }
+      );
+    }
+    const pricing = calculateNatVpsPrice(plan.code, finalStorageGb, requestedBandwidthMbps);
 
     // 1. Pre-flight capacity check BEFORE creating any DB record
     const capacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb);
@@ -139,7 +152,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cfg = await getNatVpsClusterConfig();
     const sshPort = await allocateNatVpsNodePort();
     const uniqueSuffix = crypto.randomBytes(2).toString('hex');
     const subdomain = `${hostnameSlug}-${uniqueSuffix}`.slice(0, 32);
@@ -147,10 +159,12 @@ export async function POST(req: NextRequest) {
     const encryptedPassword = encryptDeterministic(plainPassword);
     const defaultDomain = `${subdomain}.${cfg.publicDomain}`;
 
-    // 3. Atomic DB transaction (deduct balance + create NatVpsService + default domain + uniform invoice)
+    // 3. Atomic DB transaction (lock balance against race-condition commitment bypass + create NatVpsService + default domain + uniform invoice)
     const created = await prisma.$transaction(async (tx) => {
+      const txCommitment = await getUserServicesCommitment(user.id, tx);
+      const txRequiredBalance = txCommitment.totalMonthly + pricing.monthlyPrice;
       const updated = await tx.user.updateMany({
-        where: { id: user.id, balance: { gte: upfrontAmount } },
+        where: { id: user.id, balance: { gte: txRequiredBalance } },
         data: { balance: { decrement: upfrontAmount } },
       });
       if (updated.count !== 1) {
@@ -178,6 +192,7 @@ export async function POST(req: NextRequest) {
           memoryMb: plan.memoryMb,
           storageGb: finalStorageGb,
           storageType: 'HDD',
+          bandwidthMbps: pricing.bandwidthMbps,
           maxPortForwards: plan.maxPortForwards,
           maxDomains: plan.maxDomains,
           billingMode,
@@ -221,6 +236,7 @@ export async function POST(req: NextRequest) {
           memoryMb: plan.memoryMb,
           storageGb: finalStorageGb,
           storageType: 'HDD',
+          bandwidthMbps: pricing.bandwidthMbps,
           sshPort,
           billingMode,
         },

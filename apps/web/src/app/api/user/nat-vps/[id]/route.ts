@@ -5,6 +5,7 @@ import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import {
   calculateNatVpsPrice,
+  getNatVpsBandwidthOptions,
   getNatVpsOsTemplate,
   NAT_VPS_OS_TEMPLATES,
   NAT_VPS_PLANS,
@@ -79,6 +80,8 @@ export async function GET(
         metrics,
         plans: NAT_VPS_PLANS,
         osTemplates: NAT_VPS_OS_TEMPLATES,
+        maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
+        bandwidthOptions: getNatVpsBandwidthOptions(cfg?.maxBandwidthMbps || 300),
         userBalance: dbUser?.balance ?? 0,
         servicesCommitment: commitment?.totalMonthly ?? 0,
       },
@@ -192,14 +195,23 @@ export async function POST(
       if (vps.status === 'SUSPENDED') {
         return NextResponse.json({ error: 'Cannot upgrade while suspended.' }, { status: 403 });
       }
+      const cfgScale = await getNatVpsClusterConfig();
+      const currentBw = Number((vps as any).bandwidthMbps || 100);
       const targetPlanCode = String(body.planCode || body.planId || vps.planName).toUpperCase();
       const rawStorage = body.storageGb !== undefined ? Number(body.storageGb) : vps.storageGb;
       if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb || rawStorage > 2000) {
         return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
       }
-      const targetStorageGb = Math.max(vps.storageGb, rawStorage);
-      const { plan, monthlyPrice, hourlyRate } = calculateNatVpsPrice(targetPlanCode, targetStorageGb);
-      if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb) {
+      const rawBw = body.bandwidthMbps !== undefined ? Number(body.bandwidthMbps) : currentBw;
+      if (!Number.isFinite(rawBw) || rawBw < currentBw || rawBw > cfgScale.maxBandwidthMbps) {
+        return NextResponse.json(
+          { error: `Bandwidth upgrade must be between ${currentBw} Mbps and ${cfgScale.maxBandwidthMbps} Mbps.` },
+          { status: 400 }
+        );
+      }
+      const targetStorageGb = Math.ceil(Math.max(vps.storageGb, rawStorage));
+      const { plan, monthlyPrice, hourlyRate, bandwidthMbps } = calculateNatVpsPrice(targetPlanCode, targetStorageGb, rawBw);
+      if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb || bandwidthMbps < currentBw) {
         return NextResponse.json({ error: 'Spec downgrade is not supported on persistent NAT VPS.' }, { status: 400 });
       }
 
@@ -229,6 +241,7 @@ export async function POST(
         cpuShares: plan.cpuShares,
         memoryMb: plan.memoryMb,
         storageGb: targetStorageGb,
+        bandwidthMbps,
       });
 
       await prisma.natVpsService.update({
@@ -238,6 +251,7 @@ export async function POST(
           cpuShares: plan.cpuShares,
           memoryMb: plan.memoryMb,
           storageGb: targetStorageGb,
+          bandwidthMbps,
           maxPortForwards: plan.maxPortForwards,
           maxDomains: plan.maxDomains,
           monthlyPrice,
@@ -259,6 +273,9 @@ export async function POST(
     }
 
     if (action === 'add-port') {
+      if (vps.status === 'SUSPENDED') {
+        return NextResponse.json({ error: 'Cannot modify port forwards while suspended.' }, { status: 403 });
+      }
       if (vps.portForwards.length >= vps.maxPortForwards) {
         return NextResponse.json(
           { error: `Port forward quota reached (${vps.maxPortForwards} max for your plan).` },
@@ -309,6 +326,9 @@ export async function POST(
     }
 
     if (action === 'add-domain') {
+      if (vps.status === 'SUSPENDED') {
+        return NextResponse.json({ error: 'Cannot add domains while suspended.' }, { status: 403 });
+      }
       if (vps.domains.length >= vps.maxDomains) {
         return NextResponse.json(
           { error: `Domain quota reached (${vps.maxDomains} max for your plan).` },

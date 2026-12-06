@@ -1826,11 +1826,12 @@ model NatVpsService {
   sshPort         Int       @unique // Allocated NodePort (30000..32767) mapped -> 22
   rootPassword    String
 
-  // Resource Specs (HDD Persistent Storage)
+  // Resource Specs (HDD Persistent Storage & CNI Bandwidth Limit)
   cpuShares       Float     @default(1.0)
   memoryMb        Int       @default(512)
   storageGb       Int       @default(10)
   storageType     String    @default("HDD")
+  bandwidthMbps   Int       @default(100)
   maxPortForwards Int       @default(5)
   maxDomains      Int       @default(5)
 

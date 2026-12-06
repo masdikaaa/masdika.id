@@ -480,6 +480,9 @@ export default function NatVpsDashboardPage() {
                           <span className={cn("px-2 py-0.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
                             <HardDrive className="w-3 h-3 text-cyan-400" /> {nv.storageGb} GB HDD
                           </span>
+                          <span className={cn("px-2 py-0.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                            <Globe className="w-3 h-3 text-cyan-400" /> {nv.bandwidthMbps || 100} Mbps
+                          </span>
                         </div>
                       </td>
                       <td className="py-4 px-3">
@@ -618,7 +621,7 @@ export default function NatVpsDashboardPage() {
                     </div>
                     <div className={cn("px-3 py-2 rounded-xl border flex items-center gap-2", isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700")}>
                       <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                      <span className="font-semibold truncate">{nv.billingMode === "MONTHLY" ? `${formatRupiah(nv.monthlyPrice)}/mo` : `${formatRupiah(nv.hourlyRate)}/hr`}</span>
+                      <span className="font-semibold truncate">{nv.bandwidthMbps || 100} Mbps</span>
                     </div>
                   </div>
 

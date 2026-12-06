@@ -35,6 +35,7 @@ interface NatVpsOsTemplate {
 }
 
 const EXTRA_HDD_PRICE_PER_GB_MO = 4000;
+const EXTRA_BW_PRICE_PER_50MBPS_MO = 5000;
 
 const DISTRO_META: Record<string, { label: string }> = {
   ubuntu: { label: "Ubuntu" },
@@ -88,11 +89,13 @@ export default function NewNatVpsPage() {
   const [userBalance, setUserBalance] = useState(0);
   const [servicesCommitment, setServicesCommitment] = useState(0);
   const [capacity, setCapacity] = useState<any>(null);
+  const [bandwidthOptions, setBandwidthOptions] = useState<number[]>([100, 150, 200, 250, 300]);
 
   const [name, setName] = useState("");
   const [selectedPlanCode, setSelectedPlanCode] = useState("NAT-1C512M");
   const [selectedOsId, setSelectedOsId] = useState("ubuntu-24.04");
   const [storageGb, setStorageGb] = useState(10);
+  const [bandwidthMbps, setBandwidthMbps] = useState(100);
 
   useEffect(() => {
     const loadConfig = async () => {
@@ -107,6 +110,9 @@ export default function NewNatVpsPage() {
           setUserBalance(Number(json.data.userBalance || 0));
           setServicesCommitment(Number(json.data.servicesCommitment || 0));
           setCapacity(cap);
+          if (Array.isArray(json.data.bandwidthOptions) && json.data.bandwidthOptions.length > 0) {
+            setBandwidthOptions(json.data.bandwidthOptions);
+          }
 
           if (cap && loadedPlans.length > 0) {
             const remCpu = Math.max(0, Number(cap.maxCpu) - Number(cap.allocatedCpu));
@@ -139,7 +145,10 @@ export default function NewNatVpsPage() {
   const effectiveStorageGb = Math.max(baseStorage, storageGb);
   const extraStorageGb = Math.max(0, effectiveStorageGb - baseStorage);
   const extraStorageCost = extraStorageGb * EXTRA_HDD_PRICE_PER_GB_MO;
-  const totalMonthly = (selectedPlan?.monthlyPrice || 10000) + extraStorageCost;
+  const effectiveBandwidth = Math.max(100, bandwidthMbps);
+  const extraBandwidthSteps = Math.max(0, Math.round((effectiveBandwidth - 100) / 50));
+  const extraBandwidthCost = extraBandwidthSteps * EXTRA_BW_PRICE_PER_50MBPS_MO;
+  const totalMonthly = (selectedPlan?.monthlyPrice || 10000) + extraStorageCost + extraBandwidthCost;
   const estimatedHourly = Math.max(14, Math.ceil(totalMonthly / 720));
   const totalRequiredBalance = servicesCommitment + totalMonthly;
   const hasSufficientBalance = userBalance >= totalRequiredBalance;
@@ -188,6 +197,7 @@ export default function NewNatVpsPage() {
           planCode: selectedPlanCode,
           osTemplate: selectedOsId,
           storageGb: effectiveStorageGb,
+          bandwidthMbps: effectiveBandwidth,
           billingMode: "PAYG",
         }),
       });
@@ -381,6 +391,42 @@ export default function NewNatVpsPage() {
             />
           </div>
 
+          {/* Bandwidth Limit Selector (100 Mbps Free + 50 Mbps steps) */}
+          <div className={panelClass}>
+            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              Network Bandwidth Limit
+            </h2>
+            <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              100 Mbps is included free with every plan. Upgrade in 50 Mbps increments (+{formatRupiah(EXTRA_BW_PRICE_PER_50MBPS_MO)}/50 Mbps/mo), enforced via Kubernetes CNI shaping.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+              {bandwidthOptions.map((bw) => {
+                const active = effectiveBandwidth === bw;
+                const extraCost = Math.max(0, (bw - 100) / 50) * EXTRA_BW_PRICE_PER_50MBPS_MO;
+                return (
+                  <button
+                    key={bw}
+                    type="button"
+                    onClick={() => setBandwidthMbps(bw)}
+                    className={cn(
+                      "p-3 rounded-xl border text-left transition-all cursor-pointer",
+                      active
+                        ? "border-cyan-400 bg-cyan-500/10"
+                        : isDark ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20" : "border-slate-200 bg-slate-50 hover:border-slate-300"
+                    )}
+                  >
+                    <div className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                      {bw} Mbps
+                    </div>
+                    <div className={cn("text-[11px] font-semibold mt-0.5", extraCost === 0 ? "text-emerald-400" : "text-cyan-400")}>
+                      {extraCost === 0 ? "Included Free" : `+${formatRupiah(extraCost)}/mo`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* OS Template (Grouped by Distro with Version Dropdown) */}
           <div className={panelClass}>
             <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -470,6 +516,12 @@ export default function NewNatVpsPage() {
                 </p>
               </div>
               <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">BANDWIDTH</span>
+                <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                  {effectiveBandwidth} Mbps (Ingress/Egress)
+                </p>
+              </div>
+              <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">REGION</span>
                 <p className={cn("text-sm font-bold mt-0.5", isDark ? "text-white" : "text-slate-900")}>
                   Sidoarjo (ID-SDA)
@@ -494,6 +546,16 @@ export default function NewNatVpsPage() {
                   {formatRupiah(extraStorageCost)}
                 </span>
               </div>
+              {extraBandwidthCost > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">
+                    Extra Bandwidth (+{effectiveBandwidth - 100} Mbps)
+                  </span>
+                  <span className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>
+                    {formatRupiah(extraBandwidthCost)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex items-baseline justify-between pb-4 border-b border-white/[0.08]">

@@ -234,6 +234,7 @@ export default function SettingsPage() {
     nat_vps_max_cpu: "32.0",
     nat_vps_max_ram_gb: "31",
     nat_vps_max_disk_gb: "145",
+    nat_vps_max_bandwidth_mbps: "300",
 
     // PowerDNS Authoritative & Resolver Settings
     powerdns_enabled: true,
@@ -378,6 +379,7 @@ export default function SettingsPage() {
             nat_vps_max_cpu: data.settings?.nat_vps_max_cpu || "32.0",
             nat_vps_max_ram_gb: data.settings?.nat_vps_max_ram_gb || "31",
             nat_vps_max_disk_gb: data.settings?.nat_vps_max_disk_gb || "145",
+            nat_vps_max_bandwidth_mbps: data.settings?.nat_vps_max_bandwidth_mbps || "300",
 
             powerdns_enabled: data.settings?.powerdns_enabled !== "false",
             powerdns_api_url: data.settings?.powerdns_api_url || "",
@@ -3274,6 +3276,10 @@ export default function SettingsPage() {
                         <div className="space-y-2">
                           <label className={labelClass}>Max HDD Storage (GB)</label>
                           <input type="number" name="nat_vps_max_disk_gb" value={formData.nat_vps_max_disk_gb} onChange={handleChange} className={inputClass} />
+                        </div>
+                        <div className="space-y-2">
+                          <label className={labelClass}>Max Bandwidth Limit (Mbps)</label>
+                          <input type="number" step={50} min={100} name="nat_vps_max_bandwidth_mbps" value={formData.nat_vps_max_bandwidth_mbps} onChange={handleChange} className={inputClass} />
                         </div>
                       </div>
                     </div>

@@ -23,6 +23,7 @@ export interface NatVpsClusterConfig {
   maxCpu: number;
   maxRamGb: number;
   maxDiskGb: number;
+  maxBandwidthMbps: number;
 }
 
 export function generateNatVpsPassword(length = 16): string {
@@ -51,6 +52,7 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
     'nat_vps_max_cpu',
     'nat_vps_max_ram_gb',
     'nat_vps_max_disk_gb',
+    'nat_vps_max_bandwidth_mbps',
     // Fallback to App Platform cluster settings if NAT VPS kubeconfig isn't set separately
     'app_platform_kubeconfig',
     'app_platform_service_token',
@@ -93,6 +95,7 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
     maxCpu: parseFloat(map.get('nat_vps_max_cpu') || '32.0'),
     maxRamGb: parseFloat(map.get('nat_vps_max_ram_gb') || '31.0'),
     maxDiskGb: parseFloat(map.get('nat_vps_max_disk_gb') || '145.0'),
+    maxBandwidthMbps: Math.max(100, parseInt(map.get('nat_vps_max_bandwidth_mbps') || '300', 10) || 300),
   };
 }
 
@@ -416,6 +419,7 @@ export async function applyNatVpsResources(
     cpuShares: number;
     memoryMb: number;
     storageGb: number;
+    bandwidthMbps?: number | null;
     status: string;
     k8sNamespace?: string | null;
   },
@@ -521,6 +525,8 @@ export async function applyNatVpsResources(
           },
           annotations: {
             'masdika.id/restarted-at': new Date().toISOString(),
+            'kubernetes.io/ingress-bandwidth': `${Math.max(100, Number(vps.bandwidthMbps || 100))}M`,
+            'kubernetes.io/egress-bandwidth': `${Math.max(100, Number(vps.bandwidthMbps || 100))}M`,
           },
         },
         spec: {
