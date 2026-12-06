@@ -37,11 +37,11 @@ import { cn } from "@/lib/utils";
 const NAT_VPS_TERMINAL_LOGS = [
   { time: "00:01", module: "CONFIG", message: "Parsing container NAT VPS plan & OS template..." },
   { time: "00:02", module: "STORAGE", message: "Provisioning persistent /data PVC volume (Zero Data Loss)..." },
-  { time: "00:03", module: "NET", message: "Allocating NodePort SSH (30000-32767) on 202.10.40.24..." },
+  { time: "00:03", module: "NET", message: "Allocating NodePort SSH (30000-32767) on Shared NAT IPv4..." },
   { time: "00:04", module: "QOS", message: "Applying kernel tc ingress/egress bandwidth shaping..." },
   { time: "00:05", module: "SSH", message: "Configuring OpenSSH server & root authentication..." },
   { time: "00:06", module: "TRAEFIK", message: "Ready for Let's Encrypt HTTPS routes & 20 TCP/UDP ports..." },
-  { time: "00:07", module: "READY", message: "ssh root@202.10.40.24 -p 30932", isCommand: true },
+  { time: "00:07", module: "READY", message: "ssh root@nat.masdika.node -p 30932", isCommand: true },
 ];
 
 const NAT_VPS_TERMINAL_STATS = [
@@ -82,7 +82,7 @@ const SUPPORTED_OS_CARDS = [
 const NAT_VPS_FAQS = [
   {
     q: "What is the difference between NAT VPS and Cloud VPS?",
-    a: "NAT VPS runs as a high-density isolated Linux container on Kubernetes sharing our public IPv4 (202.10.40.24) via dedicated NodePorts, starting at just Rp 10.000/month. Cloud VPS uses full KVM hardware virtualization with a dedicated IPv4 address.",
+    a: "NAT VPS runs as a high-density isolated Linux container on Kubernetes sharing our public NAT IPv4 gateway via dedicated NodePorts, starting at just Rp 10.000/month. Cloud VPS uses full KVM hardware virtualization with a dedicated IPv4 address.",
   },
   {
     q: "How many ports can I forward on a NAT VPS?",
@@ -90,7 +90,7 @@ const NAT_VPS_FAQS = [
   },
   {
     q: "Can I host websites on standard HTTPS (port 443) without port numbers?",
-    a: "Yes! Point your custom domain A record to 202.10.40.24 and attach it in the Domains & Web Routes tab. Traefik automatically issues a Let's Encrypt SSL certificate and proxies HTTPS (443) to your container port.",
+    a: "Yes! Point your custom domain A record to your assigned NAT gateway IP and attach it in the Domains & Web Routes tab. Traefik automatically issues a Let's Encrypt SSL certificate and proxies HTTPS (443) to your container port.",
   },
   {
     q: "Will I lose my data if I upgrade specs or reinstall the OS?",
@@ -166,7 +166,7 @@ export default function NatVpsClient() {
                 imageWidth={1536}
                 imageHeight={1024}
                 badges={[
-                  { icon: Network, label: "Shared NAT IP", value: "202.10.40.24" },
+                  { icon: Network, label: "Shared NAT IP", value: "Public IPv4 NAT" },
                   { icon: Layers, label: "Port Forwarding", value: "Up to 20 Ports" },
                   { icon: Globe, label: "HTTPS Domains", value: "Auto Let's Encrypt" },
                   { icon: ShieldCheck, label: "Availability", value: "98.99% Uptime SLA" },
@@ -200,7 +200,7 @@ export default function NatVpsClient() {
               {
                 icon: Globe,
                 title: "Auto HTTPS Web Routes",
-                desc: "Point any domain A record to 202.10.40.24 for automatic Let's Encrypt TLS on standard port 443.",
+                desc: "Point any domain A record to your assigned NAT IP for automatic Let's Encrypt TLS on standard port 443.",
               },
               {
                 icon: ArrowUpCircle,
@@ -463,7 +463,7 @@ export default function NatVpsClient() {
               {
                 icon: Gamepad2,
                 title: "Game & Tunnel Nodes",
-                desc: "Allocate up to 20 dedicated TCP/UDP ports on 202.10.40.24 for Minecraft proxies, WireGuard, or custom relays.",
+                desc: "Allocate up to 20 dedicated TCP/UDP ports on your NAT gateway IP for Minecraft proxies, WireGuard, or custom relays.",
               },
               {
                 icon: Code2,
@@ -518,7 +518,7 @@ export default function NatVpsClient() {
               {
                 step: "03",
                 title: "Connect & Forward",
-                desc: "SSH directly into 202.10.40.24, open the Web Terminal, or map up to 20 ports and HTTPS domains.",
+                desc: "SSH directly via your assigned NodePort, open the Web Terminal, or map up to 20 ports and HTTPS domains.",
               },
             ].map((st, i) => (
               <FadeIn key={i} delay={i * 0.12} direction="up" className="h-full">

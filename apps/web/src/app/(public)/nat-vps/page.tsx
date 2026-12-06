@@ -82,7 +82,7 @@ export default function PublicNatVpsPage() {
             name: "What is the difference between NAT VPS and Cloud VPS?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "NAT VPS runs as an isolated Linux container sharing public IPv4 (202.10.40.24) via dedicated NodePorts starting at Rp 10.000/month, while Cloud VPS uses KVM virtualization with a dedicated IPv4 address.",
+              text: "NAT VPS runs as an isolated Linux container sharing a public NAT IPv4 gateway via dedicated NodePorts starting at Rp 10.000/month, while Cloud VPS uses KVM virtualization with a dedicated IPv4 address.",
             },
           },
           {
@@ -98,7 +98,7 @@ export default function PublicNatVpsPage() {
             name: "Can I host websites on standard HTTPS (port 443)?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. Point your domain A record to 202.10.40.24 and attach it in Domains & Web Routes for automatic Let's Encrypt HTTPS on port 443.",
+              text: "Yes. Point your domain A record to your assigned NAT IP and attach it in Domains & Web Routes for automatic Let's Encrypt HTTPS on port 443.",
             },
           },
         ],
