@@ -22,6 +22,7 @@ const NETWORK_LINKS = [
 
 const CLOUD_LINKS = [
   { name: "Cloud VPS", path: "/vps" },
+  { name: "NAT VPS", path: "/nat-vps" },
   { name: "App Platform", path: "/app-platform" },
   { name: "Managed Database", path: "/managed-db" },
   { name: "Managed Apps", path: "/managed-apps" },

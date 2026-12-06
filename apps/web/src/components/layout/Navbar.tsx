@@ -146,6 +146,13 @@ const DEV_MENU_ITEMS: MenuItem[] = [
     badge: "Premium",
   },
   {
+    title: "NAT VPS",
+    description: "Affordable container NAT VPS with 20 port forwards & auto HTTPS.",
+    href: "/nat-vps",
+    icon: Server,
+    badge: "New",
+  },
+  {
     title: "App Catalog",
     description: "1-Click automated deployment for Docker, aaPanel & AI stacks.",
     href: "/app-catalog",
