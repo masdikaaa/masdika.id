@@ -1098,3 +1098,86 @@ export async function getNatVpsMetrics(vps: {
     txBytes,
   };
 }
+
+function parseK8sCpuMillicores(cpuRaw: string): number {
+  if (cpuRaw.endsWith('n')) return Math.round(parseInt(cpuRaw, 10) / 1_000_000) || 0;
+  if (cpuRaw.endsWith('u')) return Math.round(parseInt(cpuRaw, 10) / 1_000) || 0;
+  if (cpuRaw.endsWith('m')) return parseInt(cpuRaw, 10) || 0;
+  return Math.round((parseFloat(cpuRaw) || 0) * 1000);
+}
+
+function parseK8sMemoryMb(memRaw: string): number {
+  if (memRaw.endsWith('Ki')) return Math.round(parseInt(memRaw, 10) / 1024) || 0;
+  if (memRaw.endsWith('Mi')) return parseInt(memRaw, 10) || 0;
+  if (memRaw.endsWith('Gi')) return Math.round(parseInt(memRaw, 10) * 1024) || 0;
+  return 0;
+}
+
+export interface NatVpsPodUsageSnapshot {
+  podName: string;
+  podPhase: string;
+  podReady: boolean;
+  cpuMillicores: number;
+  memoryUsedMb: number;
+}
+
+export async function getAllNatVpsLiveUsage(): Promise<Record<string, NatVpsPodUsageSnapshot>> {
+  const result: Record<string, NatVpsPodUsageSnapshot> = {};
+  try {
+    const cfg = await getNatVpsClusterConfig();
+    const { coreApi, customApi } = await getNatVpsK8sClients();
+    const namespace = cfg.namespace || 'nat-vps';
+
+    const [podsRes, metricsRes] = await Promise.all([
+      (coreApi as any).listNamespacedPod({
+        namespace,
+        labelSelector: 'app.kubernetes.io/part-of=masdika-nat-vps',
+      }).catch(() => null),
+      (customApi as any).listNamespacedCustomObject({
+        group: 'metrics.k8s.io',
+        version: 'v1beta1',
+        namespace,
+        plural: 'pods',
+      }).catch(() => null),
+    ]);
+
+    const podItems: any[] = podsRes?.items || podsRes?.body?.items || [];
+    const metricItems: any[] = metricsRes?.items || metricsRes?.body?.items || [];
+
+    const metricsByPodName = new Map<string, { cpuMillicores: number; memoryUsedMb: number }>();
+    for (const m of metricItems) {
+      const podName = m?.metadata?.name;
+      if (!podName) continue;
+      const container = (m?.containers || []).find((c: any) => c.name === 'vps') || m?.containers?.[0];
+      if (!container) continue;
+      metricsByPodName.set(podName, {
+        cpuMillicores: parseK8sCpuMillicores(String(container?.usage?.cpu || '0')),
+        memoryUsedMb: parseK8sMemoryMb(String(container?.usage?.memory || '0')),
+      });
+    }
+
+    for (const pod of podItems) {
+      const subdomain = pod?.metadata?.labels?.['nat-vps/subdomain'];
+      const podName = pod?.metadata?.name;
+      if (!subdomain || !podName) continue;
+      const cs = pod?.status?.containerStatuses?.[0];
+      const podReady = Boolean(pod?.status?.phase === 'Running' && cs?.ready);
+      const podPhase = pod?.status?.phase || 'Pending';
+      const usage = metricsByPodName.get(podName) || { cpuMillicores: 0, memoryUsedMb: 0 };
+
+      const existing = result[subdomain];
+      if (!existing || podReady) {
+        result[subdomain] = {
+          podName,
+          podPhase,
+          podReady,
+          cpuMillicores: usage.cpuMillicores,
+          memoryUsedMb: usage.memoryUsedMb,
+        };
+      }
+    }
+  } catch {
+    // Cluster metrics optional
+  }
+  return result;
+}

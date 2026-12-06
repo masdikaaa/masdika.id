@@ -6,6 +6,8 @@ import {
   applyNatVpsResources,
   checkNatVpsCapacity,
   deleteNatVpsResources,
+  getAllNatVpsLiveUsage,
+  getNatVpsClusterConfig,
   scaleNatVpsDeployment,
 } from '@/lib/k8s-nat-vps';
 
@@ -16,7 +18,7 @@ export async function GET() {
     const auth = await requireAuth({ allowedRoles: ['ADMIN'] });
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-    const [services, capacity] = await Promise.all([
+    const [services, capacity, cfg, liveUsageMap] = await Promise.all([
       prisma.natVpsService.findMany({
         where: { status: { not: 'TERMINATED' } },
         orderBy: { createdAt: 'desc' },
@@ -27,15 +29,87 @@ export async function GET() {
         },
       }),
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
+      getNatVpsClusterConfig().catch(() => null),
+      getAllNatVpsLiveUsage().catch(() => ({} as Record<string, any>)),
     ]);
 
-    const safe = services.map(({ rootPassword: _p, user, ...rest }) => ({
-      ...rest,
-      customerName: user?.name ? decryptDeterministic(user.name) || user.name : 'Customer',
-      customerEmail: user?.email ? decryptDeterministic(user.email) || user.email : '-',
-    }));
+    let runningCount = 0;
+    let buildingCount = 0;
+    let stoppedCount = 0;
+    let suspendedCount = 0;
+    let highUsageCount = 0;
+    let totalCpu = 0;
+    let totalMemoryMb = 0;
+    let totalStorageGb = 0;
+    let totalMonthlyRunRate = 0;
+    let liveCpuMillicores = 0;
+    let liveMemoryUsedMb = 0;
 
-    return NextResponse.json({ success: true, data: safe, capacity });
+    const safe = services.map(({ rootPassword: _p, user, ...rest }) => {
+      const usage = liveUsageMap[rest.subdomain];
+      const cpuLimitMillicores = Math.max(250, Math.round((rest.cpuShares || 1) * 1000));
+      const memoryLimitMb = Math.max(256, rest.memoryMb || 512);
+      const cpuMillicores = rest.status === 'RUNNING' ? Number(usage?.cpuMillicores || 0) : 0;
+      const memoryUsedMb = rest.status === 'RUNNING' ? Number(usage?.memoryUsedMb || 0) : 0;
+      const cpuPercent = Math.min(100, Number(((cpuMillicores / cpuLimitMillicores) * 100).toFixed(1)));
+      const memoryPercent = Math.min(100, Number(((memoryUsedMb / memoryLimitMb) * 100).toFixed(1)));
+      const isHighUsage = rest.status === 'RUNNING' && (cpuPercent >= 80 || memoryPercent >= 80);
+
+      if (rest.status === 'RUNNING') runningCount++;
+      else if (rest.status === 'BUILDING' || rest.status === 'PROVISIONING') buildingCount++;
+      else if (rest.status === 'STOPPED') stoppedCount++;
+      else if (rest.status === 'SUSPENDED') suspendedCount++;
+
+      if (isHighUsage) highUsageCount++;
+
+      totalCpu += Number(rest.cpuShares || 0);
+      totalMemoryMb += Number(rest.memoryMb || 0);
+      totalStorageGb += Number(rest.storageGb || 0);
+      liveCpuMillicores += cpuMillicores;
+      liveMemoryUsedMb += memoryUsedMb;
+      if (rest.status !== 'SUSPENDED' && rest.status !== 'TERMINATED') {
+        totalMonthlyRunRate += Number(rest.monthlyPrice || 0);
+      }
+
+      return {
+        ...rest,
+        publicIp: cfg?.publicIp || rest.host,
+        customerName: user?.name ? decryptDeterministic(user.name) || user.name : 'Customer',
+        customerEmail: user?.email ? decryptDeterministic(user.email) || user.email : '-',
+        podPhase: usage?.podPhase || (rest.status === 'RUNNING' ? 'Unknown' : 'Stopped'),
+        podReady: Boolean(usage?.podReady),
+        cpuMillicores,
+        cpuLimitMillicores,
+        cpuPercent,
+        memoryUsedMb,
+        memoryLimitMb,
+        memoryPercent,
+        isHighUsage,
+      };
+    });
+
+    const stats = {
+      totalInstances: safe.length,
+      runningCount,
+      buildingCount,
+      stoppedCount,
+      suspendedCount,
+      highUsageCount,
+      totalCpu: Number(totalCpu.toFixed(1)),
+      totalMemoryGb: Number((totalMemoryMb / 1024).toFixed(1)),
+      totalStorageGb,
+      totalMonthlyRunRate,
+      liveCpuCores: Number((liveCpuMillicores / 1000).toFixed(2)),
+      liveMemoryGb: Number((liveMemoryUsedMb / 1024).toFixed(2)),
+      maxInstances: cfg?.maxInstances || capacity?.maxInstances || 100,
+      maxCpu: cfg?.maxCpu || capacity?.maxCpu || 32,
+      maxRamGb: cfg?.maxRamGb || (capacity?.maxRamMb ? Math.round(capacity.maxRamMb / 1024) : 31),
+      maxDiskGb: cfg?.maxDiskGb || capacity?.maxDiskGb || 145,
+      maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
+      publicIp: cfg?.publicIp || '202.10.40.24',
+    };
+
+    return NextResponse.json({ success: true, services: safe, data: safe, stats, capacity });
   } catch (error: any) {
     console.error('[Admin NAT VPS GET] Error:', error);
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });

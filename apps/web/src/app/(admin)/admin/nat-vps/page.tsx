@@ -1,17 +1,28 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Server,
   RefreshCw,
   Search,
-  PauseCircle,
-  PlayCircle,
+  Play,
+  Square,
+  RotateCw,
   Trash2,
   ExternalLink,
-  Loader2,
-  Terminal,
+  Settings,
+  Cpu,
+  Activity,
+  Copy,
+  Check,
+  ShieldAlert,
+  ShieldCheck,
+  User,
+  Flame,
+  Gauge,
+  AlertTriangle,
+  X,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -19,255 +30,1130 @@ import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
+interface AdminNatVpsItem {
+  id: number;
+  userId: number;
+  name: string;
+  subdomain: string;
+  host: string;
+  publicIp: string;
+  sshPort: number;
+  osTemplate: string;
+  planName: string;
+  cpuShares: number;
+  memoryMb: number;
+  storageGb: number;
+  bandwidthMbps?: number | null;
+  billingMode: string;
+  monthlyPrice: number;
+  hourlyRate: number;
+  accumulatedCost: number;
+  status: string;
+  suspendReason: string | null;
+  customerName: string;
+  customerEmail: string;
+  podPhase: string;
+  podReady: boolean;
+  cpuMillicores: number;
+  cpuLimitMillicores: number;
+  cpuPercent: number;
+  memoryUsedMb: number;
+  memoryLimitMb: number;
+  memoryPercent: number;
+  isHighUsage: boolean;
+  portForwards?: Array<{ id: number; publicPort: number; internalPort: number; protocol: string }>;
+  domains?: Array<{ id: number; domain: string; targetPort: number; isDefault: boolean }>;
+  createdAt: string;
+}
+
+interface NatVpsClusterStats {
+  totalInstances: number;
+  runningCount: number;
+  buildingCount: number;
+  stoppedCount: number;
+  suspendedCount: number;
+  highUsageCount: number;
+  totalCpu: number;
+  totalMemoryGb: number;
+  totalStorageGb: number;
+  totalMonthlyRunRate: number;
+  liveCpuCores: number;
+  liveMemoryGb: number;
+  maxInstances: number;
+  maxCpu: number;
+  maxRamGb: number;
+  maxDiskGb: number;
+  maxBandwidthMbps: number;
+  publicIp: string;
+}
+
+const SUSPEND_REASON_PRESETS = [
+  "High CPU / Memory Abuse (Protecting Neighboring Pods)",
+  "Crypto Mining / Unauthorized Stress Testing",
+  "Excessive Network Flood / DDoS Activity",
+  "Suspended by Administrator",
+];
+
+function getUsageTone(percent: number) {
+  if (percent >= 80) {
+    return {
+      bar: "bg-rose-500",
+      text: "text-rose-400",
+      badge: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+    };
+  }
+  if (percent >= 60) {
+    return {
+      bar: "bg-amber-400",
+      text: "text-amber-400",
+      badge: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    };
+  }
+  return {
+    bar: "bg-emerald-400",
+    text: "text-emerald-400",
+    badge: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  };
+}
+
 export default function AdminNatVpsPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
+  const [services, setServices] = useState<AdminNatVpsItem[]>([]);
+  const [stats, setStats] = useState<NatVpsClusterStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [services, setServices] = useState<any[]>([]);
-  const [search, setSearch] = useState("");
-  const [confirmState, setConfirmState] = useState<{
-    open: boolean;
-    title: string;
-    message: string;
-    variant: "danger" | "warning" | "success";
-    onConfirm: () => Promise<void>;
+  const [refreshing, setRefreshing] = useState(false);
+  const [liveAutoRefresh, setLiveAutoRefresh] = useState(true);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
+  const [sortBy, setSortBy] = useState<"newest" | "cpu" | "ram">("newest");
+
+  const [poweringId, setPoweringId] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const [actionModal, setActionModal] = useState<{
+    svc: AdminNatVpsItem;
+    action: "start" | "stop" | "restart" | "unsuspend";
   } | null>(null);
 
-  const fetchAll = async () => {
-    setLoading(true);
+  const [suspendTarget, setSuspendTarget] = useState<AdminNatVpsItem | null>(null);
+  const [suspendReason, setSuspendReason] = useState(SUSPEND_REASON_PRESETS[0]);
+  const [suspending, setSuspending] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<AdminNatVpsItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchAll = useCallback(async (silent = false) => {
     try {
+      if (!silent) setRefreshing(true);
       const res = await fetch("/api/admin/nat-vps");
       const json = await res.json();
-      if (json.success) {
-        setServices(json.data?.services || json.services || []);
-      } else {
+      if (res.ok && json.success) {
+        setServices(json.services || json.data || []);
+        setStats(json.stats || null);
+      } else if (!silent) {
         toast.error(json.error || "Failed to load NAT VPS cluster instances");
       }
     } catch {
-      toast.error("Failed to fetch NAT VPS instances");
+      if (!silent) toast.error("Failed to connect to NAT VPS admin API");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAll();
-  }, []);
+  }, [fetchAll]);
 
-  const handleToggleSuspend = (svc: any) => {
-    const isSuspended = svc.status === "SUSPENDED";
-    setConfirmState({
-      open: true,
-      title: isSuspended ? "Unsuspend NAT VPS" : "Suspend NAT VPS",
-      message: isSuspended
-        ? `Reactivate "${svc.name}" and scale container back to 1 replica?`
-        : `Suspend "${svc.name}" (scales pod to 0 and starts 3-day grace period)?`,
-      variant: isSuspended ? "success" : "warning",
-      onConfirm: async () => {
-        const toastId = toast.loading(isSuspended ? "Unsuspending..." : "Suspending...");
-        try {
-          const res = await fetch(`/api/admin/services/nat-vps/${svc.id}/status`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              status: isSuspended ? "RUNNING" : "SUSPENDED",
-              reason: isSuspended ? null : "Suspended by Administrator",
-            }),
-          });
-          const json = await res.json();
-          if (!res.ok) {
-            toast.error(json.error || "Operation failed", { id: toastId });
-            return;
-          }
-          toast.success(isSuspended ? "NAT VPS reactivated" : "NAT VPS suspended", { id: toastId });
-          fetchAll();
-        } catch {
-          toast.error("Request failed", { id: toastId });
-        }
-      },
-    });
+  useEffect(() => {
+    if (!liveAutoRefresh) return;
+    const timer = setInterval(() => {
+      fetchAll(true);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [liveAutoRefresh, fetchAll]);
+
+  const copyToClipboard = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    toast.success("Copied to clipboard");
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleTerminate = (svc: any) => {
-    setConfirmState({
-      open: true,
-      title: "Terminate NAT VPS",
-      message: `Permanently terminate "${svc.name}" and delete its Kubernetes pod, PVC storage, NodePorts, and Ingress rules?`,
-      variant: "danger",
-      onConfirm: async () => {
-        const toastId = toast.loading("Terminating NAT VPS...");
-        try {
-          const res = await fetch(`/api/admin/services/nat-vps/${svc.id}?hard=true`, {
-            method: "DELETE",
-          });
-          const json = await res.json();
-          if (!res.ok) {
-            toast.error(json.error || "Failed to delete", { id: toastId });
-            return;
-          }
-          toast.success("NAT VPS terminated and deleted", { id: toastId });
-          fetchAll();
-        } catch {
-          toast.error("Request failed", { id: toastId });
-        }
-      },
-    });
+  const handlePowerAction = async (
+    id: number,
+    action: "start" | "stop" | "restart" | "unsuspend"
+  ) => {
+    setPoweringId(id);
+    const labelMap = {
+      start: "Starting",
+      stop: "Stopping",
+      restart: "Restarting",
+      unsuspend: "Unsuspending",
+    };
+    const toastId = toast.loading(`${labelMap[action]} NAT VPS...`);
+    try {
+      const res = await fetch("/api/admin/nat-vps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(json.message || "Operation completed", { id: toastId });
+        fetchAll(true);
+      } else {
+        toast.error(json.error || "Operation failed", { id: toastId });
+      }
+    } catch {
+      toast.error("Failed to execute action", { id: toastId });
+    } finally {
+      setPoweringId(null);
+      setActionModal(null);
+    }
   };
 
-  const filtered = services.filter((s) => {
-    const q = search.toLowerCase();
+  const handleConfirmSuspend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!suspendTarget) return;
+    setSuspending(true);
+    const toastId = toast.loading(`Suspending ${suspendTarget.name}...`);
+    try {
+      const res = await fetch("/api/admin/nat-vps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: suspendTarget.id,
+          action: "suspend",
+          reason: suspendReason.trim() || "Suspended due to high resource usage",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(json.message || "NAT VPS suspended & scaled to 0", { id: toastId });
+        setSuspendTarget(null);
+        fetchAll(true);
+      } else {
+        toast.error(json.error || "Failed to suspend NAT VPS", { id: toastId });
+      }
+    } catch {
+      toast.error("Request failed", { id: toastId });
+    } finally {
+      setSuspending(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    const toastId = toast.loading(`Terminating ${deleteTarget.name}...`);
+    try {
+      const res = await fetch(`/api/admin/services/nat-vps/${deleteTarget.id}?hard=true`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (res.ok) {
+        toast.success("NAT VPS permanently deleted from cluster", { id: toastId });
+        setDeleteTarget(null);
+        fetchAll(true);
+      } else {
+        toast.error(json.error || "Failed to delete NAT VPS", { id: toastId });
+      }
+    } catch {
+      toast.error("Request failed", { id: toastId });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const filtered = services
+    .filter((svc) => {
+      if (selectedStatus === "HIGH_USAGE") {
+        if (!svc.isHighUsage) return false;
+      } else if (selectedStatus !== "ALL") {
+        if (svc.status !== selectedStatus) return false;
+      }
+
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        svc.name.toLowerCase().includes(q) ||
+        svc.subdomain.toLowerCase().includes(q) ||
+        svc.customerName.toLowerCase().includes(q) ||
+        svc.customerEmail.toLowerCase().includes(q) ||
+        svc.osTemplate.toLowerCase().includes(q) ||
+        svc.planName.toLowerCase().includes(q) ||
+        String(svc.sshPort).includes(q) ||
+        (svc.publicIp || "").toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "cpu") return b.cpuPercent - a.cpuPercent || b.cpuMillicores - a.cpuMillicores;
+      if (sortBy === "ram") return b.memoryPercent - a.memoryPercent || b.memoryUsedMb - a.memoryUsedMb;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  const renderStatusBadge = (svc: AdminNatVpsItem) => {
+    const status = svc.status;
+    const badgeStyles =
+      status === "RUNNING"
+        ? isDark
+          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : status === "BUILDING" || status === "PROVISIONING"
+          ? isDark
+            ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
+            : "bg-cyan-50 text-cyan-700 border-cyan-200"
+          : status === "SUSPENDED"
+            ? isDark
+              ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+              : "bg-rose-50 text-rose-700 border-rose-200"
+            : isDark
+              ? "bg-zinc-500/15 text-zinc-400 border-zinc-500/30"
+              : "bg-slate-100 text-slate-600 border-slate-200";
+
     return (
-      !q ||
-      (s.name || "").toLowerCase().includes(q) ||
-      (s.osTemplate || "").toLowerCase().includes(q) ||
-      (s.user?.email || "").toLowerCase().includes(q) ||
-      String(s.sshPort || "").includes(q)
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 uppercase",
+          badgeStyles
+        )}
+      >
+        {status === "RUNNING" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
+        {(status === "BUILDING" || status === "PROVISIONING") && (
+          <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+        )}
+        {status}
+      </span>
     );
-  });
+  };
+
+  const renderResourceMeters = (svc: AdminNatVpsItem) => {
+    const cpuTone = getUsageTone(svc.cpuPercent);
+    const ramTone = getUsageTone(svc.memoryPercent);
+
+    if (svc.status !== "RUNNING") {
+      return (
+        <div className="text-[11px] text-zinc-500 italic">
+          Pod inactive ({svc.podPhase || svc.status})
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 min-w-[165px]">
+        <div>
+          <div className="flex items-center justify-between text-[11px] mb-1">
+            <span className={cn("font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+              CPU ({svc.cpuMillicores}m / {svc.cpuLimitMillicores}m)
+            </span>
+            <span className={cn("font-bold font-mono", cpuTone.text)}>{svc.cpuPercent}%</span>
+          </div>
+          <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.07]" : "bg-slate-200")}>
+            <div
+              className={cn("h-full rounded-full transition-all duration-500", cpuTone.bar)}
+              style={{ width: `${Math.min(100, Math.max(2, svc.cpuPercent))}%` }}
+            />
+          </div>
+        </div>
+        <div>
+          <div className="flex items-center justify-between text-[11px] mb-1">
+            <span className={cn("font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+              RAM ({svc.memoryUsedMb} / {svc.memoryLimitMb} MB)
+            </span>
+            <span className={cn("font-bold font-mono", ramTone.text)}>{svc.memoryPercent}%</span>
+          </div>
+          <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.07]" : "bg-slate-200")}>
+            <div
+              className={cn("h-full rounded-full transition-all duration-500", ramTone.bar)}
+              style={{ width: `${Math.min(100, Math.max(2, svc.memoryPercent))}%` }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-full pb-16">
+      {/* Top Banner Header (Consistent with App Platform Admin) */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className={cn("text-2xl font-bold flex items-center gap-2.5", isDark ? "text-white" : "text-slate-900")}>
-            <Terminal className="w-6 h-6 text-cyan-400" />
-            <span>NAT VPS Cluster Manager</span>
+          <h1
+            className={cn(
+              "text-xl sm:text-2xl font-bold mb-1 tracking-tight",
+              isDark ? "text-white" : "text-slate-900"
+            )}
+          >
+            NAT VPS Clusters
           </h1>
-          <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Manage all customer container NAT VPS instances, SSH NodePorts (30000 - 32767), and Traefik HTTPS web routes.
+          <p className={cn("text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+            Monitor live CPU &amp; RAM consumption, detect abusive workloads, and manage Kubernetes NAT VPS pods.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setLiveAutoRefresh((v) => !v)}
+            className={cn(
+              "h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
+              liveAutoRefresh
+                ? isDark
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                  : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : isDark
+                  ? "border-white/10 bg-white/5 text-zinc-400"
+                  : "border-slate-200 bg-white text-slate-600"
+            )}
+          >
+            <span className={cn("w-2 h-2 rounded-full", liveAutoRefresh ? "bg-emerald-400 animate-pulse" : "bg-zinc-500")} />
+            <span>{liveAutoRefresh ? "Live 10s" : "Paused"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fetchAll()}
+            disabled={refreshing || loading}
+            className={cn(
+              "h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
+              isDark
+                ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
+                : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
+            )}
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5", (refreshing || loading) && "animate-spin text-cyan-400")} />
+            <span>Refresh</span>
+          </button>
+
+          <Link
+            href="/admin/resource-finding"
+            className={cn(
+              "h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 border",
+              isDark
+                ? "bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-400 border-cyan-500/20"
+                : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
+            )}
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Node Monitor</span>
+          </Link>
+
           <Link
             href="/admin/settings?tab=nat-vps"
-            className="px-4 py-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-xs font-bold"
+            className="h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
           >
-            Cluster Settings
+            <Settings className="w-3.5 h-3.5" />
+            <span>Settings</span>
           </Link>
-          <button
-            onClick={fetchAll}
-            className={cn("px-4 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer", isDark ? "border-white/10 text-zinc-300" : "border-slate-200 text-slate-700")}
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-          </button>
         </div>
       </div>
 
-      <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by instance, customer email, OS, or port..."
-          className={cn("w-full rounded-xl border pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-[#101014] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
-        />
+      {/* Stats Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          className={cn(
+            "rounded-2xl border p-5 transition-all",
+            isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
+          )}
+        >
+          <div className="flex items-start justify-between gap-2 mb-2.5">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+              TOTAL INSTANCES
+            </span>
+            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+              <Server className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className={cn("text-2xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+              {stats?.totalInstances ?? services.length}
+            </span>
+            <span className={cn("text-xs font-medium", isDark ? "text-zinc-500" : "text-slate-400")}>
+              / {stats?.maxInstances ?? 100} max
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span className="text-emerald-400">{stats?.runningCount ?? 0} Running</span>
+            <span className="text-zinc-500">•</span>
+            <span className="text-zinc-400">{stats?.stoppedCount ?? 0} Stopped</span>
+            <span className="text-zinc-500">•</span>
+            <span className="text-rose-400">{stats?.suspendedCount ?? 0} Suspended</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSelectedStatus(selectedStatus === "HIGH_USAGE" ? "ALL" : "HIGH_USAGE")}
+          className={cn(
+            "rounded-2xl border p-5 transition-all text-left cursor-pointer",
+            (stats?.highUsageCount ?? 0) > 0
+              ? isDark
+                ? "bg-rose-950/20 border-rose-500/30 hover:border-rose-400/50"
+                : "bg-rose-50/70 border-rose-200 hover:border-rose-300"
+              : isDark
+                ? "bg-[#0c0c0e] border-white/[0.08] hover:border-white/20"
+                : "bg-white border-slate-200 shadow-xs"
+          )}
+        >
+          <div className="flex items-start justify-between gap-2 mb-2.5">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+              LIVE USAGE &amp; ABUSE
+            </span>
+            <div className={cn(
+              "w-9 h-9 rounded-xl border flex items-center justify-center",
+              (stats?.highUsageCount ?? 0) > 0
+                ? "bg-rose-500/15 border-rose-500/30 text-rose-400"
+                : isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+            )}>
+              <Flame className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className={cn("text-2xl font-black tracking-tight", (stats?.highUsageCount ?? 0) > 0 ? "text-rose-400" : isDark ? "text-white" : "text-slate-900")}>
+              {stats?.highUsageCount ?? 0}
+            </span>
+            <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+              pods &ge; 80% load
+            </span>
+          </div>
+          <div className="mt-2 text-[11px] font-semibold text-zinc-400">
+            Live Cluster: <span className="text-cyan-400">{stats?.liveCpuCores ?? 0} vCPU</span> • <span className="text-cyan-400">{stats?.liveMemoryGb ?? 0} GB RAM</span>
+          </div>
+        </button>
+
+        <div
+          className={cn(
+            "rounded-2xl border p-5 transition-all",
+            isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
+          )}
+        >
+          <div className="flex items-start justify-between gap-2 mb-2.5">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+              CLUSTER ALLOCATION
+            </span>
+            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-indigo-500/15 border-indigo-500/25 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-700")}>
+              <Cpu className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className={cn("text-2xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+              {stats?.totalCpu ?? 0}
+            </span>
+            <span className={cn("text-xs font-medium", isDark ? "text-zinc-500" : "text-slate-400")}>
+              / {stats?.maxCpu ?? 32} vCPU
+            </span>
+          </div>
+          <div className="mt-2 text-[11px] font-semibold text-zinc-400">
+            RAM {stats?.totalMemoryGb ?? 0}/{stats?.maxRamGb ?? 31} GB • Disk {stats?.totalStorageGb ?? 0}/{stats?.maxDiskGb ?? 145} GB
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "rounded-2xl border p-5 transition-all",
+            isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs"
+          )}
+        >
+          <div className="flex items-start justify-between gap-2 mb-2.5">
+            <span className={cn("text-[10px] sm:text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+              MONTHLY RUN RATE
+            </span>
+            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700")}>
+              <Gauge className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className={cn("text-xl sm:text-2xl font-black tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
+              {formatRupiah(stats?.totalMonthlyRunRate ?? 0)}
+            </span>
+          </div>
+          <div className="mt-2 text-[11px] font-semibold text-zinc-400">
+            Public NAT IP: <span className="font-mono text-cyan-400">{stats?.publicIp || "202.10.40.24"}</span>
+          </div>
+        </div>
       </div>
 
-      <div className={cn("rounded-2xl border overflow-hidden", isDark ? "bg-[#101014]/70 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm")}>
+      {/* Filter, Search & Sort Controls */}
+      <div
+        className={cn(
+          "rounded-2xl border p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3",
+          isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200 shadow-xs"
+        )}
+      >
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
+          {[
+            { id: "ALL", label: `All (${services.length})` },
+            { id: "HIGH_USAGE", label: `High Usage (${stats?.highUsageCount ?? 0})` },
+            { id: "RUNNING", label: `Running (${stats?.runningCount ?? 0})` },
+            { id: "STOPPED", label: `Stopped (${stats?.stoppedCount ?? 0})` },
+            { id: "SUSPENDED", label: `Suspended (${stats?.suspendedCount ?? 0})` },
+          ].map((tab) => {
+            const active = selectedStatus === tab.id;
+            const isAlertTab = tab.id === "HIGH_USAGE";
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSelectedStatus(tab.id)}
+                className={cn(
+                  "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border cursor-pointer",
+                  active
+                    ? isAlertTab
+                      ? "bg-rose-500 text-white border-rose-500"
+                      : "bg-cyan-400 text-slate-950 border-cyan-400"
+                    : isAlertTab && (stats?.highUsageCount ?? 0) > 0
+                      ? "bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20"
+                      : isDark
+                        ? "bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white"
+                        : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900"
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex items-center gap-1.5">
+            {[
+              { id: "newest" as const, label: "Newest" },
+              { id: "cpu" as const, label: "Top CPU" },
+              { id: "ram" as const, label: "Top RAM" },
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSortBy(s.id)}
+                className={cn(
+                  "px-2.5 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer",
+                  sortBy === s.id
+                    ? isDark
+                      ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                      : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                    : isDark
+                      ? "bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white"
+                      : "bg-slate-50 border-slate-200 text-slate-600"
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search instance, customer, IP, port..."
+              className={cn(
+                "w-full rounded-xl border pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-cyan-500",
+                isDark ? "bg-black/40 border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+              )}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Instances List */}
+      <div
+        className={cn(
+          "rounded-2xl border overflow-hidden",
+          isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200 shadow-xs"
+        )}
+      >
         {loading ? (
-          <div className="p-12 flex items-center justify-center gap-2 text-xs text-zinc-400">
-            <Loader2 className="w-5 h-5 animate-spin text-cyan-400" /> Loading NAT VPS cluster instances...
+          <div className="p-12 flex items-center justify-center gap-2.5 text-xs text-zinc-400">
+            <RefreshCw className="w-5 h-5 animate-spin text-cyan-400" />
+            <span>Loading NAT VPS cluster instances &amp; live pod metrics...</span>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-12 text-center text-xs text-zinc-500">No NAT VPS instances found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className={cn("border-b text-[11px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
-                  <th className="p-4">Instance</th>
-                  <th className="p-4">Customer</th>
-                  <th className="p-4">Specs &amp; OS</th>
-                  <th className="p-4">SSH / Web</th>
-                  <th className="p-4">Billing</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.05] text-xs">
-                {filtered.map((svc) => (
-                  <tr key={svc.id} className={cn(isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50")}>
-                    <td className="p-4 font-bold">
-                      <div className={cn("flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                        <Server className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span>{svc.name}</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-zinc-500">ID #{svc.id}</span>
-                    </td>
-                    <td className="p-4">
-                      {svc.user ? (
-                        <Link href={`/admin/customers/${svc.userId}`} className="text-cyan-400 hover:underline font-medium">
-                          {svc.user.name || svc.user.email}
-                        </Link>
-                      ) : (
-                        <span className="text-zinc-500">User #{svc.userId}</span>
-                      )}
-                    </td>
-                    <td className="p-4">
-                      <div className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>{svc.osTemplate} ({svc.planName})</div>
-                      <div className="text-[11px] text-zinc-500">{svc.cpuShares} vCPU • {svc.memoryMb} MB • {svc.storageGb} GB HDD</div>
-                    </td>
-                    <td className="p-4 font-mono text-[11px]">
-                      <div className="text-cyan-400">{svc.host}:{svc.sshPort}</div>
-                      <div className="text-zinc-500">{svc.subdomain}.{svc.host}</div>
-                    </td>
-                    <td className="p-4">
-                      <div className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>
-                        {svc.billingMode === "MONTHLY" ? `${formatRupiah(svc.monthlyPrice)}/mo` : `${formatRupiah(svc.hourlyRate)}/hr`}
-                      </div>
-                      <div className="text-[10px] text-zinc-500">Accrued: {formatRupiah(svc.accumulatedCost || 0)}</div>
-                    </td>
-                    <td className="p-4">
-                      <span className={cn(
-                        "px-2 py-0.5 rounded text-[10px] font-bold uppercase border",
-                        svc.status === "RUNNING"
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                          : svc.status === "SUSPENDED"
-                          ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                          : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                      )}>
-                        {svc.status}
-                      </span>
-                    </td>
-                    <td className="p-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Link href={`/dashboard/nat-vps/${svc.id}`} className="p-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/10 text-cyan-400" title="Open Console">
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </Link>
-                        <button
-                          onClick={() => handleToggleSuspend(svc)}
-                          className="p-1.5 rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-400 cursor-pointer"
-                          title={svc.status === "SUSPENDED" ? "Unsuspend" : "Suspend"}
-                        >
-                          {svc.status === "SUSPENDED" ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}
-                        </button>
-                        <button
-                          onClick={() => handleTerminate(svc)}
-                          className="p-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 cursor-pointer"
-                          title="Terminate & Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="p-12 text-center">
+            <Server className="w-8 h-8 text-zinc-500 mx-auto mb-2.5 opacity-60" />
+            <p className={cn("text-sm font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+              No NAT VPS Instances Found
+            </p>
+            <p className="text-xs text-zinc-500 mt-1">
+              Try adjusting your status filter or search query.
+            </p>
           </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr
+                    className={cn(
+                      "border-b text-[11px] font-bold uppercase tracking-wider",
+                      isDark ? "border-white/[0.06] text-zinc-500 bg-white/[0.015]" : "border-slate-200 text-slate-500 bg-slate-50"
+                    )}
+                  >
+                    <th className="p-4">Instance &amp; Endpoint</th>
+                    <th className="p-4">Customer</th>
+                    <th className="p-4">Specs &amp; Network</th>
+                    <th className="p-4">Live Resource Usage</th>
+                    <th className="p-4">Status &amp; Billing</th>
+                    <th className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className={cn("divide-y text-xs", isDark ? "divide-white/[0.05]" : "divide-slate-100")}>
+                  {filtered.map((svc) => {
+                    const endpoint = `${svc.publicIp || svc.host}:${svc.sshPort}`;
+                    const busy = poweringId === svc.id;
+                    return (
+                      <tr
+                        key={svc.id}
+                        className={cn(
+                          "transition-colors",
+                          svc.isHighUsage
+                            ? isDark
+                              ? "bg-rose-950/10 hover:bg-rose-950/20"
+                              : "bg-rose-50/40 hover:bg-rose-50"
+                            : isDark
+                              ? "hover:bg-white/[0.02]"
+                              : "hover:bg-slate-50"
+                        )}
+                      >
+                        <td className="p-4">
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={cn(
+                                "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
+                                svc.isHighUsage
+                                  ? "bg-rose-500/15 border-rose-500/30 text-rose-400"
+                                  : isDark
+                                    ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+                                    : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                              )}
+                            >
+                              <Server className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className={cn("font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
+                                  {svc.name}
+                                </span>
+                                <span className="text-[10px] font-mono text-zinc-500">#{svc.id}</span>
+                                {svc.isHighUsage && (
+                                  <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[9px] font-extrabold uppercase">
+                                    HIGH LOAD
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5 font-mono text-[11px] text-cyan-400">
+                                <span>{endpoint}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => copyToClipboard(endpoint, `ep-${svc.id}`)}
+                                  className="text-zinc-500 hover:text-cyan-400 cursor-pointer"
+                                  title="Copy IP:Port"
+                                >
+                                  {copiedId === `ep-${svc.id}` ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="p-4">
+                          <Link
+                            href={`/admin/customers/${svc.userId}`}
+                            className="inline-flex items-center gap-1.5 text-cyan-400 hover:underline font-semibold"
+                          >
+                            <User className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate max-w-[160px]">{svc.customerName}</span>
+                          </Link>
+                          <div className="text-[11px] text-zinc-500 truncate max-w-[180px]">{svc.customerEmail}</div>
+                        </td>
+
+                        <td className="p-4">
+                          <div className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>
+                            {svc.osTemplate} • {svc.planName}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 mt-0.5">
+                            {svc.cpuShares} vCPU • {svc.memoryMb} MB • {svc.storageGb} GB •{" "}
+                            <span className="text-cyan-400 font-semibold">{svc.bandwidthMbps || 100} Mbps</span>
+                          </div>
+                        </td>
+
+                        <td className="p-4">{renderResourceMeters(svc)}</td>
+
+                        <td className="p-4">
+                          <div className="flex flex-col items-start gap-1">
+                            {renderStatusBadge(svc)}
+                            <span className={cn("text-[11px] font-semibold mt-0.5", isDark ? "text-zinc-300" : "text-slate-700")}>
+                              {svc.billingMode === "MONTHLY"
+                                ? `${formatRupiah(svc.monthlyPrice)}/mo`
+                                : `${formatRupiah(svc.hourlyRate)}/hr`}
+                            </span>
+                            {svc.suspendReason && svc.status === "SUSPENDED" && (
+                              <span className="text-[10px] text-rose-400 truncate max-w-[160px]" title={svc.suspendReason}>
+                                {svc.suspendReason}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="p-4 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {svc.status === "STOPPED" && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setActionModal({ svc, action: "start" })}
+                                className="p-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer disabled:opacity-50"
+                                title="Start Instance"
+                              >
+                                <Play className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {svc.status === "RUNNING" && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => setActionModal({ svc, action: "restart" })}
+                                  className={cn(
+                                    "p-2 rounded-xl border cursor-pointer disabled:opacity-50",
+                                    isDark ? "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10" : "border-slate-200 bg-slate-50 text-slate-700"
+                                  )}
+                                  title="Restart Pod"
+                                >
+                                  <RotateCw className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => setActionModal({ svc, action: "stop" })}
+                                  className="p-2 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 cursor-pointer disabled:opacity-50"
+                                  title="Stop Instance"
+                                >
+                                  <Square className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                            {svc.status === "SUSPENDED" ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setActionModal({ svc, action: "unsuspend" })}
+                                className="p-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer disabled:opacity-50"
+                                title="Unsuspend Instance"
+                              >
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  setSuspendReason(
+                                    svc.isHighUsage ? SUSPEND_REASON_PRESETS[0] : SUSPEND_REASON_PRESETS[3]
+                                  );
+                                  setSuspendTarget(svc);
+                                }}
+                                className="p-2 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                                title="Suspend Instance (Abuse / Billing)"
+                              >
+                                <ShieldAlert className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
+                            <Link
+                              href={`/dashboard/nat-vps/${svc.id}`}
+                              className="p-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20"
+                              title="Open Customer Console"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </Link>
+
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => setDeleteTarget(svc)}
+                              className="p-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                              title="Terminate & Delete Permanently"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile & Tablet Responsive Cards */}
+            <div className="lg:hidden divide-y divide-white/[0.06]">
+              {filtered.map((svc) => {
+                const endpoint = `${svc.publicIp || svc.host}:${svc.sshPort}`;
+                const busy = poweringId === svc.id;
+                return (
+                  <div
+                    key={svc.id}
+                    className={cn(
+                      "p-4 space-y-3.5",
+                      svc.isHighUsage && (isDark ? "bg-rose-950/15" : "bg-rose-50/40")
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={cn("font-bold text-sm", isDark ? "text-white" : "text-slate-900")}>
+                            {svc.name}
+                          </span>
+                          <span className="text-[10px] font-mono text-zinc-500">#{svc.id}</span>
+                          {svc.isHighUsage && (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[9px] font-extrabold uppercase">
+                              HIGH LOAD
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 font-mono text-xs text-cyan-400">
+                          <span>{endpoint}</span>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard(endpoint, `m-ep-${svc.id}`)}
+                            className="text-zinc-500 hover:text-cyan-400 cursor-pointer"
+                          >
+                            {copiedId === `m-ep-${svc.id}` ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                      {renderStatusBadge(svc)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className={cn("p-2.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                        <span className="text-[10px] uppercase font-bold text-zinc-500 block">Customer</span>
+                        <Link href={`/admin/customers/${svc.userId}`} className="text-cyan-400 font-semibold truncate block mt-0.5">
+                          {svc.customerName}
+                        </Link>
+                      </div>
+                      <div className={cn("p-2.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                        <span className="text-[10px] uppercase font-bold text-zinc-500 block">Specs &amp; Rate</span>
+                        <span className={cn("font-semibold block mt-0.5 truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
+                          {svc.cpuShares}C / {svc.memoryMb}M • {svc.bandwidthMbps || 100} Mbps
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+                      {renderResourceMeters(svc)}
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+                      {svc.status === "RUNNING" && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setActionModal({ svc, action: "restart" })}
+                            className={cn(
+                              "px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer",
+                              isDark ? "border-white/10 bg-white/5 text-zinc-200" : "border-slate-200 bg-white text-slate-700"
+                            )}
+                          >
+                            <RotateCw className="w-3.5 h-3.5" /> Restart
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setActionModal({ svc, action: "stop" })}
+                            className="px-3 py-2 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Square className="w-3.5 h-3.5" /> Stop
+                          </button>
+                        </>
+                      )}
+                      {svc.status === "STOPPED" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setActionModal({ svc, action: "start" })}
+                          className="px-3 py-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5" /> Start
+                        </button>
+                      )}
+                      {svc.status === "SUSPENDED" ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setActionModal({ svc, action: "unsuspend" })}
+                          className="px-3 py-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" /> Unsuspend
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setSuspendReason(
+                              svc.isHighUsage ? SUSPEND_REASON_PRESETS[0] : SUSPEND_REASON_PRESETS[3]
+                            );
+                            setSuspendTarget(svc);
+                          }}
+                          className="px-3 py-2 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <ShieldAlert className="w-3.5 h-3.5" /> Suspend
+                        </button>
+                      )}
+                      <Link
+                        href={`/dashboard/nat-vps/${svc.id}`}
+                        className="px-3 py-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-xs font-bold flex items-center justify-center gap-1.5"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Console
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setDeleteTarget(svc)}
+                        className="px-3 py-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
-      {confirmState && (
+      {/* Suspend with Abuse Reason Modal */}
+      {suspendTarget && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#0c0c0e] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Suspend NAT VPS Pod</h3>
+                  <p className="text-xs text-zinc-400">
+                    {suspendTarget.name} ({suspendTarget.customerName})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSuspendTarget(null)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+              Suspending scales the Kubernetes deployment to <strong className="text-rose-400">0 replicas</strong> immediately to protect neighboring pods, starts the 3-day grace period, and notifies the customer by email.
+            </p>
+
+            <form onSubmit={handleConfirmSuspend} className="space-y-3">
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
+                  Quick Reason Presets
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUSPEND_REASON_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setSuspendReason(preset)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg border text-[11px] font-medium text-left cursor-pointer transition-all",
+                        suspendReason === preset
+                          ? "bg-rose-500/20 border-rose-500/40 text-rose-300"
+                          : isDark
+                            ? "bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-white"
+                            : "bg-slate-50 border-slate-200 text-slate-600"
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
+                  Suspend Reason (Sent to Customer)
+                </label>
+                <textarea
+                  rows={2}
+                  value={suspendReason}
+                  onChange={(e) => setSuspendReason(e.target.value)}
+                  required
+                  className={cn(
+                    "w-full rounded-xl border px-3 py-2 text-xs focus:outline-none focus:border-rose-500",
+                    isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSuspendTarget(null)}
+                  className={cn(
+                    "px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer",
+                    isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700"
+                  )}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={suspending}
+                  className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {suspending ? "Suspending..." : "Suspend & Scale to 0"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Power Action Confirm Modal */}
+      {actionModal && (
         <ConfirmModal
-          isOpen={confirmState.open}
-          onClose={() => setConfirmState(null)}
-          onConfirm={confirmState.onConfirm}
-          title={confirmState.title}
-          description={confirmState.message}
-          variant={confirmState.variant}
+          isOpen={true}
+          onClose={() => setActionModal(null)}
+          onConfirm={() => handlePowerAction(actionModal.svc.id, actionModal.action)}
+          title={`${actionModal.action.toUpperCase()} NAT VPS`}
+          description={`Are you sure you want to ${actionModal.action} "${actionModal.svc.name}" (${actionModal.svc.customerName})?`}
+          variant={actionModal.action === "stop" ? "warning" : "success"}
+        />
+      )}
+
+      {/* Delete Confirm Modal */}
+      {deleteTarget && (
+        <ConfirmModal
+          isOpen={true}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          isLoading={deleting}
+          title="Permanently Delete NAT VPS"
+          description={`Permanently terminate "${deleteTarget.name}" and delete its Kubernetes pod, PVC storage, NodePorts, and Ingress rules?`}
+          variant="danger"
         />
       )}
     </div>

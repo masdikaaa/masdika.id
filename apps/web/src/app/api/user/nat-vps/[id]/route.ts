@@ -195,8 +195,21 @@ export async function POST(
       });
     }
 
-    if (action === 'reset-password') {
-      const newPlain = generateNatVpsPassword(16);
+    if (action === 'reset-password' || action === 'change-password') {
+      let newPlain: string;
+      if (action === 'change-password') {
+        const customPwd = typeof body.password === 'string' ? body.password : '';
+        if (customPwd.length < 8 || customPwd.length > 64 || /[\r\n\0]/.test(customPwd)) {
+          return NextResponse.json(
+            { error: 'Password must be between 8 and 64 characters.' },
+            { status: 400 }
+          );
+        }
+        newPlain = customPwd;
+      } else {
+        newPlain = generateNatVpsPassword(16);
+      }
+
       const encryptedPwd = encryptDeterministic(newPlain);
       await prisma.natVpsService.update({
         where: { id: vps.id },
@@ -206,7 +219,11 @@ export async function POST(
         await execNatVpsCommand(vps, `echo 'root:${newPlain.replace(/'/g, "'\\''")}' | chpasswd`).catch(() => {});
         await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }).catch(() => {});
       }
-      return NextResponse.json({ success: true, message: 'Root password reset successfully.', rootPassword: newPlain });
+      return NextResponse.json({
+        success: true,
+        message: action === 'change-password' ? 'Root password updated successfully.' : 'Root password reset successfully.',
+        rootPassword: newPlain,
+      });
     }
 
     if (action === 'scale') {

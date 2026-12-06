@@ -93,6 +93,9 @@ export default function NatVpsDetailPage() {
   const [upgradeBandwidthMbps, setUpgradeBandwidthMbps] = useState(100);
   const [showReinstallModal, setShowReinstallModal] = useState(false);
   const [reinstallOsId, setReinstallOsId] = useState("");
+  const [showChangePwdModal, setShowChangePwdModal] = useState(false);
+  const [newRootPassword, setNewRootPassword] = useState("");
+  const [showNewRootPassword, setShowNewRootPassword] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
     open: boolean;
     title: string;
@@ -386,22 +389,57 @@ export default function NatVpsDetailPage() {
         </div>
       </div>
 
-      {isProvisioning && (
-        <div className="p-4 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 flex items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Loader2 className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5 animate-spin" />
-            <div className="text-xs text-cyan-100 space-y-0.5">
-              <p className="font-bold text-cyan-300">Building Container &amp; Configuring SSH Access</p>
-              <p className="text-cyan-200/80">
-                {vps.buildMessage || "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready."}
-              </p>
+      {isProvisioning && (() => {
+        const stage = String(vps.buildStage || "PROVISIONING").toUpperCase();
+        const progressMap: Record<string, number> = {
+          PROVISIONING: 15,
+          SCHEDULING: 30,
+          PULLING_IMAGE: 55,
+          CONFIGURING_SSH: 80,
+          ONLINE: 100,
+        };
+        const progressPct = progressMap[stage] ?? 20;
+        const stageLabelMap: Record<string, string> = {
+          PROVISIONING: "Provisioning Resources",
+          SCHEDULING: "Scheduling Pod",
+          PULLING_IMAGE: "Pulling OS & Mounting Storage",
+          CONFIGURING_SSH: "Configuring OpenSSH",
+          ONLINE: "Ready",
+        };
+        const stageLabel = stageLabelMap[stage] || stage;
+
+        return (
+          <div className="p-4 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center shrink-0">
+                  <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                </div>
+                <div className="text-xs text-cyan-100 space-y-0.5 min-w-0">
+                  <p className="font-bold text-cyan-300">Building Container &amp; Configuring SSH Access</p>
+                  <p className="text-cyan-200/80 leading-relaxed">
+                    {vps.buildMessage || "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                <span className="px-2.5 py-1 rounded-lg bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold">
+                  {stageLabel}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 font-mono text-[11px] font-extrabold">
+                  {progressPct}%
+                </span>
+              </div>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-cyan-950/60 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-cyan-400 transition-all duration-500"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-cyan-400/20 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold shrink-0">
-            {vps.buildStage || "PROVISIONING"}
-          </span>
-        </div>
-      )}
+        );
+      })()}
 
       {isSuspended && (
         <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -484,11 +522,22 @@ export default function NatVpsDetailPage() {
                       {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                     </button>
                     <button
+                      onClick={() => {
+                        setNewRootPassword("");
+                        setShowNewRootPassword(false);
+                        setShowChangePwdModal(true);
+                      }}
+                      disabled={!!actionLoading}
+                      className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/15 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+                    >
+                      <KeyRound className="w-3 h-3" /> Change
+                    </button>
+                    <button
                       onClick={() => runAction("reset-password", {}, "Root password reset and applied")}
                       disabled={!!actionLoading}
                       className="px-2 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-bold cursor-pointer flex items-center gap-1"
                     >
-                      <KeyRound className="w-3 h-3" /> Reset
+                      <RotateCw className="w-3 h-3" /> Reset
                     </button>
                   </div>
                 </div>
@@ -1074,6 +1123,69 @@ export default function NatVpsDetailPage() {
                 className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 Reinstall Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showChangePwdModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className={cn("w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl", isDark ? "bg-[#0c0c0e] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900")}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-cyan-400" />
+                <span>Change Root Password</span>
+              </h3>
+              <button onClick={() => setShowChangePwdModal(false)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-600")}>
+              Set a custom SSH root password (8–64 characters). If the container is running, it will be applied immediately.
+            </p>
+            <div className="relative">
+              <input
+                type={showNewRootPassword ? "text" : "password"}
+                value={newRootPassword}
+                onChange={(e) => setNewRootPassword(e.target.value)}
+                placeholder="Enter new root password (min 8 chars)"
+                minLength={8}
+                maxLength={64}
+                className={cn(
+                  "w-full rounded-xl border px-3.5 py-2.5 pr-10 text-xs font-mono focus:outline-none focus:border-cyan-500",
+                  isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                )}
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewRootPassword((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                {showNewRootPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowChangePwdModal(false)}
+                className={cn("px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer", isDark ? "border-white/10 text-zinc-300" : "border-slate-200 text-slate-700")}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!!actionLoading || newRootPassword.length < 8}
+                onClick={async () => {
+                  const res = await runAction("change-password", { password: newRootPassword }, "Root password updated");
+                  if (res) {
+                    setShowChangePwdModal(false);
+                    setNewRootPassword("");
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                Update Password
               </button>
             </div>
           </div>
