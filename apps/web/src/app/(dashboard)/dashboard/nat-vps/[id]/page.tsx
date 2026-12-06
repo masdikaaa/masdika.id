@@ -771,7 +771,7 @@ export default function NatVpsDetailPage() {
           ? vps.bandwidthOptions
           : [100, 150, 200, 250, 300];
         const extraDiskCost = Math.max(0, effDisk - (upgPlan?.storageGb || 10)) * 4000;
-        const extraBwCost = Math.max(0, Math.round((effBw - 100) / 50)) * 5000;
+        const extraBwCost = Math.max(0, Math.round((effBw - 100) / 50)) * 50000;
         const estMonthly = (upgPlan?.monthlyPrice || vps.monthlyPrice) + extraDiskCost + extraBwCost;
         const estHourly = Math.max(14, Math.ceil(estMonthly / 720));
         const userBal = Number(vps.userBalance || 0);
@@ -849,7 +849,7 @@ export default function NatVpsDetailPage() {
                   <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
                     Bandwidth Limit: <span className="text-cyan-400 font-bold">{effBw} Mbps</span>
                   </span>
-                  <span className="text-[11px] text-zinc-500">+Rp 5.000 / 50 Mbps</span>
+                  <span className="text-[11px] text-zinc-500">+Rp 50.000 / 50 Mbps</span>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {bwOptions.map((bw) => {

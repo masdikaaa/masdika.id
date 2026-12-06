@@ -35,7 +35,7 @@ interface NatVpsOsTemplate {
 }
 
 const EXTRA_HDD_PRICE_PER_GB_MO = 4000;
-const EXTRA_BW_PRICE_PER_50MBPS_MO = 5000;
+const EXTRA_BW_PRICE_PER_50MBPS_MO = 50000;
 
 const DISTRO_META: Record<string, { label: string }> = {
   ubuntu: { label: "Ubuntu" },

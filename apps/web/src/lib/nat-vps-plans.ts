@@ -28,7 +28,7 @@ export const NAT_VPS_DISK_PRICE_PER_GB_MO = 4000; // Rp 4.000 / GB / mo (HDD)
 export const NAT_VPS_BASE_BANDWIDTH_MBPS = 100;
 export const NAT_VPS_BANDWIDTH_STEP_MBPS = 50;
 export const NAT_VPS_DEFAULT_MAX_BANDWIDTH_MBPS = 300;
-export const NAT_VPS_BW_PRICE_PER_50MBPS_MO = 5000; // Rp 5.000 / 50 Mbps / mo
+export const NAT_VPS_BW_PRICE_PER_50MBPS_MO = 50000; // Rp 50.000 / 50 Mbps / mo
 export const NAT_VPS_NODEPORT_MIN = 30000;
 export const NAT_VPS_NODEPORT_MAX = 32767;
 
