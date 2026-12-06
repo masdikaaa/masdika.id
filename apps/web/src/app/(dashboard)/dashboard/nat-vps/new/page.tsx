@@ -87,6 +87,7 @@ export default function NewNatVpsPage() {
   const [osTemplates, setOsTemplates] = useState<NatVpsOsTemplate[]>([]);
   const [userBalance, setUserBalance] = useState(0);
   const [servicesCommitment, setServicesCommitment] = useState(0);
+  const [capacity, setCapacity] = useState<any>(null);
 
   const [name, setName] = useState("");
   const [selectedPlanCode, setSelectedPlanCode] = useState("NAT-1C512M");
@@ -99,10 +100,27 @@ export default function NewNatVpsPage() {
         const res = await fetch("/api/user/nat-vps");
         const json = await res.json();
         if (json.success) {
-          setPlans(json.data.plans || []);
+          const loadedPlans: NatVpsPlan[] = json.data.plans || [];
+          const cap = json.data.capacity || null;
+          setPlans(loadedPlans);
           setOsTemplates(json.data.osTemplates || []);
           setUserBalance(Number(json.data.userBalance || 0));
           setServicesCommitment(Number(json.data.servicesCommitment || 0));
+          setCapacity(cap);
+
+          if (cap && loadedPlans.length > 0) {
+            const remCpu = Math.max(0, Number(cap.maxCpu) - Number(cap.allocatedCpu));
+            const remRam = Math.max(0, Number(cap.maxRamMb) - Number(cap.allocatedRamMb));
+            const remDisk = Math.max(0, Number(cap.maxDiskGb) - Number(cap.allocatedDiskGb));
+            const hasSlot = Number(cap.activeInstances) < Number(cap.maxInstances) && Number(cap.availablePorts) > 0;
+            const firstFit = loadedPlans.find(
+              (p) => hasSlot && p.cpuShares <= remCpu && p.memoryMb <= remRam && p.storageGb <= remDisk
+            );
+            if (firstFit) {
+              setSelectedPlanCode(firstFit.code);
+              setStorageGb(firstFit.storageGb);
+            }
+          }
         } else {
           toast.error(json.error || "Failed to load NAT VPS configuration");
         }
@@ -126,7 +144,19 @@ export default function NewNatVpsPage() {
   const totalRequiredBalance = servicesCommitment + totalMonthly;
   const hasSufficientBalance = userBalance >= totalRequiredBalance;
 
+  const remainingCpu = capacity ? Math.max(0, Number(capacity.maxCpu) - Number(capacity.allocatedCpu)) : Infinity;
+  const remainingRamMb = capacity ? Math.max(0, Number(capacity.maxRamMb) - Number(capacity.allocatedRamMb)) : Infinity;
+  const remainingDiskGb = capacity ? Math.max(0, Number(capacity.maxDiskGb) - Number(capacity.allocatedDiskGb)) : Infinity;
+  const hasClusterSlot = capacity ? Number(capacity.activeInstances) < Number(capacity.maxInstances) && Number(capacity.availablePorts) > 0 : true;
+  const canFitPlan = (p: NatVpsPlan) =>
+    hasClusterSlot && p.cpuShares <= remainingCpu && p.memoryMb <= remainingRamMb && p.storageGb <= remainingDiskGb;
+  const selectedPlanFits = selectedPlan ? canFitPlan(selectedPlan) : true;
+  const storageFits = effectiveStorageGb <= remainingDiskGb;
+  const canDeployCapacity = selectedPlanFits && storageFits;
+  const maxStorageSlider = capacity ? Math.min(200, Math.max(baseStorage, Math.floor(remainingDiskGb))) : 200;
+
   const handleSelectPlan = (plan: NatVpsPlan) => {
+    if (!canFitPlan(plan)) return;
     setSelectedPlanCode(plan.code);
     if (storageGb < plan.storageGb) {
       setStorageGb(plan.storageGb);
@@ -134,6 +164,10 @@ export default function NewNatVpsPage() {
   };
 
   const handleDeploy = async () => {
+    if (!canDeployCapacity) {
+      toast.error("Cluster capacity is full for the selected specification.");
+      return;
+    }
     if (!name.trim()) {
       toast.error("Please enter an instance hostname");
       return;
@@ -260,16 +294,19 @@ export default function NewNatVpsPage() {
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] text-xs">
                   {plans.map((p) => {
-                    const active = selectedPlanCode === p.code;
+                    const fits = canFitPlan(p);
+                    const active = selectedPlanCode === p.code && fits;
                     return (
                       <tr
                         key={p.code}
                         onClick={() => handleSelectPlan(p)}
                         className={cn(
-                          "cursor-pointer transition-colors whitespace-nowrap",
-                          active
-                            ? isDark ? "bg-cyan-500/10" : "bg-cyan-50"
-                            : isDark ? "hover:bg-white/[0.03]" : "hover:bg-slate-50"
+                          "transition-colors whitespace-nowrap",
+                          !fits
+                            ? "opacity-45 cursor-not-allowed"
+                            : active
+                            ? isDark ? "bg-cyan-500/10 cursor-pointer" : "bg-cyan-50 cursor-pointer"
+                            : isDark ? "hover:bg-white/[0.03] cursor-pointer" : "hover:bg-slate-50 cursor-pointer"
                         )}
                       >
                         <td className="py-3.5 px-3">
@@ -286,6 +323,11 @@ export default function NewNatVpsPage() {
                           <div className="flex items-center gap-2 whitespace-nowrap">
                             <Server className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                             <span>{p.name}</span>
+                            {!fits && (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                Full Capacity
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-3 whitespace-nowrap">
@@ -325,13 +367,13 @@ export default function NewNatVpsPage() {
                 Storage: <span className="text-cyan-400 font-bold text-sm">{effectiveStorageGb} GB HDD</span>
               </span>
               <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                Max: 200 GB
+                Max: {maxStorageSlider} GB
               </span>
             </div>
             <input
               type="range"
               min={baseStorage}
-              max={200}
+              max={maxStorageSlider}
               step={5}
               value={effectiveStorageGb}
               onChange={(e) => setStorageGb(Number(e.target.value))}
@@ -489,6 +531,15 @@ export default function NewNatVpsPage() {
               </div>
             </div>
 
+            {!canDeployCapacity && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-300 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                <span>
+                  Cluster capacity is full for this specification. Please choose a smaller flavor/storage or contact support.
+                </span>
+              </div>
+            )}
+
             {!hasSufficientBalance && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-300 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
@@ -505,11 +556,13 @@ export default function NewNatVpsPage() {
             <button
               type="button"
               onClick={handleDeploy}
-              disabled={submitting || !hasSufficientBalance}
-              className="w-full h-11 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50"
+              disabled={submitting || !hasSufficientBalance || !canDeployCapacity}
+              className="w-full h-11 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
-              <span>{submitting ? "Deploying NAT VPS..." : "Create NAT VPS"}</span>
+              <span>
+                {submitting ? "Deploying NAT VPS..." : !canDeployCapacity ? "Cluster Capacity Full" : "Create NAT VPS"}
+              </span>
             </button>
           </div>
         </div>
