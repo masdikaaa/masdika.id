@@ -1674,7 +1674,7 @@ aider --model openai/glm-5.3
       <div className={cn('rounded-2xl border p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
         <div>
           <span className={cn('text-[10px] font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-            OpenAI &amp; Responses Base URL
+            OpenAI &amp; Responses Base URL <span className="normal-case font-normal text-zinc-500">— Use for GLM, DeepSeek, Qwen, GPT, Gemini, Cursor &amp; n8n</span>
           </span>
           <div className="flex items-center gap-2">
             <code className={cn('flex-1 px-3 py-2 rounded-xl border font-mono text-xs truncate', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-cyan-400' : 'bg-slate-50 border-slate-200 text-cyan-700')}>
@@ -1692,7 +1692,7 @@ aider --model openai/glm-5.3
 
         <div>
           <span className={cn('text-[10px] font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-            Anthropic &amp; Claude Code Base URL
+            Anthropic &amp; Claude Code Base URL <span className="normal-case font-normal text-zinc-500">— Use for Claude Code CLI &amp; Anthropic SDK (all models)</span>
           </span>
           <div className="flex items-center gap-2">
             <code className={cn('flex-1 px-3 py-2 rounded-xl border font-mono text-xs truncate', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-cyan-400' : 'bg-slate-50 border-slate-200 text-cyan-700')}>
