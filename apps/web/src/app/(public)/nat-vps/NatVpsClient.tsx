@@ -69,7 +69,7 @@ const SUPPORTED_OS_CARDS = [
   },
   {
     name: "Rocky Linux",
-    versions: "9",
+    versions: "9 / 10",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rockylinux/rockylinux-original.svg",
   },
   {

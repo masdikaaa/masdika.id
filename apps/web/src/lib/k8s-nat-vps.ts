@@ -1,5 +1,6 @@
 import * as k8s from '@kubernetes/client-node';
 import crypto from 'crypto';
+import dns from 'dns';
 import { prisma } from './prisma';
 import { decryptDeterministic } from './encryption';
 import {
@@ -326,7 +327,7 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
     tpl.packageManager === 'apk'
       ? 'apk update -q && apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
       : tpl.packageManager === 'dnf'
-      ? 'dnf install -y -q openssh-server passwd shadow-utils sudo curl iproute procps-ng'
+      ? 'dnf install -y -q --allowerasing openssh-server passwd shadow-utils sudo curl iproute procps-ng'
       : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
 
   return `#!/bin/sh
@@ -865,6 +866,88 @@ export async function applyNatVpsDomainIngress(
   return { svcName, ingName };
 }
 
+export type NatVpsDomainDnsStatus = 'HTTPS_ACTIVE' | 'ISSUING_SSL' | 'WRONG_IP' | 'PENDING_DNS';
+
+export interface NatVpsDomainLiveCheck {
+  dnsStatus: NatVpsDomainDnsStatus;
+  dnsResolved: boolean;
+  resolvedIp: string | null;
+  sslReady: boolean;
+  dnsMessage: string;
+}
+
+async function resolveDomainIpv4WithTimeout(domain: string, timeoutMs = 2500): Promise<string[]> {
+  try {
+    return await Promise.race<string[]>([
+      dns.promises.resolve4(domain),
+      new Promise<string[]>((resolve) => setTimeout(() => resolve([]), timeoutMs)),
+    ]);
+  } catch {
+    return [];
+  }
+}
+
+export async function checkNatVpsDomainDnsAndSsl(
+  vps: { subdomain: string; k8sNamespace?: string | null },
+  dom: { id: number; domain: string; ingressName?: string | null },
+  expectedPublicIp: string
+): Promise<NatVpsDomainLiveCheck> {
+  const resolvedIps = await resolveDomainIpv4WithTimeout(dom.domain);
+  const resolvedIp = resolvedIps[0] || null;
+  const matchesPublicIp = Boolean(expectedPublicIp && resolvedIps.includes(expectedPublicIp));
+
+  let sslReady = false;
+  try {
+    const cfg = await getNatVpsClusterConfig();
+    const { coreApi } = await getNatVpsK8sClients();
+    const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+    const ingName = dom.ingressName || `nat-dom-ing-${vps.subdomain}-${dom.id}`;
+    const secretName = `tls-${ingName}`.slice(0, 63);
+    const sec: any = await (coreApi as any).readNamespacedSecret({ name: secretName, namespace });
+    const crt = sec?.data?.['tls.crt'] || sec?.body?.data?.['tls.crt'];
+    sslReady = Boolean(crt && String(crt).length > 20);
+  } catch {
+    sslReady = false;
+  }
+
+  const dnsResolved = matchesPublicIp || sslReady;
+
+  if (dnsResolved && sslReady) {
+    return {
+      dnsStatus: 'HTTPS_ACTIVE',
+      dnsResolved: true,
+      resolvedIp,
+      sslReady: true,
+      dnsMessage: `DNS verified & Let's Encrypt HTTPS active on https://${dom.domain}`,
+    };
+  }
+  if (dnsResolved && !sslReady) {
+    return {
+      dnsStatus: 'ISSUING_SSL',
+      dnsResolved: true,
+      resolvedIp,
+      sslReady: false,
+      dnsMessage: `DNS points to ${expectedPublicIp}. Issuing Let's Encrypt HTTPS certificate automatically...`,
+    };
+  }
+  if (resolvedIp) {
+    return {
+      dnsStatus: 'WRONG_IP',
+      dnsResolved: false,
+      resolvedIp,
+      sslReady: false,
+      dnsMessage: `DNS currently resolves to ${resolvedIp}. Update your A record to ${expectedPublicIp} to activate HTTPS.`,
+    };
+  }
+  return {
+    dnsStatus: 'PENDING_DNS',
+    dnsResolved: false,
+    resolvedIp: null,
+    sslReady: false,
+    dnsMessage: `DNS not resolved yet. Point your A record for ${dom.domain} to ${expectedPublicIp} to auto-issue HTTPS.`,
+  };
+}
+
 export async function deleteNatVpsDomainIngress(
   vps: { k8sNamespace?: string | null },
   svcName?: string | null,
@@ -1015,6 +1098,50 @@ export async function getNatVpsPodStatus(vps: {
     }
 
     const waitingReason = cs?.state?.waiting?.reason;
+    const termState = cs?.state?.terminated || cs?.lastState?.terminated;
+    const isErrorWaiting =
+      waitingReason === 'CrashLoopBackOff' ||
+      waitingReason === 'ImagePullBackOff' ||
+      waitingReason === 'ErrImagePull' ||
+      waitingReason === 'CreateContainerConfigError' ||
+      waitingReason === 'RunContainerError';
+    const isTerminatedError = Boolean(cs?.state?.terminated && cs.state.terminated.exitCode !== 0);
+
+    if (isErrorWaiting || isTerminatedError) {
+      let logSnippet = '';
+      if (pod.metadata?.name && waitingReason !== 'ImagePullBackOff' && waitingReason !== 'ErrImagePull') {
+        try {
+          const logRes: any = await (coreApi as any).readNamespacedPodLog({
+            name: pod.metadata.name,
+            namespace,
+            container: 'vps',
+            tailLines: 12,
+            previous: waitingReason === 'CrashLoopBackOff',
+          });
+          const rawLog = typeof logRes === 'string' ? logRes : String(logRes?.body || '');
+          const lines = rawLog
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          if (lines.length > 0) {
+            logSnippet = lines.slice(-3).join(' | ').slice(0, 320);
+          }
+        } catch {
+          // Pod logs optional
+        }
+      }
+      const fallbackMsg =
+        cs?.state?.waiting?.message ||
+        termState?.message ||
+        `Container exited with ${waitingReason || termState?.reason || 'Error'} (exit code ${termState?.exitCode ?? 1}).`;
+      return {
+        podReady: false,
+        podPhase: waitingReason || termState?.reason || 'Error',
+        buildStage: 'ERROR',
+        buildMessage: logSnippet ? `${waitingReason || termState?.reason || 'Error'}: ${logSnippet}` : fallbackMsg,
+      };
+    }
+
     if (waitingReason === 'ContainerCreating' || waitingReason === 'PodInitializing') {
       return {
         podReady: false,

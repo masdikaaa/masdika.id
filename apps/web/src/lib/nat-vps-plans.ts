@@ -237,6 +237,15 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     packageManager: 'dnf',
   },
   {
+    id: 'rockylinux-10',
+    label: 'Rocky Linux 10',
+    family: 'rockylinux',
+    version: '10',
+    image: 'rockylinux/rockylinux:10',
+    packageManager: 'dnf',
+    badge: 'New',
+  },
+  {
     id: 'alpine-3.21',
     label: 'Alpine Linux 3.21',
     family: 'alpine',

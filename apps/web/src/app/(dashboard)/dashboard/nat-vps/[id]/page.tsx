@@ -159,12 +159,17 @@ export default function NatVpsDetailPage() {
   }, [vpsId, upgradePlanId, reinstallOsId]);
 
   const isBuildingState = Boolean(vps && (vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false)));
+  const hasPendingDomains = Boolean(
+    activeTab === "domains" &&
+      (vps?.domains || []).some((d: any) => d.dnsStatus && d.dnsStatus !== "HTTPS_ACTIVE")
+  );
 
   useEffect(() => {
     fetchDetail();
-    const timer = setInterval(fetchDetail, isBuildingState ? 3000 : 10000);
+    const intervalMs = isBuildingState ? 3000 : hasPendingDomains ? 5000 : 10000;
+    const timer = setInterval(fetchDetail, intervalMs);
     return () => clearInterval(timer);
-  }, [fetchDetail, isBuildingState]);
+  }, [fetchDetail, isBuildingState, hasPendingDomains]);
 
   const copyText = (key: string, value: string, label: string) => {
     navigator.clipboard.writeText(value);
@@ -292,6 +297,7 @@ export default function NatVpsDetailPage() {
 
   const isSuspended = vps.status === "SUSPENDED";
   const isProvisioning = vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false);
+  const isBootError = isProvisioning && String(vps.buildStage || "").toUpperCase() === "ERROR";
   const isRunning = vps.status === "RUNNING" && vps.podReady !== false;
   const currentMetrics = vps.metrics || {};
 
@@ -329,6 +335,8 @@ export default function NatVpsDetailPage() {
                   "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-flex items-center gap-1.5",
                   isRunning
                     ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                    : isBootError
+                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
                     : isProvisioning
                     ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
                     : isSuspended
@@ -336,9 +344,10 @@ export default function NatVpsDetailPage() {
                     : "bg-amber-500/10 text-amber-400 border-amber-500/20"
                 )}
               >
-                {isProvisioning && <Loader2 className="w-3 h-3 animate-spin" />}
+                {isProvisioning && !isBootError && <Loader2 className="w-3 h-3 animate-spin" />}
+                {isBootError && <AlertTriangle className="w-3 h-3" />}
                 {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
-                {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : vps.status}
+                {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isBootError ? "ERROR" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : vps.status}
               </span>
               <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700")}>
                 {vps.osTemplate}
@@ -409,6 +418,39 @@ export default function NatVpsDetailPage() {
 
       {isProvisioning && (() => {
         const stage = String(vps.buildStage || "PROVISIONING").toUpperCase();
+        if (stage === "ERROR") {
+          return (
+            <div className={cn(
+              "p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+              isDark ? "border-rose-500/30 bg-rose-500/10" : "border-rose-300 bg-rose-50"
+            )}>
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className={cn(
+                  "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+                  isDark ? "bg-rose-500/15 border-rose-400/30" : "bg-rose-100 border-rose-300"
+                )}>
+                  <AlertTriangle className={cn("w-5 h-5", isDark ? "text-rose-400" : "text-rose-600")} />
+                </div>
+                <div className="text-xs space-y-0.5 min-w-0">
+                  <p className={cn("font-bold", isDark ? "text-rose-300" : "text-rose-950")}>
+                    Container Boot Error Detected
+                  </p>
+                  <p className={cn("font-mono text-[11px] break-all leading-relaxed", isDark ? "text-rose-200/90" : "text-rose-900")}>
+                    {vps.buildMessage || "Container exited with an error during OS provisioning."}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReinstallModal(true)}
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs shrink-0 cursor-pointer"
+              >
+                Reinstall OS
+              </button>
+            </div>
+          );
+        }
+
         const progressMap: Record<string, number> = {
           PROVISIONING: 15,
           SCHEDULING: 30,
@@ -765,7 +807,14 @@ export default function NatVpsDetailPage() {
               <button
                 onClick={async () => {
                   const res = await runAction("add-domain", { domain: newDomain.trim(), targetPort: Number(newDomainPort) || 80 }, "Web route created");
-                  if (res) setNewDomain("");
+                  if (res) {
+                    setNewDomain("");
+                    if (res.dnsCheck && !res.dnsCheck.dnsResolved) {
+                      toast.warning(res.dnsCheck.dnsMessage, { duration: 7000 });
+                    } else if (res.dnsCheck?.dnsStatus === "ISSUING_SSL") {
+                      toast.info("DNS resolved! Let's Encrypt HTTPS certificate is being issued automatically.", { duration: 5000 });
+                    }
+                  }
                 }}
                 disabled={!!actionLoading || !newDomain.trim() || (vps.domains || []).length >= (vps.maxDomains || 5)}
                 className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -799,28 +848,114 @@ export default function NatVpsDetailPage() {
               </div>
             ) : (
               <div className="space-y-2.5">
-                {(vps.domains || []).map((dom: any) => (
-                  <div key={dom.id} className={cn("p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                    <div>
-                      <a href={`https://${dom.domain}`} target="_blank" rel="noreferrer" className="text-sm font-bold font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5">
-                        <span>https://{dom.domain}</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                      <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                        Forwards HTTPS (443) -&gt; Container Port {dom.targetPort} {dom.isDefault ? "(Default Subdomain)" : "(Custom Domain)"}
-                      </p>
+                {(vps.domains || []).map((dom: any) => {
+                  const dnsStatus = dom.dnsStatus || "PENDING_DNS";
+                  const isHttpsActive = dnsStatus === "HTTPS_ACTIVE";
+                  const isIssuingSsl = dnsStatus === "ISSUING_SSL";
+                  return (
+                    <div
+                      key={dom.id}
+                      className={cn(
+                        "p-3.5 rounded-xl border flex flex-col gap-2.5",
+                        isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                      )}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={`https://${dom.domain}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-bold font-mono text-cyan-400 hover:underline inline-flex items-center gap-1.5"
+                            >
+                              <span>https://{dom.domain}</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                isHttpsActive
+                                  ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                                  : isIssuingSsl
+                                  ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                                  : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                              )}
+                            >
+                              {isIssuingSsl && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
+                              {isHttpsActive
+                                ? "HTTPS Active (SSL)"
+                                : isIssuingSsl
+                                ? "Issuing SSL..."
+                                : dnsStatus === "WRONG_IP"
+                                ? "Wrong DNS IP"
+                                : "DNS Not Resolved"}
+                            </span>
+                          </div>
+                          <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                            Forwards HTTPS (443) -&gt; Container Port {dom.targetPort} {dom.isDefault ? "(Default Subdomain)" : "(Custom Domain)"}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                          {!isHttpsActive && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await fetchDetail();
+                                toast.info("DNS & SSL status refreshed");
+                              }}
+                              className={cn(
+                                "px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer",
+                                isDark ? "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10" : "border-slate-200 bg-white text-slate-700"
+                              )}
+                            >
+                              <RefreshCw className="w-3 h-3" /> Check DNS
+                            </button>
+                          )}
+                          {!dom.isDefault && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmModal({
+                                  open: true,
+                                  title: "Remove Custom Domain",
+                                  message: `Remove https://${dom.domain} and delete its Traefik Ingress & SSL certificate?`,
+                                  variant: "danger",
+                                  onConfirm: async () => {
+                                    await runAction("remove-domain", { domainId: dom.id }, "Domain removed");
+                                  },
+                                })
+                              }
+                              disabled={!!actionLoading}
+                              className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {!isHttpsActive && dom.dnsMessage && (
+                        <div
+                          className={cn(
+                            "px-3 py-2 rounded-lg border text-[11px] flex items-center gap-2",
+                            isIssuingSsl
+                              ? isDark
+                                ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-300"
+                                : "bg-cyan-50 border-cyan-200 text-cyan-800"
+                              : isDark
+                              ? "bg-amber-500/10 border-amber-500/25 text-amber-300"
+                              : "bg-amber-50 border-amber-200 text-amber-800"
+                          )}
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{dom.dnsMessage}</span>
+                        </div>
+                      )}
                     </div>
-                    {!dom.isDefault && (
-                      <button
-                        onClick={() => runAction("remove-domain", { domainId: dom.id }, "Domain removed")}
-                        disabled={!!actionLoading}
-                        className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold cursor-pointer self-start sm:self-auto"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

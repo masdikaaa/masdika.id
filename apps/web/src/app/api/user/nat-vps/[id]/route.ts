@@ -16,6 +16,7 @@ import {
   applyNatVpsPortForwardService,
   applyNatVpsResources,
   checkNatVpsCapacity,
+  checkNatVpsDomainDnsAndSsl,
   deleteNatVpsDomainIngress,
   deleteNatVpsPortForwardService,
   deleteNatVpsResources,
@@ -79,22 +80,44 @@ export async function GET(
       await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } }).catch(() => {});
     }
 
-    const metrics =
+    const expectedPublicIp = vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24';
+    const [metrics, enrichedDomains] = await Promise.all([
       resolvedStatus === 'RUNNING' && podLive?.podReady
-        ? await getNatVpsMetrics(vps).catch(() => null)
-        : null;
+        ? getNatVpsMetrics(vps).catch(() => null)
+        : Promise.resolve(null),
+      Promise.all(
+        (vps.domains || []).map(async (dom) => {
+          const check = await checkNatVpsDomainDnsAndSsl(
+            vps,
+            { id: dom.id, domain: dom.domain, ingressName: dom.k8sIngress },
+            expectedPublicIp
+          ).catch(() => null);
+          return {
+            ...dom,
+            ...(check || {
+              dnsStatus: 'PENDING_DNS',
+              dnsResolved: false,
+              resolvedIp: null,
+              sslReady: false,
+              dnsMessage: `Point your A record for ${dom.domain} to ${expectedPublicIp}.`,
+            }),
+          };
+        })
+      ),
+    ]);
 
     return NextResponse.json({
       success: true,
       data: {
         ...vps,
+        domains: enrichedDomains,
         maxPortForwards: Math.max(20, Number(vps.maxPortForwards || 20)),
         status: resolvedStatus,
         podReady: Boolean(podLive?.podReady),
         buildStage: podLive?.buildStage || (resolvedStatus === 'RUNNING' ? 'ONLINE' : resolvedStatus),
         buildMessage: podLive?.buildMessage || '',
         rootPassword: plainPassword,
-        sshCommand: `ssh root@${vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24'} -p ${vps.sshPort}`,
+        sshCommand: `ssh root@${expectedPublicIp} -p ${vps.sshPort}`,
         defaultWebUrl: null,
         metrics,
         plans: NAT_VPS_PLANS,
@@ -406,7 +429,18 @@ export async function POST(
           where: { id: dom.id },
           data: { k8sService: svcName, k8sIngress: ingName },
         });
-        return NextResponse.json({ success: true, data: updatedDom });
+        const cfgDom = await getNatVpsClusterConfig().catch(() => null);
+        const expectedIp = vps.publicIp || vps.host || cfgDom?.publicIp || '202.10.40.24';
+        const dnsCheck = await checkNatVpsDomainDnsAndSsl(
+          vps,
+          { id: updatedDom.id, domain: updatedDom.domain, ingressName: updatedDom.k8sIngress },
+          expectedIp
+        ).catch(() => null);
+        return NextResponse.json({
+          success: true,
+          data: { ...updatedDom, ...(dnsCheck || {}) },
+          dnsCheck,
+        });
       } catch (err: any) {
         await prisma.natVpsDomain.delete({ where: { id: dom.id } }).catch(() => {});
         return NextResponse.json({ error: err?.message || 'Failed to create domain ingress.' }, { status: 500 });
