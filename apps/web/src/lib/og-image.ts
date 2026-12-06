@@ -5,8 +5,8 @@
 export const OG_IMAGE_VERSION =
   process.env.NEXT_PUBLIC_BUILD_ID || String(Date.now());
 
-export const OG_IMAGE_PATH = `/images/brand/og-image.webp?v=${OG_IMAGE_VERSION}`;
+export const OG_IMAGE_PATH = `/images/brand/og-image-new.webp?v=${OG_IMAGE_VERSION}`;
 
 export function getFreshOgImagePath(): string {
-  return `/images/brand/og-image.webp?v=${Date.now()}`;
+  return `/images/brand/og-image-new.webp?v=${Date.now()}`;
 }

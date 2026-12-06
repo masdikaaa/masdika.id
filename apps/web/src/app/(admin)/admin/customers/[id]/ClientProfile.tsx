@@ -322,8 +322,8 @@ export default function ClientProfile({ userId }: { userId: string }) {
     // Process body to ensure all images and header banners render 100% reliably in admin preview
     let processedBody = rawBody
       // Replace remote or relative logo-email references with embedded high-performance Data URI
-      .replace(/https?:\/\/[^\s"'<>]+\/logo-email\.webp(?:\?[^\s"'<>]*)?/gi, EMAIL_LOGO_DATA_URI)
-      .replace(/(["'])\/logo-email\.webp(?:\?[^\s"'<>]*)?\1/gi, `$1${EMAIL_LOGO_DATA_URI}$1`)
+      .replace(/https?:\/\/[^\s"'<>]+\/logo-email(?:-new)?\.webp(?:\?[^\s"'<>]*)?/gi, EMAIL_LOGO_DATA_URI)
+      .replace(/(["'])\/logo-email(?:-new)?\.webp(?:\?[^\s"'<>]*)?\1/gi, `$1${EMAIL_LOGO_DATA_URI}$1`)
       // Force eager loading so images don't get stuck due to modal iframe lazy-loading observer bug
       .replace(/loading=["']lazy["']/gi, 'loading="eager"');
 

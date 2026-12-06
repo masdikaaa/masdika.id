@@ -116,18 +116,15 @@ export function Footer({ socialLinks }: { socialLinks?: any }) {
             variants={columnVariants}
             className="lg:col-span-3"
           >
-            <Link href="/" className="inline-flex flex-col items-start group w-fit mb-5">
+            <Link href="/" className="flex items-center group w-fit mb-5">
               <img
-                src={isDark ? "/images/brand/masdika-logo-dark-mode.svg" : "/images/brand/masdika-logo-light-mode.svg"}
+                src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
                 alt="Masdika Logo"
                 width={130}
                 height={32}
                 loading="lazy"
                 className="h-8 w-auto transition-transform duration-200 group-hover:scale-[1.02]"
               />
-              <span className="mt-1.5 font-sans text-[11px] font-medium tracking-[0.03em] text-[var(--text-tertiary)] group-hover:text-cyan-500 transition-colors">
-                Blazing Cloud Infrastructure
-              </span>
             </Link>
 
             <p className="text-sm leading-relaxed mb-7 max-w-sm text-[var(--text-secondary)]">

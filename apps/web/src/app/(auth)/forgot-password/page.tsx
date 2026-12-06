@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
             <div className="flex items-center justify-between mb-6 sm:mb-8 pt-1">
               <Link href="/" className="flex items-center group transition-transform hover:scale-105">
                 <img
-                  src={isDark ? "/images/brand/masdika-logo-dark-mode.svg" : "/images/brand/masdika-logo-light-mode.svg"}
+                  src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
                   alt="Masdika Logo"
                   className="h-8 w-auto"
                 />
