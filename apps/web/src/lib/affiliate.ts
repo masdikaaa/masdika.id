@@ -1,14 +1,21 @@
 import { prisma } from '@/lib/prisma';
 import { decryptDeterministic } from '@/lib/encryption';
 
-export const AFFILIATE_TOPUP_MIN_RP = 50_000;
-export const AFFILIATE_COMMISSION_RP = 5_000;
+export const AFFILIATE_TOPUP_MIN_RP = 10_000;
+export const AFFILIATE_COMMISSION_RP = 500;
+
+export function calculateAffiliateCommission(netTopupAmount: number): number {
+  if (!Number.isFinite(netTopupAmount) || netTopupAmount < AFFILIATE_TOPUP_MIN_RP) {
+    return 0;
+  }
+  return Math.floor(netTopupAmount / AFFILIATE_TOPUP_MIN_RP) * AFFILIATE_COMMISSION_RP;
+}
 
 const EXCLUDED_PAYMENT_METHODS = new Set(['REWARD', 'ADMIN_CREDIT', 'ADMIN_DEBIT']);
 
 /**
- * Awards a one-time Rp 5.000 affiliate commission to the referrer when a
- * referred user completes a real paid TOP_UP of at least Rp 50.000.
+ * Awards a one-time affiliate commission (Rp 500 per Rp 10.000 top-up) to the
+ * referrer when a referred user completes a real paid TOP_UP of at least Rp 10.000.
  */
 export async function processAffiliateTopupCommission(params: {
   userId: number;
@@ -17,7 +24,8 @@ export async function processAffiliateTopupCommission(params: {
 }): Promise<boolean> {
   const { userId, netTopupAmount, paymentMethod } = params;
 
-  if (!Number.isFinite(netTopupAmount) || netTopupAmount < AFFILIATE_TOPUP_MIN_RP) {
+  const commissionAmount = calculateAffiliateCommission(netTopupAmount);
+  if (commissionAmount <= 0) {
     return false;
   }
 
@@ -62,14 +70,14 @@ export async function processAffiliateTopupCommission(params: {
         data: {
           referrerId,
           referredId: userId,
-          amount: AFFILIATE_COMMISSION_RP,
-          description: `Commission from Rp ${AFFILIATE_TOPUP_MIN_RP.toLocaleString('id-ID')}+ top-up by ${displayName}`,
+          amount: commissionAmount,
+          description: `Commission from Rp ${netTopupAmount.toLocaleString('id-ID')} top-up by ${displayName}`,
         },
       });
 
       await tx.user.update({
         where: { id: referrerId },
-        data: { affiliateBalance: { increment: AFFILIATE_COMMISSION_RP } },
+        data: { affiliateBalance: { increment: commissionAmount } },
       });
 
       return true;
