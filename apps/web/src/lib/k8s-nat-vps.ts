@@ -90,9 +90,9 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
     namespace: map.get('nat_vps_namespace') || 'nat-vps',
     storageClass: map.get('nat_vps_storage_class') || undefined,
     maxInstances: parseInt(map.get('nat_vps_max_instances') || '80', 10),
-    maxCpu: parseFloat(map.get('nat_vps_max_cpu') || '16.0'),
-    maxRamGb: parseFloat(map.get('nat_vps_max_ram_gb') || '32.0'),
-    maxDiskGb: parseFloat(map.get('nat_vps_max_disk_gb') || '500.0'),
+    maxCpu: parseFloat(map.get('nat_vps_max_cpu') || '32.0'),
+    maxRamGb: parseFloat(map.get('nat_vps_max_ram_gb') || '31.0'),
+    maxDiskGb: parseFloat(map.get('nat_vps_max_disk_gb') || '145.0'),
   };
 }
 
@@ -321,18 +321,24 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
   const tpl = getNatVpsOsTemplate(osTemplateId);
   const installCmd =
     tpl.packageManager === 'apk'
-      ? 'apk update && apk add --no-cache openssh bash curl sudo shadow procps iproute2'
+      ? 'apk update -q && apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
       : tpl.packageManager === 'dnf'
-      ? 'dnf install -y openssh-server passwd sudo curl iproute procps-ng && ssh-keygen -A'
-      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
+      ? 'dnf install -y -q openssh-server passwd sudo curl iproute procps-ng'
+      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
 
   return `#!/bin/sh
 set -e
-mkdir -p /var/run/sshd /run/sshd /root /home /var/www /opt /srv
+mkdir -p /var/run/sshd /run/sshd /root /home /var/www /opt /srv /opt/.masdika-ssh-keys /etc/ssh
 if ! command -v sshd >/dev/null 2>&1; then
   ${installCmd}
 fi
-ssh-keygen -A >/dev/null 2>&1 || true
+if ls /opt/.masdika-ssh-keys/ssh_host_* >/dev/null 2>&1; then
+  cp -f /opt/.masdika-ssh-keys/ssh_host_* /etc/ssh/ || true
+else
+  ssh-keygen -A >/dev/null 2>&1 || true
+  cp -f /etc/ssh/ssh_host_* /opt/.masdika-ssh-keys/ 2>/dev/null || true
+fi
+chmod 600 /etc/ssh/ssh_host_*_key 2>/dev/null || true
 if [ -n "$NAT_ROOT_PASSWORD" ]; then
   echo "root:$NAT_ROOT_PASSWORD" | chpasswd
 fi
@@ -550,10 +556,10 @@ export async function applyNatVpsResources(
               ],
               readinessProbe: {
                 tcpSocket: { port: 22 },
-                initialDelaySeconds: 5,
-                periodSeconds: 5,
+                initialDelaySeconds: 2,
+                periodSeconds: 3,
                 timeoutSeconds: 2,
-                failureThreshold: 12,
+                failureThreshold: 20,
               },
             },
           ],
