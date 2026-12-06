@@ -23,7 +23,7 @@ export interface NatVpsOsTemplate {
   badge?: string;
 }
 
-export const NAT_VPS_DISK_PRICE_PER_GB_MO = 1000; // Rp 1.000 / GB / mo (HDD)
+export const NAT_VPS_DISK_PRICE_PER_GB_MO = 4000; // Rp 4.000 / GB / mo (HDD)
 export const NAT_VPS_NODEPORT_MIN = 30000;
 export const NAT_VPS_NODEPORT_MAX = 32767;
 

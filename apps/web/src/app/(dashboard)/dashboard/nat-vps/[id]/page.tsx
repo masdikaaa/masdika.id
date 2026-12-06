@@ -29,9 +29,9 @@ import {
   ExternalLink,
   Loader2,
   X,
-  ChevronDown,
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
+import { Select } from "@/components/ui/Select";
 import {
   AreaChart,
   Area,
@@ -759,7 +759,7 @@ export default function NatVpsDetailPage() {
         const upgPlan = (vps.plans || []).find((p: any) => p.code === upgradePlanId) || (vps.plans || [])[0];
         const minDisk = Math.max(vps.storageGb || 10, upgPlan?.storageGb || 10);
         const effDisk = Math.max(minDisk, upgradeStorageGb);
-        const extraDiskCost = Math.max(0, effDisk - (upgPlan?.storageGb || 10)) * 1000;
+        const extraDiskCost = Math.max(0, effDisk - (upgPlan?.storageGb || 10)) * 4000;
         const estMonthly = (upgPlan?.monthlyPrice || vps.monthlyPrice) + extraDiskCost;
         const estHourly = Math.max(14, Math.ceil(estMonthly / 720));
         const userBal = Number(vps.userBalance || 0);
@@ -919,17 +919,15 @@ export default function NatVpsDetailPage() {
                       {renderIcon()}
                       <span className={cn("text-xs font-bold capitalize", isDark ? "text-white" : "text-slate-900")}>{family}</span>
                     </div>
-                    <div className="relative" onClick={(e) => e.stopPropagation()}>
-                      <select
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Select
                         value={currentInGroup.id}
-                        onChange={(e) => setReinstallOsId(e.target.value)}
-                        className={cn("w-full appearance-none rounded-lg border pl-2.5 pr-7 py-1.5 text-xs font-semibold focus:outline-none", isDark ? "bg-[#050507] border-white/[0.1] text-white" : "bg-white border-slate-200 text-slate-900")}
-                      >
-                        {versions.map((v) => (
-                          <option key={v.id} value={v.id}>{v.label}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                        onChange={(val) => setReinstallOsId(String(val))}
+                        options={versions.map((v) => ({
+                          value: v.id,
+                          label: v.label,
+                        }))}
+                      />
                     </div>
                   </div>
                 );

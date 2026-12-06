@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, ChevronDown } from "lucide-react";
+import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
+import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
@@ -33,7 +34,7 @@ interface NatVpsOsTemplate {
   image: string;
 }
 
-const EXTRA_HDD_PRICE_PER_GB_MO = 1000;
+const EXTRA_HDD_PRICE_PER_GB_MO = 4000;
 
 const DISTRO_META: Record<string, { label: string }> = {
   ubuntu: { label: "Ubuntu" },
@@ -246,9 +247,9 @@ export default function NewNatVpsPage() {
             </p>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[560px] text-left border-collapse">
                 <thead>
-                  <tr className={cn("border-b text-[10px] font-bold uppercase tracking-wider", isDark ? "border-white/[0.08] text-zinc-500" : "border-slate-200 text-slate-500")}>
+                  <tr className={cn("border-b text-[10px] font-bold uppercase tracking-wider whitespace-nowrap", isDark ? "border-white/[0.08] text-zinc-500" : "border-slate-200 text-slate-500")}>
                     <th className="py-2.5 px-3 w-10"></th>
                     <th className="py-2.5 px-3">Flavor</th>
                     <th className="py-2.5 px-3">vCPU</th>
@@ -265,7 +266,7 @@ export default function NewNatVpsPage() {
                         key={p.code}
                         onClick={() => handleSelectPlan(p)}
                         className={cn(
-                          "cursor-pointer transition-colors",
+                          "cursor-pointer transition-colors whitespace-nowrap",
                           active
                             ? isDark ? "bg-cyan-500/10" : "bg-cyan-50"
                             : isDark ? "hover:bg-white/[0.03]" : "hover:bg-slate-50"
@@ -281,26 +282,26 @@ export default function NewNatVpsPage() {
                             {active && <span className="w-2 h-2 rounded-full bg-cyan-400" />}
                           </span>
                         </td>
-                        <td className={cn("py-3.5 px-3 font-bold", isDark ? "text-white" : "text-slate-900")}>
-                          <div className="flex items-center gap-2">
+                        <td className={cn("py-3.5 px-3 font-bold whitespace-nowrap", isDark ? "text-white" : "text-slate-900")}>
+                          <div className="flex items-center gap-2 whitespace-nowrap">
                             <Server className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                             <span>{p.name}</span>
                           </div>
                         </td>
-                        <td className="py-3.5 px-3">
-                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-semibold border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700")}>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap inline-block", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700")}>
                             {p.cpuShares} vCPU
                           </span>
                         </td>
-                        <td className="py-3.5 px-3">
-                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-semibold border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700")}>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap inline-block", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700")}>
                             {p.memoryMb >= 1024 ? `${p.memoryMb / 1024} GB` : `${p.memoryMb} MB`}
                           </span>
                         </td>
-                        <td className={cn("py-3.5 px-3 font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>
+                        <td className={cn("py-3.5 px-3 font-medium whitespace-nowrap", isDark ? "text-zinc-300" : "text-slate-700")}>
                           {p.storageGb} GB HDD
                         </td>
-                        <td className={cn("py-3.5 px-3 text-right font-bold", active ? "text-cyan-400" : isDark ? "text-white" : "text-slate-900")}>
+                        <td className={cn("py-3.5 px-3 text-right font-bold whitespace-nowrap", active ? "text-cyan-400" : isDark ? "text-white" : "text-slate-900")}>
                           {formatRupiah(p.monthlyPrice)}/mo
                         </td>
                       </tr>
@@ -384,24 +385,15 @@ export default function NewNatVpsPage() {
                       </div>
                     </div>
 
-                    <div className="relative" onClick={(e) => e.stopPropagation()}>
-                      <select
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Select
                         value={currentInGroup.id}
-                        onChange={(e) => setSelectedOsId(e.target.value)}
-                        className={cn(
-                          "w-full appearance-none rounded-lg border pl-3 pr-8 py-1.5 text-xs font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer",
-                          isDark
-                            ? "bg-[#050507] border-white/[0.1] text-white"
-                            : "bg-white border-slate-200 text-slate-900"
-                        )}
-                      >
-                        {versions.map((ver) => (
-                          <option key={ver.id} value={ver.id}>
-                            {ver.label}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                        onChange={(val) => setSelectedOsId(String(val))}
+                        options={versions.map((ver) => ({
+                          value: ver.id,
+                          label: ver.label,
+                        }))}
+                      />
                     </div>
                   </div>
                 );
