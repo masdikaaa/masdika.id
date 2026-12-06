@@ -806,11 +806,21 @@ export default function NatVpsDetailPage() {
       {activeTab === "ports" && (
         <div className="space-y-6">
           <div className={cardClass}>
-            <h2 className={cn("text-base font-bold mb-1 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-              <Network className="w-4 h-4 text-cyan-400" /> Add Extra Port Forward (Non-HTTP / TCP &amp; UDP)
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
+              <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                <Network className="w-4 h-4 text-cyan-400" /> Add Extra Port Forward (Non-HTTP / TCP &amp; UDP)
+              </h2>
+              <span className={cn(
+                "px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono w-fit shrink-0",
+                (vps.portForwards || []).length >= (vps.maxPortForwards || 20)
+                  ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                  : isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+              )}>
+                {(vps.portForwards || []).length} / {vps.maxPortForwards || 20} Ports Used
+              </span>
+            </div>
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code> mapped directly to an internal port inside your container (ideal for bots, game servers, or custom TCP/UDP services).
+              Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code> mapped directly to an internal port inside your container (up to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{vps.maxPortForwards || 20} extra port forwards</strong> per instance).
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
               <input
@@ -840,8 +850,8 @@ export default function NatVpsDetailPage() {
                   const res = await runAction("add-port", { internalPort: Number(newPortInternal), protocol: newPortProtocol, label: newPortLabel.trim() }, "Port forward created");
                   if (res) setNewPortLabel("");
                 }}
-                disabled={!!actionLoading}
-                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                disabled={!!actionLoading || (vps.portForwards || []).length >= (vps.maxPortForwards || 20)}
+                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-3.5 h-3.5" /> Allocate NodePort
               </button>

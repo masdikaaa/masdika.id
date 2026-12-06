@@ -88,6 +88,7 @@ export async function GET(
       success: true,
       data: {
         ...vps,
+        maxPortForwards: Math.max(20, Number(vps.maxPortForwards || 20)),
         status: resolvedStatus,
         podReady: Boolean(podLive?.podReady),
         buildStage: podLive?.buildStage || (resolvedStatus === 'RUNNING' ? 'ONLINE' : resolvedStatus),
@@ -321,9 +322,10 @@ export async function POST(
       if (vps.status === 'SUSPENDED') {
         return NextResponse.json({ error: 'Cannot modify port forwards while suspended.' }, { status: 403 });
       }
-      if (vps.portForwards.length >= vps.maxPortForwards) {
+      const maxPortForwards = Math.max(20, Number(vps.maxPortForwards || 20));
+      if (vps.portForwards.length >= maxPortForwards) {
         return NextResponse.json(
-          { error: `Port forward quota reached (${vps.maxPortForwards} max for your plan).` },
+          { error: `Port forward quota reached (${maxPortForwards} max for your plan).` },
           { status: 400 }
         );
       }

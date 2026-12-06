@@ -53,7 +53,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     bandwidthMbps: 100,
     monthlyPrice: 10000,
     hourlyRate: 14,
-    maxPortForwards: 5,
+    maxPortForwards: 20,
     maxDomains: 5,
   },
   {
@@ -67,7 +67,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     bandwidthMbps: 100,
     monthlyPrice: 20000,
     hourlyRate: 28,
-    maxPortForwards: 8,
+    maxPortForwards: 20,
     maxDomains: 8,
     popular: true,
   },
@@ -82,7 +82,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     bandwidthMbps: 100,
     monthlyPrice: 40000,
     hourlyRate: 56,
-    maxPortForwards: 10,
+    maxPortForwards: 20,
     maxDomains: 10,
   },
   {
@@ -96,7 +96,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     bandwidthMbps: 100,
     monthlyPrice: 75000,
     hourlyRate: 104,
-    maxPortForwards: 15,
+    maxPortForwards: 20,
     maxDomains: 15,
   },
   {
