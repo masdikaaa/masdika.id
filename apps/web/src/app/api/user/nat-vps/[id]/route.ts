@@ -23,6 +23,7 @@ import {
   generateNatVpsPassword,
   getNatVpsClusterConfig,
   getNatVpsMetrics,
+  getNatVpsPodStatus,
   scaleNatVpsDeployment,
 } from '@/lib/k8s-nat-vps';
 
@@ -63,17 +64,34 @@ export async function GET(
       // leave as is
     }
 
-    const [cfg, metrics, dbUser, commitment] = await Promise.all([
+    const [cfg, podLive, dbUser, commitment] = await Promise.all([
       getNatVpsClusterConfig().catch(() => null),
-      vps.status === 'RUNNING' ? getNatVpsMetrics(vps).catch(() => null) : Promise.resolve(null),
+      vps.status === 'PROVISIONING' || vps.status === 'RUNNING'
+        ? getNatVpsPodStatus(vps).catch(() => null)
+        : Promise.resolve(null),
       prisma.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
       getUserServicesCommitment(vps.userId).catch(() => null),
     ]);
+
+    let resolvedStatus = vps.status;
+    if (vps.status === 'PROVISIONING' && podLive?.podReady) {
+      resolvedStatus = 'RUNNING';
+      await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } }).catch(() => {});
+    }
+
+    const metrics =
+      resolvedStatus === 'RUNNING' && podLive?.podReady
+        ? await getNatVpsMetrics(vps).catch(() => null)
+        : null;
 
     return NextResponse.json({
       success: true,
       data: {
         ...vps,
+        status: resolvedStatus,
+        podReady: Boolean(podLive?.podReady),
+        buildStage: podLive?.buildStage || (resolvedStatus === 'RUNNING' ? 'ONLINE' : resolvedStatus),
+        buildMessage: podLive?.buildMessage || '',
         rootPassword: plainPassword,
         sshCommand: `ssh root@${vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24'} -p ${vps.sshPort}`,
         defaultWebUrl: null,
@@ -168,7 +186,7 @@ export async function POST(
 
       await prisma.natVpsService.update({
         where: { id: vps.id },
-        data: { osTemplate: tpl.id, rootPassword: encryptedPwd, status: 'RUNNING' },
+        data: { osTemplate: tpl.id, rootPassword: encryptedPwd, status: 'PROVISIONING' },
       });
 
       return NextResponse.json({

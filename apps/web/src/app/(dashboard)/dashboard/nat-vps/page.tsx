@@ -83,6 +83,13 @@ export default function NatVpsDashboardPage() {
     fetchList();
   }, []);
 
+  useEffect(() => {
+    const hasBuilding = services.some((s) => s.status === "PROVISIONING" || (s.status === "RUNNING" && s.podReady === false));
+    if (!hasBuilding) return;
+    const t = setInterval(fetchList, 5000);
+    return () => clearInterval(t);
+  }, [services]);
+
   const runningCount = services.filter((s) => s.status === "RUNNING").length;
   const stoppedCount = services.filter((s) => s.status === "STOPPED" || s.status === "SUSPENDED").length;
   const filteredServices = services.filter((s) => {
@@ -430,7 +437,8 @@ export default function NatVpsDashboardPage() {
               <tbody className="divide-y divide-white/[0.06] text-xs">
                 {filteredServices.map((nv) => {
                   const isSuspended = nv.status === "SUSPENDED";
-                  const isRunning = nv.status === "RUNNING";
+                  const isProvisioning = nv.status === "PROVISIONING" || (nv.status === "RUNNING" && nv.podReady === false);
+                  const isRunning = nv.status === "RUNNING" && nv.podReady !== false;
                   const isChecked = selectedIds.includes(nv.id);
                   const endpoint = `${nv.publicIp || nv.host}:${nv.sshPort}`;
                   return (
@@ -497,13 +505,15 @@ export default function NatVpsDashboardPage() {
                             "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border inline-flex items-center gap-1.5",
                             isRunning
                               ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                              : isProvisioning
+                              ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
                               : isSuspended
                               ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
                               : "bg-white/[0.04] text-zinc-400 border-white/[0.1]"
                           )}
                         >
-                          <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
-                          {isSuspended ? "SUSPENDED (3-Day Grace)" : nv.status}
+                          <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400 animate-pulse" : isProvisioning ? "bg-cyan-400 animate-ping" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
+                          {isSuspended ? "SUSPENDED (3-Day Grace)" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : nv.status}
                         </span>
                       </td>
                       <td className="py-4 px-4 text-right">
@@ -550,7 +560,8 @@ export default function NatVpsDashboardPage() {
           <div className="lg:hidden divide-y divide-white/[0.06]">
             {filteredServices.map((nv) => {
               const isSuspended = nv.status === "SUSPENDED";
-              const isRunning = nv.status === "RUNNING";
+              const isProvisioning = nv.status === "PROVISIONING" || (nv.status === "RUNNING" && nv.podReady === false);
+              const isRunning = nv.status === "RUNNING" && nv.podReady !== false;
               const isChecked = selectedIds.includes(nv.id);
               const endpoint = `${nv.host}:${nv.sshPort}`;
               return (
@@ -589,13 +600,15 @@ export default function NatVpsDashboardPage() {
                         "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border inline-flex items-center gap-1.5 shrink-0",
                         isRunning
                           ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                          : isProvisioning
+                          ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
                           : isSuspended
                           ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
                           : "bg-white/[0.04] text-zinc-400 border-white/[0.1]"
                       )}
                     >
-                      <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
-                      {isSuspended ? "SUSPENDED" : nv.status}
+                      <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400 animate-pulse" : isProvisioning ? "bg-cyan-400 animate-ping" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
+                      {isSuspended ? "SUSPENDED" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : nv.status}
                     </span>
                   </div>
 

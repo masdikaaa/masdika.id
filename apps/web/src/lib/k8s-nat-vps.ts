@@ -904,6 +904,77 @@ export async function execNatVpsCommand(
   return { stdout, stderr, exitCode: stderr && !stdout ? 1 : 0 };
 }
 
+export async function getNatVpsPodStatus(vps: {
+  subdomain: string;
+  k8sNamespace?: string | null;
+}) {
+  try {
+    const cfg = await getNatVpsClusterConfig();
+    const { coreApi } = await getNatVpsK8sClients();
+    const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+
+    const podsRes: any = await (coreApi as any).listNamespacedPod({
+      namespace,
+      labelSelector: `nat-vps/subdomain=${vps.subdomain}`,
+    });
+    const pods = podsRes?.items || podsRes?.body?.items || [];
+    const pod = pods.find((p: any) => p?.status?.phase === 'Running') || pods[0];
+    if (!pod) {
+      return {
+        podReady: false,
+        podPhase: 'Pending',
+        buildStage: 'SCHEDULING',
+        buildMessage: 'Scheduling container pod on Kubernetes node...',
+      };
+    }
+
+    const phase = String(pod.status?.phase || 'Pending');
+    const cs = pod.status?.containerStatuses?.[0];
+    const ready = Boolean(phase === 'Running' && cs?.ready);
+    if (ready) {
+      return {
+        podReady: true,
+        podPhase: phase,
+        buildStage: 'ONLINE',
+        buildMessage: 'Container is online and SSH port 22 is ready.',
+      };
+    }
+
+    const waitingReason = cs?.state?.waiting?.reason;
+    if (waitingReason === 'ContainerCreating' || waitingReason === 'PodInitializing') {
+      return {
+        podReady: false,
+        podPhase: phase,
+        buildStage: 'PULLING_IMAGE',
+        buildMessage: 'Pulling Linux OS image & mounting persistent HDD volume...',
+      };
+    }
+
+    if (phase === 'Running' && !cs?.ready) {
+      return {
+        podReady: false,
+        podPhase: phase,
+        buildStage: 'CONFIGURING_SSH',
+        buildMessage: 'Booting OS & installing OpenSSH server (waiting for port 22)...',
+      };
+    }
+
+    return {
+      podReady: false,
+      podPhase: phase,
+      buildStage: 'PROVISIONING',
+      buildMessage: cs?.state?.waiting?.message || 'Provisioning container resources...',
+    };
+  } catch {
+    return {
+      podReady: false,
+      podPhase: 'Unknown',
+      buildStage: 'PROVISIONING',
+      buildMessage: 'Checking container readiness on cluster...',
+    };
+  }
+}
+
 export async function getNatVpsMetrics(vps: {
   subdomain: string;
   cpuShares: number;
@@ -986,9 +1057,12 @@ export async function getNatVpsMetrics(vps: {
   const cpuPercent = Math.min(100, Number(((cpuMillicores / cpuLimitM) * 100).toFixed(1)));
   const memoryPercent = Math.min(100, Number(((memoryUsedMb / Math.max(1, vps.memoryMb)) * 100).toFixed(1)));
   const diskPercent = Math.min(100, Number(((diskUsedGb / Math.max(1, vps.storageGb)) * 100).toFixed(1)));
+  const cs = pod?.status?.containerStatuses?.[0];
+  const podReady = Boolean(pod?.status?.phase === 'Running' && cs?.ready);
 
   return {
     podStatus: pod?.status?.phase || 'Running',
+    podReady,
     cpuPercent,
     cpuMillicores,
     memoryUsedMb,

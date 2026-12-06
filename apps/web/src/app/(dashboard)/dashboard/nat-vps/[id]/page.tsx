@@ -65,6 +65,8 @@ export default function NatVpsDetailPage() {
 
   // Metrics history for graphs
   const [metricsHistory, setMetricsHistory] = useState<any[]>([]);
+  const lastNetRef = React.useRef<{ rx: number; tx: number; ts: number } | null>(null);
+  const [liveNetRate, setLiveNetRate] = useState<{ rxKbps: number; txKbps: number }>({ rxKbps: 0, txKbps: 0 });
 
   // Domains form
   const [newDomain, setNewDomain] = useState("");
@@ -111,6 +113,19 @@ export default function NatVpsDetailPage() {
       if (!reinstallOsId && data.osTemplates?.length) setReinstallOsId(data.osTemplates[0].id);
 
       if (data.metrics) {
+        const nowTs = Date.now();
+        const curRx = Number(data.metrics.rxBytes || 0);
+        const curTx = Number(data.metrics.txBytes || 0);
+        let rxKbps = Number(data.metrics.networkRxKbps || 0);
+        let txKbps = Number(data.metrics.networkTxKbps || 0);
+        if (lastNetRef.current && nowTs > lastNetRef.current.ts) {
+          const secs = Math.max(1, (nowTs - lastNetRef.current.ts) / 1000);
+          rxKbps = Number((Math.max(0, curRx - lastNetRef.current.rx) * 8 / 1000 / secs).toFixed(1));
+          txKbps = Number((Math.max(0, curTx - lastNetRef.current.tx) * 8 / 1000 / secs).toFixed(1));
+        }
+        lastNetRef.current = { rx: curRx, tx: curTx, ts: nowTs };
+        setLiveNetRate({ rxKbps, txKbps });
+
         const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         setMetricsHistory((prev) => {
           const next = [
@@ -121,8 +136,8 @@ export default function NatVpsDetailPage() {
               ramMb: data.metrics.memoryUsedMb ?? 0,
               ramPct: data.metrics.memoryPercent ?? 0,
               diskPct: data.metrics.diskPercent ?? 0,
-              rxKbps: data.metrics.networkRxKbps ?? 0,
-              txKbps: data.metrics.networkTxKbps ?? 0,
+              rxKbps,
+              txKbps,
             },
           ];
           return next.slice(-20);
@@ -135,11 +150,13 @@ export default function NatVpsDetailPage() {
     }
   }, [vpsId, upgradePlanId, reinstallOsId]);
 
+  const isBuildingState = Boolean(vps && (vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false)));
+
   useEffect(() => {
     fetchDetail();
-    const timer = setInterval(fetchDetail, 12000);
+    const timer = setInterval(fetchDetail, isBuildingState ? 3000 : 10000);
     return () => clearInterval(timer);
-  }, [fetchDetail]);
+  }, [fetchDetail, isBuildingState]);
 
   const copyText = (key: string, value: string, label: string) => {
     navigator.clipboard.writeText(value);
@@ -258,7 +275,8 @@ export default function NatVpsDetailPage() {
   }
 
   const isSuspended = vps.status === "SUSPENDED";
-  const isRunning = vps.status === "RUNNING";
+  const isProvisioning = vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false);
+  const isRunning = vps.status === "RUNNING" && vps.podReady !== false;
   const currentMetrics = vps.metrics || {};
 
   return (
@@ -276,15 +294,19 @@ export default function NatVpsDetailPage() {
             </h1>
             <span
               className={cn(
-                "px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border",
+                "px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border inline-flex items-center gap-1.5",
                 isRunning
                   ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                  : isProvisioning
+                  ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
                   : isSuspended
                   ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
                   : "bg-amber-500/10 text-amber-400 border-amber-500/20"
               )}
             >
-              {isSuspended ? "SUSPENDED (3-Day Grace Period)" : vps.status}
+              {isProvisioning && <Loader2 className="w-3 h-3 animate-spin" />}
+              {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
+              {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : vps.status}
             </span>
           </div>
           <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -345,6 +367,23 @@ export default function NatVpsDetailPage() {
           </button>
         </div>
       </div>
+
+      {isProvisioning && (
+        <div className="p-4 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 flex items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <Loader2 className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5 animate-spin" />
+            <div className="text-xs text-cyan-100 space-y-0.5">
+              <p className="font-bold text-cyan-300">Building Container &amp; Configuring SSH Access</p>
+              <p className="text-cyan-200/80">
+                {vps.buildMessage || "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready."}
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-lg bg-cyan-400/20 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold shrink-0">
+            {vps.buildStage || "PROVISIONING"}
+          </span>
+        </div>
+      )}
 
       {isSuspended && (
         <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -523,7 +562,7 @@ export default function NatVpsDetailPage() {
                 <Activity className="w-4 h-4 text-cyan-400" />
               </div>
               <p className={cn("text-xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
-                {currentMetrics.networkRxKbps ?? 0} / {currentMetrics.networkTxKbps ?? 0} <span className="text-xs font-normal text-zinc-500">Kbps</span>
+                {liveNetRate.rxKbps} / {liveNetRate.txKbps} <span className="text-xs font-normal text-zinc-500">Kbps</span>
               </p>
             </div>
           </div>

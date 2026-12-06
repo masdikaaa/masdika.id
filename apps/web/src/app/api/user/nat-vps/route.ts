@@ -21,6 +21,7 @@ import {
   deleteNatVpsResources,
   generateNatVpsPassword,
   getNatVpsClusterConfig,
+  getNatVpsPodStatus,
 } from '@/lib/k8s-nat-vps';
 
 export const dynamic = 'force-dynamic';
@@ -46,11 +47,35 @@ export async function GET() {
       getUserServicesCommitment(user.id).catch(() => ({ totalMonthly: 0 })),
     ]);
 
-    const safeServices = services.map(({ rootPassword: _pwd, ...rest }) => ({
-      ...rest,
-      sshCommand: `ssh root@${rest.publicIp || rest.host || clusterConfig?.publicIp || '202.10.40.24'} -p ${rest.sshPort}`,
-      defaultWebUrl: null,
-    }));
+    const syncedServices = await Promise.all(
+      services.map(async (svc) => {
+        let nextStatus = svc.status;
+        let podReady = svc.status === 'RUNNING';
+        let buildMessage = svc.status === 'RUNNING' ? 'Container is online and SSH port 22 is ready.' : '';
+        if (svc.status === 'PROVISIONING' || svc.status === 'RUNNING') {
+          const live = await getNatVpsPodStatus(svc).catch(() => null);
+          if (live) {
+            podReady = live.podReady;
+            buildMessage = live.buildMessage;
+            if (svc.status === 'PROVISIONING' && live.podReady) {
+              nextStatus = 'RUNNING';
+              await prisma.natVpsService.update({ where: { id: svc.id }, data: { status: 'RUNNING' } }).catch(() => {});
+            }
+          }
+        }
+        const { rootPassword: _pwd, ...rest } = svc;
+        return {
+          ...rest,
+          status: nextStatus,
+          podReady,
+          buildMessage,
+          sshCommand: `ssh root@${rest.publicIp || rest.host || clusterConfig?.publicIp || '202.10.40.24'} -p ${rest.sshPort}`,
+          defaultWebUrl: null,
+        };
+      })
+    );
+
+    const safeServices = syncedServices;
 
     return NextResponse.json({
       success: true,
@@ -201,7 +226,7 @@ export async function POST(req: NextRequest) {
           hourlyRate: pricing.hourlyRate,
           accumulatedCost: billingMode === 'PAYG' ? upfrontAmount : 0,
           lastBilledAt: new Date(),
-          status: 'RUNNING',
+          status: 'PROVISIONING',
           terminationDate,
           k8sNamespace: cfg.namespace,
           k8sDeployment: `nat-${subdomain}`,
