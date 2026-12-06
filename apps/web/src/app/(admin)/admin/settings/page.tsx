@@ -2758,7 +2758,7 @@ export default function SettingsPage() {
                     isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                  <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                     <div>
                       <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                         <Boxes className="w-5 h-5 text-cyan-400" /> Managed Apps Kubernetes Cluster & Auto SSL
@@ -2927,7 +2927,7 @@ export default function SettingsPage() {
                     isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                  <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                     <div>
                       <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                         <Boxes className="w-5 h-5 text-cyan-400" /> Cloud Apps Kubernetes Cluster &amp; Auto SSL
@@ -3096,7 +3096,7 @@ export default function SettingsPage() {
                     isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                  <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                     <div>
                       <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                         <Terminal className="w-5 h-5 text-cyan-400" /> NAT VPS Kubernetes Cluster &amp; NodePort Pool
@@ -3211,7 +3211,7 @@ export default function SettingsPage() {
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-inherit">
+                    <div className={cn("pt-4 border-t", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                       <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
                         <Globe className="w-4 h-4" /> 2. Public IP, Local Node IP &amp; Traefik Routing
                       </h3>
@@ -3254,7 +3254,7 @@ export default function SettingsPage() {
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-inherit">
+                    <div className={cn("pt-4 border-t", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                       <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
                         <Database className="w-4 h-4" /> 3. Pre-Flight Capacity Limits
                       </h3>
@@ -3312,7 +3312,7 @@ export default function SettingsPage() {
                     isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                  <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                     <div>
                       <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                         <Globe className="w-5 h-5 text-cyan-400" /> PowerDNS Server &amp; Public Resolver
@@ -3484,7 +3484,7 @@ export default function SettingsPage() {
                     isDark ? "bg-[#101014]/60 border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
                   )}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-inherit">
+                  <div className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                     <div>
                       <h2 className={cn("text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                         <Mail className="w-5 h-5 text-cyan-400" /> KumoMTA SMTP &amp; Dovecot Mail Server
