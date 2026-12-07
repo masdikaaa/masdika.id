@@ -8,6 +8,7 @@ import {
   NAT_VPS_NODEPORT_MAX,
   NAT_VPS_NODEPORT_MIN,
 } from './nat-vps-plans';
+import { SYSTEMCTL_SHIM_B64 } from './nat-vps-systemctl';
 
 export interface NatVpsClusterConfig {
   authMode: 'KUBECONFIG' | 'TOKEN';
@@ -325,12 +326,12 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
   const tpl = getNatVpsOsTemplate(osTemplateId);
   const installCmd =
     tpl.packageManager === 'apk'
-      ? 'apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
+      ? 'apk add --no-cache -q openssh bash curl sudo shadow procps iproute2 nano'
       : tpl.packageManager === 'dnf'
-      ? 'dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs openssh-server passwd shadow-utils sudo curl iproute procps-ng && dnf clean all -q'
+      ? 'dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs openssh-server passwd shadow-utils sudo curl iproute procps-ng nano && dnf clean all -q'
       : tpl.packageManager === 'pacman'
-      ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow && rm -rf /var/cache/pacman/pkg/*'
-      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq -o Acquire::Languages=none && apt-get install -y -qq --no-install-recommends -o Acquire::Languages=none openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb';
+      ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano && rm -rf /var/cache/pacman/pkg/*'
+      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq -o Acquire::Languages=none && apt-get install -y -qq --no-install-recommends -o Acquire::Languages=none openssh-server sudo curl ca-certificates iproute2 procps nano && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb';
 
   return `#!/bin/sh
 set -e
@@ -355,6 +356,21 @@ grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^Permi
 grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
 grep -q '^UsePAM ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^UsePAM.*/UsePAM no/' /etc/ssh/sshd_config || echo "UsePAM no" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
+mkdir -p /usr/local/bin /etc/systemd/system/multi-user.target.wants /run/masdika-systemd
+printf '%s' '${SYSTEMCTL_SHIM_B64}' | base64 -d > /usr/local/bin/systemctl 2>/dev/null || true
+chmod 755 /usr/local/bin/systemctl 2>/dev/null || true
+if [ "$(cat /proc/1/comm 2>/dev/null)" != "systemd" ] && [ -x /usr/local/bin/systemctl ]; then
+  if [ -e /usr/bin/systemctl ] && ! grep -q "MASDIKA_SYSTEMCTL_SHIM" /usr/bin/systemctl 2>/dev/null; then
+    mv -f /usr/bin/systemctl /usr/bin/systemctl.real 2>/dev/null || true
+  fi
+  ln -sf /usr/local/bin/systemctl /usr/bin/systemctl 2>/dev/null || cp -f /usr/local/bin/systemctl /usr/bin/systemctl 2>/dev/null || true
+  for unit in /etc/systemd/system/multi-user.target.wants/*.service; do
+    [ -e "$unit" ] || continue
+    uname=$(basename "$unit")
+    case "$uname" in ssh*|systemd-*|getty*|console-getty*|remote-fs*) continue ;; esac
+    /usr/local/bin/systemctl start "$uname" >/dev/null 2>&1 || true
+  done
+fi
 for svc in nginx apache2 caddy mariadb mysql postgresql redis-server; do
   if command -v "$svc" >/dev/null 2>&1 && [ -x "/etc/init.d/$svc" ]; then
     service "$svc" start >/dev/null 2>&1 || true
