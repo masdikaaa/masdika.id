@@ -257,21 +257,24 @@ export async function GET(req: Request) {
       console.error('Failed to prune expired AiUsageLog entries:', aiPruneErr);
     }
 
-    // --- 30-Day Auth, System Email & Client Activity Log Retention ---
+    // --- 30-Day Auth, System Email, Client Activity & NAT VPS Log Retention ---
     let deletedLoginLogsCount = 0;
     let deletedSystemEmailLogsCount = 0;
     let deletedActivityLogsCount = 0;
+    let deletedNatVpsLogsCount = 0;
     try {
-      const [prunedLogin, prunedSysEmail, prunedActivity] = await Promise.all([
+      const [prunedLogin, prunedSysEmail, prunedActivity, prunedNatVps] = await Promise.all([
         prisma.loginLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
         prisma.emailLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
         prisma.clientActivityLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
+        prisma.natVpsLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
       ]);
       deletedLoginLogsCount = prunedLogin.count;
       deletedSystemEmailLogsCount = prunedSysEmail.count;
       deletedActivityLogsCount = prunedActivity.count;
+      deletedNatVpsLogsCount = prunedNatVps.count;
     } catch (miscPruneErr) {
-      console.error('Failed to prune expired LoginLog/EmailLog/ClientActivityLog entries:', miscPruneErr);
+      console.error('Failed to prune expired LoginLog/EmailLog/ClientActivityLog/NatVpsLog entries:', miscPruneErr);
     }
 
     return NextResponse.json({
@@ -286,6 +289,7 @@ export async function GET(req: Request) {
       deletedLoginLogsCount,
       deletedSystemEmailLogsCount,
       deletedActivityLogsCount,
+      deletedNatVpsLogsCount,
     });
   } catch (error: any) {
     console.error('Cron cleanup error:', error);

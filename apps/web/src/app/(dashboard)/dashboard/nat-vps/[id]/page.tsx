@@ -101,9 +101,9 @@ export default function NatVpsDetailPage() {
     privateKey: string;
   } | null>(null);
 
-  // Live Pod Console Logs
-  const [podLogs, setPodLogs] = useState("");
-  const [podLogsLoading, setPodLogsLoading] = useState(false);
+  // Activity Logs Pagination
+  const [logsPage, setLogsPage] = useState(1);
+  const LOGS_PER_PAGE = 10;
 
   // Modals
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -1648,17 +1648,24 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* TAB: ACTIVITY & CONSOLE LOGS */}
-      {activeTab === "logs" && (
-        <div className="space-y-6">
-          <div className={cardClass}>
+      {/* TAB: ACTIVITY LOGS */}
+      {activeTab === "logs" && (() => {
+        const allLogs: any[] = Array.isArray(vps.logs) ? vps.logs : [];
+        const totalLogs = allLogs.length;
+        const totalPages = Math.max(1, Math.ceil(totalLogs / LOGS_PER_PAGE));
+        const safePage = Math.min(logsPage, totalPages);
+        const startIdx = (safePage - 1) * LOGS_PER_PAGE;
+        const pageLogs = allLogs.slice(startIdx, startIdx + LOGS_PER_PAGE);
+
+        return (
+          <div className={cn(cardClass, "overflow-hidden")}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="min-w-0">
                 <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                   <FileText className="w-4 h-4 text-cyan-400 shrink-0" /> Power &amp; Lifecycle Activity Logs
                 </h2>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Audit trail of Start, Stop, Restart, Reinstall, Upgrade, Suspend, and SSH security events.
+                  Audit trail of Start, Stop, Restart, Reinstall, Upgrade, Suspend, and SSH security events (30-day retention).
                 </p>
               </div>
               <button
@@ -1673,90 +1680,93 @@ export default function NatVpsDetailPage() {
               </button>
             </div>
 
-            {!vps.logs || vps.logs.length === 0 ? (
+            {totalLogs === 0 ? (
               <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                No lifecycle events recorded yet. Actions like Start, Stop, Restart, and SSH changes will appear here.
+                No lifecycle events recorded in the last 30 days. Actions like Start, Stop, Restart, and SSH changes will appear here.
               </p>
             ) : (
-              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-                {vps.logs.map((log: any) => {
-                  const badgeColor =
-                    log.action === "STOP" || log.action === "SUSPEND"
-                      ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                      : log.action === "START" || log.action === "UNSUSPEND" || log.action === "CREATE"
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : log.action.startsWith("SSH_") || log.action === "PASSWORD_CHANGE"
-                      ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                      : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
-                  return (
-                    <div
-                      key={log.id}
-                      className={cn(
-                        "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2",
-                        isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
-                      )}
-                    >
-                      <div className="flex items-start sm:items-center gap-2 flex-wrap min-w-0">
-                        <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border uppercase shrink-0", badgeColor)}>
-                          {log.action}
-                        </span>
-                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0", isDark ? "bg-white/[0.05] text-zinc-400" : "bg-slate-200 text-slate-600")}>
-                          {log.actor}
-                        </span>
-                        <span className={cn("text-xs break-words", isDark ? "text-zinc-200" : "text-slate-800")}>
-                          {log.detail || log.action}
+              <>
+                <div className="space-y-2">
+                  {pageLogs.map((log: any) => {
+                    const badgeColor =
+                      log.action === "STOP" || log.action === "SUSPEND"
+                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                        : log.action === "START" || log.action === "UNSUSPEND" || log.action === "CREATE"
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                        : log.action.startsWith("SSH_") || log.action === "PASSWORD_CHANGE"
+                        ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+                        : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
+                    return (
+                      <div
+                        key={log.id}
+                        className={cn(
+                          "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0",
+                          isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                        )}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border uppercase shrink-0", badgeColor)}>
+                              {log.action}
+                            </span>
+                            <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0", isDark ? "bg-white/[0.05] text-zinc-400" : "bg-slate-200 text-slate-600")}>
+                              {log.actor}
+                            </span>
+                          </div>
+                          <span className={cn("text-xs break-all min-w-0", isDark ? "text-zinc-200" : "text-slate-800")}>
+                            {log.detail || log.action}
+                          </span>
+                        </div>
+                        <span className={cn("text-[11px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-500")}>
+                          {new Date(log.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      <span className={cn("text-[11px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-500")}>
-                        {new Date(log.createdAt).toLocaleString()}
+                    );
+                  })}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className={cn(
+                    "mt-4 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs",
+                    isDark ? "border-white/[0.08] text-zinc-400" : "border-slate-200 text-slate-600"
+                  )}>
+                    <span>
+                      Showing {startIdx + 1}–{Math.min(startIdx + LOGS_PER_PAGE, totalLogs)} of {totalLogs} events
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setLogsPage((p) => Math.max(1, p - 1))}
+                        className={cn(
+                          "h-8 px-3 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                          isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        )}
+                      >
+                        Previous
+                      </button>
+                      <span className="font-mono text-[11px] px-2">
+                        Page {safePage} / {totalPages}
                       </span>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setLogsPage((p) => Math.min(totalPages, p + 1))}
+                        className={cn(
+                          "h-8 px-3 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                          isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        )}
+                      >
+                        Next
+                      </button>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
-
-          <div className={cardClass}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-              <div className="min-w-0">
-                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  Live Container Console Logs (SSHD &amp; Boot)
-                </h3>
-                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Last 150 lines from the running container stdout/stderr.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={podLogsLoading || vps.status !== "RUNNING"}
-                onClick={async () => {
-                  setPodLogsLoading(true);
-                  try {
-                    const res = await fetch(`/api/user/nat-vps/${vpsId}?includePodLogs=1`);
-                    const json = await res.json();
-                    if (res.ok && json.success) {
-                      setPodLogs(json.data?.podLogs || "");
-                    }
-                  } finally {
-                    setPodLogsLoading(false);
-                  }
-                }}
-                className="h-9 px-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 w-full sm:w-auto disabled:opacity-50"
-              >
-                {podLogsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <RefreshCw className="w-3.5 h-3.5 shrink-0" />}
-                <span>Fetch Container Logs</span>
-              </button>
-            </div>
-            <pre className={cn(
-              "p-3.5 rounded-xl border text-[11px] font-mono overflow-x-auto max-h-80 whitespace-pre-wrap",
-              isDark ? "bg-black/60 border-white/[0.08] text-zinc-300" : "bg-slate-950 border-slate-800 text-slate-200"
-            )}>
-              {podLogs || (vps.status === "RUNNING" ? "Click 'Fetch Container Logs' to load live SSHD/boot output." : "Container is not running.")}
-            </pre>
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* UPGRADE MODAL (Consistent Commitment Summary + Bandwidth Upgrade) */}
       {showUpgradeModal && (() => {

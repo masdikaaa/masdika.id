@@ -25,7 +25,6 @@ import {
   generateNatVpsSshKeyPair,
   getNatVpsClusterConfig,
   getNatVpsMetrics,
-  getNatVpsPodLogs,
   getNatVpsPodStatus,
   parseAndValidateSshPublicKey,
   scaleNatVpsDeployment,
@@ -39,7 +38,7 @@ export const dynamic = 'force-dynamic';
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 export async function GET(
-  req: NextRequest,
+  _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -51,13 +50,18 @@ export async function GET(
     const vpsId = parseInt(id, 10);
     if (isNaN(vpsId)) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
 
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const vps = await prisma.natVpsService.findUnique({
       where: { id: vpsId },
       include: {
         portForwards: { orderBy: { createdAt: 'asc' } },
         domains: { orderBy: { createdAt: 'asc' } },
         sshKeys: { orderBy: { createdAt: 'desc' } },
-        logs: { orderBy: { createdAt: 'desc' }, take: 100 },
+        logs: {
+          where: { createdAt: { gte: thirtyDaysAgo } },
+          orderBy: { createdAt: 'desc' },
+          take: 200,
+        },
       },
     });
 
@@ -90,8 +94,7 @@ export async function GET(
     }
 
     const expectedPublicIp = vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24';
-    const includePodLogs = req.nextUrl.searchParams.get('includePodLogs') === '1';
-    const [metrics, enrichedDomains, podLogs] = await Promise.all([
+    const [metrics, enrichedDomains] = await Promise.all([
       resolvedStatus === 'RUNNING' && podLive?.podReady
         ? getNatVpsMetrics(vps).catch(() => null)
         : Promise.resolve(null),
@@ -114,9 +117,6 @@ export async function GET(
           };
         })
       ),
-      includePodLogs && resolvedStatus === 'RUNNING'
-        ? getNatVpsPodLogs(vps, 150).catch(() => '')
-        : Promise.resolve(undefined),
     ]);
 
     return NextResponse.json({
@@ -124,7 +124,6 @@ export async function GET(
       data: {
         ...vps,
         domains: enrichedDomains,
-        ...(podLogs !== undefined ? { podLogs } : {}),
         maxPortForwards: Math.max(20, Number(vps.maxPortForwards || 20)),
         status: resolvedStatus,
         podReady: resolvedStatus === 'PROVISIONING' && msSinceUpdate <= 8000 ? false : Boolean(podLive?.podReady),
