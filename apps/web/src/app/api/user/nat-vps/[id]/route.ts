@@ -279,6 +279,9 @@ export async function POST(
       const cfgScale = await getNatVpsClusterConfig();
       const currentBw = Number((vps as any).bandwidthMbps || 100);
       const targetPlanCode = String(body.planCode || body.planId || vps.planName).toUpperCase();
+      if (!NAT_VPS_PLANS.some((p) => p.code === targetPlanCode)) {
+        return NextResponse.json({ error: 'Invalid target plan selected.' }, { status: 400 });
+      }
       const rawStorage = body.storageGb !== undefined ? Number(body.storageGb) : vps.storageGb;
       if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb || rawStorage > 2000) {
         return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
@@ -310,41 +313,63 @@ export async function POST(
         return NextResponse.json({ error: cap.reason || 'Cluster capacity full for upgrade.' }, { status: 503 });
       }
 
-      const [dbUser, commitment] = await Promise.all([
-        prisma.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
-        getUserServicesCommitment(vps.userId),
-      ]);
-      const bal = dbUser?.balance ?? 0;
-      const newTotalCommitment = Math.max(0, commitment.totalMonthly - vps.monthlyPrice + monthlyPrice);
-      if (bal < newTotalCommitment) {
-        return NextResponse.json(
-          { error: `Insufficient balance for upgrade. Required balance: Rp ${newTotalCommitment.toLocaleString('id-ID')}.` },
-          { status: 402 }
-        );
-      }
-
-      await applyNatVpsResources({
-        ...vps,
-        cpuShares: plan.cpuShares,
-        memoryMb: plan.memoryMb,
-        storageGb: targetStorageGb,
-        bandwidthMbps,
+      await prisma.$transaction(async (tx) => {
+        const [txUser, txCommitment] = await Promise.all([
+          tx.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
+          getUserServicesCommitment(vps.userId, tx),
+        ]);
+        const txBal = txUser?.balance ?? 0;
+        const txNewCommitment = Math.max(0, txCommitment.totalMonthly - vps.monthlyPrice + monthlyPrice);
+        if (txBal < txNewCommitment) {
+          throw new Error(`INSUFFICIENT_COMMITMENT:${txNewCommitment}`);
+        }
+        await tx.natVpsService.update({
+          where: { id: vps.id },
+          data: {
+            planName: plan.code,
+            cpuShares: plan.cpuShares,
+            memoryMb: plan.memoryMb,
+            storageGb: targetStorageGb,
+            bandwidthMbps,
+            maxPortForwards: plan.maxPortForwards,
+            maxDomains: plan.maxDomains,
+            monthlyPrice,
+            hourlyRate,
+            status: vps.status === 'STOPPED' ? 'STOPPED' : 'PROVISIONING',
+          },
+        });
       });
 
-      await prisma.natVpsService.update({
-        where: { id: vps.id },
-        data: {
-          planName: plan.code,
+      try {
+        await applyNatVpsResources({
+          ...vps,
           cpuShares: plan.cpuShares,
           memoryMb: plan.memoryMb,
           storageGb: targetStorageGb,
           bandwidthMbps,
-          maxPortForwards: plan.maxPortForwards,
-          maxDomains: plan.maxDomains,
-          monthlyPrice,
-          hourlyRate,
-        },
-      });
+        });
+      } catch (k8sScaleErr: any) {
+        // Rollback DB specs to previous values if cluster apply fails
+        await prisma.natVpsService.update({
+          where: { id: vps.id },
+          data: {
+            planName: vps.planName,
+            cpuShares: vps.cpuShares,
+            memoryMb: vps.memoryMb,
+            storageGb: vps.storageGb,
+            bandwidthMbps: currentBw,
+            maxPortForwards: vps.maxPortForwards,
+            maxDomains: vps.maxDomains,
+            monthlyPrice: vps.monthlyPrice,
+            hourlyRate: vps.hourlyRate,
+            status: vps.status,
+          },
+        }).catch(() => {});
+        return NextResponse.json(
+          { error: k8sScaleErr?.message || 'Failed to apply upgraded specs on cluster.' },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({ success: true, message: 'NAT VPS specs upgraded with zero data loss.' });
     }
@@ -491,6 +516,13 @@ export async function POST(
 
     return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
   } catch (error: any) {
+    if (typeof error?.message === 'string' && error.message.startsWith('INSUFFICIENT_COMMITMENT:')) {
+      const reqBal = Number(error.message.split(':')[1] || 0);
+      return NextResponse.json(
+        { error: `Insufficient balance for upgrade. Required balance: Rp ${reqBal.toLocaleString('id-ID')}.` },
+        { status: 402 }
+      );
+    }
     console.error('[NAT VPS Detail POST] Error:', error);
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
   }
