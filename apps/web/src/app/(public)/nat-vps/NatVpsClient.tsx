@@ -54,27 +54,27 @@ const NAT_VPS_TERMINAL_STATS = [
 const SUPPORTED_OS_CARDS = [
   {
     name: "Ubuntu",
-    versions: "22.04 / 24.04 / 25.04",
+    versions: "24.04.5 / 25.10 / 26.04.1",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/ubuntu/ubuntu-original.svg",
   },
   {
     name: "Debian",
-    versions: "12.x / 13.x / 14.x",
+    versions: "12.15 / 13.8 / 14",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/debian/debian-original.svg",
   },
   {
     name: "AlmaLinux",
-    versions: "9.x / 10.x",
+    versions: "9.9 / 10.3",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg",
   },
   {
     name: "Rocky Linux",
-    versions: "9.x / 10.x",
+    versions: "9.9 / 10.3",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rockylinux/rockylinux-original.svg",
   },
   {
     name: "Alpine Linux",
-    versions: "3.20.x / 3.21.x",
+    versions: "3.20.10 / 3.21.10",
     icon: "https://cdn.simpleicons.org/alpinelinux/0D597F",
   },
   {
