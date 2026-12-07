@@ -16,8 +16,6 @@ import {
   Layers,
   CheckCircle2,
   Bot,
-  Gamepad2,
-  Webhook,
   Code2,
   Database,
   Lock,
@@ -503,56 +501,6 @@ export default function NatVpsClient() {
                   Deploy {plan.name}
                 </Button>
               </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── 5. IDEAL WORKLOADS & USE CASES ──────────────────────────── */}
-        <section className="py-10 sm:py-14 relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 block">
-              IDEAL WORKLOADS
-            </span>
-            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)] leading-[1.15] mb-3">
-              What Can You Run on NAT VPS?
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
-              Designed for always-on developer workloads that need Linux root access, custom TCP/UDP ports, or HTTPS endpoints at minimal cost.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              {
-                icon: Bot,
-                title: "Discord & Telegram Bots",
-                desc: "Keep Node.js, Python, or Go bots online 24/7 with persistent storage and instant Web Terminal debugging.",
-              },
-              {
-                icon: Webhook,
-                title: "APIs & Webhook Receivers",
-                desc: "Attach custom domains with automatic Let's Encrypt HTTPS (port 443) without exposing NodePort numbers in URLs.",
-              },
-              {
-                icon: Gamepad2,
-                title: "Game & Tunnel Nodes",
-                desc: "Allocate up to 20 dedicated TCP/UDP ports on your NAT gateway IP for Minecraft proxies, WireGuard, or custom relays.",
-              },
-              {
-                icon: Code2,
-                title: "Staging & Microservices",
-                desc: "Spin up isolated Ubuntu, Debian, AlmaLinux, Rocky, or Alpine environments in seconds for Rp 14/hour PAYG.",
-              },
-            ].map((uc, idx) => (
-              <FadeIn key={uc.title} delay={idx * 0.08} direction="up" className="h-full">
-                <div className="p-6 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] h-full space-y-3 hover:border-cyan-500/40 transition-colors">
-                  <div className="w-10 h-10 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200/80 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
-                    <uc.icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">{uc.title}</h3>
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{uc.desc}</p>
-                </div>
-              </FadeIn>
             ))}
           </div>
         </section>
