@@ -94,6 +94,8 @@ export default function NatVpsDetailPage() {
   const [upgradeBandwidthMbps, setUpgradeBandwidthMbps] = useState(100);
   const [showReinstallModal, setShowReinstallModal] = useState(false);
   const [reinstallOsId, setReinstallOsId] = useState("");
+  const [reinstallPassword, setReinstallPassword] = useState("");
+  const [showReinstallPassword, setShowReinstallPassword] = useState(false);
   const [showChangePwdModal, setShowChangePwdModal] = useState(false);
   const [newRootPassword, setNewRootPassword] = useState("");
   const [showNewRootPassword, setShowNewRootPassword] = useState(false);
@@ -1580,17 +1582,60 @@ export default function NatVpsDetailPage() {
                 );
               })}
             </div>
+            <div>
+              <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                New Root Password (Optional)
+              </label>
+              <div className="relative">
+                <input
+                  type={showReinstallPassword ? "text" : "password"}
+                  value={reinstallPassword}
+                  onChange={(e) => setReinstallPassword(e.target.value)}
+                  placeholder="Leave blank to auto-generate a new 16-char password"
+                  className={cn(
+                    "w-full h-10 rounded-xl border px-3.5 pr-10 text-xs font-mono focus:outline-none focus:border-cyan-500",
+                    isDark ? "bg-black/50 border-white/[0.1] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowReinstallPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-cyan-400 cursor-pointer"
+                >
+                  {showReinstallPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-zinc-500 mt-1">
+                Enter 8–64 characters or leave blank to auto-generate a secure root password.
+              </p>
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
-                onClick={() => setShowReinstallModal(false)}
+                onClick={() => {
+                  setShowReinstallModal(false);
+                  setReinstallPassword("");
+                }}
                 className={cn("px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-50")}
               >
                 Cancel
               </button>
               <button
                 onClick={async () => {
+                  if (reinstallPassword.length > 0 && (reinstallPassword.length < 8 || reinstallPassword.length > 64)) {
+                    toast.error("Password must be between 8 and 64 characters");
+                    return;
+                  }
+                  const pwdToSend = reinstallPassword;
                   setShowReinstallModal(false);
-                  await runAction("reinstall", { osId: reinstallOsId }, "OS reinstall started. Provisioning new container...");
+                  setReinstallPassword("");
+                  await runAction(
+                    "reinstall",
+                    {
+                      osId: reinstallOsId,
+                      ...(pwdToSend ? { password: pwdToSend } : { resetPassword: true }),
+                    },
+                    "OS reinstall started. Provisioning new container..."
+                  );
                 }}
                 disabled={!!actionLoading || !reinstallOsId}
                 className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"

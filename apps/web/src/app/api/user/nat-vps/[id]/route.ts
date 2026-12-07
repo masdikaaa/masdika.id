@@ -198,8 +198,19 @@ export async function POST(
         return NextResponse.json({ error: 'Selected OS template is deprecated and unavailable for reinstall.' }, { status: 400 });
       }
       const cleanReinstall = Boolean(body.cleanReinstall);
-      const newPlain = body.resetPassword ? generateNatVpsPassword(16) : null;
-      const encryptedPwd = newPlain ? encryptDeterministic(newPlain) : vps.rootPassword;
+      let newPlain: string;
+      if (typeof body.password === 'string' && body.password.length > 0) {
+        if (body.password.length < 8 || body.password.length > 64 || /[\r\n\0]/.test(body.password)) {
+          return NextResponse.json(
+            { error: 'Password must be between 8 and 64 characters.' },
+            { status: 400 }
+          );
+        }
+        newPlain = body.password;
+      } else {
+        newPlain = generateNatVpsPassword(16);
+      }
+      const encryptedPwd = encryptDeterministic(newPlain);
 
       await applyNatVpsResources(
         {
