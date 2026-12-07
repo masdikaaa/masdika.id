@@ -1592,7 +1592,7 @@ export default function NatVpsDetailPage() {
             </div>
           </div>
 
-          <div className={cardClass}>
+          <div className={cn(cardClass, "overflow-hidden")}>
             <h3 className={cn("text-sm font-bold mb-3", isDark ? "text-white" : "text-slate-900")}>
               Authorized SSH Keys ({vps.sshKeys?.length || 0} / 20)
             </h3>
@@ -1602,46 +1602,59 @@ export default function NatVpsDetailPage() {
               </p>
             ) : (
               <div className="space-y-2.5">
-                {vps.sshKeys.map((k: any) => (
-                  <div
-                    key={k.id}
-                    className={cn(
-                      "p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-                      isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
-                    )}
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{k.name}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 break-all">
+                {vps.sshKeys.map((k: any) => {
+                  const keyStr = String(k.publicKey || "");
+                  const algLabel = keyStr.startsWith("ssh-rsa")
+                    ? "RSA"
+                    : keyStr.startsWith("ecdsa-")
+                    ? "ECDSA"
+                    : keyStr.startsWith("ssh-ed25519")
+                    ? "ED25519"
+                    : "SSH";
+                  return (
+                    <div
+                      key={k.id}
+                      className={cn(
+                        "p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 overflow-hidden",
+                        isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                      )}
+                    >
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                          <span className={cn("text-sm font-bold truncate max-w-full", isDark ? "text-white" : "text-slate-900")}>{k.name}</span>
+                          <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-bold border uppercase shrink-0", isDark ? "bg-white/[0.06] border-white/[0.1] text-zinc-300" : "bg-slate-200/80 border-slate-300 text-slate-700")}>
+                            {algLabel}
+                          </span>
+                        </div>
+                        <span className="inline-block max-w-full truncate px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                           {k.fingerprint}
                         </span>
+                        <p className={cn("text-[11px] font-mono truncate w-full", isDark ? "text-zinc-400" : "text-slate-500")}>
+                          {k.publicKey}
+                        </p>
                       </div>
-                      <p className={cn("text-[11px] font-mono truncate max-w-2xl", isDark ? "text-zinc-400" : "text-slate-500")}>
-                        {k.publicKey}
-                      </p>
+                      <button
+                        type="button"
+                        disabled={!!actionLoading}
+                        onClick={() =>
+                          setConfirmModal({
+                            open: true,
+                            title: "Remove SSH Key",
+                            message: `Remove "${k.name}" from authorized_keys? Connections using this key will immediately stop working.`,
+                            variant: "danger",
+                            confirmText: "Remove Key",
+                            onConfirm: async () => {
+                              await runAction("remove-ssh-key", { keyId: k.id }, "SSH key removed");
+                            },
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer shrink-0 w-full sm:w-auto text-center whitespace-nowrap"
+                      >
+                        Remove
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      disabled={!!actionLoading}
-                      onClick={() =>
-                        setConfirmModal({
-                          open: true,
-                          title: "Remove SSH Key",
-                          message: `Remove "${k.name}" from authorized_keys? Connections using this key will immediately stop working.`,
-                          variant: "danger",
-                          confirmText: "Remove Key",
-                          onConfirm: async () => {
-                            await runAction("remove-ssh-key", { keyId: k.id }, "SSH key removed");
-                          },
-                        })
-                      }
-                      className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer shrink-0 w-full sm:w-auto text-center whitespace-nowrap"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
