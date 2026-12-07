@@ -6,8 +6,8 @@ import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import {
   calculateNatVpsPrice,
   getNatVpsBandwidthOptions,
+  getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
-  NAT_VPS_OS_TEMPLATES,
   NAT_VPS_PLANS,
 } from '@/lib/nat-vps-plans';
 import {
@@ -121,7 +121,7 @@ export async function GET(
         defaultWebUrl: null,
         metrics,
         plans: NAT_VPS_PLANS,
-        osTemplates: NAT_VPS_OS_TEMPLATES,
+        osTemplates: getActiveNatVpsOsTemplates(),
         maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
         bandwidthOptions: getNatVpsBandwidthOptions(cfg?.maxBandwidthMbps || 300),
         userBalance: dbUser?.balance ?? 0,

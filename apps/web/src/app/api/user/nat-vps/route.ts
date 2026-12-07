@@ -9,8 +9,8 @@ import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/e
 import {
   calculateNatVpsPrice,
   getNatVpsBandwidthOptions,
+  getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
-  NAT_VPS_OS_TEMPLATES,
   NAT_VPS_PLANS,
 } from '@/lib/nat-vps-plans';
 import {
@@ -82,7 +82,7 @@ export async function GET() {
       data: {
         services: safeServices,
         plans: NAT_VPS_PLANS,
-        osTemplates: NAT_VPS_OS_TEMPLATES,
+        osTemplates: getActiveNatVpsOsTemplates(),
         maxBandwidthMbps: clusterConfig?.maxBandwidthMbps || 300,
         bandwidthOptions: getNatVpsBandwidthOptions(clusterConfig?.maxBandwidthMbps || 300),
         userBalance: dbUser?.balance ?? 0,

@@ -22,6 +22,8 @@ export interface NatVpsOsTemplate {
   image: string;
   packageManager: 'apt' | 'dnf' | 'apk' | 'pacman';
   badge?: string;
+  /** Set true for EOL OS images so existing instances keep working while hiding from new orders/reinstalls */
+  deprecated?: boolean;
 }
 
 export const NAT_VPS_DISK_PRICE_PER_GB_MO = 4000; // Rp 4.000 / GB / mo (HDD)
@@ -287,6 +289,10 @@ export function getNatVpsPlan(planCode: string): NatVpsPlan {
     NAT_VPS_PLANS.find((p) => p.code.toUpperCase() === (planCode || '').toUpperCase()) ||
     NAT_VPS_PLANS[0]
   );
+}
+
+export function getActiveNatVpsOsTemplates(): NatVpsOsTemplate[] {
+  return NAT_VPS_OS_TEMPLATES.filter((t) => !t.deprecated);
 }
 
 export function getNatVpsOsTemplate(osId: string): NatVpsOsTemplate {
