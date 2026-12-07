@@ -117,7 +117,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
   },
   {
     code: 'NAT-6C12G',
-    name: 'Dedicated 12G',
+    name: 'Dedicated NAT',
     description: 'High-concurrency container node for heavy APIs, queues, and staging.',
     cpuShares: 6.0,
     memoryMb: 12288,
@@ -131,7 +131,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
   },
   {
     code: 'NAT-8C16G',
-    name: 'Performance 16G',
+    name: 'Performance NAT',
     description: 'Multi-core container server backed by 16 GB RAM and 8 host vCPUs.',
     cpuShares: 8.0,
     memoryMb: 16384,
@@ -145,7 +145,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
   },
   {
     code: 'NAT-16C24G',
-    name: 'Ultra 24G',
+    name: 'Ultra NAT',
     description: 'Flagship half-node container allocation with 16 vCPU and 24 GB RAM.',
     cpuShares: 16.0,
     memoryMb: 24576,

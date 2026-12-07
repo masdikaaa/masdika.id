@@ -18,7 +18,13 @@ export async function ensureNatVpsPlansExist(): Promise<void> {
         },
       });
 
-      if (!existing) {
+      const LEGACY_DEFAULT_NAMES = new Set(['Dedicated 12G', 'Performance 16G', 'Ultra 24G']);
+      if (existing && LEGACY_DEFAULT_NAMES.has(existing.name) && existing.name !== def.name) {
+        await prisma.plan.update({
+          where: { id: existing.id },
+          data: { name: def.name },
+        });
+      } else if (!existing) {
         const ramLabel = def.memoryMb >= 1024 ? `${(def.memoryMb / 1024).toFixed(1)} GB RAM` : `${def.memoryMb} MB RAM`;
         await prisma.plan.create({
           data: {
