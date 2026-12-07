@@ -35,6 +35,7 @@ import {
   ExternalLink,
   Loader2,
   X,
+  CheckCircle2,
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
@@ -105,6 +106,13 @@ export default function NatVpsDetailPage() {
     onConfirm: () => Promise<void>;
   } | null>(null);
   const [confirmModalLoading, setConfirmModalLoading] = useState(false);
+  const [readyPopup, setReadyPopup] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+  } | null>(null);
+  const [wasBuilding, setWasBuilding] = useState(false);
+  const [lastRebuildAction, setLastRebuildAction] = useState<string | null>(null);
 
   const fetchDetail = useCallback(async () => {
     try {
@@ -167,6 +175,26 @@ export default function NatVpsDetailPage() {
   );
 
   useEffect(() => {
+    if (!vps) return;
+    if (isBuildingState) {
+      if (!wasBuilding) setWasBuilding(true);
+      return;
+    }
+    if (wasBuilding && vps.status === "RUNNING" && vps.podReady !== false) {
+      setWasBuilding(false);
+      const isReinstall = lastRebuildAction === "reinstall";
+      setLastRebuildAction(null);
+      setReadyPopup({
+        open: true,
+        title: isReinstall ? "OS Reinstall Complete" : "Container Ready & Online",
+        message: isReinstall
+          ? `Container "${vps.name}" has finished reinstalling ${vps.osTemplate} and is now ONLINE. Your root password has been reset for the new OS.`
+          : `Container "${vps.name}" (${vps.osTemplate}) is now ONLINE and ready for SSH & service connections.`,
+      });
+    }
+  }, [vps, isBuildingState, wasBuilding, lastRebuildAction]);
+
+  useEffect(() => {
     fetchDetail();
     const intervalMs = isBuildingState ? 3000 : hasPendingDomains ? 5000 : 10000;
     const timer = setInterval(fetchDetail, intervalMs);
@@ -184,6 +212,8 @@ export default function NatVpsDetailPage() {
     setActionLoading(action);
     const triggersRebuild = ["reinstall", "restart", "reset-password", "change-password", "scale", "start"].includes(action);
     if (triggersRebuild) {
+      setLastRebuildAction(action);
+      setWasBuilding(true);
       setVps((prev: any) =>
         prev
           ? {
@@ -1036,9 +1066,25 @@ export default function NatVpsDetailPage() {
                 className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
               />
               <button
-                onClick={async () => {
-                  const res = await runAction("add-port", { internalPort: Number(newPortInternal), protocol: newPortProtocol, label: newPortLabel.trim() }, "Port forward created");
-                  if (res) setNewPortLabel("");
+                type="button"
+                onClick={() => {
+                  const portNum = Number(newPortInternal);
+                  if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+                    toast.error("Please enter a valid internal port (1-65535)");
+                    return;
+                  }
+                  const labelText = newPortLabel.trim();
+                  setConfirmModal({
+                    open: true,
+                    title: "Allocate NodePort",
+                    message: `Allocate a dedicated external ${newPortProtocol} port on ${vps.publicIp || vps.host} mapped to internal container port ${portNum}${labelText ? ` (${labelText})` : ""}?`,
+                    variant: "success",
+                    confirmText: "Allocate Port",
+                    onConfirm: async () => {
+                      const res = await runAction("add-port", { internalPort: portNum, protocol: newPortProtocol, label: labelText }, "Port forward created");
+                      if (res) setNewPortLabel("");
+                    },
+                  });
                 }}
                 disabled={!!actionLoading || (vps.portForwards || []).length >= (vps.maxPortForwards || 20)}
                 className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1469,6 +1515,67 @@ export default function NatVpsDetailPage() {
                 className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 Update Password
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {readyPopup?.open && (
+        <div className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className={cn("w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl", isDark ? "bg-[#09090b] border-white/[0.1]" : "bg-white border-slate-200")}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                </div>
+                <div>
+                  <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>{readyPopup.title}</h3>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    ONLINE • {vps.osTemplate}
+                  </span>
+                </div>
+              </div>
+              <button onClick={() => setReadyPopup(null)} className="text-zinc-400 hover:text-cyan-400 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-300" : "text-slate-600")}>
+              {readyPopup.message}
+            </p>
+
+            {vps.sshCommand && (
+              <div className={cn("p-3 rounded-xl border flex items-center justify-between gap-2", isDark ? "bg-black/50 border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <code className="text-xs font-mono text-cyan-400 truncate">{vps.sshCommand}</code>
+                <button
+                  type="button"
+                  onClick={() => copyText("ready-ssh", vps.sshCommand, "SSH command")}
+                  className="p-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-400 hover:text-cyan-400 cursor-pointer shrink-0"
+                >
+                  {copiedKey === "ready-ssh" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("overview");
+                  setReadyPopup(null);
+                }}
+                className={cn("px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer", isDark ? "border-white/[0.1] text-zinc-300 hover:bg-white/[0.04]" : "border-slate-200 text-slate-700")}
+              >
+                View SSH Credentials
+              </button>
+              <button
+                type="button"
+                onClick={() => setReadyPopup(null)}
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer"
+              >
+                Got it
               </button>
             </div>
           </div>
