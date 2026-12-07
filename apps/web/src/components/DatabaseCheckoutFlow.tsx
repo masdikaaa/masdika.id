@@ -1052,7 +1052,7 @@ export default function DatabaseCheckoutFlow() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
                   Instance Display Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1067,7 +1067,7 @@ export default function DatabaseCheckoutFlow() {
               </div>
 
               <div className="space-y-1.5">
-                <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
                   Initial Database Name (Optional)
                 </label>
                 <input
@@ -1081,7 +1081,7 @@ export default function DatabaseCheckoutFlow() {
               </div>
 
               <div className="space-y-1.5">
-                <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
                   Database Username (Optional)
                 </label>
                 <input
@@ -1095,7 +1095,7 @@ export default function DatabaseCheckoutFlow() {
               </div>
 
               <div className="space-y-1.5">
-                <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+                <label className={cn("block text-xs font-bold uppercase tracking-wider mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
                   Custom Password (Optional)
                 </label>
                 <div className="relative">
