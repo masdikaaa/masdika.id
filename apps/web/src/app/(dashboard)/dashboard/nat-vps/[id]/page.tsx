@@ -112,9 +112,14 @@ export default function NatVpsDetailPage() {
     message: string;
   } | null>(null);
   const [wasBuilding, setWasBuilding] = useState(false);
+  const [sawServerBuilding, setSawServerBuilding] = useState(false);
+  const [rebuildStartedAt, setRebuildStartedAt] = useState(0);
   const [lastRebuildAction, setLastRebuildAction] = useState<string | null>(null);
 
-  const fetchDetail = useCallback(async () => {
+  const fetchDetail = useCallback(async (opts?: { force?: boolean }) => {
+    if (!opts?.force && actionLoading && ["reinstall", "restart", "scale", "start"].includes(actionLoading)) {
+      return;
+    }
     try {
       const res = await fetch(`/api/user/nat-vps/${vpsId}`);
       const json = await res.json();
@@ -123,6 +128,20 @@ export default function NatVpsDetailPage() {
         return;
       }
       const data = json.data;
+      const serverBuilding = Boolean(data && (data.status === "PROVISIONING" || (data.status === "RUNNING" && data.podReady === false)));
+      if (serverBuilding) {
+        setSawServerBuilding(true);
+      }
+      if (
+        wasBuilding &&
+        !serverBuilding &&
+        !sawServerBuilding &&
+        rebuildStartedAt > 0 &&
+        Date.now() - rebuildStartedAt < 8000
+      ) {
+        // Kubernetes is still terminating the old pod before starting clean-pvc/rootfs-init
+        return;
+      }
       setVps(data);
       if (!upgradePlanId && data.planName) setUpgradePlanId(data.planName);
       if (data.storageGb) setUpgradeStorageGb((prev) => Math.max(prev, data.storageGb));
@@ -166,7 +185,7 @@ export default function NatVpsDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [vpsId, upgradePlanId, reinstallOsId]);
+  }, [vpsId, upgradePlanId, reinstallOsId, actionLoading, wasBuilding, sawServerBuilding, rebuildStartedAt]);
 
   const isBuildingState = Boolean(vps && (vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false)));
   const hasPendingDomains = Boolean(
@@ -235,8 +254,17 @@ export default function NatVpsDetailPage() {
       if (!wasBuilding) setWasBuilding(true);
       return;
     }
-    if (wasBuilding && vps.status === "RUNNING" && vps.podReady !== false) {
+    const graceElapsed = rebuildStartedAt === 0 || Date.now() - rebuildStartedAt >= 8000;
+    if (
+      wasBuilding &&
+      !actionLoading &&
+      vps.status === "RUNNING" &&
+      vps.podReady !== false &&
+      (sawServerBuilding || graceElapsed)
+    ) {
       setWasBuilding(false);
+      setSawServerBuilding(false);
+      setRebuildStartedAt(0);
       const meta = (lastRebuildAction && ACTION_PROGRESS_META[lastRebuildAction]) || {
         completeTitle: "Container Ready & Online",
         completeMessage: (name: string, os: string) => `Container "${name}" (${os}) is now ONLINE and ready for SSH & service connections.`,
@@ -248,7 +276,7 @@ export default function NatVpsDetailPage() {
         message: meta.completeMessage(vps.name, vps.osTemplate),
       });
     }
-  }, [vps, isBuildingState, wasBuilding, lastRebuildAction]);
+  }, [vps, isBuildingState, wasBuilding, sawServerBuilding, rebuildStartedAt, actionLoading, lastRebuildAction]);
 
   useEffect(() => {
     fetchDetail();
@@ -266,10 +294,12 @@ export default function NatVpsDetailPage() {
 
   const runAction = async (action: string, payload: Record<string, any> = {}, successMsg?: string) => {
     setActionLoading(action);
-    const triggersRebuild = ["reinstall", "restart", "reset-password", "change-password", "scale", "start"].includes(action);
+    const triggersRebuild = ["reinstall", "restart", "scale", "start"].includes(action);
     if (triggersRebuild) {
       setLastRebuildAction(action);
       setWasBuilding(true);
+      setSawServerBuilding(false);
+      setRebuildStartedAt(Date.now());
       const actionMeta = ACTION_PROGRESS_META[action];
       setVps((prev: any) =>
         prev
@@ -310,7 +340,7 @@ export default function NatVpsDetailPage() {
         return null;
       }
       toast.success(successMsg || json.message || `${action} completed`, { id: toastId });
-      await fetchDetail();
+      await fetchDetail({ force: true });
       return json;
     } catch {
       toast.error(`Error executing ${action}`, { id: toastId });
@@ -1560,7 +1590,7 @@ export default function NatVpsDetailPage() {
               <button
                 onClick={async () => {
                   setShowReinstallModal(false);
-                  await runAction("reinstall", { osId: reinstallOsId }, "OS reinstalled successfully");
+                  await runAction("reinstall", { osId: reinstallOsId }, "OS reinstall started. Provisioning new container...");
                 }}
                 disabled={!!actionLoading || !reinstallOsId}
                 className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
