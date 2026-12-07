@@ -104,6 +104,7 @@ export default function NatVpsDetailPage() {
     confirmText?: string;
     onConfirm: () => Promise<void>;
   } | null>(null);
+  const [confirmModalLoading, setConfirmModalLoading] = useState(false);
 
   const fetchDetail = useCallback(async () => {
     try {
@@ -1477,8 +1478,19 @@ export default function NatVpsDetailPage() {
       {confirmModal && (
         <ConfirmModal
           isOpen={confirmModal.open}
-          onClose={() => setConfirmModal(null)}
-          onConfirm={confirmModal.onConfirm}
+          onClose={() => {
+            if (!confirmModalLoading) setConfirmModal(null);
+          }}
+          onConfirm={async () => {
+            setConfirmModalLoading(true);
+            try {
+              await confirmModal.onConfirm();
+            } finally {
+              setConfirmModalLoading(false);
+              setConfirmModal(null);
+            }
+          }}
+          isLoading={confirmModalLoading}
           title={confirmModal.title}
           description={confirmModal.message}
           variant={confirmModal.variant}
