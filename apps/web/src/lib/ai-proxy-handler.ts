@@ -1,5 +1,6 @@
 import * as crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { Agent as UndiciAgent } from 'undici';
 import { prisma } from './prisma';
 import {
   AI_CORS_HEADERS,
@@ -23,6 +24,35 @@ import {
 export type AiProtocolFormat = 'openai' | 'responses' | 'anthropic';
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024; // 8 MB per docs
+const UPSTREAM_RESPONSE_TIMEOUT_MS = 180_000; // 3 minutes for long-context prompts & reasoning models
+
+// Dedicated high-concurrency HTTP keep-alive pool so connections to Helipod stay warm (~39ms)
+const aiUpstreamDispatcher = new UndiciAgent({
+  connections: 512,
+  pipelining: 1,
+  keepAliveTimeout: 60_000,
+  keepAliveMaxTimeout: 300_000,
+  headersTimeout: 180_000,
+  bodyTimeout: 600_000,
+  connect: {
+    timeout: 15_000,
+  },
+});
+
+function isTransientUpstreamNetworkError(err: unknown): boolean {
+  const msg = String((err as any)?.message || err || '');
+  const code = String((err as any)?.code || (err as any)?.cause?.code || '');
+  return (
+    code === 'ECONNRESET' ||
+    code === 'EPIPE' ||
+    code === 'ETIMEDOUT' ||
+    code === 'UND_ERR_SOCKET' ||
+    code === 'UND_ERR_CONNECT_TIMEOUT' ||
+    msg.includes('fetch failed') ||
+    msg.includes('other side closed') ||
+    msg.includes('socket hang up')
+  );
+}
 
 interface ParsedUsage {
   inputTokens: number;
@@ -270,10 +300,10 @@ export async function handleAiProxyRequest(
 
   // Fair-share in-flight concurrency limiter per user (prevents single-account thread/socket exhaustion)
   const concurrencyKey = `user:${auth.user.id}`;
-  const slotAcquired = await acquireConcurrencySlot(concurrencyKey, 30);
+  const slotAcquired = await acquireConcurrencySlot(concurrencyKey, 50);
   if (!slotAcquired) {
     return aiGatewayError(
-      'Too many concurrent requests on this account (limit 30 in-flight). Please wait for active streams to finish.',
+      'Too many concurrent requests on this account (limit 50 in-flight). Please wait for active streams to finish.',
       'concurrency_limit_exceeded',
       429,
       requestId,
@@ -402,25 +432,44 @@ export async function handleAiProxyRequest(
     if (anthropicVersion) headers['anthropic-version'] = anthropicVersion;
   }
 
-  // Connect & initial response timeout (45 seconds) + Client disconnect listener
+  // Initial response header timeout (180s for long prompts / reasoning models) + Client disconnect listener
   const abortController = new AbortController();
   const connectTimeoutTimer = setTimeout(() => {
     abortController.abort(new Error('UPSTREAM_CONNECT_TIMEOUT'));
-  }, 45_000);
+  }, UPSTREAM_RESPONSE_TIMEOUT_MS);
 
   const onClientAbort = () => {
     abortController.abort(new Error('CLIENT_ABORTED'));
   };
   req.signal?.addEventListener('abort', onClientAbort);
 
-  let upstreamRes: Response;
-  try {
-    upstreamRes = await fetch(targetUrl, {
+  const fetchUpstreamOnce = () =>
+    fetch(targetUrl, {
       method: 'POST',
       headers,
       body: JSON.stringify(forwardBody),
       signal: abortController.signal,
-    });
+      dispatcher: aiUpstreamDispatcher,
+    } as RequestInit & { dispatcher: UndiciAgent });
+
+  let upstreamRes: Response;
+  try {
+    try {
+      upstreamRes = await fetchUpstreamOnce();
+      // Single retry on transient 502/503 before any response body is streamed
+      if ((upstreamRes.status === 502 || upstreamRes.status === 503) && !abortController.signal.aborted) {
+        await upstreamRes.body?.cancel().catch(() => {});
+        await new Promise((r) => setTimeout(r, 120 + Math.floor(Math.random() * 80)));
+        upstreamRes = await fetchUpstreamOnce();
+      }
+    } catch (firstErr: any) {
+      if (!abortController.signal.aborted && isTransientUpstreamNetworkError(firstErr)) {
+        await new Promise((r) => setTimeout(r, 120 + Math.floor(Math.random() * 80)));
+        upstreamRes = await fetchUpstreamOnce();
+      } else {
+        throw firstErr;
+      }
+    }
   } catch (err: any) {
     clearTimeout(connectTimeoutTimer);
     req.signal?.removeEventListener('abort', onClientAbort);
@@ -454,15 +503,18 @@ export async function handleAiProxyRequest(
       await releaseAiBalanceHold(auth.user.id, estimatedHoldRp).catch(() => {});
     }
 
+    const isTimeout =
+      String(err?.message || '').includes('TIMEOUT') ||
+      String(abortController.signal.reason || '').includes('UPSTREAM_CONNECT_TIMEOUT');
     const isAbort = err?.name === 'AbortError' || String(err?.message || '').includes('ABORT');
-    const isTimeout = String(err?.message || '').includes('TIMEOUT');
-    if (!isAbort || isTimeout) {
+    // Only trip the global circuit breaker on real network/connect failures, NOT single-user slow long-prompt timeouts
+    if (!isAbort && !isTimeout) {
       aiUpstreamCircuitBreaker.recordFailure(err instanceof Error ? err : new Error(String(err)));
     }
     console.error('[AI_GATEWAY_UPSTREAM]', err);
     if (isTimeout) {
       return aiGatewayError(
-        'Upstream AI provider response timed out after 45 seconds.',
+        'Upstream AI provider response timed out after 180 seconds.',
         'upstream_timeout',
         504,
         requestId,

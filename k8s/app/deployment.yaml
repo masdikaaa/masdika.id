@@ -25,7 +25,7 @@ spec:
       labels:
         app: masdika-app
     spec:
-      terminationGracePeriodSeconds: 60
+      terminationGracePeriodSeconds: 180
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 1001 # GID nodejs agar permissions mount uploads writable oleh user nextjs
@@ -333,7 +333,7 @@ spec:
       labels:
         app: masdika-vnc-proxy
     spec:
-      terminationGracePeriodSeconds: 60
+      terminationGracePeriodSeconds: 180
       automountServiceAccountToken: false
       initContainers:
         - name: wait-for-dependencies

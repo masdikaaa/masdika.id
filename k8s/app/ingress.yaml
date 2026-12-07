@@ -254,8 +254,8 @@ metadata:
   namespace: masdika
 spec:
   rateLimit:
-    average: 300
-    burst: 600
+    average: 1000
+    burst: 2000
     sourceCriterion:
       requestHeaderName: CF-Connecting-IP
 ---
@@ -266,7 +266,7 @@ metadata:
   namespace: masdika
 spec:
   inFlightReq:
-    amount: 300
+    amount: 1000
     sourceCriterion:
       requestHeaderName: CF-Connecting-IP
 ---
@@ -278,7 +278,7 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
     traefik.ingress.kubernetes.io/router.priority: "105"
-    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-buffering@kubernetescrd,masdika-masdika-crowdsec-bouncer@kubernetescrd,masdika-masdika-api-inflight@kubernetescrd,masdika-masdika-api-ratelimit@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: masdika-masdika-headers@kubernetescrd,masdika-masdika-crowdsec-bouncer@kubernetescrd,masdika-masdika-api-inflight@kubernetescrd,masdika-masdika-api-ratelimit@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

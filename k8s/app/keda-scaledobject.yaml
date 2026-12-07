@@ -19,7 +19,7 @@ spec:
     kind: Deployment
     name: masdika-app
   minReplicaCount: 16 # Minimal 16 pod aktif (32C/64G High Traffic)
-  maxReplicaCount: 30 # Maksimal 30 pod saat lonjakan k6 ekstrem
+  maxReplicaCount: 50 # Maksimal 50 pod saat lonjakan puluhan ribu user / k6 ekstrem
   cooldownPeriod: 300 # Stabil 5 menit sebelum scale down agar tidak flapping
   pollingInterval: 15 # Evaluasi metrik setiap 15 detik
 
