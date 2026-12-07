@@ -159,12 +159,19 @@ export default function AdminNatVpsPage() {
     topOffender: string | null;
   } | null>(null);
   const [showRawInspect, setShowRawInspect] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [procPage, setProcPage] = useState(1);
+  const [socketPage, setSocketPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+  const INSPECT_PAGE_SIZE = 10;
 
   const handleInspectPod = async (svc: AdminNatVpsItem) => {
     setInspectTarget(svc);
     setInspectLoading(true);
     setInspectData(null);
     setShowRawInspect(false);
+    setProcPage(1);
+    setSocketPage(1);
     try {
       const res = await fetch("/api/admin/nat-vps", {
         method: "POST",
@@ -354,6 +361,10 @@ export default function AdminNatVpsPage() {
       if (sortBy === "ram") return b.memoryPercent - a.memoryPercent || b.memoryUsedMb - a.memoryUsedMb;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginated = filtered.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
 
   const renderStatusBadge = (svc: AdminNatVpsItem) => {
     const status = svc.status;
@@ -668,7 +679,7 @@ export default function AdminNatVpsPage() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200 shadow-xs"
         )}
       >
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "ALL", label: `All (${services.length})` },
             { id: "HIGH_USAGE", label: `High Usage (${stats?.highUsageCount ?? 0})` },
@@ -682,7 +693,10 @@ export default function AdminNatVpsPage() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setSelectedStatus(tab.id)}
+                onClick={() => {
+                  setSelectedStatus(tab.id);
+                  setCurrentPage(1);
+                }}
                 className={cn(
                   "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border cursor-pointer",
                   active
@@ -712,7 +726,10 @@ export default function AdminNatVpsPage() {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setSortBy(s.id)}
+                onClick={() => {
+                  setSortBy(s.id);
+                  setCurrentPage(1);
+                }}
                 className={cn(
                   "px-2.5 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer",
                   sortBy === s.id
@@ -788,7 +805,7 @@ export default function AdminNatVpsPage() {
                   </tr>
                 </thead>
                 <tbody className={cn("divide-y text-xs", isDark ? "divide-white/[0.05]" : "divide-slate-100")}>
-                  {filtered.map((svc) => {
+                  {paginated.map((svc) => {
                     const endpoint = `${svc.publicIp || svc.host}:${svc.sshPort}`;
                     const busy = poweringId === svc.id;
                     return (
@@ -987,7 +1004,7 @@ export default function AdminNatVpsPage() {
 
             {/* Mobile & Tablet Responsive Cards */}
             <div className="lg:hidden divide-y divide-white/[0.06]">
-              {filtered.map((svc) => {
+              {paginated.map((svc) => {
                 const endpoint = `${svc.publicIp || svc.host}:${svc.sshPort}`;
                 const busy = poweringId === svc.id;
                 return (
@@ -1129,6 +1146,35 @@ export default function AdminNatVpsPage() {
                 );
               })}
             </div>
+
+            {totalPages > 1 && (
+              <div className={cn("px-4 py-3 border-t flex items-center justify-between gap-3 text-xs", isDark ? "border-white/[0.06] text-zinc-400" : "border-slate-200 text-slate-600")}>
+                <span>
+                  Showing {(safePage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(safePage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} instances
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className={cn("px-3 py-1.5 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
+                  >
+                    Previous
+                  </button>
+                  <span className="font-mono text-[11px] font-bold px-2">
+                    {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className={cn("px-3 py-1.5 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -1346,9 +1392,34 @@ export default function AdminNatVpsPage() {
                 ) : (
                   <div className="space-y-4">
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                        Running Processes (Sorted by CPU)
-                      </h4>
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                          Running Processes (Sorted by CPU) • {inspectData.processes.length}
+                        </h4>
+                        {inspectData.processes.length > INSPECT_PAGE_SIZE && (
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <button
+                              type="button"
+                              disabled={procPage <= 1}
+                              onClick={() => setProcPage((p) => Math.max(1, p - 1))}
+                              className="px-2 py-0.5 rounded border border-white/10 bg-white/5 text-zinc-300 disabled:opacity-40 cursor-pointer"
+                            >
+                              Prev
+                            </button>
+                            <span className="font-mono text-zinc-400">
+                              {procPage}/{Math.ceil(inspectData.processes.length / INSPECT_PAGE_SIZE)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={procPage >= Math.ceil(inspectData.processes.length / INSPECT_PAGE_SIZE)}
+                              onClick={() => setProcPage((p) => Math.min(Math.ceil(inspectData.processes.length / INSPECT_PAGE_SIZE), p + 1))}
+                              className="px-2 py-0.5 rounded border border-white/10 bg-white/5 text-zinc-300 disabled:opacity-40 cursor-pointer"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       <div className="rounded-xl border border-white/[0.08] overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead className={cn("text-[10px] uppercase border-b", isDark ? "bg-white/[0.03] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
@@ -1363,7 +1434,7 @@ export default function AdminNatVpsPage() {
                           <tbody className="divide-y divide-white/[0.05] font-mono text-[11px]">
                             {inspectData.processes.length === 0 ? (
                               <tr><td colSpan={5} className="p-3 text-center text-zinc-500">No processes returned</td></tr>
-                            ) : inspectData.processes.map((p, idx) => (
+                            ) : inspectData.processes.slice((procPage - 1) * INSPECT_PAGE_SIZE, procPage * INSPECT_PAGE_SIZE).map((p, idx) => (
                               <tr key={`${p.pid}-${idx}`}>
                                 <td className="p-2.5 text-zinc-400">{p.pid}</td>
                                 <td className="p-2.5 font-bold text-cyan-400">{p.comm}</td>
@@ -1378,9 +1449,34 @@ export default function AdminNatVpsPage() {
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                        Active Listening Sockets (ss -tulpn)
-                      </h4>
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                          Active Listening Sockets (ss -tulpn) • {inspectData.sockets.length}
+                        </h4>
+                        {inspectData.sockets.length > INSPECT_PAGE_SIZE && (
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <button
+                              type="button"
+                              disabled={socketPage <= 1}
+                              onClick={() => setSocketPage((p) => Math.max(1, p - 1))}
+                              className="px-2 py-0.5 rounded border border-white/10 bg-white/5 text-zinc-300 disabled:opacity-40 cursor-pointer"
+                            >
+                              Prev
+                            </button>
+                            <span className="font-mono text-zinc-400">
+                              {socketPage}/{Math.ceil(inspectData.sockets.length / INSPECT_PAGE_SIZE)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={socketPage >= Math.ceil(inspectData.sockets.length / INSPECT_PAGE_SIZE)}
+                              onClick={() => setSocketPage((p) => Math.min(Math.ceil(inspectData.sockets.length / INSPECT_PAGE_SIZE), p + 1))}
+                              className="px-2 py-0.5 rounded border border-white/10 bg-white/5 text-zinc-300 disabled:opacity-40 cursor-pointer"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       <div className="rounded-xl border border-white/[0.08] overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead className={cn("text-[10px] uppercase border-b", isDark ? "bg-white/[0.03] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
@@ -1394,7 +1490,7 @@ export default function AdminNatVpsPage() {
                           <tbody className="divide-y divide-white/[0.05] font-mono text-[11px]">
                             {inspectData.sockets.length === 0 ? (
                               <tr><td colSpan={4} className="p-3 text-center text-zinc-500">No listening sockets found</td></tr>
-                            ) : inspectData.sockets.map((s, idx) => (
+                            ) : inspectData.sockets.slice((socketPage - 1) * INSPECT_PAGE_SIZE, socketPage * INSPECT_PAGE_SIZE).map((s, idx) => (
                               <tr key={idx}>
                                 <td className="p-2.5 uppercase text-cyan-400 font-bold">{s.proto}</td>
                                 <td className="p-2.5 text-emerald-400">{s.state}</td>
