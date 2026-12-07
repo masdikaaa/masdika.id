@@ -269,6 +269,12 @@ do_disable() {
 
 do_status() {
   name=$(unit_base "$1")
+  if [ "$name" = "docker" ] && [ -S /var/run/docker.sock ]; then
+    echo "● docker.service"
+    echo "     Loaded: loaded (Masdika Docker Engine)"
+    echo "     Active: active (running) (/var/run/docker.sock)"
+    return 0
+  fi
   ufile=$(find_unit_file "$name" 2>/dev/null || true)
   if p=$(get_pid "$name"); then
     echo "● $name.service"
@@ -288,7 +294,10 @@ case "$CMD" in
     exit 0
     ;;
   start)
-    for u in $UNITS; do do_start "$u" || exit $?; done
+    for u in $UNITS; do
+      if [ "$(unit_base "$u")" = "docker" ] && [ -S /var/run/docker.sock ]; then continue; fi
+      do_start "$u" || exit $?
+    done
     ;;
   stop)
     for u in $UNITS; do do_stop "$u" || exit $?; done
@@ -307,7 +316,9 @@ case "$CMD" in
     ;;
   is-active)
     for u in $UNITS; do
-      if get_pid "$u" >/dev/null 2>&1; then
+      if [ "$(unit_base "$u")" = "docker" ] && [ -S /var/run/docker.sock ]; then
+        [ "$QUIET" -eq 0 ] && echo "active"
+      elif get_pid "$u" >/dev/null 2>&1; then
         [ "$QUIET" -eq 0 ] && echo "active"
       else
         [ "$QUIET" -eq 0 ] && echo "inactive"

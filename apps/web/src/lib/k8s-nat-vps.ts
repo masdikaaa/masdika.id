@@ -362,6 +362,9 @@ grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^Permi
 grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
 grep -q '^UsePAM ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^UsePAM.*/UsePAM no/' /etc/ssh/sshd_config || echo "UsePAM no" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
+mkdir -p /var/run/docker-sock
+ln -sf /var/run/docker-sock/docker.sock /var/run/docker.sock 2>/dev/null || true
+(i=0; while [ $i -lt 30 ]; do if [ -S /var/run/docker-sock/docker.sock ]; then chmod 666 /var/run/docker-sock/docker.sock 2>/dev/null || true; break; fi; sleep 1; i=$((i+1)); done) &
 mkdir -p /usr/local/bin /etc/systemd/system/multi-user.target.wants /run/masdika-systemd
 printf '%s' '${SYSTEMCTL_SHIM_B64}' | base64 -d > /usr/local/bin/systemctl 2>/dev/null || true
 chmod 755 /usr/local/bin/systemctl 2>/dev/null || true
@@ -573,7 +576,7 @@ export async function applyNatVpsResources(
               'sh',
               '-c',
               options?.cleanReinstall
-                ? 'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'
+                ? 'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var /mnt/pvc/var-lib-docker /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'
                 : 'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var || true',
             ],
             volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
@@ -644,6 +647,10 @@ export async function applyNatVpsResources(
               name: 'vps-storage',
               persistentVolumeClaim: { claimName: pvcName },
             },
+            {
+              name: 'docker-run',
+              emptyDir: {},
+            },
           ],
           containers: [
             {
@@ -672,6 +679,7 @@ export async function applyNatVpsResources(
                 { name: 'vps-storage', mountPath: '/var/www', subPath: 'var-www' },
                 { name: 'vps-storage', mountPath: '/opt', subPath: 'opt' },
                 { name: 'vps-storage', mountPath: '/srv', subPath: 'srv' },
+                { name: 'docker-run', mountPath: '/var/run/docker-sock' },
               ],
               readinessProbe: {
                 tcpSocket: { port: 22 },
@@ -680,6 +688,34 @@ export async function applyNatVpsResources(
                 timeoutSeconds: 2,
                 failureThreshold: 20,
               },
+            },
+            {
+              name: 'dind',
+              image: 'docker:27-dind',
+              imagePullPolicy: 'IfNotPresent',
+              securityContext: {
+                privileged: true,
+              },
+              env: [{ name: 'DOCKER_TLS_CERTDIR', value: '' }],
+              command: [
+                'dockerd-entrypoint.sh',
+                'dockerd',
+                '--host=unix:///var/run/docker-sock/docker.sock',
+                '--host=tcp://127.0.0.1:2375',
+              ],
+              resources: {
+                requests: { cpu: '20m', memory: '64Mi' },
+                limits: { cpu: `${cpuLimM}m`, memory: `${memLimMi}Mi` },
+              },
+              volumeMounts: [
+                { name: 'docker-run', mountPath: '/var/run/docker-sock' },
+                { name: 'vps-storage', mountPath: '/var/lib/docker', subPath: 'var-lib-docker' },
+                { name: 'vps-storage', mountPath: '/root', subPath: 'root' },
+                { name: 'vps-storage', mountPath: '/home', subPath: 'home' },
+                { name: 'vps-storage', mountPath: '/var/www', subPath: 'var-www' },
+                { name: 'vps-storage', mountPath: '/opt', subPath: 'opt' },
+                { name: 'vps-storage', mountPath: '/srv', subPath: 'srv' },
+              ],
             },
           ],
         },
@@ -1178,7 +1214,7 @@ export async function getNatVpsPodStatus(vps: {
     }
 
     const phase = String(pod.status?.phase || 'Pending');
-    const cs = pod.status?.containerStatuses?.[0];
+    const cs = (pod.status?.containerStatuses || []).find((c: any) => c.name === 'vps') || pod.status?.containerStatuses?.[0];
     const ready = Boolean(phase === 'Running' && cs?.ready);
     if (ready) {
       return {
@@ -1350,7 +1386,7 @@ export async function getNatVpsMetrics(vps: {
   const cpuPercent = Math.min(100, Number(((cpuMillicores / cpuLimitM) * 100).toFixed(1)));
   const memoryPercent = Math.min(100, Number(((memoryUsedMb / Math.max(1, vps.memoryMb)) * 100).toFixed(1)));
   const diskPercent = Math.min(100, Number(((diskUsedGb / Math.max(1, vps.storageGb)) * 100).toFixed(1)));
-  const cs = pod?.status?.containerStatuses?.[0];
+  const cs = (pod?.status?.containerStatuses || []).find((c: any) => c.name === 'vps') || pod?.status?.containerStatuses?.[0];
   const podReady = Boolean(pod?.status?.phase === 'Running' && cs?.ready);
 
   return {
@@ -1430,7 +1466,7 @@ export async function getAllNatVpsLiveUsage(): Promise<Record<string, NatVpsPodU
       const subdomain = pod?.metadata?.labels?.['nat-vps/subdomain'];
       const podName = pod?.metadata?.name;
       if (!subdomain || !podName) continue;
-      const cs = pod?.status?.containerStatuses?.[0];
+      const cs = (pod?.status?.containerStatuses || []).find((c: any) => c.name === 'vps') || pod?.status?.containerStatuses?.[0];
       const podReady = Boolean(pod?.status?.phase === 'Running' && cs?.ready);
       const podPhase = pod?.status?.phase || 'Pending';
       const usage = metricsByPodName.get(podName) || { cpuMillicores: 0, memoryUsedMb: 0 };
