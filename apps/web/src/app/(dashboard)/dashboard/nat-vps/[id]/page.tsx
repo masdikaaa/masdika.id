@@ -848,38 +848,56 @@ export default function NatVpsDetailPage() {
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port (up to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{vps.maxDomains || 5} domains</strong> for your plan).
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
-              <input
-                type="text"
-                value={newDomain}
-                onChange={(e) => setNewDomain(e.target.value)}
-                placeholder="app.yourdomain.com"
-                className={cn("sm:col-span-2 h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-              />
-              <input
-                type="number"
-                value={newDomainPort}
-                onChange={(e) => setNewDomainPort(e.target.value)}
-                placeholder="Internal port (e.g. 80, 3000)"
-                className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-              />
-              <button
-                onClick={async () => {
-                  const res = await runAction("add-domain", { domain: newDomain.trim(), targetPort: Number(newDomainPort) || 80 }, "Web route created");
-                  if (res) {
-                    setNewDomain("");
-                    if (res.dnsCheck && !res.dnsCheck.dnsResolved) {
-                      toast.warning(res.dnsCheck.dnsMessage, { duration: 7000 });
-                    } else if (res.dnsCheck?.dnsStatus === "ISSUING_SSL") {
-                      toast.info("DNS resolved! Let's Encrypt HTTPS certificate is being issued automatically.", { duration: 5000 });
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
+              <div className="sm:col-span-2">
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Custom Domain Name <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={newDomain}
+                  onChange={(e) => setNewDomain(e.target.value)}
+                  placeholder="app.yourdomain.com"
+                  className={cn("w-full h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Domain or subdomain whose A record points to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>.
+                </p>
+              </div>
+              <div>
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Internal Container Port <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="number"
+                  value={newDomainPort}
+                  onChange={(e) => setNewDomainPort(e.target.value)}
+                  placeholder="e.g. 80 or 3000"
+                  className={cn("w-full h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  App port inside container (e.g. 80, not the NodePort).
+                </p>
+              </div>
+              <div className="sm:pt-[22px]">
+                <button
+                  onClick={async () => {
+                    const res = await runAction("add-domain", { domain: newDomain.trim(), targetPort: Number(newDomainPort) || 80 }, "Web route created");
+                    if (res) {
+                      setNewDomain("");
+                      if (res.dnsCheck && !res.dnsCheck.dnsResolved) {
+                        toast.warning(res.dnsCheck.dnsMessage, { duration: 7000 });
+                      } else if (res.dnsCheck?.dnsStatus === "ISSUING_SSL") {
+                        toast.info("DNS resolved! Let's Encrypt HTTPS certificate is being issued automatically.", { duration: 5000 });
+                      }
                     }
-                  }
-                }}
-                disabled={!!actionLoading || !newDomain.trim() || (vps.domains || []).length >= (vps.maxDomains || 5)}
-                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Domain
-              </button>
+                  }}
+                  disabled={!!actionLoading || !newDomain.trim() || (vps.domains || []).length >= (vps.maxDomains || 5)}
+                  className="w-full h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Domain
+                </button>
+              </div>
             </div>
           </div>
 
