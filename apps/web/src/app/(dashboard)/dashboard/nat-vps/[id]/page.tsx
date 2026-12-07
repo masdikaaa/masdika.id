@@ -1402,10 +1402,8 @@ export default function NatVpsDetailPage() {
                 className={cn(
                   "h-10 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 whitespace-nowrap w-full sm:w-auto disabled:opacity-50",
                   vps.disablePasswordAuth
-                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
-                    : isDark
-                    ? "bg-white/[0.04] border-white/[0.1] text-zinc-200 hover:bg-white/[0.08]"
-                    : "bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200"
+                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25"
+                    : "bg-cyan-400 hover:bg-cyan-300 border-cyan-400 text-slate-950"
                 )}
               >
                 {vps.disablePasswordAuth ? "Key-Only Auth Enabled (Allow Password)" : "Disable Password SSH Login"}
