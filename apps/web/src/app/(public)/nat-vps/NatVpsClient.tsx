@@ -19,6 +19,8 @@ import {
   Gamepad2,
   Webhook,
   Code2,
+  Database,
+  Lock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -323,6 +325,75 @@ export default function NatVpsClient() {
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* ── 3B. SUPPORTED WORKLOADS & ISOLATION ──────────────────────── */}
+        <section className="py-10 sm:py-14 relative z-10">
+          <div className="mb-8">
+            <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
+              SUPPORTED WORKLOADS
+            </span>
+            <h2 className="text-3xl md:text-4xl font-black text-[var(--text-primary)]">
+              What You Can Run on Nat Vps
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">
+              Full Linux environment with Docker Engine, persistent storage, and strict tenant isolation.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
+            {[
+              {
+                icon: Layers,
+                title: "Docker & Docker Compose",
+                desc: "Run docker ps, docker run, docker build, and docker compose up -d out of the box with persistent /var/lib/docker storage.",
+              },
+              {
+                icon: Code2,
+                title: "Web Apps, APIs & HTTPS",
+                desc: "Host Node.js, Next.js, Python, Go, PHP/Laravel, Nginx, or Caddy with automatic Let's Encrypt HTTPS custom domains.",
+              },
+              {
+                icon: Database,
+                title: "Databases & Caches",
+                desc: "Install PostgreSQL, MySQL/MariaDB, Redis, or MongoDB natively or via Docker containers.",
+              },
+              {
+                icon: Bot,
+                title: "24/7 Bots & Workers",
+                desc: "Keep WhatsApp, Discord, Telegram bots, AI agents, and background queue workers online continuously.",
+              },
+              {
+                icon: Network,
+                title: "TCP & UDP Port Forwarding",
+                desc: "Allocate up to 20 dedicated external TCP/UDP ports for game servers, gRPC, MQTT, and custom non-HTTP services.",
+              },
+              {
+                icon: Terminal,
+                title: "Full OS Persistence & systemctl",
+                desc: "Use systemctl, apt/dnf/pacman/apk, and real-time bash history. Packages and configs persist across Stop, Start, and Upgrades.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="p-5 rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] space-y-2"
+              >
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                  <item.icon className="w-4 h-4" />
+                </div>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">{item.title}</h3>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-500/5 flex items-start gap-3 text-xs text-[var(--text-secondary)]">
+            <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-[var(--text-primary)]">Security &amp; Kernel Isolation:</strong>{" "}
+              Containers run unprivileged with strict private-network isolation. Nested hypervisors (Proxmox VE, KVM/QEMU, LXC), host kernel modules, and internal cluster network access are disabled by design.
+            </div>
           </div>
         </section>
 

@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return {
-    title: `${vpsName} - NAT VPS`,
+    title: `${vpsName} - Nat Vps`,
     description: `Manage NAT VPS container ${vpsName}, SSH credentials, port forwarding, and custom HTTPS domains.`,
   };
 }

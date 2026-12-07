@@ -6,7 +6,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
-    absolute: "NAT VPS - Lightweight Container Hosting & Instant Port Forwarding",
+    absolute: "Nat Vps - Lightweight Container Hosting & Instant Port Forwarding",
   },
   description:
     "Deploy lightweight Linux container NAT VPS with dedicated SSH access, 20 TCP/UDP port forwards, automated Let's Encrypt HTTPS domains, and live Web Terminal.",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     canonical: "https://www.masdika.id/nat-vps",
   },
   openGraph: {
-    title: "NAT VPS - Lightweight Container Hosting & Instant Port Forwarding",
+    title: "Nat Vps - Lightweight Container Hosting & Instant Port Forwarding",
     description:
       "Deploy lightweight Linux container NAT VPS with dedicated SSH access, 20 TCP/UDP port forwards, and automated Let's Encrypt HTTPS domains.",
     url: "https://www.masdika.id/nat-vps",
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "NAT VPS - Lightweight Container Hosting & Instant Port Forwarding",
+    title: "Nat Vps - Lightweight Container Hosting & Instant Port Forwarding",
     description:
       "Deploy lightweight Linux container NAT VPS with dedicated SSH access, 20 TCP/UDP port forwards, and automated Let's Encrypt HTTPS domains.",
     images: [OG_IMAGE_PATH],
