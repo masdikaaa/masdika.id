@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge } from "lucide-react";
+import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
@@ -264,8 +264,9 @@ export default function NewNatVpsPage() {
         <div className="lg:col-span-8 space-y-6">
           {/* Instance Hostname */}
           <div className={panelClass}>
-            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-              Instance Details
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Server className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Instance Details</span>
             </h2>
             <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Choose a unique hostname identifier for your container VPS.
@@ -284,8 +285,9 @@ export default function NewNatVpsPage() {
 
           {/* Select Flavor Table */}
           <div className={panelClass}>
-            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-              Select Flavor
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Cpu className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Select Flavor</span>
             </h2>
             <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Reserved vCPU &amp; RAM for this container instance. Additional HDD storage can be adjusted below.
@@ -432,8 +434,9 @@ export default function NewNatVpsPage() {
 
           {/* OS Template (Grouped by Distro with Version Dropdown) */}
           <div className={panelClass}>
-            <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-              Operating System Template
+            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Disc3 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Operating System Template</span>
             </h2>
             <p className={cn("text-xs mt-0.5 mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Select a Linux distribution and pick the exact version from the dropdown.

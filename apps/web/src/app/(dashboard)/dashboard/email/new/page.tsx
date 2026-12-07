@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Rocket,
   Send,
+  Settings2,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -205,7 +206,10 @@ function NewEmailServiceContent() {
         <div className="lg:col-span-8 space-y-6">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>1. Select Mail Plan</h2>
+              <h2 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>1. Select Mail Plan</span>
+              </h2>
               <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
                 {plans.length} Official Tiers (500 MB - 100 GB)
               </span>
@@ -340,7 +344,10 @@ function NewEmailServiceContent() {
 
           {/* Step 2: Configuration */}
           <div className={cn("p-5 rounded-2xl border space-y-4", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-            <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>2. Configuration</h2>
+            <h2 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Settings2 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>2. Configuration</span>
+            </h2>
             <div>
               <label className={cn("block text-xs font-bold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
                 Service Name *

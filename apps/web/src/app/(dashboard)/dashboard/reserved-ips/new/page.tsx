@@ -181,8 +181,9 @@ export default function AllocateElasticIpPage() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <h2 className={cn('text-base font-semibold', isDark ? 'text-white' : 'text-slate-900')}>
-                  1. Select IP Protocol Version
+                <h2 className={cn('text-base font-semibold flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
+                  <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span>1. Select IP Protocol Version</span>
                 </h2>
                 <p className={cn('text-xs mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                   Specific IP addresses cannot be hand-picked; an available address is allocated
@@ -274,8 +275,9 @@ export default function AllocateElasticIpPage() {
                 : 'bg-white border-slate-200 shadow-sm'
             )}
           >
-            <h2 className={cn('text-base font-semibold', isDark ? 'text-white' : 'text-slate-900')}>
-              2. Elastic Static IP Guarantees
+            <h2 className={cn('text-base font-semibold flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>2. Elastic Static IP Guarantees</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

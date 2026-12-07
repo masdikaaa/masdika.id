@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import {
   Database, Check, Server, HardDrive,
   Cpu, Layers, ShieldCheck, Rocket, RefreshCw, Eye, EyeOff, Sparkles, CheckCircle2, Loader2,
-  AlertTriangle, AlertCircle
+  AlertTriangle, AlertCircle, Settings2
 } from "lucide-react";
 // Dedicated database engines & versions (Using authentic official SVG icons & Masdika Cyan theme)
 const DATABASE_ENGINES = [
@@ -574,8 +574,9 @@ export default function DatabaseCheckoutFlow() {
               <div className={cn("rounded-2xl border p-4 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
                 <div className="flex items-start sm:items-center justify-between gap-3 mb-4">
                   <div className="min-w-0">
-                    <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                      Select Database Engine
+                    <h2 className={cn("text-base sm:text-lg font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                      <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <span>Select Database Engine</span>
                     </h2>
                     <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                       Dedicated container with isolated resources & web GUI viewer
@@ -657,8 +658,9 @@ export default function DatabaseCheckoutFlow() {
               {/* Step 2: Select Flavor (SumoPod Style Table Gambar 1) */}
               <div className={cn("rounded-2xl border p-5 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
                 <div className="mb-4">
-                  <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                    Select Flavor
+                  <h2 className={cn("text-base sm:text-lg font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                    <Cpu className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>Select Flavor</span>
                   </h2>
                   <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                     Reserved vCPU & RAM for this database instance. Storage is configured separately below.
@@ -756,8 +758,9 @@ export default function DatabaseCheckoutFlow() {
               {/* Step 3: Storage Size Scale Bar (Gambar 1) */}
               <div className={cn("rounded-2xl border p-5 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
                 <div className="mb-4">
-                  <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                    Storage Size
+                  <h2 className={cn("text-base sm:text-lg font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                    <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>Storage Size</span>
                   </h2>
                   <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                     Freely adjustable, billed per GB on top of the flavor price above.
@@ -830,8 +833,9 @@ export default function DatabaseCheckoutFlow() {
               <div className={cn("rounded-2xl border p-5 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
                 <div className="flex items-start sm:items-center justify-between gap-3 mb-4">
                   <div className="min-w-0">
-                    <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                      Select Database Engine
+                    <h2 className={cn("text-base sm:text-lg font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                      <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <span>Select Database Engine</span>
                     </h2>
                     <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                       Shared multi-tenant containers with burstable 0.5 vCPU pool. Billed purely on storage capacity.
@@ -925,8 +929,9 @@ export default function DatabaseCheckoutFlow() {
               <div className={cn("rounded-2xl border p-4 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
-                    <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                      Shared Package Details
+                    <h2 className={cn("text-base sm:text-lg font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                      <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <span>Shared Package Details</span>
                     </h2>
                     <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                       Burstable multi-tenant container specification on Kubernetes
@@ -970,8 +975,9 @@ export default function DatabaseCheckoutFlow() {
               {/* Step 3: Storage Size Scale Bar */}
               <div className={cn("rounded-2xl border p-5 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
                 <div className="mb-4">
-                  <h2 className={cn("text-base sm:text-lg font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                    Storage Size
+                  <h2 className={cn("text-base sm:text-lg font-bold tracking-tight flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                    <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>Storage Size</span>
                   </h2>
                   <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                     Choose disk quota on ultra-fast SSD storage. Scale up anytime.
@@ -1039,8 +1045,9 @@ export default function DatabaseCheckoutFlow() {
 
           {/* Instance Configuration & Credentials */}
           <div className={cn("rounded-2xl border p-5 sm:p-6 transition-all w-full max-w-full min-w-0", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
-            <h2 className={cn("text-base sm:text-lg font-bold tracking-tight mb-4", isDark ? "text-white" : "text-slate-900")}>
-              Instance Configuration & Credentials
+            <h2 className={cn("text-base sm:text-lg font-bold tracking-tight mb-4 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Settings2 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Instance Configuration &amp; Credentials</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

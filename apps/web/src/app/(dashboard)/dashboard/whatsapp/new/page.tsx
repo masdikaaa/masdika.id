@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, Loader2, MapPin, Rocket, ShieldCheck, Smartphone, Terminal } from "lucide-react";
+import { ChevronLeft, Loader2, MapPin, MessageSquare, Rocket, Settings2, ShieldCheck, Smartphone, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
@@ -116,8 +116,9 @@ export default function NewWhatsAppGatewayPage() {
           {/* 1. Select Gateway Plan */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                1. Select Gateway Plan
+              <h2 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                <MessageSquare className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>1. Select Gateway Plan</span>
               </h2>
               <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
                 {WA_GATEWAY_PLANS.length} Official Tiers (1 - 20 Devices)
@@ -209,8 +210,9 @@ export default function NewWhatsAppGatewayPage() {
 
           {/* 2. Configuration (matching Email & SMTP Relay) */}
           <div className={cn("p-5 rounded-2xl border space-y-3", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-2xs")}>
-            <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-              2. Configuration
+            <h2 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+              <Settings2 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>2. Configuration</span>
             </h2>
             <div className="space-y-1.5">
               <label className={cn("text-xs font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>
