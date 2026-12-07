@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
+import { ChevronLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
@@ -240,18 +240,24 @@ export default function NewNatVpsPage() {
 
   return (
     <div className="space-y-6 pb-16 max-w-full">
-      {/* Header */}
-      <div className="flex flex-col gap-2">
+      {/* Back Navigation */}
+      <div>
         <Link
           href="/dashboard/nat-vps"
           className={cn(
-            "text-xs font-semibold inline-flex items-center gap-1.5 w-fit hover:text-cyan-400 transition-colors",
-            isDark ? "text-zinc-400" : "text-slate-500"
+            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit",
+            isDark
+              ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
+              : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
           )}
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to NAT VPS</span>
+          <ChevronLeft className="w-4 h-4" />
+          Back to NAT VPS
         </Link>
+      </div>
+
+      {/* Header */}
+      <div className="flex flex-col gap-2">
         <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
           Deploy Container NAT VPS
         </h1>
