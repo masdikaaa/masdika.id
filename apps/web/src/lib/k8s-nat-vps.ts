@@ -355,6 +355,13 @@ grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^Permi
 grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
 grep -q '^UsePAM ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^UsePAM.*/UsePAM no/' /etc/ssh/sshd_config || echo "UsePAM no" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
+for svc in nginx apache2 caddy mariadb mysql postgresql redis-server; do
+  if command -v "$svc" >/dev/null 2>&1 && [ -x "/etc/init.d/$svc" ]; then
+    service "$svc" start >/dev/null 2>&1 || true
+  fi
+done
+[ -x /opt/.masdika-startup.sh ] && (/opt/.masdika-startup.sh >/var/log/masdika-startup.log 2>&1 &) || true
+[ -x /root/startup.sh ] && (/root/startup.sh >/var/log/masdika-startup.log 2>&1 &) || true
 SSHD_BIN=$(command -v sshd || echo "/usr/sbin/sshd")
 exec "$SSHD_BIN" -D -e
 `;

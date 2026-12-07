@@ -174,6 +174,61 @@ export default function NatVpsDetailPage() {
       (vps?.domains || []).some((d: any) => d.dnsStatus && d.dnsStatus !== "HTTPS_ACTIVE")
   );
 
+  const ACTION_PROGRESS_META: Record<
+    string,
+    { badge: string; title: string; subtitle: string; completeTitle: string; completeMessage: (name: string, os: string) => string }
+  > = {
+    start: {
+      badge: "STARTING",
+      title: "Starting Container...",
+      subtitle: "Scaling up container pod and bringing SSH & forwarded ports back online...",
+      completeTitle: "Container Started & Online",
+      completeMessage: (name, os) => `Container "${name}" (${os}) is now ONLINE and ready for SSH & service connections.`,
+    },
+    restart: {
+      badge: "RESTARTING",
+      title: "Restarting Container...",
+      subtitle: "Restarting container process while keeping your /data storage and ports intact...",
+      completeTitle: "Container Restarted & Online",
+      completeMessage: (name, os) => `Container "${name}" (${os}) has finished restarting and is now ONLINE.`,
+    },
+    scale: {
+      badge: "UPGRADING",
+      title: "Upgrading Container Specifications...",
+      subtitle: "Applying new vCPU, RAM, HDD storage, and bandwidth limits with zero data loss...",
+      completeTitle: "Spec Upgrade Complete",
+      completeMessage: (name) => `Container "${name}" has been upgraded and is now ONLINE.`,
+    },
+    "reset-password": {
+      badge: "UPDATING",
+      title: "Updating Root Password...",
+      subtitle: "Applying new SSH root credentials to your container...",
+      completeTitle: "Root Password Updated",
+      completeMessage: (name) => `New SSH root credentials have been applied to "${name}" and the container is ONLINE.`,
+    },
+    "change-password": {
+      badge: "UPDATING",
+      title: "Updating Root Password...",
+      subtitle: "Applying new SSH root credentials to your container...",
+      completeTitle: "Root Password Updated",
+      completeMessage: (name) => `New SSH root credentials have been applied to "${name}" and the container is ONLINE.`,
+    },
+    reinstall: {
+      badge: "REINSTALLING",
+      title: "Reinstalling Operating System & SSH Access",
+      subtitle: "Pulling fresh OS image, resetting rootfs, and configuring OpenSSH server...",
+      completeTitle: "OS Reinstall Complete",
+      completeMessage: (name, os) => `Container "${name}" has finished reinstalling ${os} and is now ONLINE. Your root password has been reset for the new OS.`,
+    },
+  };
+  const activeProgressMeta = (lastRebuildAction && ACTION_PROGRESS_META[lastRebuildAction]) || {
+    badge: "BUILDING",
+    title: "Building Container & Configuring SSH Access",
+    subtitle: "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready.",
+    completeTitle: "Container Ready & Online",
+    completeMessage: (name: string, os: string) => `Container "${name}" (${os}) is now ONLINE and ready for SSH & service connections.`,
+  };
+
   useEffect(() => {
     if (!vps) return;
     if (isBuildingState) {
@@ -182,14 +237,15 @@ export default function NatVpsDetailPage() {
     }
     if (wasBuilding && vps.status === "RUNNING" && vps.podReady !== false) {
       setWasBuilding(false);
-      const isReinstall = lastRebuildAction === "reinstall";
+      const meta = (lastRebuildAction && ACTION_PROGRESS_META[lastRebuildAction]) || {
+        completeTitle: "Container Ready & Online",
+        completeMessage: (name: string, os: string) => `Container "${name}" (${os}) is now ONLINE and ready for SSH & service connections.`,
+      };
       setLastRebuildAction(null);
       setReadyPopup({
         open: true,
-        title: isReinstall ? "OS Reinstall Complete" : "Container Ready & Online",
-        message: isReinstall
-          ? `Container "${vps.name}" has finished reinstalling ${vps.osTemplate} and is now ONLINE. Your root password has been reset for the new OS.`
-          : `Container "${vps.name}" (${vps.osTemplate}) is now ONLINE and ready for SSH & service connections.`,
+        title: meta.completeTitle,
+        message: meta.completeMessage(vps.name, vps.osTemplate),
       });
     }
   }, [vps, isBuildingState, wasBuilding, lastRebuildAction]);
@@ -214,6 +270,7 @@ export default function NatVpsDetailPage() {
     if (triggersRebuild) {
       setLastRebuildAction(action);
       setWasBuilding(true);
+      const actionMeta = ACTION_PROGRESS_META[action];
       setVps((prev: any) =>
         prev
           ? {
@@ -221,7 +278,7 @@ export default function NatVpsDetailPage() {
               status: "PROVISIONING",
               podReady: false,
               buildStage: "PROVISIONING",
-              buildMessage: "Applying configuration & provisioning container on Kubernetes...",
+              buildMessage: actionMeta?.subtitle || "Applying configuration & provisioning container on Kubernetes...",
             }
           : prev
       );
@@ -381,7 +438,7 @@ export default function NatVpsDetailPage() {
                 {isProvisioning && !isBootError && <Loader2 className="w-3 h-3 animate-spin" />}
                 {isBootError && <AlertTriangle className="w-3 h-3" />}
                 {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
-                {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isBootError ? "ERROR" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : vps.status}
+                {isSuspended ? "SUSPENDED (3-Day Grace Period)" : isBootError ? "ERROR" : isProvisioning ? activeProgressMeta.badge : isRunning ? "ONLINE" : vps.status}
               </span>
               <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border", isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700")}>
                 {vps.osTemplate}
@@ -541,10 +598,10 @@ export default function NatVpsDetailPage() {
                 </div>
                 <div className="text-xs space-y-0.5 min-w-0">
                   <p className={cn("font-bold", isDark ? "text-cyan-300" : "text-cyan-950")}>
-                    Building Container &amp; Configuring SSH Access
+                    {activeProgressMeta.title}
                   </p>
                   <p className={cn("leading-relaxed", isDark ? "text-cyan-200/80" : "text-cyan-900")}>
-                    {vps.buildMessage || "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready."}
+                    {lastRebuildAction ? activeProgressMeta.subtitle : (vps.buildMessage || activeProgressMeta.subtitle)}
                   </p>
                 </div>
               </div>
