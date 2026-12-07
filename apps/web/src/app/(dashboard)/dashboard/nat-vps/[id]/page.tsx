@@ -116,9 +116,10 @@ export default function NatVpsDetailPage() {
   const [wasBuilding, setWasBuilding] = useState(false);
   const [sawServerBuilding, setSawServerBuilding] = useState(false);
   const [rebuildStartedAt, setRebuildStartedAt] = useState(0);
+  const [rebuildGuardUntil, setRebuildGuardUntil] = useState(0);
   const [lastRebuildAction, setLastRebuildAction] = useState<string | null>(null);
 
-  const fetchDetail = useCallback(async (opts?: { force?: boolean }) => {
+  const fetchDetail = useCallback(async (opts?: { force?: boolean; rebuildUntil?: number }) => {
     if (!opts?.force && actionLoading && ["reinstall", "restart", "scale", "start"].includes(actionLoading)) {
       return;
     }
@@ -133,14 +134,10 @@ export default function NatVpsDetailPage() {
       const serverBuilding = Boolean(data && (data.status === "PROVISIONING" || (data.status === "RUNNING" && data.podReady === false)));
       if (serverBuilding) {
         setSawServerBuilding(true);
+        setRebuildGuardUntil(0);
       }
-      if (
-        wasBuilding &&
-        !serverBuilding &&
-        !sawServerBuilding &&
-        rebuildStartedAt > 0 &&
-        Date.now() - rebuildStartedAt < 8000
-      ) {
+      const guardUntil = opts?.rebuildUntil ?? rebuildGuardUntil;
+      if (!serverBuilding && guardUntil > 0 && Date.now() < guardUntil) {
         // Kubernetes is still terminating the old pod before starting clean-pvc/rootfs-init
         return;
       }
@@ -187,7 +184,7 @@ export default function NatVpsDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [vpsId, upgradePlanId, reinstallOsId, actionLoading, wasBuilding, sawServerBuilding, rebuildStartedAt]);
+  }, [vpsId, upgradePlanId, reinstallOsId, actionLoading, rebuildGuardUntil]);
 
   const isBuildingState = Boolean(vps && (vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false)));
   const hasPendingDomains = Boolean(
@@ -297,7 +294,9 @@ export default function NatVpsDetailPage() {
   const runAction = async (action: string, payload: Record<string, any> = {}, successMsg?: string) => {
     setActionLoading(action);
     const triggersRebuild = ["reinstall", "restart", "scale", "start"].includes(action);
+    const nextGuardUntil = triggersRebuild ? Date.now() + 8000 : 0;
     if (triggersRebuild) {
+      setRebuildGuardUntil(nextGuardUntil);
       setLastRebuildAction(action);
       setWasBuilding(true);
       setSawServerBuilding(false);
@@ -342,7 +341,7 @@ export default function NatVpsDetailPage() {
         return null;
       }
       toast.success(successMsg || json.message || `${action} completed`, { id: toastId });
-      await fetchDetail({ force: true });
+      await fetchDetail({ force: true, rebuildUntil: nextGuardUntil });
       return json;
     } catch {
       toast.error(`Error executing ${action}`, { id: toastId });

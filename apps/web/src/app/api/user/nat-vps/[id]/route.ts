@@ -75,7 +75,8 @@ export async function GET(
     ]);
 
     let resolvedStatus = vps.status;
-    if (vps.status === 'PROVISIONING' && podLive?.podReady) {
+    const msSinceUpdate = Date.now() - new Date(vps.updatedAt).getTime();
+    if (vps.status === 'PROVISIONING' && podLive?.podReady && msSinceUpdate > 8000) {
       resolvedStatus = 'RUNNING';
       await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } }).catch(() => {});
     }
@@ -113,7 +114,7 @@ export async function GET(
         domains: enrichedDomains,
         maxPortForwards: Math.max(20, Number(vps.maxPortForwards || 20)),
         status: resolvedStatus,
-        podReady: Boolean(podLive?.podReady),
+        podReady: resolvedStatus === 'PROVISIONING' && msSinceUpdate <= 8000 ? false : Boolean(podLive?.podReady),
         buildStage: podLive?.buildStage || (resolvedStatus === 'RUNNING' ? 'ONLINE' : resolvedStatus),
         buildMessage: podLive?.buildMessage || '',
         rootPassword: plainPassword,
