@@ -17,10 +17,10 @@ export interface NatVpsPlan {
 export interface NatVpsOsTemplate {
   id: string;
   label: string;
-  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'alpine';
+  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'alpine' | 'archlinux';
   version: string;
   image: string;
-  packageManager: 'apt' | 'dnf' | 'apk';
+  packageManager: 'apt' | 'dnf' | 'apk' | 'pacman';
   badge?: string;
 }
 
@@ -186,7 +186,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'debian-12',
-    label: 'Debian 12 (Bookworm)',
+    label: 'Debian 12.x (Bookworm)',
     family: 'debian',
     version: '12',
     image: 'debian:12',
@@ -195,7 +195,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'debian-13',
-    label: 'Debian 13 (Trixie)',
+    label: 'Debian 13.x (Trixie)',
     family: 'debian',
     version: '13',
     image: 'debian:13',
@@ -204,7 +204,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'debian-14',
-    label: 'Debian 14 (Forky)',
+    label: 'Debian 14.x (Forky)',
     family: 'debian',
     version: '14',
     image: 'debian:testing',
@@ -213,7 +213,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'almalinux-9',
-    label: 'AlmaLinux 9',
+    label: 'AlmaLinux 9.x',
     family: 'almalinux',
     version: '9',
     image: 'almalinux:9',
@@ -221,7 +221,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'almalinux-10',
-    label: 'AlmaLinux 10',
+    label: 'AlmaLinux 10.x',
     family: 'almalinux',
     version: '10',
     image: 'almalinux:10',
@@ -230,7 +230,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'rockylinux-9',
-    label: 'Rocky Linux 9',
+    label: 'Rocky Linux 9.x',
     family: 'rockylinux',
     version: '9',
     image: 'rockylinux:9',
@@ -238,7 +238,7 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
   {
     id: 'rockylinux-10',
-    label: 'Rocky Linux 10',
+    label: 'Rocky Linux 10.x',
     family: 'rockylinux',
     version: '10',
     image: 'rockylinux/rockylinux:10',
@@ -246,13 +246,39 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     badge: 'New',
   },
   {
+    id: 'alpine-3.20',
+    label: 'Alpine Linux 3.20.x',
+    family: 'alpine',
+    version: '3.20',
+    image: 'alpine:3.20',
+    packageManager: 'apk',
+  },
+  {
     id: 'alpine-3.21',
-    label: 'Alpine Linux 3.21',
+    label: 'Alpine Linux 3.21.x',
     family: 'alpine',
     version: '3.21',
     image: 'alpine:3.21',
     packageManager: 'apk',
     badge: 'Ultra Light',
+  },
+  {
+    id: 'archlinux-latest',
+    label: 'Arch Linux (Rolling Base)',
+    family: 'archlinux',
+    version: 'rolling',
+    image: 'archlinux:latest',
+    packageManager: 'pacman',
+    badge: 'Rolling',
+  },
+  {
+    id: 'archlinux-devel',
+    label: 'Arch Linux (Base-Devel)',
+    family: 'archlinux',
+    version: 'base-devel',
+    image: 'archlinux:base-devel',
+    packageManager: 'pacman',
+    badge: 'Dev',
   },
 ];
 

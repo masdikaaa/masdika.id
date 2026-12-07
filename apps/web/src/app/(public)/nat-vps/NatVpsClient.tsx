@@ -59,23 +59,28 @@ const SUPPORTED_OS_CARDS = [
   },
   {
     name: "Debian",
-    versions: "12 / 13 / 14",
+    versions: "12.x / 13.x / 14.x",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/debian/debian-original.svg",
   },
   {
     name: "AlmaLinux",
-    versions: "9 / 10",
+    versions: "9.x / 10.x",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg",
   },
   {
     name: "Rocky Linux",
-    versions: "9 / 10",
+    versions: "9.x / 10.x",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rockylinux/rockylinux-original.svg",
   },
   {
     name: "Alpine Linux",
-    versions: "3.21",
+    versions: "3.20.x / 3.21.x",
     icon: "https://cdn.simpleicons.org/alpinelinux/0D597F",
+  },
+  {
+    name: "Arch Linux",
+    versions: "Rolling / Base-Devel",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/archlinux/archlinux-original.svg",
   },
 ];
 
@@ -305,14 +310,11 @@ export default function NatVpsClient() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {SUPPORTED_OS_CARDS.map((os, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {SUPPORTED_OS_CARDS.map((os) => (
               <div
                 key={os.name}
-                className={cn(
-                  "p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 hover:border-cyan-500/40 transition-colors",
-                  idx === SUPPORTED_OS_CARDS.length - 1 && "col-span-2 sm:col-span-1"
-                )}
+                className="p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 hover:border-cyan-500/40 transition-colors"
               >
                 <img referrerPolicy="no-referrer" src={os.icon} alt={os.name} className="w-9 h-9 object-contain" />
                 <div>

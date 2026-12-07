@@ -328,6 +328,8 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
       ? 'apk update -q && apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
       : tpl.packageManager === 'dnf'
       ? 'dnf install -y -q --allowerasing openssh-server passwd shadow-utils sudo curl iproute procps-ng'
+      : tpl.packageManager === 'pacman'
+      ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow'
       : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
 
   return `#!/bin/sh

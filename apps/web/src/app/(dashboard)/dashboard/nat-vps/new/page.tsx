@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -62,6 +62,7 @@ function renderDistroIcon(family: string, className = "w-6 h-6") {
     );
   }
   if (f.includes("rocky")) return <SiRockylinux className={cn(className, "text-[#10B981]")} />;
+  if (f.includes("arch")) return <SiArchlinux className={cn(className, "text-[#1793D1]")} />;
   if (f.includes("alpine")) {
     return (
       <img

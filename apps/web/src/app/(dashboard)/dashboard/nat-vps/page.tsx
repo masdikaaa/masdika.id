@@ -20,7 +20,7 @@ import {
   Settings,
   Activity,
 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
@@ -174,6 +174,7 @@ export default function NatVpsDashboardPage() {
       );
     }
     if (lower.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
+    if (lower.includes("arch")) return <SiArchlinux className="w-5 h-5 text-[#1793D1]" />;
     if (lower.includes("alpine")) {
       return (
         <img

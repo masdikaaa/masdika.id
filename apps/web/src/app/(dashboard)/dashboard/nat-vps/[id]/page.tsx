@@ -36,7 +36,7 @@ import {
   Loader2,
   X,
 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import {
   AreaChart,
@@ -262,6 +262,7 @@ export default function NatVpsDetailPage() {
       );
     }
     if (lower.includes("rocky")) return <SiRockylinux className="w-6 h-6 text-[#10B981]" />;
+    if (lower.includes("arch")) return <SiArchlinux className="w-6 h-6 text-[#1793D1]" />;
     if (lower.includes("alpine")) {
       return (
         <img
@@ -1337,6 +1338,7 @@ export default function NatVpsDetailPage() {
                     return <img referrerPolicy="no-referrer" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg" alt="AlmaLinux" className="w-5 h-5" />;
                   }
                   if (family.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
+                  if (family.includes("arch")) return <SiArchlinux className="w-5 h-5 text-[#1793D1]" />;
                   if (family.includes("alpine")) {
                     return <img referrerPolicy="no-referrer" src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg" alt="Alpine Linux" className="w-5 h-5" />;
                   }
