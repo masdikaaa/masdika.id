@@ -1490,6 +1490,13 @@ export async function GET(req: Request) {
               terminationDate: defaultTermination,
             },
           });
+          const { recordNatVpsLog } = await import('@/lib/nat-vps-log');
+          await recordNatVpsLog({
+            natVpsId: nv.id,
+            action: 'SUSPEND',
+            actor: 'SYSTEM',
+            detail: 'Suspended due to insufficient balance for PAYG hourly billing (3-day grace period).',
+          });
 
           try {
             const { scaleNatVpsDeployment } = await import('@/lib/k8s-nat-vps');

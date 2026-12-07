@@ -1444,9 +1444,10 @@ model ObjectStorageService {
   lastBilledAt    DateTime?
 
   // Lifecycle Management (AGENTS.md Standard)
-  status          String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
-  suspendReason   String?
-  terminationDate DateTime?
+  status              String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
+  suspendReason       String?
+  terminationDate     DateTime?
+  disablePasswordAuth Boolean   @default(false)
 
   // Physical / Infrastructure Reference
   node            String?   @default("rustfs-customer")
@@ -1600,9 +1601,10 @@ model EmailService {
   lastBilledAt    DateTime?
 
   // Lifecycle Management (AGENTS.md Standard)
-  status          String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
-  suspendReason   String?
-  terminationDate DateTime?
+  status              String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
+  suspendReason       String?
+  terminationDate     DateTime?
+  disablePasswordAuth Boolean   @default(false)
 
   // Physical / Infrastructure Reference
   node            String?   @default("kumomta-dovecot")
@@ -1843,9 +1845,10 @@ model NatVpsService {
   lastBilledAt    DateTime?
 
   // Lifecycle Management (AGENTS.md Standard)
-  status          String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
-  suspendReason   String?
-  terminationDate DateTime?
+  status              String    @default("PROVISIONING") // "PROVISIONING", "RUNNING", "STOPPED", "SUSPENDED", "TERMINATED"
+  suspendReason       String?
+  terminationDate     DateTime?
+  disablePasswordAuth Boolean   @default(false)
 
   // Kubernetes Metadata
   k8sNamespace    String    @default("nat-vps")
@@ -1859,6 +1862,8 @@ model NatVpsService {
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   portForwards    NatVpsPortForward[]
   domains         NatVpsDomain[]
+  sshKeys         NatVpsSshKey[]
+  logs            NatVpsLog[]
 
   @@index([userId])
   @@index([status])
@@ -1892,6 +1897,31 @@ model NatVpsDomain {
   natVps      NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
 
   @@index([natVpsId])
+}
+
+model NatVpsSshKey {
+  id          Int           @id @default(autoincrement())
+  natVpsId    Int
+  name        String
+  publicKey   String        @db.Text
+  fingerprint String
+  createdAt   DateTime      @default(now())
+  natVps      NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
+
+  @@index([natVpsId])
+}
+
+model NatVpsLog {
+  id        Int           @id @default(autoincrement())
+  natVpsId  Int
+  action    String        // "CREATE", "START", "STOP", "RESTART", "REINSTALL", "SCALE", "SUSPEND", "UNSUSPEND", "PASSWORD_CHANGE", "SSH_KEY_ADD", "SSH_KEY_REMOVE", "SSH_AUTH_MODE"
+  actor     String        @default("USER") // "USER" | "ADMIN" | "SYSTEM"
+  status    String        @default("SUCCESS") // "SUCCESS" | "FAILED"
+  detail    String?       @db.Text
+  createdAt DateTime      @default(now())
+  natVps    NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
+
+  @@index([natVpsId, createdAt])
 }
 
 

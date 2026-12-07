@@ -36,6 +36,8 @@ import {
   Loader2,
   X,
   CheckCircle2,
+  ShieldCheck,
+  FileText,
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
@@ -54,7 +56,7 @@ import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
-type TabId = "overview" | "monitoring" | "domains" | "ports" | "terminal";
+type TabId = "overview" | "monitoring" | "domains" | "ports" | "security" | "logs" | "terminal";
 
 export default function NatVpsDetailPage() {
   const params = useParams();
@@ -86,6 +88,14 @@ export default function NatVpsDetailPage() {
   const [newPortInternal, setNewPortInternal] = useState("8080");
   const [newPortProtocol, setNewPortProtocol] = useState<"TCP" | "UDP">("TCP");
   const [newPortLabel, setNewPortLabel] = useState("");
+
+  // Security & SSH Keys form
+  const [sshKeyName, setSshKeyName] = useState("");
+  const [sshKeyPublic, setSshKeyPublic] = useState("");
+
+  // Live Pod Console Logs
+  const [podLogs, setPodLogs] = useState("");
+  const [podLogsLoading, setPodLogsLoading] = useState(false);
 
   // Modals
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -698,6 +708,8 @@ export default function NatVpsDetailPage() {
           { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
           { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
           { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
+          { id: "security" as const, label: `Security & SSH Keys (${vps.sshKeys?.length || 0})`, icon: ShieldCheck },
+          { id: "logs" as const, label: `Activity & Logs (${vps.logs?.length || 0})`, icon: FileText },
           { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -1332,6 +1344,278 @@ export default function NatVpsDetailPage() {
             <span>
               Interactive root PTY connected directly inside <code className="text-cyan-400">{vps.name}</code>. Supports vim, htop, nano, and SSH troubleshooting.
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: SECURITY & SSH KEYS */}
+      {activeTab === "security" && (
+        <div className="space-y-6">
+          <div className={cardClass}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                  <ShieldCheck className="w-4 h-4 text-cyan-400" /> Password SSH Authentication
+                </h2>
+                <p className={cn("text-xs max-w-2xl", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Disable password-based SSH logins so only authorized SSH public keys in <code className="text-cyan-400">~/.ssh/authorized_keys</code> can connect as <code className="text-cyan-400">root</code>. Requires at least one SSH key below.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={!!actionLoading || vps.status === "SUSPENDED"}
+                onClick={() => {
+                  const nextDisable = !vps.disablePasswordAuth;
+                  if (nextDisable && (!vps.sshKeys || vps.sshKeys.length === 0)) {
+                    toast.error("Add at least one SSH Public Key before disabling Password SSH Login.");
+                    return;
+                  }
+                  setConfirmModal({
+                    open: true,
+                    title: nextDisable ? "Disable Password SSH Login" : "Enable Password SSH Login",
+                    message: nextDisable
+                      ? "Only your registered SSH Public Keys will be allowed to connect via SSH. Make sure you have tested key login before proceeding."
+                      : "Root password SSH authentication will be re-enabled in OpenSSH.",
+                    variant: nextDisable ? "warning" : "success",
+                    confirmText: nextDisable ? "Disable Password Login" : "Enable Password Login",
+                    onConfirm: async () => {
+                      await runAction(
+                        "toggle-password-auth",
+                        { disablePasswordAuth: nextDisable },
+                        nextDisable ? "Password SSH login disabled" : "Password SSH login enabled"
+                      );
+                    },
+                  });
+                }}
+                className={cn(
+                  "h-9 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 disabled:opacity-50",
+                  vps.disablePasswordAuth
+                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
+                    : isDark
+                    ? "bg-white/[0.04] border-white/[0.1] text-zinc-200 hover:bg-white/[0.08]"
+                    : "bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200"
+                )}
+              >
+                {vps.disablePasswordAuth ? "Key-Only Auth Enabled (Click to Allow Password)" : "Disable Password SSH Login"}
+              </button>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h2 className={cn("text-base font-bold flex items-center gap-2 mb-1", isDark ? "text-white" : "text-slate-900")}>
+              <KeyRound className="w-4 h-4 text-cyan-400" /> Add SSH Public Key
+            </h2>
+            <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Paste your OpenSSH public key (e.g. <code className="text-cyan-400">ssh-ed25519 AAAA...</code> or <code className="text-cyan-400">ssh-rsa AAAA...</code>). Keys are synced to <code className="text-cyan-400">/root/.ssh/authorized_keys</code> and persist across restarts and OS reinstalls.
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>Key Label</label>
+                <input
+                  type="text"
+                  value={sshKeyName}
+                  onChange={(e) => setSshKeyName(e.target.value)}
+                  placeholder="e.g. MacBook Pro / Deploy Key"
+                  maxLength={64}
+                  className={cn("w-full h-10 px-3 rounded-xl border text-xs outline-none", isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-300 text-slate-900")}
+                />
+              </div>
+              <div>
+                <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>Public Key</label>
+                <textarea
+                  rows={3}
+                  value={sshKeyPublic}
+                  onChange={(e) => setSshKeyPublic(e.target.value)}
+                  placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@laptop"
+                  className={cn("w-full p-3 rounded-xl border text-xs font-mono outline-none resize-y", isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-300 text-slate-900")}
+                />
+              </div>
+              <button
+                type="button"
+                disabled={!!actionLoading || !sshKeyName.trim() || !sshKeyPublic.trim()}
+                onClick={async () => {
+                  const ok = await runAction(
+                    "add-ssh-key",
+                    { name: sshKeyName.trim(), publicKey: sshKeyPublic.trim() },
+                    "SSH key added and synced"
+                  );
+                  if (ok) {
+                    setSshKeyName("");
+                    setSshKeyPublic("");
+                  }
+                }}
+                className="h-10 px-5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Plus className="w-4 h-4" /> Add SSH Key
+              </button>
+            </div>
+          </div>
+
+          <div className={cardClass}>
+            <h3 className={cn("text-sm font-bold mb-3", isDark ? "text-white" : "text-slate-900")}>
+              Authorized SSH Keys ({vps.sshKeys?.length || 0} / 20)
+            </h3>
+            {!vps.sshKeys || vps.sshKeys.length === 0 ? (
+              <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                No SSH public keys registered yet. Add one above to enable passwordless key authentication.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {vps.sshKeys.map((k: any) => (
+                  <div
+                    key={k.id}
+                    className={cn(
+                      "p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                      isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                    )}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{k.name}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                          {k.fingerprint}
+                        </span>
+                      </div>
+                      <p className={cn("text-[11px] font-mono truncate max-w-2xl", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        {k.publicKey}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!!actionLoading}
+                      onClick={() =>
+                        setConfirmModal({
+                          open: true,
+                          title: "Remove SSH Key",
+                          message: `Remove "${k.name}" from authorized_keys? Connections using this key will immediately stop working.`,
+                          variant: "danger",
+                          confirmText: "Remove Key",
+                          onConfirm: async () => {
+                            await runAction("remove-ssh-key", { keyId: k.id }, "SSH key removed");
+                          },
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer shrink-0 w-fit"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB: ACTIVITY & CONSOLE LOGS */}
+      {activeTab === "logs" && (
+        <div className="space-y-6">
+          <div className={cardClass}>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                  <FileText className="w-4 h-4 text-cyan-400" /> Power &amp; Lifecycle Activity Logs
+                </h2>
+                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Audit trail of Start, Stop, Restart, Reinstall, Upgrade, Suspend, and SSH security events.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchDetail({ force: true })}
+                className={cn(
+                  "h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+                  isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                )}
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+              </button>
+            </div>
+
+            {!vps.logs || vps.logs.length === 0 ? (
+              <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                No lifecycle events recorded yet. Actions like Start, Stop, Restart, and SSH changes will appear here.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                {vps.logs.map((log: any) => {
+                  const badgeColor =
+                    log.action === "STOP" || log.action === "SUSPEND"
+                      ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                      : log.action === "START" || log.action === "UNSUSPEND" || log.action === "CREATE"
+                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                      : log.action.startsWith("SSH_") || log.action === "PASSWORD_CHANGE"
+                      ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+                      : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
+                  return (
+                    <div
+                      key={log.id}
+                      className={cn(
+                        "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+                        isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                      )}
+                    >
+                      <div className="flex items-start sm:items-center gap-2.5 flex-wrap">
+                        <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border uppercase", badgeColor)}>
+                          {log.action}
+                        </span>
+                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono", isDark ? "bg-white/[0.05] text-zinc-400" : "bg-slate-200 text-slate-600")}>
+                          {log.actor}
+                        </span>
+                        <span className={cn("text-xs", isDark ? "text-zinc-200" : "text-slate-800")}>
+                          {log.detail || log.action}
+                        </span>
+                      </div>
+                      <span className={cn("text-[11px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        {new Date(log.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className={cardClass}>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  Live Container Console Logs (SSHD &amp; Boot)
+                </h3>
+                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Last 150 lines from the running container stdout/stderr.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={podLogsLoading || vps.status !== "RUNNING"}
+                onClick={async () => {
+                  setPodLogsLoading(true);
+                  try {
+                    const res = await fetch(`/api/user/nat-vps/${vpsId}?includePodLogs=1`);
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                      setPodLogs(json.data?.podLogs || "");
+                    }
+                  } finally {
+                    setPodLogsLoading(false);
+                  }
+                }}
+                className={cn(
+                  "h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                  isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                )}
+              >
+                {podLogsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                Fetch Container Logs
+              </button>
+            </div>
+            <pre className={cn(
+              "p-3.5 rounded-xl border text-[11px] font-mono overflow-x-auto max-h-80 whitespace-pre-wrap",
+              isDark ? "bg-black/60 border-white/[0.08] text-zinc-300" : "bg-slate-950 border-slate-800 text-slate-200"
+            )}>
+              {podLogs || (vps.status === "RUNNING" ? "Click 'Fetch Container Logs' to load live SSHD/boot output." : "Container is not running.")}
+            </pre>
           </div>
         </div>
       )}

@@ -24,16 +24,21 @@ import {
   generateNatVpsPassword,
   getNatVpsClusterConfig,
   getNatVpsMetrics,
+  getNatVpsPodLogs,
   getNatVpsPodStatus,
+  parseAndValidateSshPublicKey,
   scaleNatVpsDeployment,
+  syncNatVpsPasswordAuth,
+  syncNatVpsSshKeys,
 } from '@/lib/k8s-nat-vps';
+import { recordNatVpsLog } from '@/lib/nat-vps-log';
 
 export const dynamic = 'force-dynamic';
 
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -50,6 +55,8 @@ export async function GET(
       include: {
         portForwards: { orderBy: { createdAt: 'asc' } },
         domains: { orderBy: { createdAt: 'asc' } },
+        sshKeys: { orderBy: { createdAt: 'desc' } },
+        logs: { orderBy: { createdAt: 'desc' }, take: 100 },
       },
     });
 
@@ -82,7 +89,8 @@ export async function GET(
     }
 
     const expectedPublicIp = vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24';
-    const [metrics, enrichedDomains] = await Promise.all([
+    const includePodLogs = req.nextUrl.searchParams.get('includePodLogs') === '1';
+    const [metrics, enrichedDomains, podLogs] = await Promise.all([
       resolvedStatus === 'RUNNING' && podLive?.podReady
         ? getNatVpsMetrics(vps).catch(() => null)
         : Promise.resolve(null),
@@ -105,6 +113,9 @@ export async function GET(
           };
         })
       ),
+      includePodLogs && resolvedStatus === 'RUNNING'
+        ? getNatVpsPodLogs(vps, 150).catch(() => '')
+        : Promise.resolve(undefined),
     ]);
 
     return NextResponse.json({
@@ -112,6 +123,7 @@ export async function GET(
       data: {
         ...vps,
         domains: enrichedDomains,
+        ...(podLogs !== undefined ? { podLogs } : {}),
         maxPortForwards: Math.max(20, Number(vps.maxPortForwards || 20)),
         status: resolvedStatus,
         podReady: resolvedStatus === 'PROVISIONING' && msSinceUpdate <= 8000 ? false : Boolean(podLive?.podReady),
@@ -167,6 +179,15 @@ export async function POST(
     }
 
     const action = String(body.action || '');
+    const actorRole: 'USER' | 'ADMIN' = user.role === 'ADMIN' && vps.userId !== user.id ? 'ADMIN' : 'USER';
+    const getSshKeyStrings = async () => {
+      const rows = await prisma.natVpsSshKey.findMany({
+        where: { natVpsId: vps.id },
+        orderBy: { createdAt: 'asc' },
+        select: { publicKey: true },
+      });
+      return rows.map((r) => r.publicKey);
+    };
 
     if (action === 'start' || action === 'stop' || action === 'restart') {
       if (vps.status === 'SUSPENDED') {
@@ -178,15 +199,19 @@ export async function POST(
       if (action === 'start') {
         await scaleNatVpsDeployment(vps, 1);
         await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } });
+        await recordNatVpsLog({ natVpsId: vps.id, action: 'START', actor: actorRole, detail: 'Container started (1 replica).' });
         return NextResponse.json({ success: true, message: 'NAT VPS container started.' });
       }
       if (action === 'stop') {
         await scaleNatVpsDeployment(vps, 0);
         await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'STOPPED' } });
+        await recordNatVpsLog({ natVpsId: vps.id, action: 'STOP', actor: actorRole, detail: 'Container stopped (0 replicas).' });
         return NextResponse.json({ success: true, message: 'NAT VPS container stopped.' });
       }
-      await applyNatVpsResources({ ...vps, status: 'RUNNING' });
+      const sshKeys = await getSshKeyStrings();
+      await applyNatVpsResources({ ...vps, status: 'RUNNING' }, { sshKeys });
       await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } });
+      await recordNatVpsLog({ natVpsId: vps.id, action: 'RESTART', actor: actorRole, detail: 'Container restarted.' });
       return NextResponse.json({ success: true, message: 'NAT VPS container restarted.' });
     }
 
@@ -213,6 +238,7 @@ export async function POST(
       }
       const encryptedPwd = encryptDeterministic(newPlain);
 
+      const sshKeys = await getSshKeyStrings();
       await applyNatVpsResources(
         {
           ...vps,
@@ -220,12 +246,18 @@ export async function POST(
           rootPassword: encryptedPwd,
           status: 'RUNNING',
         },
-        { cleanReinstall, resetRootfs: true }
+        { cleanReinstall, resetRootfs: true, sshKeys }
       );
 
       await prisma.natVpsService.update({
         where: { id: vps.id },
         data: { osTemplate: tpl.id, rootPassword: encryptedPwd, status: 'PROVISIONING' },
+      });
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'REINSTALL',
+        actor: actorRole,
+        detail: `OS reinstalled to ${tpl.label}${cleanReinstall ? ' (clean disk)' : ' (data preserved)'}.`,
       });
 
       return NextResponse.json({
@@ -263,8 +295,15 @@ export async function POST(
           vps,
           `printf '%s' '${chpasswdB64}' | base64 -d | chpasswd && passwd -u root >/dev/null 2>&1 || true`
         ).catch(() => {});
-        await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }).catch(() => {});
+        const sshKeys = await getSshKeyStrings();
+        await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }, { sshKeys }).catch(() => {});
       }
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'PASSWORD_CHANGE',
+        actor: actorRole,
+        detail: action === 'change-password' ? 'Root password updated.' : 'Root password reset.',
+      });
       return NextResponse.json({
         success: true,
         message: action === 'change-password' ? 'Root password updated successfully.' : 'Root password reset successfully.',
@@ -341,13 +380,17 @@ export async function POST(
       });
 
       try {
-        await applyNatVpsResources({
-          ...vps,
-          cpuShares: plan.cpuShares,
-          memoryMb: plan.memoryMb,
-          storageGb: targetStorageGb,
-          bandwidthMbps,
-        });
+        const sshKeys = await getSshKeyStrings();
+        await applyNatVpsResources(
+          {
+            ...vps,
+            cpuShares: plan.cpuShares,
+            memoryMb: plan.memoryMb,
+            storageGb: targetStorageGb,
+            bandwidthMbps,
+          },
+          { sshKeys }
+        );
       } catch (k8sScaleErr: any) {
         // Rollback DB specs to previous values if cluster apply fails
         await prisma.natVpsService.update({
@@ -371,6 +414,12 @@ export async function POST(
         );
       }
 
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'SCALE',
+        actor: actorRole,
+        detail: `Upgraded spec to ${plan.name} (${plan.cpuShares} vCPU / ${plan.memoryMb} MB / ${targetStorageGb} GB / ${bandwidthMbps} Mbps).`,
+      });
       return NextResponse.json({ success: true, message: 'NAT VPS specs upgraded with zero data loss.' });
     }
 
@@ -519,6 +568,152 @@ export async function POST(
       await deleteNatVpsDomainIngress(vps, dom.k8sService, dom.k8sIngress).catch(() => {});
       await prisma.natVpsDomain.delete({ where: { id: dom.id } });
       return NextResponse.json({ success: true, message: 'Domain route removed.' });
+    }
+
+    if (action === 'add-ssh-key') {
+      if (vps.status === 'SUSPENDED' || vps.status === 'TERMINATED') {
+        return NextResponse.json({ error: 'Cannot manage SSH keys while service is suspended or terminated.' }, { status: 403 });
+      }
+      const keyName = String(body.name || '').trim().slice(0, 64);
+      if (!keyName) {
+        return NextResponse.json({ error: 'SSH key name is required.' }, { status: 400 });
+      }
+      let parsed: { normalizedKey: string; fingerprint: string; comment: string };
+      try {
+        parsed = parseAndValidateSshPublicKey(String(body.publicKey || ''));
+      } catch (parseErr: any) {
+        return NextResponse.json({ error: parseErr.message || 'Invalid SSH public key.' }, { status: 400 });
+      }
+
+      const existingCount = await prisma.natVpsSshKey.count({ where: { natVpsId: vps.id } });
+      if (existingCount >= 20) {
+        return NextResponse.json({ error: 'Maximum of 20 SSH keys per NAT VPS reached.' }, { status: 400 });
+      }
+      const duplicate = await prisma.natVpsSshKey.findFirst({
+        where: { natVpsId: vps.id, fingerprint: parsed.fingerprint },
+      });
+      if (duplicate) {
+        return NextResponse.json({ error: `SSH key already exists (${duplicate.name}).` }, { status: 409 });
+      }
+
+      const createdKey = await prisma.natVpsSshKey.create({
+        data: {
+          natVpsId: vps.id,
+          name: keyName,
+          publicKey: parsed.normalizedKey,
+          fingerprint: parsed.fingerprint,
+        },
+      });
+
+      const allKeys = await getSshKeyStrings();
+      if (vps.status === 'RUNNING') {
+        try {
+          await syncNatVpsSshKeys(vps, allKeys);
+        } catch (syncErr: any) {
+          await prisma.natVpsSshKey.delete({ where: { id: createdKey.id } }).catch(() => {});
+          return NextResponse.json(
+            { error: syncErr?.message || 'Failed to sync SSH key to running container.' },
+            { status: 500 }
+          );
+        }
+      } else {
+        await applyNatVpsResources(vps, { sshKeys: allKeys }).catch(() => {});
+      }
+
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'SSH_KEY_ADD',
+        actor: actorRole,
+        detail: `Added SSH key "${keyName}" (${parsed.fingerprint}).`,
+      });
+      return NextResponse.json({ success: true, data: createdKey, message: `SSH key "${keyName}" added.` });
+    }
+
+    if (action === 'remove-ssh-key') {
+      const keyId = Number(body.keyId || 0);
+      if (!keyId) return NextResponse.json({ error: 'Invalid SSH key ID.' }, { status: 400 });
+
+      const targetKey = await prisma.natVpsSshKey.findFirst({
+        where: { id: keyId, natVpsId: vps.id },
+      });
+      if (!targetKey) return NextResponse.json({ error: 'SSH key not found.' }, { status: 404 });
+
+      const totalKeys = await prisma.natVpsSshKey.count({ where: { natVpsId: vps.id } });
+      if (vps.disablePasswordAuth && totalKeys <= 1) {
+        return NextResponse.json(
+          { error: 'Cannot delete the last SSH key while Password SSH Login is disabled. Re-enable password login first.' },
+          { status: 400 }
+        );
+      }
+
+      await prisma.natVpsSshKey.delete({ where: { id: targetKey.id } });
+      const remainingKeys = await getSshKeyStrings();
+      if (vps.status === 'RUNNING') {
+        await syncNatVpsSshKeys(vps, remainingKeys).catch(() => {});
+      } else {
+        await applyNatVpsResources(vps, { sshKeys: remainingKeys }).catch(() => {});
+      }
+
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'SSH_KEY_REMOVE',
+        actor: actorRole,
+        detail: `Removed SSH key "${targetKey.name}" (${targetKey.fingerprint}).`,
+      });
+      return NextResponse.json({ success: true, message: `SSH key "${targetKey.name}" removed.` });
+    }
+
+    if (action === 'toggle-password-auth') {
+      if (vps.status === 'SUSPENDED' || vps.status === 'TERMINATED') {
+        return NextResponse.json({ error: 'Cannot change SSH auth mode while suspended or terminated.' }, { status: 403 });
+      }
+      const disablePasswordAuth = Boolean(body.disablePasswordAuth);
+      const sshKeys = await getSshKeyStrings();
+      if (disablePasswordAuth && sshKeys.length === 0) {
+        return NextResponse.json(
+          { error: 'Add at least one SSH Public Key before disabling Password SSH Login.' },
+          { status: 400 }
+        );
+      }
+
+      await prisma.natVpsService.update({
+        where: { id: vps.id },
+        data: { disablePasswordAuth },
+      });
+
+      if (vps.status === 'RUNNING') {
+        try {
+          await syncNatVpsSshKeys(vps, sshKeys);
+          await syncNatVpsPasswordAuth(vps, disablePasswordAuth);
+        } catch (syncErr: any) {
+          await prisma.natVpsService.update({
+            where: { id: vps.id },
+            data: { disablePasswordAuth: vps.disablePasswordAuth },
+          }).catch(() => {});
+          return NextResponse.json(
+            { error: syncErr?.message || 'Failed to apply SSH authentication mode on container.' },
+            { status: 500 }
+          );
+        }
+      }
+      // Keep Deployment env in sync so future Start/Restart/Upgrade preserves the setting
+      await applyNatVpsResources({ ...vps, disablePasswordAuth }, { sshKeys }).catch(() => {});
+
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'SSH_AUTH_MODE',
+        actor: actorRole,
+        detail: disablePasswordAuth
+          ? 'Disabled Password SSH Login (SSH Key only).'
+          : 'Enabled Password SSH Login.',
+      });
+      return NextResponse.json({
+        success: true,
+        disablePasswordAuth,
+        message: disablePasswordAuth
+          ? 'Password SSH Login disabled. Only authorized SSH keys can connect.'
+          : 'Password SSH Login enabled.',
+      });
     }
 
     return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });

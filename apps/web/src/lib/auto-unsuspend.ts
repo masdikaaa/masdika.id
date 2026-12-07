@@ -902,6 +902,13 @@ export async function attemptAutoUnsuspendNatVps(natVpsId: number) {
     try {
       const { scaleNatVpsDeployment } = await import('@/lib/k8s-nat-vps');
       await scaleNatVpsDeployment(vps as any, 1);
+      const { recordNatVpsLog } = await import('@/lib/nat-vps-log');
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'UNSUSPEND',
+        actor: 'SYSTEM',
+        detail: 'Auto-unsuspended after balance top-up.',
+      });
     } catch (startErr) {
       console.error(`[Auto-Unsuspend] Failed to start pod for NAT VPS ${vps.id}:`, startErr);
     }

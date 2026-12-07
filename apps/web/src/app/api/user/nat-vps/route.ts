@@ -267,6 +267,13 @@ export async function POST(req: NextRequest) {
     // 4. Provision on Kubernetes with full rollback on failure
     try {
       await applyNatVpsResources(created.vps);
+      const { recordNatVpsLog } = await import('@/lib/nat-vps-log');
+      await recordNatVpsLog({
+        natVpsId: created.vps.id,
+        action: 'CREATE',
+        actor: 'USER',
+        detail: `Provisioned ${plan.name} (${osTemplate.label}, ${billingMode}).`,
+      });
     } catch (k8sErr: any) {
       console.error('[NAT VPS Provisioning Rollback] K8s error:', k8sErr);
       await deleteNatVpsResources(created.vps).catch(() => {});

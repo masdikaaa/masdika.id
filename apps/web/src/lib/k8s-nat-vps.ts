@@ -356,12 +356,24 @@ if [ -n "$NAT_ROOT_PASSWORD" ]; then
   passwd -u root >/dev/null 2>&1 || true
   printf 'root:%s\n' "$NAT_ROOT_PASSWORD" | chpasswd
 fi
+PASS_AUTH="yes"
+ROOT_LOGIN="yes"
+if [ "$NAT_DISABLE_PASSWORD_AUTH" = "1" ]; then
+  PASS_AUTH="no"
+  ROOT_LOGIN="prohibit-password"
+fi
 mkdir -p /etc/ssh/sshd_config.d
-printf 'PermitRootLogin yes\nPasswordAuthentication yes\nKbdInteractiveAuthentication no\nUsePAM no\n' > /etc/ssh/sshd_config.d/00-masdika.conf
-grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config || echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
-grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+printf 'PermitRootLogin %s\nPubkeyAuthentication yes\nPasswordAuthentication %s\nKbdInteractiveAuthentication no\nUsePAM no\n' "$ROOT_LOGIN" "$PASS_AUTH" > /etc/ssh/sshd_config.d/00-masdika.conf
+grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i "s/^PermitRootLogin.*/PermitRootLogin $ROOT_LOGIN/" /etc/ssh/sshd_config || echo "PermitRootLogin $ROOT_LOGIN" >> /etc/ssh/sshd_config
+grep -q '^PubkeyAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config || echo "PubkeyAuthentication yes" >> /etc/ssh/sshd_config
+grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i "s/^PasswordAuthentication.*/PasswordAuthentication $PASS_AUTH/" /etc/ssh/sshd_config || echo "PasswordAuthentication $PASS_AUTH" >> /etc/ssh/sshd_config
 grep -q '^UsePAM ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^UsePAM.*/UsePAM no/' /etc/ssh/sshd_config || echo "UsePAM no" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
+if [ -n "$NAT_SSH_KEYS_B64" ]; then
+  mkdir -p /root/.ssh && chmod 700 /root/.ssh
+  printf '%s' "$NAT_SSH_KEYS_B64" | base64 -d > /root/.ssh/authorized_keys 2>/dev/null || true
+  chmod 600 /root/.ssh/authorized_keys 2>/dev/null || true
+fi
 mkdir -p /var/run/docker-sock /etc/profile.d
 ln -sf /var/run/docker-sock/docker.sock /var/run/docker.sock 2>/dev/null || true
 (i=0; while [ $i -lt 30 ]; do if [ -S /var/run/docker-sock/docker.sock ]; then chmod 666 /var/run/docker-sock/docker.sock 2>/dev/null || true; break; fi; sleep 1; i=$((i+1)); done) &
@@ -494,9 +506,10 @@ export async function applyNatVpsResources(
     storageGb: number;
     bandwidthMbps?: number | null;
     status: string;
+    disablePasswordAuth?: boolean;
     k8sNamespace?: string | null;
   },
-  options?: { cleanReinstall?: boolean; resetRootfs?: boolean }
+  options?: { cleanReinstall?: boolean; resetRootfs?: boolean; sshKeys?: string[] }
 ) {
   const cfg = await getNatVpsClusterConfig();
   const { coreApi, appsApi, netApi } = await getNatVpsK8sClients();
@@ -683,6 +696,14 @@ export async function applyNatVpsResources(
                 { name: 'NAT_CPU_SHARES', value: String(vps.cpuShares) },
                 { name: 'NAT_MEMORY_MB', value: String(vps.memoryMb) },
                 { name: 'NAT_STORAGE_GB', value: String(vps.storageGb) },
+                { name: 'NAT_DISABLE_PASSWORD_AUTH', value: vps.disablePasswordAuth ? '1' : '0' },
+                {
+                  name: 'NAT_SSH_KEYS_B64',
+                  value:
+                    options?.sshKeys && options.sshKeys.length > 0
+                      ? Buffer.from(`${options.sshKeys.join('\n')}\n`, 'utf8').toString('base64')
+                      : '',
+                },
                 { name: 'TERM', value: 'xterm-256color' },
               ],
               ports: [{ name: 'ssh', containerPort: 22, protocol: 'TCP' }],
@@ -1597,4 +1618,114 @@ export async function inspectNatVpsPod(vps: {
     rawPs,
     topOffender,
   };
+}
+
+const SSH_PUBLIC_KEY_REGEX =
+  /^(ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|521)|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)\s+([A-Za-z0-9+/=]+)(?:\s+([^\r\n]*))?$/;
+
+/**
+ * Validates an OpenSSH public key string and computes its SHA256 fingerprint.
+ */
+export function parseAndValidateSshPublicKey(rawKey: string): {
+  normalizedKey: string;
+  fingerprint: string;
+  comment: string;
+} {
+  const trimmed = String(rawKey || '').trim();
+  if (!trimmed || trimmed.length > 4096 || /[\r\n]/.test(trimmed)) {
+    throw new Error('Invalid SSH public key format (must be a single line under 4096 characters).');
+  }
+  const match = trimmed.match(SSH_PUBLIC_KEY_REGEX);
+  if (!match) {
+    throw new Error('Unsupported SSH public key. Supported types: ssh-ed25519, ssh-rsa, ecdsa-sha2-nistp*.');
+  }
+  const [, keyType, keyBody, rawComment] = match;
+  const decoded = Buffer.from(keyBody, 'base64');
+  if (!decoded.length || decoded.toString('base64').replace(/=+$/, '') !== keyBody.replace(/=+$/, '')) {
+    throw new Error('Malformed base64 body in SSH public key.');
+  }
+  const sha256 = crypto.createHash('sha256').update(decoded).digest('base64').replace(/=+$/, '');
+  const comment = (rawComment || '').trim().slice(0, 120);
+  const normalizedKey = comment ? `${keyType} ${keyBody} ${comment}` : `${keyType} ${keyBody}`;
+  return {
+    normalizedKey,
+    fingerprint: `SHA256:${sha256}`,
+    comment,
+  };
+}
+
+/**
+ * Writes the authoritative /root/.ssh/authorized_keys inside a running NAT VPS pod.
+ */
+export async function syncNatVpsSshKeys(
+  vps: { id: number; subdomain: string; k8sNamespace?: string | null },
+  publicKeys: string[]
+) {
+  const content = publicKeys.length > 0 ? `${publicKeys.join('\n')}\n` : '';
+  const b64 = Buffer.from(content, 'utf8').toString('base64');
+  const script = [
+    'mkdir -p /root/.ssh && chmod 700 /root/.ssh',
+    b64
+      ? `printf '%s' '${b64}' | base64 -d > /root/.ssh/authorized_keys`
+      : `: > /root/.ssh/authorized_keys`,
+    'chmod 600 /root/.ssh/authorized_keys',
+  ].join(' && ');
+  return execNatVpsCommand(vps, script);
+}
+
+/**
+ * Updates OpenSSH PasswordAuthentication / PermitRootLogin inside a running NAT VPS pod and reloads sshd.
+ */
+export async function syncNatVpsPasswordAuth(
+  vps: { id: number; subdomain: string; k8sNamespace?: string | null },
+  disablePasswordAuth: boolean
+) {
+  const passAuth = disablePasswordAuth ? 'no' : 'yes';
+  const rootLogin = disablePasswordAuth ? 'prohibit-password' : 'yes';
+  const script = [
+    'mkdir -p /etc/ssh/sshd_config.d',
+    `printf 'PermitRootLogin ${rootLogin}\\nPubkeyAuthentication yes\\nPasswordAuthentication ${passAuth}\\nKbdInteractiveAuthentication no\\nUsePAM no\\n' > /etc/ssh/sshd_config.d/00-masdika.conf`,
+    `grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PermitRootLogin.*/PermitRootLogin ${rootLogin}/' /etc/ssh/sshd_config || echo 'PermitRootLogin ${rootLogin}' >> /etc/ssh/sshd_config`,
+    `grep -q '^PubkeyAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config || echo 'PubkeyAuthentication yes' >> /etc/ssh/sshd_config`,
+    `grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication ${passAuth}/' /etc/ssh/sshd_config || echo 'PasswordAuthentication ${passAuth}' >> /etc/ssh/sshd_config`,
+    'SSHD_BIN=$(command -v sshd || echo "/usr/sbin/sshd")',
+    '"$SSHD_BIN" -t',
+    'kill -HUP 1 2>/dev/null || pkill -HUP -x sshd 2>/dev/null || true',
+  ].join(' && ');
+  return execNatVpsCommand(vps, script);
+}
+
+/**
+ * Fetches recent console/sshd logs from the NAT VPS pod container.
+ */
+export async function getNatVpsPodLogs(
+  vps: { id: number; subdomain: string; k8sNamespace?: string | null },
+  tailLines = 150
+): Promise<string> {
+  try {
+    const cfg = await getNatVpsClusterConfig();
+    const { coreApi } = await getNatVpsK8sClients();
+    const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+    const depName = `nat-${vps.subdomain}`;
+
+    const podList: any = await (coreApi as any).listNamespacedPod({
+      namespace,
+      labelSelector: `app=${depName}`,
+    });
+    const pods = podList?.items || [];
+    const runningPod =
+      pods.find((p: any) => p.status?.phase === 'Running') || pods[0];
+    if (!runningPod?.metadata?.name) {
+      return '';
+    }
+    const res: any = await (coreApi as any).readNamespacedPodLog({
+      name: runningPod.metadata.name,
+      namespace,
+      container: 'vps',
+      tailLines,
+    });
+    return typeof res === 'string' ? res : String(res?.body || res || '');
+  } catch {
+    return '';
+  }
 }
