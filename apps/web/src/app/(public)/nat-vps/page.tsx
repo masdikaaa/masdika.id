@@ -6,14 +6,14 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
-    absolute: "NAT VPS - Affordable Container Hosting Starting at Rp 10.000/mo",
+    absolute: "NAT VPS - Lightweight Container Hosting & Instant Port Forwarding",
   },
   description:
-    "Deploy Kubernetes-powered container NAT VPS starting at Rp 10.000/month with dedicated NodePort SSH, up to 20 TCP/UDP port forwards, auto Let's Encrypt HTTPS routes, and live Web Terminal.",
+    "Deploy lightweight Linux container NAT VPS with dedicated SSH access, 20 TCP/UDP port forwards, automated Let's Encrypt HTTPS domains, and live Web Terminal.",
   keywords: [
     "NAT VPS",
     "NAT VPS Indonesia",
-    "VPS Murah Rp 10.000",
+    "VPS Murah",
     "Container VPS",
     "Kubernetes NAT VPS",
     "Port Forwarding VPS",
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
     canonical: "https://www.masdika.id/nat-vps",
   },
   openGraph: {
-    title: "NAT VPS - Affordable Container Hosting Starting at Rp 10.000/mo",
+    title: "NAT VPS - Lightweight Container Hosting & Instant Port Forwarding",
     description:
-      "Deploy Kubernetes-powered container NAT VPS starting at Rp 10.000/month with dedicated NodePort SSH, up to 20 TCP/UDP port forwards, and auto HTTPS routes.",
+      "Deploy lightweight Linux container NAT VPS with dedicated SSH access, 20 TCP/UDP port forwards, and automated Let's Encrypt HTTPS domains.",
     url: "https://www.masdika.id/nat-vps",
     siteName: "Masdika",
     images: [
@@ -41,9 +41,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "NAT VPS - Affordable Container Hosting Starting at Rp 10.000/mo",
+    title: "NAT VPS - Lightweight Container Hosting & Instant Port Forwarding",
     description:
-      "Deploy Kubernetes-powered container NAT VPS starting at Rp 10.000/month with dedicated NodePort SSH, up to 20 TCP/UDP port forwards, and auto HTTPS routes.",
+      "Deploy lightweight Linux container NAT VPS with dedicated SSH access, 20 TCP/UDP port forwards, and automated Let's Encrypt HTTPS domains.",
     images: [OG_IMAGE_PATH],
   },
 };
