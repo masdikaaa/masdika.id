@@ -1,6 +1,7 @@
 import * as k8s from '@kubernetes/client-node';
 import crypto from 'crypto';
 import dns from 'dns';
+import sshpk from 'sshpk';
 import { prisma } from './prisma';
 import { decryptDeterministic } from './encryption';
 import {
@@ -1651,6 +1652,53 @@ export function parseAndValidateSshPublicKey(rawKey: string): {
     normalizedKey,
     fingerprint: `SHA256:${sha256}`,
     comment,
+  };
+}
+
+/**
+ * Generates an OpenSSH key pair (Ed25519, RSA-4096, or ECDSA P-256) in memory.
+ */
+export function generateNatVpsSshKeyPair(
+  algorithm: 'ed25519' | 'rsa' | 'ecdsa',
+  comment = 'masdika-nat-vps'
+): {
+  publicKey: string;
+  privateKey: string;
+  fingerprint: string;
+  algorithm: 'ed25519' | 'rsa' | 'ecdsa';
+} {
+  const safeComment = String(comment || 'masdika-nat-vps').replace(/[^a-zA-Z0-9._@-]/g, '-').slice(0, 64);
+  const kp =
+    algorithm === 'rsa'
+      ? crypto.generateKeyPairSync('rsa', {
+          modulusLength: 4096,
+          publicKeyEncoding: { type: 'spki', format: 'pem' },
+          privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+        })
+      : algorithm === 'ecdsa'
+      ? crypto.generateKeyPairSync('ec', {
+          namedCurve: 'prime256v1',
+          publicKeyEncoding: { type: 'spki', format: 'pem' },
+          privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+        })
+      : crypto.generateKeyPairSync('ed25519', {
+          publicKeyEncoding: { type: 'spki', format: 'pem' },
+          privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+        });
+
+  const parsedPub = sshpk.parseKey(kp.publicKey, 'pem');
+  parsedPub.comment = safeComment;
+  const rawPub = parsedPub.toString('ssh').trim();
+  const { normalizedKey, fingerprint } = parseAndValidateSshPublicKey(rawPub);
+
+  const parsedPriv = sshpk.parsePrivateKey(kp.privateKey, 'pem');
+  const privateKey = parsedPriv.toString('openssh');
+
+  return {
+    publicKey: normalizedKey,
+    privateKey,
+    fingerprint,
+    algorithm,
   };
 }
 

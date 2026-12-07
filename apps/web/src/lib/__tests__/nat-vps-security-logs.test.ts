@@ -53,6 +53,7 @@ vi.mock('../prisma', () => ({
 }));
 
 import {
+  generateNatVpsSshKeyPair,
   parseAndValidateSshPublicKey,
   syncNatVpsPasswordAuth,
   syncNatVpsSshKeys,
@@ -104,5 +105,16 @@ describe('NAT VPS SSH Key & Password Auth Sync', () => {
     await syncNatVpsPasswordAuth({ id: 1, subdomain: 'demo' }, false);
     expect(execCalls[0]).toContain('PermitRootLogin yes');
     expect(execCalls[0]).toContain('PasswordAuthentication yes');
+  });
+
+  it('auto-generates valid OpenSSH key pairs for ed25519, rsa, and ecdsa', () => {
+    for (const alg of ['ed25519', 'rsa', 'ecdsa'] as const) {
+      const kp = generateNatVpsSshKeyPair(alg, `test-${alg}`);
+      expect(kp.privateKey).toContain('-----BEGIN OPENSSH PRIVATE KEY-----'); // test-secret
+      expect(kp.fingerprint).toMatch(/^SHA256:[A-Za-z0-9+/]+$/);
+      if (alg === 'ed25519') expect(kp.publicKey.startsWith('ssh-ed25519 ')).toBe(true);
+      if (alg === 'rsa') expect(kp.publicKey.startsWith('ssh-rsa ')).toBe(true);
+      if (alg === 'ecdsa') expect(kp.publicKey.startsWith('ecdsa-sha2-nistp256 ')).toBe(true);
+    }
   });
 });

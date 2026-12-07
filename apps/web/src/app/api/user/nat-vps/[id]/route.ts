@@ -22,6 +22,7 @@ import {
   deleteNatVpsResources,
   execNatVpsCommand,
   generateNatVpsPassword,
+  generateNatVpsSshKeyPair,
   getNatVpsClusterConfig,
   getNatVpsMetrics,
   getNatVpsPodLogs,
@@ -627,6 +628,60 @@ export async function POST(
         detail: `Added SSH key "${keyName}" (${parsed.fingerprint}).`,
       });
       return NextResponse.json({ success: true, data: createdKey, message: `SSH key "${keyName}" added.` });
+    }
+
+    if (action === 'generate-ssh-key') {
+      if (vps.status === 'SUSPENDED' || vps.status === 'TERMINATED') {
+        return NextResponse.json({ error: 'Cannot generate SSH keys while service is suspended or terminated.' }, { status: 403 });
+      }
+      const rawAlg = String(body.algorithm || 'ed25519').toLowerCase();
+      const algorithm: 'ed25519' | 'rsa' | 'ecdsa' =
+        rawAlg === 'rsa' ? 'rsa' : rawAlg === 'ecdsa' ? 'ecdsa' : 'ed25519';
+      const keyName = String(body.name || `${vps.subdomain}-${algorithm}`).trim().slice(0, 64) || `${vps.subdomain}-${algorithm}`;
+
+      const existingCount = await prisma.natVpsSshKey.count({ where: { natVpsId: vps.id } });
+      if (existingCount >= 20) {
+        return NextResponse.json({ error: 'Maximum of 20 SSH keys per NAT VPS reached.' }, { status: 400 });
+      }
+
+      const generated = generateNatVpsSshKeyPair(algorithm, keyName);
+      const createdKey = await prisma.natVpsSshKey.create({
+        data: {
+          natVpsId: vps.id,
+          name: keyName,
+          publicKey: generated.publicKey,
+          fingerprint: generated.fingerprint,
+        },
+      });
+
+      const allKeys = await getSshKeyStrings();
+      if (vps.status === 'RUNNING') {
+        try {
+          await syncNatVpsSshKeys(vps, allKeys);
+        } catch (syncErr: any) {
+          await prisma.natVpsSshKey.delete({ where: { id: createdKey.id } }).catch(() => {});
+          return NextResponse.json(
+            { error: syncErr?.message || 'Failed to sync generated SSH key to running container.' },
+            { status: 500 }
+          );
+        }
+      } else {
+        await applyNatVpsResources(vps, { sshKeys: allKeys }).catch(() => {});
+      }
+
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'SSH_KEY_ADD',
+        actor: actorRole,
+        detail: `Auto-generated ${algorithm.toUpperCase()} SSH key "${keyName}" (${generated.fingerprint}).`,
+      });
+      return NextResponse.json({
+        success: true,
+        data: createdKey,
+        privateKey: generated.privateKey,
+        algorithm,
+        message: `Generated & synced ${algorithm.toUpperCase()} SSH key "${keyName}". Download or copy the private key now.`,
+      });
     }
 
     if (action === 'remove-ssh-key') {

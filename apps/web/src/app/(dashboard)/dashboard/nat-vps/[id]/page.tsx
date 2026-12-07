@@ -38,6 +38,8 @@ import {
   CheckCircle2,
   ShieldCheck,
   FileText,
+  Download,
+  Sparkles,
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
@@ -92,6 +94,12 @@ export default function NatVpsDetailPage() {
   // Security & SSH Keys form
   const [sshKeyName, setSshKeyName] = useState("");
   const [sshKeyPublic, setSshKeyPublic] = useState("");
+  const [sshKeyAlg, setSshKeyAlg] = useState<"ed25519" | "rsa" | "ecdsa">("ed25519");
+  const [generatedPrivateKey, setGeneratedPrivateKey] = useState<{
+    name: string;
+    algorithm: string;
+    privateKey: string;
+  } | null>(null);
 
   // Live Pod Console Logs
   const [podLogs, setPodLogs] = useState("");
@@ -336,6 +344,10 @@ export default function NatVpsDetailPage() {
       "remove-port": "Releasing NodePort...",
       "add-domain": "Adding custom domain...",
       "remove-domain": "Removing custom domain...",
+      "add-ssh-key": "Adding & syncing SSH key...",
+      "generate-ssh-key": "Generating & syncing SSH key pair...",
+      "remove-ssh-key": "Removing SSH key...",
+      "toggle-password-auth": "Updating SSH authentication policy...",
     };
     const toastId = toast.loading(ACTION_LOADING_LABELS[action] || `Processing ${action}...`);
     try {
@@ -1388,7 +1400,7 @@ export default function NatVpsDetailPage() {
                   });
                 }}
                 className={cn(
-                  "h-9 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 disabled:opacity-50",
+                  "h-10 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 whitespace-nowrap w-full sm:w-auto disabled:opacity-50",
                   vps.disablePasswordAuth
                     ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
                     : isDark
@@ -1396,32 +1408,68 @@ export default function NatVpsDetailPage() {
                     : "bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200"
                 )}
               >
-                {vps.disablePasswordAuth ? "Key-Only Auth Enabled (Click to Allow Password)" : "Disable Password SSH Login"}
+                {vps.disablePasswordAuth ? "Key-Only Auth Enabled (Allow Password)" : "Disable Password SSH Login"}
               </button>
             </div>
           </div>
 
           <div className={cardClass}>
-            <h2 className={cn("text-base font-bold flex items-center gap-2 mb-1", isDark ? "text-white" : "text-slate-900")}>
-              <KeyRound className="w-4 h-4 text-cyan-400" /> Add SSH Public Key
-            </h2>
-            <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Paste your OpenSSH public key (e.g. <code className="text-cyan-400">ssh-ed25519 AAAA...</code> or <code className="text-cyan-400">ssh-rsa AAAA...</code>). Keys are synced to <code className="text-cyan-400">/root/.ssh/authorized_keys</code> and persist across restarts and OS reinstalls.
-            </p>
-            <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
-                <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>Key Label</label>
-                <input
-                  type="text"
-                  value={sshKeyName}
-                  onChange={(e) => setSshKeyName(e.target.value)}
-                  placeholder="e.g. MacBook Pro / Deploy Key"
-                  maxLength={64}
-                  className={cn("w-full h-10 px-3 rounded-xl border text-xs outline-none", isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-300 text-slate-900")}
-                />
+                <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                  <KeyRound className="w-4 h-4 text-cyan-400" /> Add or Auto-Generate SSH Key
+                </h2>
+                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Paste an existing OpenSSH public key or auto-generate a new <code className="text-cyan-400">Ed25519</code>, <code className="text-cyan-400">RSA</code>, or <code className="text-cyan-400">ECDSA</code> key pair.
+                </p>
               </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>Key Label</label>
+                  <input
+                    type="text"
+                    value={sshKeyName}
+                    onChange={(e) => setSshKeyName(e.target.value)}
+                    placeholder={`e.g. ${vps.subdomain || "server"}-${sshKeyAlg}`}
+                    maxLength={64}
+                    className={cn("w-full h-10 px-3 rounded-xl border text-xs outline-none", isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-300 text-slate-900")}
+                  />
+                </div>
+                <div>
+                  <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>Auto-Generate Algorithm</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: "ed25519" as const, label: "Ed25519" },
+                      { id: "rsa" as const, label: "RSA 4096" },
+                      { id: "ecdsa" as const, label: "ECDSA" },
+                    ].map((alg) => (
+                      <button
+                        key={alg.id}
+                        type="button"
+                        onClick={() => setSshKeyAlg(alg.id)}
+                        className={cn(
+                          "h-10 px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                          sshKeyAlg === alg.id
+                            ? "bg-cyan-400/15 border-cyan-400 text-cyan-400"
+                            : isDark
+                            ? "bg-black/40 border-white/[0.1] text-zinc-400 hover:text-white"
+                            : "bg-slate-50 border-slate-300 text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        {alg.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               <div>
-                <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>Public Key</label>
+                <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
+                  Public Key <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-400")}>(leave empty if using Auto-Generate)</span>
+                </label>
                 <textarea
                   rows={3}
                   value={sshKeyPublic}
@@ -1430,24 +1478,119 @@ export default function NatVpsDetailPage() {
                   className={cn("w-full p-3 rounded-xl border text-xs font-mono outline-none resize-y", isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-slate-50 border-slate-300 text-slate-900")}
                 />
               </div>
-              <button
-                type="button"
-                disabled={!!actionLoading || !sshKeyName.trim() || !sshKeyPublic.trim()}
-                onClick={async () => {
-                  const ok = await runAction(
-                    "add-ssh-key",
-                    { name: sshKeyName.trim(), publicKey: sshKeyPublic.trim() },
-                    "SSH key added and synced"
-                  );
-                  if (ok) {
-                    setSshKeyName("");
-                    setSshKeyPublic("");
-                  }
-                }}
-                className="h-10 px-5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="w-4 h-4" /> Add SSH Key
-              </button>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={!!actionLoading || vps.status === "SUSPENDED"}
+                  onClick={async () => {
+                    const effectiveName = (sshKeyName || `${vps.subdomain || "nat-vps"}-${sshKeyAlg}`).trim();
+                    const res = await runAction(
+                      "generate-ssh-key",
+                      { name: effectiveName, algorithm: sshKeyAlg },
+                      `Generated ${sshKeyAlg.toUpperCase()} SSH key pair`
+                    );
+                    if (res?.privateKey) {
+                      setGeneratedPrivateKey({
+                        name: effectiveName,
+                        algorithm: res.algorithm || sshKeyAlg,
+                        privateKey: res.privateKey,
+                      });
+                      setSshKeyName("");
+                      setSshKeyPublic("");
+                    }
+                  }}
+                  className={cn(
+                    "h-10 px-4 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-50",
+                    isDark
+                      ? "border-cyan-400/40 bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300"
+                      : "border-cyan-500/40 bg-cyan-50 hover:bg-cyan-100 text-cyan-800"
+                  )}
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>Auto-Generate ({sshKeyAlg.toUpperCase()})</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!!actionLoading || !sshKeyName.trim() || !sshKeyPublic.trim()}
+                  onClick={async () => {
+                    const ok = await runAction(
+                      "add-ssh-key",
+                      { name: sshKeyName.trim(), publicKey: sshKeyPublic.trim() },
+                      "SSH key added and synced"
+                    );
+                    if (ok) {
+                      setSshKeyName("");
+                      setSshKeyPublic("");
+                    }
+                  }}
+                  className="h-10 px-5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>Add SSH Key</span>
+                </button>
+              </div>
+
+              {generatedPrivateKey && (
+                <div className={cn(
+                  "p-4 rounded-xl border space-y-3",
+                  isDark ? "bg-cyan-500/[0.06] border-cyan-500/30" : "bg-cyan-50 border-cyan-300"
+                )}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className={cn("text-xs font-bold", isDark ? "text-cyan-300" : "text-cyan-900")}>
+                        One-Time Private Key ({generatedPrivateKey.name} • {generatedPrivateKey.algorithm.toUpperCase()})
+                      </p>
+                      <p className={cn("text-[11px]", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        Save this private key now — it is never stored on our servers and will not be shown again.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => copyText("generated-privkey", generatedPrivateKey.privateKey, "Private key")}
+                        className={cn(
+                          "h-8 px-3 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap",
+                          isDark ? "border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+                        )}
+                      >
+                        {copiedKey === "generated-privkey" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>Copy</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const blob = new Blob([generatedPrivateKey.privateKey], { type: "text/plain;charset=utf-8" });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `${generatedPrivateKey.name}.pem`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="h-8 px-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download .pem</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGeneratedPrivateKey(null)}
+                        className={cn("h-8 w-8 rounded-lg inline-flex items-center justify-center cursor-pointer", isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900")}
+                        aria-label="Dismiss private key"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <pre className={cn(
+                    "p-3 rounded-lg border text-[11px] font-mono overflow-x-auto max-h-44 whitespace-pre",
+                    isDark ? "bg-black/60 border-white/[0.08] text-zinc-200" : "bg-slate-950 border-slate-800 text-slate-200"
+                  )}>
+                    {generatedPrivateKey.privateKey}
+                  </pre>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1457,7 +1600,7 @@ export default function NatVpsDetailPage() {
             </h3>
             {!vps.sshKeys || vps.sshKeys.length === 0 ? (
               <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                No SSH public keys registered yet. Add one above to enable passwordless key authentication.
+                No SSH public keys registered yet. Add or auto-generate one above to enable passwordless key authentication.
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -1472,7 +1615,7 @@ export default function NatVpsDetailPage() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>{k.name}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 break-all">
                           {k.fingerprint}
                         </span>
                       </div>
@@ -1495,7 +1638,7 @@ export default function NatVpsDetailPage() {
                           },
                         })
                       }
-                      className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer shrink-0 w-fit"
+                      className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer shrink-0 w-full sm:w-auto text-center whitespace-nowrap"
                     >
                       Remove
                     </button>
@@ -1511,10 +1654,10 @@ export default function NatVpsDetailPage() {
       {activeTab === "logs" && (
         <div className="space-y-6">
           <div className={cardClass}>
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div className="min-w-0">
                 <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                  <FileText className="w-4 h-4 text-cyan-400" /> Power &amp; Lifecycle Activity Logs
+                  <FileText className="w-4 h-4 text-cyan-400 shrink-0" /> Power &amp; Lifecycle Activity Logs
                 </h2>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
                   Audit trail of Start, Stop, Restart, Reinstall, Upgrade, Suspend, and SSH security events.
@@ -1524,11 +1667,11 @@ export default function NatVpsDetailPage() {
                 type="button"
                 onClick={() => fetchDetail({ force: true })}
                 className={cn(
-                  "h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 w-full sm:w-auto",
                   isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 )}
               >
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" /> Refresh
               </button>
             </div>
 
@@ -1555,14 +1698,14 @@ export default function NatVpsDetailPage() {
                         isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
                       )}
                     >
-                      <div className="flex items-start sm:items-center gap-2.5 flex-wrap">
-                        <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border uppercase", badgeColor)}>
+                      <div className="flex items-start sm:items-center gap-2 flex-wrap min-w-0">
+                        <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border uppercase shrink-0", badgeColor)}>
                           {log.action}
                         </span>
-                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono", isDark ? "bg-white/[0.05] text-zinc-400" : "bg-slate-200 text-slate-600")}>
+                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0", isDark ? "bg-white/[0.05] text-zinc-400" : "bg-slate-200 text-slate-600")}>
                           {log.actor}
                         </span>
-                        <span className={cn("text-xs", isDark ? "text-zinc-200" : "text-slate-800")}>
+                        <span className={cn("text-xs break-words", isDark ? "text-zinc-200" : "text-slate-800")}>
                           {log.detail || log.action}
                         </span>
                       </div>
@@ -1577,8 +1720,8 @@ export default function NatVpsDetailPage() {
           </div>
 
           <div className={cardClass}>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div className="min-w-0">
                 <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                   Live Container Console Logs (SSHD &amp; Boot)
                 </h3>
@@ -1601,13 +1744,10 @@ export default function NatVpsDetailPage() {
                     setPodLogsLoading(false);
                   }
                 }}
-                className={cn(
-                  "h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
-                  isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                )}
+                className="h-9 px-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 w-full sm:w-auto disabled:opacity-50"
               >
-                {podLogsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                Fetch Container Logs
+                {podLogsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <RefreshCw className="w-3.5 h-3.5 shrink-0" />}
+                <span>Fetch Container Logs</span>
               </button>
             </div>
             <pre className={cn(
