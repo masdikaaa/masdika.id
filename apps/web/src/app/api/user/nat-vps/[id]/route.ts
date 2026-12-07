@@ -469,9 +469,16 @@ export async function POST(
       if (isNaN(targetPort) || targetPort < 1 || targetPort > 65535) {
         return NextResponse.json({ error: 'Target port must be between 1 and 65535.' }, { status: 400 });
       }
-      const existingDom = await prisma.natVpsDomain.findUnique({ where: { domain } });
+      const existingDom = await prisma.natVpsDomain.findUnique({
+        where: { domain },
+        include: { natVps: { select: { id: true, status: true } } },
+      });
       if (existingDom) {
-        return NextResponse.json({ error: 'This domain is already bound to a service.' }, { status: 409 });
+        if (existingDom.natVps?.status === 'TERMINATED') {
+          await prisma.natVpsDomain.delete({ where: { id: existingDom.id } }).catch(() => {});
+        } else {
+          return NextResponse.json({ error: 'This domain is already bound to a service.' }, { status: 409 });
+        }
       }
 
       const dom = await prisma.natVpsDomain.create({
@@ -548,6 +555,8 @@ export async function DELETE(
     }
 
     await deleteNatVpsResources(vps).catch((err) => console.error('[NAT VPS DELETE K8s]', err));
+    await prisma.natVpsDomain.deleteMany({ where: { natVpsId: vps.id } }).catch(() => {});
+    await prisma.natVpsPortForward.deleteMany({ where: { natVpsId: vps.id } }).catch(() => {});
     await prisma.natVpsService.update({
       where: { id: vps.id },
       data: { status: 'TERMINATED', terminationDate: new Date() },
