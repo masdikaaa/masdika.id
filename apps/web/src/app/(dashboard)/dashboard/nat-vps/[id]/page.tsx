@@ -101,6 +101,7 @@ export default function NatVpsDetailPage() {
     title: string;
     message: string;
     variant: "danger" | "warning" | "success";
+    confirmText?: string;
     onConfirm: () => Promise<void>;
   } | null>(null);
 
@@ -224,6 +225,7 @@ export default function NatVpsDetailPage() {
       title: "Terminate NAT VPS",
       message: `Are you sure you want to permanently terminate "${vps.name}"? All container data, persistent disk, NodePorts, and custom domains will be deleted.`,
       variant: "danger",
+      confirmText: "Terminate",
       onConfirm: async () => {
         const toastId = toast.loading("Terminating NAT VPS and cleaning Kubernetes resources...");
         try {
@@ -372,6 +374,7 @@ export default function NatVpsDetailPage() {
                       ? `Stop container "${vps.name}"? Active SSH sessions and services will be paused until you start it again.`
                       : `Start container "${vps.name}" and bring SSH & forwarded services back online?`,
                     variant: isRunning ? "warning" : "success",
+                    confirmText: isRunning ? "Stop" : "Start",
                     onConfirm: async () => {
                       await runAction(isRunning ? "stop" : "start");
                     },
@@ -396,6 +399,7 @@ export default function NatVpsDetailPage() {
                     title: "Restart NAT VPS",
                     message: `Restart container "${vps.name}"? Your persistent /data storage and ports remain intact, and SSH will briefly reconnect.`,
                     variant: "warning",
+                    confirmText: "Restart",
                     onConfirm: async () => {
                       await runAction("restart");
                     },
@@ -651,6 +655,7 @@ export default function NatVpsDetailPage() {
                           title: "Reset Root Password",
                           message: "Generate a new random 16-character root password and apply it to this container? Your current root password will stop working.",
                           variant: "warning",
+                          confirmText: "Reset Password",
                           onConfirm: async () => {
                             await runAction("reset-password", {}, "Root password reset and applied");
                           },
@@ -945,6 +950,7 @@ export default function NatVpsDetailPage() {
                                   title: "Remove Custom Domain",
                                   message: `Remove https://${dom.domain} and delete its Traefik Ingress & SSL certificate?`,
                                   variant: "danger",
+                                  confirmText: "Remove",
                                   onConfirm: async () => {
                                     await runAction("remove-domain", { domainId: dom.id }, "Domain removed");
                                   },
@@ -1063,9 +1069,21 @@ export default function NatVpsDetailPage() {
                     </p>
                   </div>
                   <button
-                    onClick={() => runAction("remove-port", { portId: pf.id }, "Port forward removed")}
+                    type="button"
+                    onClick={() =>
+                      setConfirmModal({
+                        open: true,
+                        title: "Release Port Forward",
+                        message: `Release port forward ${vps.publicIp || vps.host}:${pf.publicPort} -> :${pf.internalPort} (${pf.protocol})? Traffic on this NodePort will stop immediately.`,
+                        variant: "danger",
+                        confirmText: "Release",
+                        onConfirm: async () => {
+                          await runAction("remove-port", { portId: pf.id }, "Port forward removed");
+                        },
+                      })
+                    }
                     disabled={!!actionLoading}
-                    className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-400 text-xs font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer"
                   >
                     Release
                   </button>
@@ -1464,6 +1482,7 @@ export default function NatVpsDetailPage() {
           title={confirmModal.title}
           description={confirmModal.message}
           variant={confirmModal.variant}
+          confirmText={confirmModal.confirmText}
         />
       )}
     </div>

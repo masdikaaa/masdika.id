@@ -478,7 +478,13 @@ export async function applyNatVpsResources(
       await (coreApi as any).patchNamespacedPersistentVolumeClaim({
         name: pvcName,
         namespace,
-        body: { spec: { resources: { requests: { storage: `${vps.storageGb}Gi` } } } },
+        body: [
+          {
+            op: 'replace',
+            path: '/spec/resources/requests/storage',
+            value: `${vps.storageGb}Gi`,
+          },
+        ],
       }).catch(() => {});
     }
   } catch {
@@ -715,10 +721,16 @@ export async function scaleNatVpsDeployment(
   const { appsApi } = await getNatVpsK8sClients();
   const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
   const name = vps.k8sDeployment || `nat-${vps.subdomain}`;
-  await (appsApi as any).patchNamespacedDeploymentScale({
+  await (appsApi as any).patchNamespacedDeployment({
     name,
     namespace,
-    body: { spec: { replicas } },
+    body: [
+      {
+        op: 'replace',
+        path: '/spec/replicas',
+        value: replicas,
+      },
+    ],
   });
 }
 
