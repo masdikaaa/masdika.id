@@ -362,9 +362,29 @@ grep -q '^PermitRootLogin ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^Permi
 grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
 grep -q '^UsePAM ' /etc/ssh/sshd_config 2>/dev/null && sed -i 's/^UsePAM.*/UsePAM no/' /etc/ssh/sshd_config || echo "UsePAM no" >> /etc/ssh/sshd_config
 sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
-mkdir -p /var/run/docker-sock
+mkdir -p /var/run/docker-sock /etc/profile.d
 ln -sf /var/run/docker-sock/docker.sock /var/run/docker.sock 2>/dev/null || true
 (i=0; while [ $i -lt 30 ]; do if [ -S /var/run/docker-sock/docker.sock ]; then chmod 666 /var/run/docker-sock/docker.sock 2>/dev/null || true; break; fi; sleep 1; i=$((i+1)); done) &
+if [ ! -f /etc/profile.d/masdika-history.sh ]; then
+  cat << 'HISTEOF' > /etc/profile.d/masdika-history.sh
+export HISTSIZE=5000
+export HISTFILESIZE=10000
+export HISTCONTROL=ignoredups
+if [ -n "$BASH_VERSION" ]; then
+  shopt -s histappend 2>/dev/null || true
+  case ";\${PROMPT_COMMAND:-};" in
+    *"history -a"*) ;;
+    *) export PROMPT_COMMAND="history -a\${PROMPT_COMMAND:+; \$PROMPT_COMMAND}" ;;
+  esac
+fi
+HISTEOF
+  chmod 644 /etc/profile.d/masdika-history.sh 2>/dev/null || true
+fi
+for rc in /etc/bash.bashrc /etc/bashrc; do
+  if [ -f "$rc" ] && ! grep -q "masdika-history.sh" "$rc" 2>/dev/null; then
+    printf '\n[ -r /etc/profile.d/masdika-history.sh ] && . /etc/profile.d/masdika-history.sh\n' >> "$rc"
+  fi
+done
 mkdir -p /usr/local/bin /etc/systemd/system/multi-user.target.wants /run/masdika-systemd
 printf '%s' '${SYSTEMCTL_SHIM_B64}' | base64 -d > /usr/local/bin/systemctl 2>/dev/null || true
 chmod 755 /usr/local/bin/systemctl 2>/dev/null || true
