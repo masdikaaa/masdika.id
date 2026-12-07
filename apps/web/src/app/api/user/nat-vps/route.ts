@@ -6,6 +6,7 @@ import { encryptDeterministic } from '@/lib/encryption';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
+import { isServiceEnabled } from '@/lib/service-availability';
 import {
   calculateNatVpsPrice,
   getNatVpsBandwidthOptions,
@@ -91,6 +92,7 @@ export async function GET() {
           publicDomain: clusterConfig?.publicDomain || 'nat.masdika.id',
         },
         capacity,
+        serviceEnabled: await isServiceEnabled('nat_vps_enabled'),
       },
     });
   } catch (error: any) {

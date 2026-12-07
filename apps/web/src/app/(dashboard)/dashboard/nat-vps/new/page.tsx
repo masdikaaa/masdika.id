@@ -90,6 +90,7 @@ export default function NewNatVpsPage() {
   const [userBalance, setUserBalance] = useState(0);
   const [servicesCommitment, setServicesCommitment] = useState(0);
   const [capacity, setCapacity] = useState<any>(null);
+  const [serviceEnabled, setServiceEnabled] = useState(true);
   const [bandwidthOptions, setBandwidthOptions] = useState<number[]>([100, 150, 200, 250, 300]);
 
   const [name, setName] = useState("");
@@ -111,6 +112,7 @@ export default function NewNatVpsPage() {
           setUserBalance(Number(json.data.userBalance || 0));
           setServicesCommitment(Number(json.data.servicesCommitment || 0));
           setCapacity(cap);
+          setServiceEnabled(json.data.serviceEnabled !== false);
           if (Array.isArray(json.data.bandwidthOptions) && json.data.bandwidthOptions.length > 0) {
             setBandwidthOptions(json.data.bandwidthOptions);
           }
@@ -599,6 +601,15 @@ export default function NewNatVpsPage() {
               </div>
             </div>
 
+            {!serviceEnabled && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                <span>
+                  NAT VPS provisioning is currently disabled by administrator.
+                </span>
+              </div>
+            )}
+
             {!canDeployCapacity && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-300 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
@@ -624,12 +635,12 @@ export default function NewNatVpsPage() {
             <button
               type="button"
               onClick={handleDeploy}
-              disabled={submitting || !hasSufficientBalance || !canDeployCapacity}
+              disabled={submitting || !serviceEnabled || !hasSufficientBalance || !canDeployCapacity}
               className="w-full h-11 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
               <span>
-                {submitting ? "Deploying NAT VPS..." : !canDeployCapacity ? "Cluster Capacity Full" : "Create NAT VPS"}
+                {submitting ? "Deploying NAT VPS..." : !serviceEnabled ? "Service Temporarily Disabled" : !canDeployCapacity ? "Cluster Capacity Full" : "Create NAT VPS"}
               </span>
             </button>
           </div>
