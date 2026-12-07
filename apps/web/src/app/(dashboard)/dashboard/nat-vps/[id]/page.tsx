@@ -1389,7 +1389,7 @@ export default function NatVpsDetailPage() {
                       ? "Only your registered SSH Public Keys will be allowed to connect via SSH. Make sure you have tested key login before proceeding."
                       : "Root password SSH authentication will be re-enabled in OpenSSH.",
                     variant: nextDisable ? "warning" : "success",
-                    confirmText: nextDisable ? "Disable Password Login" : "Enable Password Login",
+                    confirmText: nextDisable ? "Disable" : "Enable",
                     onConfirm: async () => {
                       await runAction(
                         "toggle-password-auth",
