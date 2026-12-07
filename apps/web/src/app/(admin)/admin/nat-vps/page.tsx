@@ -1343,23 +1343,23 @@ export default function AdminNatVpsPage() {
               </div>
             ) : inspectData ? (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs min-w-0">
                     {inspectData.topOffender ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 font-semibold">
+                      <span className="inline-block max-w-full truncate px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 font-semibold">
                         Top Process: {inspectData.topOffender}
                       </span>
                     ) : (
                       <span className="text-zinc-400">No heavy processes detected</span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => setShowRawInspect((v) => !v)}
                       className={cn(
-                        "px-3 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer",
-                        isDark ? "border-white/10 bg-white/5 text-zinc-300" : "border-slate-200 bg-slate-50 text-slate-700"
+                        "h-8 px-3 rounded-lg border text-[11px] font-bold cursor-pointer inline-flex items-center justify-center whitespace-nowrap",
+                        isDark ? "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       )}
                     >
                       {showRawInspect ? "Table View" : "Raw Output"}
@@ -1367,9 +1367,9 @@ export default function AdminNatVpsPage() {
                     <button
                       type="button"
                       onClick={() => handleInspectPod(inspectTarget)}
-                      className="px-3 py-1.5 rounded-lg border border-cyan-500/25 bg-cyan-500/10 text-cyan-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                      className="h-8 px-3 rounded-lg border border-cyan-500/25 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <RefreshCw className="w-3 h-3" /> Refresh
+                      <RefreshCw className="w-3 h-3 shrink-0" /> Refresh
                     </button>
                   </div>
                 </div>
