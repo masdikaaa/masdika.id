@@ -9,6 +9,12 @@ import {
   NAT_VPS_NODEPORT_MIN,
 } from './nat-vps-plans';
 import { SYSTEMCTL_SHIM_B64 } from './nat-vps-systemctl';
+import {
+  DF_SHIM_B64,
+  FREE_SHIM_B64,
+  LSCPU_SHIM_B64,
+  NPROC_SHIM_B64,
+} from './nat-vps-resource-shims';
 
 export interface NatVpsClusterConfig {
   authMode: 'KUBECONFIG' | 'TOKEN';
@@ -359,6 +365,20 @@ sed -i 's/^#*Port .*/Port 22/' /etc/ssh/sshd_config || true
 mkdir -p /usr/local/bin /etc/systemd/system/multi-user.target.wants /run/masdika-systemd
 printf '%s' '${SYSTEMCTL_SHIM_B64}' | base64 -d > /usr/local/bin/systemctl 2>/dev/null || true
 chmod 755 /usr/local/bin/systemctl 2>/dev/null || true
+install_rshim() {
+  cmd="$1"
+  b64="$2"
+  printf '%s' "$b64" | base64 -d > "/usr/local/bin/$cmd" 2>/dev/null || return 0
+  chmod 755 "/usr/local/bin/$cmd" 2>/dev/null || true
+  if [ -e "/usr/bin/$cmd" ] && ! grep -q "MASDIKA_RESOURCE_SHIM" "/usr/bin/$cmd" 2>/dev/null; then
+    mv -f "/usr/bin/$cmd" "/usr/bin/$cmd.real" 2>/dev/null || true
+  fi
+  ln -sf "/usr/local/bin/$cmd" "/usr/bin/$cmd" 2>/dev/null || cp -f "/usr/local/bin/$cmd" "/usr/bin/$cmd" 2>/dev/null || true
+}
+install_rshim nproc '${NPROC_SHIM_B64}'
+install_rshim lscpu '${LSCPU_SHIM_B64}'
+install_rshim free '${FREE_SHIM_B64}'
+install_rshim df '${DF_SHIM_B64}'
 if [ "$(cat /proc/1/comm 2>/dev/null)" != "systemd" ] && [ -x /usr/local/bin/systemctl ]; then
   if [ -e /usr/bin/systemctl ] && ! grep -q "MASDIKA_SYSTEMCTL_SHIM" /usr/bin/systemctl 2>/dev/null; then
     mv -f /usr/bin/systemctl /usr/bin/systemctl.real 2>/dev/null || true
@@ -633,6 +653,9 @@ export async function applyNatVpsResources(
               command: ['sh', '-c', bootScript],
               env: [
                 { name: 'NAT_ROOT_PASSWORD', value: plainPassword },
+                { name: 'NAT_CPU_SHARES', value: String(vps.cpuShares) },
+                { name: 'NAT_MEMORY_MB', value: String(vps.memoryMb) },
+                { name: 'NAT_STORAGE_GB', value: String(vps.storageGb) },
                 { name: 'TERM', value: 'xterm-256color' },
               ],
               ports: [{ name: 'ssh', containerPort: 22, protocol: 'TCP' }],
