@@ -440,7 +440,7 @@ export default function NatVpsDashboardPage() {
                   </th>
                   <th className="py-3 px-3">INSTANCE &amp; NETWORK</th>
                   <th className="py-3 px-3">HARDWARE ALLOCATION</th>
-                  <th className="py-3 px-3">NODE &amp; ROLE</th>
+                  <th className="py-3 px-3">NODE</th>
                   <th className="py-3 px-3">STATUS</th>
                   <th className="py-3 px-4 text-right">CONTROLS &amp; CONSOLE</th>
                 </tr>
@@ -513,10 +513,10 @@ export default function NatVpsDashboardPage() {
                         </div>
                       </td>
                       <td className="py-4 px-3">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                          • NAT VPS
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                          {nv.node || "ID-SDA"}
                         </span>
-                        <div className="text-[11px] text-zinc-500 mt-1">{nv.osTemplate}</div>
                       </td>
                       <td className="py-4 px-3">
                         <span
