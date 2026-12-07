@@ -194,6 +194,9 @@ export async function POST(
         return NextResponse.json({ error: 'Cannot reinstall while suspended.' }, { status: 403 });
       }
       const tpl = getNatVpsOsTemplate(String(body.osTemplate || body.osId || vps.osTemplate));
+      if (tpl.deprecated) {
+        return NextResponse.json({ error: 'Selected OS template is deprecated and unavailable for reinstall.' }, { status: 400 });
+      }
       const cleanReinstall = Boolean(body.cleanReinstall);
       const newPlain = body.resetPassword ? generateNatVpsPassword(16) : null;
       const encryptedPwd = newPlain ? encryptDeterministic(newPlain) : vps.rootPassword;
@@ -205,7 +208,7 @@ export async function POST(
           rootPassword: encryptedPwd,
           status: 'RUNNING',
         },
-        { cleanReinstall }
+        { cleanReinstall, resetRootfs: true }
       );
 
       await prisma.natVpsService.update({
@@ -220,6 +223,9 @@ export async function POST(
     }
 
     if (action === 'reset-password' || action === 'change-password') {
+      if (vps.status === 'SUSPENDED') {
+        return NextResponse.json({ error: 'Cannot change password while suspended.' }, { status: 403 });
+      }
       let newPlain: string;
       if (action === 'change-password') {
         const customPwd = typeof body.password === 'string' ? body.password : '';
@@ -408,8 +414,20 @@ export async function POST(
       const domain = String(body.domain || '').trim().toLowerCase();
       const targetPort = parseInt(String(body.targetPort || '80'), 10);
 
-      if (!DOMAIN_REGEX.test(domain) || domain.endsWith('.local') || domain.endsWith('.internal')) {
-        return NextResponse.json({ error: 'Please enter a valid domain name (e.g. app.yourdomain.com).' }, { status: 400 });
+      if (
+        !DOMAIN_REGEX.test(domain) ||
+        domain.endsWith('.local') ||
+        domain.endsWith('.internal') ||
+        domain.endsWith('.localhost') ||
+        domain.endsWith('.arpa') ||
+        domain === 'masdika.id' ||
+        domain.endsWith('.masdika.id') ||
+        domain === 'masdikacloud.my.id' ||
+        domain.endsWith('.masdikacloud.my.id') ||
+        domain === 'masdika.com' ||
+        domain.endsWith('.masdika.com')
+      ) {
+        return NextResponse.json({ error: 'Please enter a valid custom domain name (e.g. app.yourdomain.com).' }, { status: 400 });
       }
       if (isNaN(targetPort) || targetPort < 1 || targetPort > 65535) {
         return NextResponse.json({ error: 'Target port must be between 1 and 65535.' }, { status: 400 });

@@ -453,7 +453,7 @@ export async function applyNatVpsResources(
     status: string;
     k8sNamespace?: string | null;
   },
-  options?: { cleanReinstall?: boolean }
+  options?: { cleanReinstall?: boolean; resetRootfs?: boolean }
 ) {
   const cfg = await getNatVpsClusterConfig();
   const { coreApi, appsApi, netApi } = await getNatVpsK8sClients();
@@ -543,7 +543,7 @@ export async function applyNatVpsResources(
         },
       },
     },
-    ...(options?.cleanReinstall
+    ...(options?.cleanReinstall || options?.resetRootfs
       ? [
           {
             name: 'clean-pvc',
@@ -552,7 +552,9 @@ export async function applyNatVpsResources(
             command: [
               'sh',
               '-c',
-              'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true',
+              options?.cleanReinstall
+                ? 'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'
+                : 'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var || true',
             ],
             volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
           },

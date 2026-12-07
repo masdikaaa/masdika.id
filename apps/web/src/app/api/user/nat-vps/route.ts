@@ -128,6 +128,9 @@ export async function POST(req: NextRequest) {
 
     const planCode = String(body.planCode || body.planId || 'NAT-1C512M').trim().toUpperCase();
     const osTemplate = getNatVpsOsTemplate(String(body.osTemplate || body.osId || 'ubuntu-24.04'));
+    if (osTemplate.deprecated) {
+      return NextResponse.json({ error: 'Selected OS template is deprecated and unavailable for new orders.' }, { status: 400 });
+    }
     const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
     const requestedStorageGb = body.storageGb !== undefined ? Number(body.storageGb) : 0;
     if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0 || requestedStorageGb > 2000) {
