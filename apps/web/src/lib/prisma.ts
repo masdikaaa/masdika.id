@@ -37,6 +37,8 @@ if (!dbUrlString) {
 const pool = globalForPrisma3.pool ?? new Pool({ 
   connectionString: dbUrlString,
   max: parseInt(process.env.DB_CONNECTION_LIMIT || '50', 10),
+  connectionTimeoutMillis: 10_000,
+  idleTimeoutMillis: 30_000,
 });
 
 const adapter = new PrismaPg(pool);
