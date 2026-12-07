@@ -283,7 +283,20 @@ export default function NatVpsDetailPage() {
           : prev
       );
     }
-    const toastId = toast.loading(`Processing ${action}...`);
+    const ACTION_LOADING_LABELS: Record<string, string> = {
+      start: "Starting NAT VPS...",
+      stop: "Stopping NAT VPS...",
+      restart: "Restarting NAT VPS...",
+      reinstall: "Starting OS reinstall...",
+      scale: "Upgrading NAT VPS specifications...",
+      "reset-password": "Resetting root password...",
+      "change-password": "Updating root password...",
+      "add-port": "Allocating NodePort...",
+      "remove-port": "Releasing NodePort...",
+      "add-domain": "Adding custom domain...",
+      "remove-domain": "Removing custom domain...",
+    };
+    const toastId = toast.loading(ACTION_LOADING_LABELS[action] || `Processing ${action}...`);
     try {
       const res = await fetch(`/api/user/nat-vps/${vpsId}`, {
         method: "POST",
