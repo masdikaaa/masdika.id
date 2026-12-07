@@ -891,7 +891,7 @@ export default function NatVpsDetailPage() {
           <div className={cardClass}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
               <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                <Globe className="w-4 h-4 text-cyan-400" /> Add Custom Domain or Web Route (Traefik HTTPS 443)
+                <Globe className="w-4 h-4 text-cyan-400" /> Add Custom Domain or Web Route (HTTPS 443)
               </h2>
               <span className={cn(
                 "px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono w-fit shrink-0",
@@ -903,7 +903,7 @@ export default function NatVpsDetailPage() {
               </span>
             </div>
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Traefik automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port (up to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{vps.maxDomains || 5} domains</strong> for your plan).
+              Point your custom domain A record to <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code>. Our edge gateway automatically terminates SSL via Let&apos;s Encrypt and forwards traffic to your internal container port (up to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{vps.maxDomains || 5} domains</strong> for your plan).
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
               <div className="sm:col-span-2">
@@ -1054,7 +1054,7 @@ export default function NatVpsDetailPage() {
                                 setConfirmModal({
                                   open: true,
                                   title: "Remove Custom Domain",
-                                  message: `Remove https://${dom.domain} and delete its Traefik Ingress & SSL certificate?`,
+                                  message: `Remove https://${dom.domain} and delete its HTTPS web route & SSL certificate?`,
                                   variant: "danger",
                                   confirmText: "Remove",
                                   onConfirm: async () => {
@@ -1484,7 +1484,7 @@ export default function NatVpsDetailPage() {
               <button onClick={() => setShowReinstallModal(false)} className="text-zinc-400 hover:text-cyan-400 cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Reinstalling replaces the container root OS image and resets your root password. Your NodePort and Traefik domains remain configured.
+              Reinstalling replaces the container root OS image and resets your root password. Your NodePort and custom HTTPS domains remain configured.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
               {Object.entries(

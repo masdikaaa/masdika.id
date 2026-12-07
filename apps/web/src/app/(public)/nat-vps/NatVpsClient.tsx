@@ -40,7 +40,7 @@ const NAT_VPS_TERMINAL_LOGS = [
   { time: "00:03", module: "NET", message: "Allocating NodePort SSH (30000-32767) on Shared NAT IPv4..." },
   { time: "00:04", module: "QOS", message: "Applying kernel tc ingress/egress bandwidth shaping..." },
   { time: "00:05", module: "SSH", message: "Configuring OpenSSH server & root authentication..." },
-  { time: "00:06", module: "TRAEFIK", message: "Ready for Let's Encrypt HTTPS routes & 20 TCP/UDP ports..." },
+  { time: "00:06", module: "HTTPS", message: "Ready for Let's Encrypt HTTPS routes & 20 TCP/UDP ports..." },
   { time: "00:07", module: "READY", message: "ssh root@nat.masdika.node -p 30932", isCommand: true },
 ];
 
@@ -95,7 +95,7 @@ const NAT_VPS_FAQS = [
   },
   {
     q: "Can I host websites on standard HTTPS (port 443) without port numbers?",
-    a: "Yes! Point your custom domain A record to your assigned NAT gateway IP and attach it in the Domains & Web Routes tab. Traefik automatically issues a Let's Encrypt SSL certificate and proxies HTTPS (443) to your container port.",
+    a: "Yes! Point your custom domain A record to your assigned NAT gateway IP and attach it in the Domains & Web Routes tab. Our edge gateway automatically issues a Let's Encrypt SSL certificate and proxies HTTPS (443) to your container port.",
   },
   {
     q: "Will I lose my data if I upgrade specs or reinstall the OS?",

@@ -222,7 +222,7 @@ export default function NatVpsDashboardPage() {
             </span>
           </div>
           <p className={cn("text-xs sm:text-sm font-medium mt-1.5 max-w-2xl leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Lightweight Kubernetes container VPS starting from {formatRupiah(10000)}/mo with automated SSH access, Web Terminal, and Traefik HTTPS custom domains.
+            Lightweight Kubernetes container VPS starting from {formatRupiah(10000)}/mo with automated SSH access, Web Terminal, and automatic HTTPS custom domains.
           </p>
         </div>
 
@@ -344,7 +344,7 @@ export default function NatVpsDashboardPage() {
             No NAT VPS Instances Deployed
           </h2>
           <p className={cn("text-xs sm:text-sm max-w-md mx-auto mb-6 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Launch a container-based NAT VPS starting at {formatRupiah(10000)}/mo (1 vCPU, 512 MB RAM, 10 GB HDD) with instant SSH, Web Terminal, and Traefik HTTPS domains.
+            Launch a container-based NAT VPS starting at {formatRupiah(10000)}/mo (1 vCPU, 512 MB RAM, 10 GB HDD) with instant SSH, Web Terminal, and automatic HTTPS domains.
           </p>
           <Link
             href="/dashboard/nat-vps/new"
