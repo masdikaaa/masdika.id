@@ -325,12 +325,12 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
   const tpl = getNatVpsOsTemplate(osTemplateId);
   const installCmd =
     tpl.packageManager === 'apk'
-      ? 'apk update -q && apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
+      ? 'apk add --no-cache -q openssh bash curl sudo shadow procps iproute2'
       : tpl.packageManager === 'dnf'
-      ? 'dnf install -y -q --allowerasing openssh-server passwd shadow-utils sudo curl iproute procps-ng'
+      ? 'dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs openssh-server passwd shadow-utils sudo curl iproute procps-ng && dnf clean all -q'
       : tpl.packageManager === 'pacman'
-      ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow'
-      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq --no-install-recommends openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/*';
+      ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow && rm -rf /var/cache/pacman/pkg/*'
+      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq -o Acquire::Languages=none && apt-get install -y -qq --no-install-recommends -o Acquire::Languages=none openssh-server sudo curl ca-certificates iproute2 procps && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb';
 
   return `#!/bin/sh
 set -e
