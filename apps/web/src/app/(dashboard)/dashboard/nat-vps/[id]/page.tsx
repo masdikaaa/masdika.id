@@ -363,7 +363,19 @@ export default function NatVpsDetailPage() {
           {!isSuspended && (
             <>
               <button
-                onClick={() => runAction(isRunning ? "stop" : "start")}
+                onClick={() =>
+                  setConfirmModal({
+                    open: true,
+                    title: isRunning ? "Stop NAT VPS" : "Start NAT VPS",
+                    message: isRunning
+                      ? `Stop container "${vps.name}"? Active SSH sessions and services will be paused until you start it again.`
+                      : `Start container "${vps.name}" and bring SSH & forwarded services back online?`,
+                    variant: isRunning ? "warning" : "success",
+                    onConfirm: async () => {
+                      await runAction(isRunning ? "stop" : "start");
+                    },
+                  })
+                }
                 disabled={!!actionLoading}
                 className={cn(
                   "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap",
@@ -377,7 +389,17 @@ export default function NatVpsDetailPage() {
               </button>
 
               <button
-                onClick={() => runAction("restart")}
+                onClick={() =>
+                  setConfirmModal({
+                    open: true,
+                    title: "Restart NAT VPS",
+                    message: `Restart container "${vps.name}"? Your persistent /data storage and ports remain intact, and SSH will briefly reconnect.`,
+                    variant: "warning",
+                    onConfirm: async () => {
+                      await runAction("restart");
+                    },
+                  })
+                }
                 disabled={!!actionLoading || !isRunning}
                 className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
