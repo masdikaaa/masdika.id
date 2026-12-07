@@ -1042,55 +1042,81 @@ export default function NatVpsDetailPage() {
             <p className={cn("text-xs mb-4", isDark ? "text-zinc-400" : "text-slate-500")}>
               Allocate a dedicated external port on <code className="font-mono text-cyan-400">{vps.publicIp || vps.host}</code> mapped directly to an internal port inside your container (up to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{vps.maxPortForwards || 20} extra port forwards</strong> per instance).
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
-              <input
-                type="number"
-                value={newPortInternal}
-                onChange={(e) => setNewPortInternal(e.target.value)}
-                placeholder="Internal port (e.g. 25565)"
-                className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-              />
-              <Select
-                value={newPortProtocol}
-                onChange={(val) => setNewPortProtocol(val as "TCP" | "UDP")}
-                options={[
-                  { value: "TCP", label: "TCP" },
-                  { value: "UDP", label: "UDP" },
-                ]}
-              />
-              <input
-                type="text"
-                value={newPortLabel}
-                onChange={(e) => setNewPortLabel(e.target.value)}
-                placeholder="Label (optional, e.g. Game)"
-                className={cn("h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const portNum = Number(newPortInternal);
-                  if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
-                    toast.error("Please enter a valid internal port (1-65535)");
-                    return;
-                  }
-                  const labelText = newPortLabel.trim();
-                  setConfirmModal({
-                    open: true,
-                    title: "Allocate NodePort",
-                    message: `Allocate a dedicated external ${newPortProtocol} port on ${vps.publicIp || vps.host} mapped to internal container port ${portNum}${labelText ? ` (${labelText})` : ""}?`,
-                    variant: "success",
-                    confirmText: "Allocate Port",
-                    onConfirm: async () => {
-                      const res = await runAction("add-port", { internalPort: portNum, protocol: newPortProtocol, label: labelText }, "Port forward created");
-                      if (res) setNewPortLabel("");
-                    },
-                  });
-                }}
-                disabled={!!actionLoading || (vps.portForwards || []).length >= (vps.maxPortForwards || 20)}
-                className="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Plus className="w-3.5 h-3.5" /> Allocate NodePort
-              </button>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
+              <div>
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Internal Container Port <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="number"
+                  value={newPortInternal}
+                  onChange={(e) => setNewPortInternal(e.target.value)}
+                  placeholder="e.g. 8080 or 25565"
+                  className={cn("w-full h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Port your service listens on inside the container.
+                </p>
+              </div>
+              <div>
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Protocol
+                </label>
+                <Select
+                  value={newPortProtocol}
+                  onChange={(val) => setNewPortProtocol(val as "TCP" | "UDP")}
+                  options={[
+                    { value: "TCP", label: "TCP" },
+                    { value: "UDP", label: "UDP" },
+                  ]}
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Use TCP for apps/DBs, UDP for game/VPN.
+                </p>
+              </div>
+              <div>
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Label (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={newPortLabel}
+                  onChange={(e) => setNewPortLabel(e.target.value)}
+                  placeholder="e.g. Minecraft, Redis, API"
+                  className={cn("w-full h-10 rounded-xl border px-3.5 text-xs focus:outline-none focus:border-cyan-500", isDark ? "bg-black/50 border-white/[0.1] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Friendly note to identify this forward.
+                </p>
+              </div>
+              <div className="sm:pt-[22px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const portNum = Number(newPortInternal);
+                    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+                      toast.error("Please enter a valid internal port (1-65535)");
+                      return;
+                    }
+                    const labelText = newPortLabel.trim();
+                    setConfirmModal({
+                      open: true,
+                      title: "Allocate NodePort",
+                      message: `Allocate a dedicated external ${newPortProtocol} port on ${vps.publicIp || vps.host} mapped to internal container port ${portNum}${labelText ? ` (${labelText})` : ""}?`,
+                      variant: "success",
+                      confirmText: "Allocate Port",
+                      onConfirm: async () => {
+                        const res = await runAction("add-port", { internalPort: portNum, protocol: newPortProtocol, label: labelText }, "Port forward created");
+                        if (res) setNewPortLabel("");
+                      },
+                    });
+                  }}
+                  disabled={!!actionLoading || (vps.portForwards || []).length >= (vps.maxPortForwards || 20)}
+                  className="w-full h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Allocate NodePort
+                </button>
+              </div>
             </div>
           </div>
 
