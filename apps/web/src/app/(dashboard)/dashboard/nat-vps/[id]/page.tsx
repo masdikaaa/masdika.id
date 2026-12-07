@@ -188,7 +188,7 @@ export default function NatVpsDetailPage() {
     restart: {
       badge: "RESTARTING",
       title: "Restarting Container...",
-      subtitle: "Restarting container process while keeping your /data storage and ports intact...",
+      subtitle: "Restarting container process while keeping your persistent storage, installed packages, and ports intact...",
       completeTitle: "Container Restarted & Online",
       completeMessage: (name, os) => `Container "${name}" (${os}) has finished restarting and is now ONLINE.`,
     },
@@ -485,7 +485,7 @@ export default function NatVpsDetailPage() {
                   setConfirmModal({
                     open: true,
                     title: "Restart NAT VPS",
-                    message: `Restart container "${vps.name}"? Your persistent /data storage and ports remain intact, and SSH will briefly reconnect.`,
+                    message: `Restart container "${vps.name}"? Your persistent storage, installed packages, and ports remain intact, and SSH will briefly reconnect.`,
                     variant: "warning",
                     confirmText: "Restart",
                     onConfirm: async () => {
@@ -787,7 +787,7 @@ export default function NatVpsDetailPage() {
               </div>
               <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Persistent Storage</span>
-                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.storageGb} GB HDD (/data)</p>
+                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.storageGb} GB HDD</p>
               </div>
               <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Bandwidth Limit</span>
@@ -801,7 +801,7 @@ export default function NatVpsDetailPage() {
               </div>
             </div>
             <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-              Spec upgrades preserve your `/data` persistent volume without losing files. OS reinstall reprovisions rootfs while keeping your NodePort and domain configuration intact.
+              Spec upgrades preserve your persistent storage, installed packages, and data without losing files. OS reinstall reprovisions rootfs while keeping your NodePort and domain configuration intact.
             </p>
           </div>
         </div>
@@ -1321,7 +1321,7 @@ export default function NatVpsDetailPage() {
                 <div>
                   <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Upgrade Spec (Zero Data Loss)</h3>
                   <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    Scale CPU, RAM, and persistent HDD capacity without wiping `/data`.
+                    Scale CPU, RAM, and persistent HDD capacity without wiping your files or installed packages.
                   </p>
                 </div>
                 <button onClick={() => setShowUpgradeModal(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>

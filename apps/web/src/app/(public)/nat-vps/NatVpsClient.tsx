@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 
 const NAT_VPS_TERMINAL_LOGS = [
   { time: "00:01", module: "CONFIG", message: "Parsing container NAT VPS plan & OS template..." },
-  { time: "00:02", module: "STORAGE", message: "Provisioning persistent /data PVC volume (Zero Data Loss)..." },
+  { time: "00:02", module: "STORAGE", message: "Provisioning persistent rootfs & HDD PVC volume (Zero Data Loss)..." },
   { time: "00:03", module: "NET", message: "Allocating NodePort SSH (30000-32767) on Shared NAT IPv4..." },
   { time: "00:04", module: "QOS", message: "Applying kernel tc ingress/egress bandwidth shaping..." },
   { time: "00:05", module: "SSH", message: "Configuring OpenSSH server & root authentication..." },
@@ -210,7 +210,7 @@ export default function NatVpsClient() {
               {
                 icon: ArrowUpCircle,
                 title: "Zero-Data-Loss Upgrades",
-                desc: "Scale vCPU, RAM, persistent HDD, and kernel tc bandwidth (100-300 Mbps) anytime without losing /data.",
+                desc: "Scale vCPU, RAM, persistent HDD, and kernel tc bandwidth (100-300 Mbps) anytime without losing data.",
               },
               {
                 icon: Terminal,
@@ -455,7 +455,7 @@ export default function NatVpsClient() {
               {
                 icon: Bot,
                 title: "Discord & Telegram Bots",
-                desc: "Keep Node.js, Python, or Go bots online 24/7 with persistent /data storage and instant Web Terminal debugging.",
+                desc: "Keep Node.js, Python, or Go bots online 24/7 with persistent storage and instant Web Terminal debugging.",
               },
               {
                 icon: Webhook,
@@ -515,7 +515,7 @@ export default function NatVpsClient() {
               {
                 step: "02",
                 title: "Instant Provisioning",
-                desc: "Kubernetes mounts your persistent /data volume, enforces kernel tc QoS, and assigns your SSH NodePort.",
+                desc: "Kubernetes mounts your persistent PVC storage, enforces kernel tc QoS, and assigns your SSH NodePort.",
               },
               {
                 step: "03",
