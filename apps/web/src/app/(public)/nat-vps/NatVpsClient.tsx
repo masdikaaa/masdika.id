@@ -330,7 +330,7 @@ export default function NatVpsClient() {
 
         {/* ── 3B. SUPPORTED WORKLOADS & ISOLATION ──────────────────────── */}
         <section className="py-10 sm:py-14 relative z-10">
-          <div className="mb-8">
+          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
             <span className="text-xs font-semibold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-2 block">
               SUPPORTED WORKLOADS
             </span>
@@ -388,8 +388,8 @@ export default function NatVpsClient() {
             ))}
           </div>
 
-          <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-500/5 flex items-start gap-3 text-xs text-[var(--text-secondary)]">
-            <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl border border-cyan-500/25 bg-cyan-500/[0.04] flex items-start gap-3 text-xs text-[var(--text-secondary)]">
+            <Lock className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
             <div>
               <strong className="text-[var(--text-primary)]">Security &amp; Kernel Isolation:</strong>{" "}
               Containers run unprivileged with strict private-network isolation. Nested hypervisors (Proxmox VE, KVM/QEMU, LXC), host kernel modules, and internal cluster network access are disabled by design.
