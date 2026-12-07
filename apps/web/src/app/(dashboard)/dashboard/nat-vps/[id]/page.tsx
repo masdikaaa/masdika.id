@@ -512,9 +512,9 @@ export default function NatVpsDetailPage() {
                     },
                   })
                 }
-                disabled={!!actionLoading}
+                disabled={!!actionLoading || (isProvisioning && !isBootError)}
                 className={cn(
-                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap",
+                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap",
                   isRunning
                     ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
                     : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
@@ -538,7 +538,7 @@ export default function NatVpsDetailPage() {
                   })
                 }
                 disabled={!!actionLoading || !isRunning}
-                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Restart</span>
@@ -546,7 +546,8 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowUpgradeModal(true)}
-                className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                disabled={!!actionLoading || (isProvisioning && !isBootError)}
+                className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 <span>Upgrade Spec</span>
@@ -554,7 +555,8 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowReinstallModal(true)}
-                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
+                disabled={!!actionLoading || (isProvisioning && !isBootError)}
+                className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reinstall OS</span>
