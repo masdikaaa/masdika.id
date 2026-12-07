@@ -69,7 +69,7 @@ export const OFFICIAL_OBJECT_STORAGE_PLANS: OfficialObjectStoragePlan[] = [
     service: 'OBJECT_STORAGE',
     description: 'Ideal for production web apps & media delivery with 25 GB S3 quota and 20 IAM Access Keys.',
     price: 55000,
-    hourlyPrice: 76,
+    hourlyPrice: 77,
     limits: {
       storage: '25 GB',
       storageGb: 25,
@@ -85,7 +85,7 @@ export const OFFICIAL_OBJECT_STORAGE_PLANS: OfficialObjectStoragePlan[] = [
     service: 'OBJECT_STORAGE',
     description: 'High-capacity 50 GB S3 object storage for growing workloads, multi-bucket teams & automated backups.',
     price: 100000,
-    hourlyPrice: 137,
+    hourlyPrice: 139,
     limits: {
       storage: '50 GB',
       storageGb: 50,
@@ -101,7 +101,7 @@ export const OFFICIAL_OBJECT_STORAGE_PLANS: OfficialObjectStoragePlan[] = [
     service: 'OBJECT_STORAGE',
     description: '100 GB enterprise-grade S3 storage cluster with up to 100 isolated buckets, 100 IAM keys & priority I/O.',
     price: 200000,
-    hourlyPrice: 274,
+    hourlyPrice: 278,
     limits: {
       storage: '100 GB',
       storageGb: 100,

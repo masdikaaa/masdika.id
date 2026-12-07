@@ -262,7 +262,7 @@ export async function POST(req: NextRequest) {
     if (dbPlan) {
       planName = dbPlan.name;
       monthlyPrice = dbPlan.price;
-      hourlyRate = dbPlan.hourlyPrice || Math.max(1, Math.round(dbPlan.price / 720));
+      hourlyRate = dbPlan.hourlyPrice || Math.max(1, Math.ceil(dbPlan.price / 720));
       try {
         const parsed = JSON.parse(dbPlan.limits);
         resolvedPlanCode = parsed.planCode || resolvedPlanCode;

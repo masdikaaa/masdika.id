@@ -26,7 +26,7 @@ function buildObjectStoragePlans(ratePerGbMonthly: number) {
   const sizes = [1, 5, 10, 25, 50, 100];
   return sizes.map((storageGb) => {
     const monthlyPrice = storageGb * ratePerGbMonthly;
-    const hourlyRate = Math.max(1, Math.ceil(monthlyPrice / 730));
+    const hourlyRate = Math.max(1, Math.ceil(monthlyPrice / 720));
     return {
       id: `s3-${storageGb}gb`,
       name: `S3 ${storageGb >= 1000 ? `${storageGb / 1000} TB` : `${storageGb} GB`}`,
@@ -80,7 +80,7 @@ export async function GET() {
               name: p.name,
               storageGb,
               monthlyPrice: p.price,
-              hourlyRate: p.hourlyPrice || Math.max(1, Math.ceil(p.price / 730)),
+              hourlyRate: p.hourlyPrice || Math.max(1, Math.ceil(p.price / 720)),
             };
           })
         : buildObjectStoragePlans(cfg.ratePerGbMonthly);
@@ -195,8 +195,8 @@ export async function POST(req: NextRequest) {
 
     const monthlyPrice = matchedPlan ? matchedPlan.price : storageGb * Math.max(cfg.ratePerGbMonthly, 2000);
     const hourlyRate = matchedPlan
-      ? matchedPlan.hourlyPrice || Math.max(1, Math.ceil(matchedPlan.price / 730))
-      : Math.max(1, Math.ceil(monthlyPrice / 730));
+      ? matchedPlan.hourlyPrice || Math.max(1, Math.ceil(matchedPlan.price / 720))
+      : Math.max(1, Math.ceil(monthlyPrice / 720));
     const upfrontCharge = billingMode === 'MONTHLY' ? monthlyPrice : hourlyRate;
     const planName = matchedPlan ? matchedPlan.name : `S3 ${storageGb >= 1000 ? `${storageGb / 1000} TB` : `${storageGb} GB`}`;
 

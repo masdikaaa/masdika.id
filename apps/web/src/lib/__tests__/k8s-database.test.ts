@@ -215,7 +215,7 @@ describe('Managed Database K3s Engine - k8s-database.ts', () => {
 
       const pro = OFFICIAL_DATABASE_PLANS.find((p) => p.name === 'Dedicated 4 vCPU / 8 GB')!;
       expect(pro.price).toBe(400000);
-      expect(pro.hourlyPrice).toBe(555);
+      expect(pro.hourlyPrice).toBe(556);
       expect(pro.limits.ram).toBe('8 GB');
     });
   });

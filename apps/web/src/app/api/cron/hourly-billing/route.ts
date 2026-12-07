@@ -636,6 +636,7 @@ export async function GET(req: Request) {
     const activeDatabases = await prisma.databaseService.findMany({
       where: {
         status: { in: ['RUNNING', 'STOPPED'] },
+        billingMode: 'PAYG',
         hourlyRate: { gt: 0 }
       },
       include: { user: true }
@@ -770,6 +771,7 @@ export async function GET(req: Request) {
     const activeApps = await prisma.appService.findMany({
       where: {
         status: { in: ['RUNNING', 'STOPPED'] },
+        billingMode: 'PAYG',
         hourlyRate: { gt: 0 }
       },
       include: { user: true }
@@ -908,6 +910,7 @@ export async function GET(req: Request) {
     const activeAppPlatforms = await prisma.appPlatformService.findMany({
       where: {
         status: { in: ['RUNNING', 'STOPPED'] },
+        billingMode: 'PAYG',
         hourlyRate: { gt: 0 }
       },
       include: { user: true }
@@ -1031,6 +1034,7 @@ export async function GET(req: Request) {
     const activeObjStorages = await prisma.objectStorageService.findMany({
       where: {
         status: { in: ['RUNNING', 'STOPPED'] },
+        billingMode: 'PAYG',
         hourlyRate: { gt: 0 },
       },
       include: { user: true },
@@ -1434,6 +1438,7 @@ export async function GET(req: Request) {
       ? await prisma.natVpsService.findMany({
           where: {
             status: { in: ['RUNNING', 'STOPPED'] },
+            billingMode: 'PAYG',
             hourlyRate: { gt: 0 },
           },
           include: { user: true },

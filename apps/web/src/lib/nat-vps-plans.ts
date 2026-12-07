@@ -97,7 +97,7 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
     storageType: 'HDD',
     bandwidthMbps: 100,
     monthlyPrice: 75000,
-    hourlyRate: 104,
+    hourlyRate: 105,
     maxPortForwards: 20,
     maxDomains: 15,
   },
@@ -313,7 +313,7 @@ export function calculateNatVpsPrice(planCode: string, storageGb: number, bandwi
   const extraBwSteps = Math.max(0, Math.round((snappedBw - plan.bandwidthMbps) / NAT_VPS_BANDWIDTH_STEP_MBPS));
   const extraBandwidthCost = extraBwSteps * NAT_VPS_BW_PRICE_PER_50MBPS_MO;
   const monthlyPrice = plan.monthlyPrice + extraGb * NAT_VPS_DISK_PRICE_PER_GB_MO + extraBandwidthCost;
-  const hourlyRate = Math.max(1, Math.round(monthlyPrice / 720));
+  const hourlyRate = Math.max(1, Math.ceil(monthlyPrice / 720));
   return {
     plan,
     monthlyPrice,

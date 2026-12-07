@@ -65,7 +65,7 @@ export const OFFICIAL_CDN_PLANS: OfficialCdnPlan[] = [
     service: 'CDN',
     description: 'Ideal for production web apps & media delivery with 25 GB File CDN quota and unmetered bandwidth.',
     price: 55000,
-    hourlyPrice: 76,
+    hourlyPrice: 77,
     limits: {
       storage: '25 GB',
       storageGb: 25,
@@ -80,7 +80,7 @@ export const OFFICIAL_CDN_PLANS: OfficialCdnPlan[] = [
     service: 'CDN',
     description: 'High-capacity 50 GB File CDN for growing workloads, media libraries & automated CI uploads.',
     price: 100000,
-    hourlyPrice: 137,
+    hourlyPrice: 139,
     limits: {
       storage: '50 GB',
       storageGb: 50,
@@ -95,7 +95,7 @@ export const OFFICIAL_CDN_PLANS: OfficialCdnPlan[] = [
     service: 'CDN',
     description: '100 GB enterprise-grade File CDN cluster with priority edge delivery & dedicated REST API keys.',
     price: 200000,
-    hourlyPrice: 274,
+    hourlyPrice: 278,
     limits: {
       storage: '100 GB',
       storageGb: 100,

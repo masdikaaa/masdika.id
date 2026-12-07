@@ -219,7 +219,7 @@ export async function getDynamicAppPlans(): Promise<ManagedAppPlanDefinition[]> 
         memoryMb: memMb,
         storageGb,
         monthlyPrice: plan.price,
-        hourlyPrice: plan.hourlyPrice || Math.round(plan.price / 720),
+        hourlyPrice: plan.hourlyPrice || Math.max(1, Math.ceil(plan.price / 720)),
         remainingStock: 25,
         isPopular: plan.isPopular,
         planId: plan.id,

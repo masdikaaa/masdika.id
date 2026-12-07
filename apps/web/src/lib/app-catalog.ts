@@ -434,7 +434,7 @@ export function matchAppPlanFromRecords(
   const storageGb = Number(parsedLimits.storageGb) || catalogPlan?.storageGb || 10;
   const monthlyPrice = matchedDbPlan ? matchedDbPlan.price : catalogPlan!.monthlyPrice;
   const hourlyPrice = matchedDbPlan
-    ? matchedDbPlan.hourlyPrice || Math.max(1, Math.round(matchedDbPlan.price / 720))
+    ? matchedDbPlan.hourlyPrice || Math.max(1, Math.ceil(matchedDbPlan.price / 720))
     : catalogPlan!.hourlyPrice;
 
   return {

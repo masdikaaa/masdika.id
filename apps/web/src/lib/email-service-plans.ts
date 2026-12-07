@@ -73,7 +73,7 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
     service: 'EMAIL_SMTP',
     description: 'Popular 15 GB SMTP relay & multi-domain mailbox plan with dedicated DKIM & high-deliverability routing.',
     price: 50000,
-    hourlyPrice: 69,
+    hourlyPrice: 70,
     limits: {
       storage: '15 GB',
       storageGb: 15,
@@ -90,7 +90,7 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
     service: 'EMAIL_SMTP',
     description: 'High-throughput transactional email relay and team webmail with 50 GB SSD mail storage.',
     price: 110000,
-    hourlyPrice: 151,
+    hourlyPrice: 153,
     limits: {
       storage: '50 GB',
       storageGb: 50,
@@ -107,7 +107,7 @@ export const OFFICIAL_EMAIL_SERVICE_PLANS: OfficialEmailServicePlan[] = [
     service: 'EMAIL_SMTP',
     description: 'Scale-grade SMTP relay & 100 GB business webmail for SaaS apps and agencies.',
     price: 195000,
-    hourlyPrice: 268,
+    hourlyPrice: 271,
     limits: {
       storage: '100 GB',
       storageGb: 100,

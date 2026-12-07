@@ -67,7 +67,7 @@ export async function GET() {
         maxMailboxes: Number(parsed.maxMailboxes) || 5,
         dailySendLimit: Number(parsed.dailySendLimit) || 500,
         monthlyPrice: p.price,
-        hourlyRate: p.hourlyPrice || Math.max(1, Math.ceil(p.price / 730)),
+        hourlyRate: p.hourlyPrice || Math.max(1, Math.ceil(p.price / 720)),
         isPopular: p.isPopular,
       };
     });
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
     const maxMailboxes = Number(limits.maxMailboxes) || 5;
     const dailySendLimit = Number(limits.dailySendLimit) || 500;
     const monthlyPrice = plan.price;
-    const hourlyRate = plan.hourlyPrice || Math.max(1, Math.ceil(monthlyPrice / 730));
+    const hourlyRate = plan.hourlyPrice || Math.max(1, Math.ceil(monthlyPrice / 720));
 
     // Pre-flight check: verify KumoMTA Mail Control API is enabled, reachable & has sufficient capacity
     const [isEmailEnabled, cfg] = await Promise.all([

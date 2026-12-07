@@ -64,7 +64,7 @@ export const OFFICIAL_DATABASE_PLANS: DatabasePlanDefinition[] = [
     service: 'DATABASE',
     description: 'Reserved 1 vCPU & 2 GB RAM dedicated compute. Ideal for Laravel, Node.js, and growing web applications.',
     price: 45000,
-    hourlyPrice: 62,
+    hourlyPrice: 63,
     limits: {
       cpu: '1 vCPU',
       ram: '2 GB',
@@ -82,7 +82,7 @@ export const OFFICIAL_DATABASE_PLANS: DatabasePlanDefinition[] = [
     service: 'DATABASE',
     description: 'Reserved 2 vCPU cores & 2 GB RAM. Great concurrency for active transactional database workloads.',
     price: 55000,
-    hourlyPrice: 76,
+    hourlyPrice: 77,
     limits: {
       cpu: '2 vCPU',
       ram: '2 GB',
@@ -100,7 +100,7 @@ export const OFFICIAL_DATABASE_PLANS: DatabasePlanDefinition[] = [
     service: 'DATABASE',
     description: 'Reserved 2 vCPU cores & 4 GB RAM. High throughput with large buffer pool for production apps.',
     price: 150000,
-    hourlyPrice: 208,
+    hourlyPrice: 209,
     limits: {
       cpu: '2 vCPU',
       ram: '4 GB',
@@ -118,7 +118,7 @@ export const OFFICIAL_DATABASE_PLANS: DatabasePlanDefinition[] = [
     service: 'DATABASE',
     description: 'Reserved 2 vCPU cores & 8 GB RAM. Heavy read/write operations and in-memory caching capacity.',
     price: 250000,
-    hourlyPrice: 347,
+    hourlyPrice: 348,
     limits: {
       cpu: '2 vCPU',
       ram: '8 GB',
@@ -136,7 +136,7 @@ export const OFFICIAL_DATABASE_PLANS: DatabasePlanDefinition[] = [
     service: 'DATABASE',
     description: 'Maximum performance host capacity with 4 vCPU cores & 8 GB RAM. Zero noisy neighbors guaranteed.',
     price: 400000,
-    hourlyPrice: 555,
+    hourlyPrice: 556,
     limits: {
       cpu: '4 vCPU',
       ram: '8 GB',
