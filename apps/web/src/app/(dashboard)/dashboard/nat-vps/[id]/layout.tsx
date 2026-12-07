@@ -10,13 +10,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const auth = await requireAuth();
 
-  let vpsName = 'Manage NAT VPS';
+  let vpsName = 'Manage Instance';
 
   try {
     const parsedId = parseInt(id, 10);
     if (!auth.error && auth.userId && !Number.isNaN(parsedId) && parsedId > 0) {
       const vps = await prisma.natVpsService.findFirst({
-        where: { id: parsedId, userId: auth.userId },
+        where: auth.user?.role === 'ADMIN' ? { id: parsedId } : { id: parsedId, userId: auth.userId },
         select: { name: true },
       });
       if (vps?.name) {
