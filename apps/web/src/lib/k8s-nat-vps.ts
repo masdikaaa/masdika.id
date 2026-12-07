@@ -533,11 +533,38 @@ export async function applyNatVpsResources(
             name: 'clean-pvc',
             image: 'alpine:3.21',
             imagePullPolicy: 'IfNotPresent',
-            command: ['sh', '-c', 'rm -rf /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true'],
+            command: [
+              'sh',
+              '-c',
+              'rm -rf /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var /mnt/pvc/root/* /mnt/pvc/home/* /mnt/pvc/var-www/* /mnt/pvc/opt/* /mnt/pvc/srv/* || true',
+            ],
             volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
           },
         ]
       : []),
+    {
+      name: 'rootfs-init',
+      image: tpl.image,
+      imagePullPolicy: 'IfNotPresent',
+      command: [
+        'sh',
+        '-c',
+        [
+          'set -e',
+          'mkdir -p /mnt/pvc/usr /mnt/pvc/etc /mnt/pvc/var /mnt/pvc/root /mnt/pvc/home /mnt/pvc/var-www /mnt/pvc/opt /mnt/pvc/srv',
+          `TARGET_OS="${tpl.id}"`,
+          'CUR_OS=$(cat /mnt/pvc/usr/.masdika-os 2>/dev/null || true)',
+          'if [ "$CUR_OS" != "$TARGET_OS" ]; then',
+          '  rm -rf /mnt/pvc/usr/* /mnt/pvc/etc/* /mnt/pvc/var/* 2>/dev/null || true',
+          '  cp -a /usr/. /mnt/pvc/usr/',
+          '  cp -a /etc/. /mnt/pvc/etc/',
+          '  cp -a /var/. /mnt/pvc/var/',
+          '  printf "%s" "$TARGET_OS" > /mnt/pvc/usr/.masdika-os',
+          'fi',
+        ].join('\n'),
+      ],
+      volumeMounts: [{ name: 'vps-storage', mountPath: '/mnt/pvc' }],
+    },
   ];
 
   const depBody: k8s.V1Deployment = {
@@ -597,6 +624,9 @@ export async function applyNatVpsResources(
                 limits: { cpu: `${cpuLimM}m`, memory: `${memLimMi}Mi` },
               },
               volumeMounts: [
+                { name: 'vps-storage', mountPath: '/usr', subPath: 'usr' },
+                { name: 'vps-storage', mountPath: '/etc', subPath: 'etc' },
+                { name: 'vps-storage', mountPath: '/var', subPath: 'var' },
                 { name: 'vps-storage', mountPath: '/root', subPath: 'root' },
                 { name: 'vps-storage', mountPath: '/home', subPath: 'home' },
                 { name: 'vps-storage', mountPath: '/var/www', subPath: 'var-www' },
