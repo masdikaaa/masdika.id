@@ -214,7 +214,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
   useEffect(() => {
     const isDbReady = db?.status === "RUNNING" && Boolean(db?.liveStatus?.ready || db?.k8sStatus?.ready);
     const isInit = db?.status === "PROVISIONING" || (db?.status === "RUNNING" && !isDbReady);
-    const pollInterval = isInit ? 3000 : 12000;
+    const pollInterval = isInit ? 3000 : 5000;
     const interval = setInterval(() => {
       fetchDatabase(true);
     }, pollInterval);
@@ -1392,12 +1392,16 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
 
               <div className="flex items-center justify-between text-xs">
                 <span className={cn("font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>CPU Usage</span>
-                <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>{db.k8sStatus?.cpuUsage || "Active (~25m)"}</span>
+                <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  {db.k8sStatus?.cpuUsage ?? (db.status === "RUNNING" ? "Collecting..." : "0m")}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-xs">
                 <span className={cn("font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>Memory Usage</span>
-                <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>{db.k8sStatus?.memoryUsage || "Active (~180Mi)"}</span>
+                <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  {db.k8sStatus?.memoryUsage ?? (db.status === "RUNNING" ? "Collecting..." : "0Mi")}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-xs">

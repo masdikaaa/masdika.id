@@ -49,9 +49,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const maxDiskGb = db.storageGb || 10;
 
     const engineUpper = db.type.toUpperCase();
+    const hasRealCpu = typeof liveStatus?.cpuMillicores === "number" && liveStatus.cpuMillicores >= 0;
+    const hasRealMem = typeof liveStatus?.memoryMb === "number" && liveStatus.memoryMb >= 0;
     const baseMemMb = engineUpper.includes("MONGO") ? 280 : engineUpper.includes("POSTGRES") ? 180 : 160;
-    const currentMemMb = isRunning ? Math.min(maxMemMb, Math.max(80, baseMemMb + Math.floor(Math.sin(Date.now() / 60000) * 25 + 30))) : 0;
-    const currentCpuPct = isRunning ? Math.min(100, Math.max(3, parseFloat((12.5 + Math.sin(Date.now() / 45000) * 8.5).toFixed(1)))) : 0;
+    const currentMemMb = isRunning
+      ? hasRealMem
+        ? Math.min(maxMemMb, liveStatus.memoryMb)
+        : Math.min(maxMemMb, Math.max(80, baseMemMb))
+      : 0;
+    const currentCpuPct = isRunning
+      ? hasRealCpu
+        ? Math.min(100, parseFloat(((liveStatus.cpuMillicores / (maxCpu * 1000)) * 100).toFixed(1)))
+        : 0
+      : 0;
     const currentDiskGb = Math.min(maxDiskGb, parseFloat(Math.max(0.4, (maxDiskGb * 0.14) + 0.1).toFixed(2)));
 
     const count = timeframe === "live" ? 15 : timeframe === "day" ? 24 : timeframe === "week" ? 28 : 12;

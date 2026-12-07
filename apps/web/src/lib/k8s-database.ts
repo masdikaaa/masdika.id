@@ -1403,21 +1403,37 @@ export async function deleteDatabase(id: number, ns = 'managed-db'): Promise<{ s
 /**
  * Get live status and metrics of a database instance via Kubernetes API
  */
+function parseK8sCpuToMillicores(raw: string): number {
+  const s = String(raw || '').trim();
+  if (!s) return 0;
+  if (s.endsWith('n')) return Math.round(parseFloat(s) / 1_000_000);
+  if (s.endsWith('u')) return Math.round(parseFloat(s) / 1_000);
+  if (s.endsWith('m')) return Math.round(parseFloat(s));
+  const cores = parseFloat(s);
+  return Number.isFinite(cores) ? Math.round(cores * 1000) : 0;
+}
+
 export async function getDatabaseStatus(
   id: number,
   ns = 'managed-db'
 ): Promise<{
   status: 'RUNNING' | 'STOPPED' | 'PENDING' | 'ERROR';
   podName?: string;
+  phase?: string;
   ready: boolean;
   cpu: string;
   memory: string;
+  cpuUsage?: string;
+  memoryUsage?: string;
+  cpuMillicores?: number | null;
+  memoryMb?: number | null;
   restarts: number;
   uptime?: string;
 }> {
   try {
     const kc = await getK8sKubeConfig();
     const coreApi = kc.makeApiClient(k8s.CoreV1Api);
+    const customApi = kc.makeApiClient(k8s.CustomObjectsApi);
 
     const podList = await coreApi.listNamespacedPod({
       namespace: ns,
@@ -1426,7 +1442,18 @@ export async function getDatabaseStatus(
 
     const pod = podList.items?.[0];
     if (!pod) {
-      return { status: 'STOPPED', ready: false, cpu: '0m', memory: '0Mi', restarts: 0 };
+      return {
+        status: 'STOPPED',
+        phase: 'Stopped',
+        ready: false,
+        cpu: '0m',
+        memory: '0Mi',
+        cpuUsage: '0m',
+        memoryUsage: '0Mi',
+        cpuMillicores: 0,
+        memoryMb: 0,
+        restarts: 0,
+      };
     }
 
     const podName = pod.metadata?.name;
@@ -1446,12 +1473,50 @@ export async function getDatabaseStatus(
     else if (phase === 'Failed') status = 'ERROR';
     else if (phase === 'Succeeded' || !podName) status = 'STOPPED';
 
+    let cpuUsage: string | undefined;
+    let memoryUsage: string | undefined;
+    let cpuMillicores: number | null = null;
+    let memoryMb: number | null = null;
+
+    if (podName && phase === 'Running') {
+      try {
+        const mRes: any = await (customApi as any).getNamespacedCustomObject({
+          group: 'metrics.k8s.io',
+          version: 'v1beta1',
+          namespace: ns,
+          plural: 'pods',
+          name: podName,
+        });
+        const mBody = mRes?.body || mRes;
+        const mContainers: any[] = mBody?.containers || [];
+        if (mContainers.length > 0) {
+          let totalCpuM = 0;
+          let totalMemMi = 0;
+          for (const mc of mContainers) {
+            totalCpuM += parseK8sCpuToMillicores(String(mc?.usage?.cpu || '0'));
+            totalMemMi += parseK8sMemoryToMb(String(mc?.usage?.memory || '0'));
+          }
+          cpuMillicores = totalCpuM;
+          memoryMb = totalMemMi;
+          cpuUsage = `${totalCpuM}m`;
+          memoryUsage = `${totalMemMi}Mi`;
+        }
+      } catch {
+        // metrics-server may not have scraped newly started pod yet
+      }
+    }
+
     return {
       status,
       podName,
+      phase,
       ready,
       cpu: cpuLimit,
       memory: memoryLimit,
+      cpuUsage,
+      memoryUsage,
+      cpuMillicores,
+      memoryMb,
       restarts,
       uptime,
     };
