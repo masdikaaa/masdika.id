@@ -3137,7 +3137,7 @@ aider --model openai/glm-5.3
                         </div>
                         {totalSaved > 0 && (
                           <div className="text-[11px] text-emerald-400">
-                            You saved {formatRupiah(totalSaved)} with promos this month — the charges above are after the discount.
+                            You saved {formatRupiah(totalSaved)} with promos this month - the charges above are after the discount.
                           </div>
                         )}
                       </div>
@@ -3185,7 +3185,7 @@ aider --model openai/glm-5.3
                               <div>Total (all models)</div>
                               {totalSaved > 0 && (
                                 <div className="text-[11px] font-normal text-emerald-400 mt-1">
-                                  You saved {formatRupiah(totalSaved)} with promos this month — the charges above are after the discount.
+                                  You saved {formatRupiah(totalSaved)} with promos this month - the charges above are after the discount.
                                 </div>
                               )}
                             </td>
