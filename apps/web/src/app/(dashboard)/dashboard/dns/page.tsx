@@ -1403,10 +1403,7 @@ export default function DnsDashboardPage() {
                                   selectedZone.domain
                                 ) : (
                                   <>
-                                    {rec.name}
-                                    <span className={isDark ? "text-zinc-500 font-normal" : "text-slate-400 font-normal"}>
-                                      .{selectedZone.domain}
-                                    </span>
+                                    {rec.name}.{selectedZone.domain}
                                   </>
                                 )}
                               </span>
@@ -1549,10 +1546,7 @@ export default function DnsDashboardPage() {
                                   selectedZone.domain
                                 ) : (
                                   <>
-                                    {rec.name}
-                                    <span className={isDark ? "text-zinc-500 font-normal" : "text-slate-400 font-normal"}>
-                                      .{selectedZone.domain}
-                                    </span>
+                                    {rec.name}.{selectedZone.domain}
                                   </>
                                 )}
                                 </span>
