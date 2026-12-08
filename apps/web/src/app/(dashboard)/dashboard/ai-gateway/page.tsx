@@ -1672,36 +1672,46 @@ aider --model openai/glm-5.3
 
       {/* Endpoint Quick Bar */}
       <div className={cn('rounded-2xl border p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
-        <div>
-          <span className={cn('text-[10px] font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-            OpenAI &amp; Responses Base URL <span className="normal-case font-normal text-zinc-500">- {models.length || 80} Chat &amp; {imageModels.length || 13} Image models (GPT, Claude, Gemini, DeepSeek, Qwen, GLM, Kimi, Hunyuan, Llama, MiniMax, Grok)</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <code className={cn('flex-1 px-3 py-2 rounded-xl border font-mono text-xs truncate', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-cyan-400' : 'bg-slate-50 border-slate-200 text-cyan-700')}>
+        <div className="min-w-0 flex flex-col justify-between gap-2">
+          <div className="space-y-0.5">
+            <span className={cn('text-[10px] font-bold uppercase tracking-wider block', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+              OpenAI &amp; Responses Base URL
+            </span>
+            <p className="text-[11px] leading-snug text-zinc-500">
+              {models.length || 80} Chat &amp; {imageModels.length || 13} Image models (GPT, Claude, Gemini, DeepSeek, Qwen, GLM, Kimi, Hunyuan, Llama, MiniMax, Grok)
+            </p>
+          </div>
+          <div className="flex items-center gap-2 min-w-0">
+            <code className={cn('flex-1 min-w-0 px-3 py-2 rounded-xl border font-mono text-xs truncate', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-cyan-400' : 'bg-slate-50 border-slate-200 text-cyan-700')}>
               {openaiBase}
             </code>
             <button
               type="button"
               onClick={() => handleCopy(openaiBase, 'openai-url', 'OpenAI Base URL copied')}
-              className={cn('p-2 rounded-xl border transition-colors cursor-pointer', isDark ? 'bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700')}
+              className={cn('p-2 rounded-xl border transition-colors cursor-pointer shrink-0', isDark ? 'bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700')}
             >
               {copiedId === 'openai-url' ? <Check className="w-4 h-4 text-cyan-400" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        <div>
-          <span className={cn('text-[10px] font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-            Anthropic &amp; Claude Code Base URL <span className="normal-case font-normal text-zinc-500">- All {models.length || 80} Chat models via Anthropic Messages API (Claude, GLM, DeepSeek, Kimi, Qwen, GPT, Gemini, Hunyuan, Llama, MiniMax, Grok)</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <code className={cn('flex-1 px-3 py-2 rounded-xl border font-mono text-xs truncate', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-cyan-400' : 'bg-slate-50 border-slate-200 text-cyan-700')}>
+        <div className="min-w-0 flex flex-col justify-between gap-2">
+          <div className="space-y-0.5">
+            <span className={cn('text-[10px] font-bold uppercase tracking-wider block', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+              Anthropic &amp; Claude Code Base URL
+            </span>
+            <p className="text-[11px] leading-snug text-zinc-500">
+              All {models.length || 80} Chat models via Anthropic Messages API (Claude, GLM, DeepSeek, Kimi, Qwen, GPT, Gemini, Hunyuan, Llama, MiniMax, Grok)
+            </p>
+          </div>
+          <div className="flex items-center gap-2 min-w-0">
+            <code className={cn('flex-1 min-w-0 px-3 py-2 rounded-xl border font-mono text-xs truncate', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-cyan-400' : 'bg-slate-50 border-slate-200 text-cyan-700')}>
               {anthropicBase}
             </code>
             <button
               type="button"
               onClick={() => handleCopy(anthropicBase, 'anthropic-url', 'Anthropic Base URL copied')}
-              className={cn('p-2 rounded-xl border transition-colors cursor-pointer', isDark ? 'bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700')}
+              className={cn('p-2 rounded-xl border transition-colors cursor-pointer shrink-0', isDark ? 'bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700')}
             >
               {copiedId === 'anthropic-url' ? <Check className="w-4 h-4 text-cyan-400" /> : <Copy className="w-4 h-4" />}
             </button>
