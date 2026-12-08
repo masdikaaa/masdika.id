@@ -18,6 +18,8 @@ import {
   Info,
   Upload,
   Download,
+  ChevronDown,
+  Lock,
 } from "lucide-react";
 import { exportBindZoneFile, parseBindZoneFile } from "@/lib/dns-bind";
 import { toast } from "sonner";
@@ -159,6 +161,7 @@ export default function DnsDashboardPage() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [importBindText, setImportBindText] = useState("");
   const [isImporting, setIsImporting] = useState(false);
+  const [showZoneActionsMenu, setShowZoneActionsMenu] = useState(false);
 
   const importPreview = useMemo(() => {
     if (!selectedZone || !importBindText.trim()) return null;
@@ -660,10 +663,10 @@ export default function DnsDashboardPage() {
         </motion.div>
       )}
 
-      {/* 3 Summary Stat Cards */}
+      {/* 4 Balanced Summary Stat Cards (Responsive: 1 -> 2 -> 4 cols) */}
       <motion.div
         variants={itemVariants}
-        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
       >
         <div
           className={cn(
@@ -838,23 +841,24 @@ export default function DnsDashboardPage() {
           </p>
         </div>
 
+        {/* Card 3: Standard DNS (Port 53) */}
         <div
           className={cn(
-            "rounded-2xl border p-5 transition-colors flex flex-col justify-between gap-3",
+            "rounded-2xl border p-5 transition-colors flex flex-col justify-between gap-4",
             isDark
               ? "bg-[#09090b] border-white/[0.08]"
               : "bg-white border-slate-200 shadow-sm"
           )}
         >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
               <span
                 className={cn(
                   "text-xs font-medium uppercase tracking-wider",
                   isDark ? "text-zinc-400" : "text-slate-500"
                 )}
               >
-                Public DNS Resolver
+                Standard DNS (Port 53)
               </span>
               <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
                 <ShieldCheck className="w-4 h-4" />
@@ -873,79 +877,102 @@ export default function DnsDashboardPage() {
                   ? ["103.247.10.61", "202.10.40.24"]
                   : rawIps;
 
-              return (
-                <div>
-                  <span
-                    className={cn(
-                      "text-[10px] font-semibold uppercase tracking-wider block mb-1.5",
-                      isDark ? "text-zinc-500" : "text-slate-500"
-                    )}
-                  >
-                    Standard DNS (Port 53)
-                  </span>
-                  {resolverIps.length === 0 ? (
-                    <code
+              return resolverIps.length === 0 ? (
+                <code
+                  className={cn(
+                    "text-sm font-mono font-bold block",
+                    isDark ? "text-white" : "text-slate-900"
+                  )}
+                >
+                  Not configured
+                </code>
+              ) : (
+                <div className="space-y-2">
+                  {resolverIps.map((ip, idx) => (
+                    <div
+                      key={ip}
                       className={cn(
-                        "text-sm font-mono font-bold block",
-                        isDark ? "text-white" : "text-slate-900"
+                        "flex items-center justify-between gap-2 rounded-xl border px-3 py-2",
+                        isDark
+                          ? "bg-white/[0.025] border-white/[0.07]"
+                          : "bg-slate-50 border-slate-200"
                       )}
                     >
-                      Not configured
-                    </code>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {resolverIps.map((ip, idx) => (
-                        <div
-                          key={ip}
-                          className={cn(
-                            "flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5",
-                            isDark
-                              ? "bg-white/[0.025] border-white/[0.07]"
-                              : "bg-slate-50 border-slate-200"
-                          )}
-                        >
-                          <code
+                      <code
+                        className={cn(
+                          "text-xs sm:text-sm font-mono font-bold truncate",
+                          isDark ? "text-white" : "text-slate-900"
+                        )}
+                      >
+                        {ip}
+                      </code>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {resolverIps.length > 1 && (
+                          <span
                             className={cn(
-                              "text-xs sm:text-sm font-mono font-bold truncate",
-                              isDark ? "text-white" : "text-slate-900"
+                              "text-[10px] font-semibold px-1.5 py-0.5 rounded border",
+                              isDark
+                                ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
+                                : "bg-white border-slate-200 text-slate-600"
                             )}
                           >
-                            {ip}
-                          </code>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {resolverIps.length > 1 && (
-                              <span
-                                className={cn(
-                                  "text-[10px] font-semibold px-1.5 py-0.5 rounded border",
-                                  isDark
-                                    ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
-                                    : "bg-white border-slate-200 text-slate-600"
-                                )}
-                              >
-                                {idx === 0 ? "Primary" : "Secondary"}
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => copyText(ip, `Resolver IP (${ip}) copied`)}
-                              className={cn(
-                                "p-1 rounded-lg transition-colors cursor-pointer",
-                                isDark
-                                  ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                                  : "hover:bg-slate-200/70 text-slate-500 hover:text-slate-900"
-                              )}
-                              title={`Copy ${ip}`}
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                            {idx === 0 ? "Primary" : "Secondary"}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => copyText(ip, `Resolver IP (${ip}) copied`)}
+                          className={cn(
+                            "p-1 rounded-lg transition-colors cursor-pointer",
+                            isDark
+                              ? "hover:bg-white/10 text-zinc-400 hover:text-white"
+                              : "hover:bg-slate-200/70 text-slate-500 hover:text-slate-900"
+                          )}
+                          title={`Copy ${ip}`}
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </div>
               );
             })()}
+          </div>
+
+          <p
+            className={cn(
+              "text-[11px]",
+              isDark ? "text-zinc-500" : "text-slate-500"
+            )}
+          >
+            Use for RouterOS / OS (UDP &amp; TCP 53). SafeDNS filtering enabled.
+          </p>
+        </div>
+
+        {/* Card 4: DNS-over-HTTPS (DoH) */}
+        <div
+          className={cn(
+            "rounded-2xl border p-5 transition-colors flex flex-col justify-between gap-4",
+            isDark
+              ? "bg-[#09090b] border-white/[0.08]"
+              : "bg-white border-slate-200 shadow-sm"
+          )}
+        >
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span
+                className={cn(
+                  "text-xs font-medium uppercase tracking-wider",
+                  isDark ? "text-zinc-400" : "text-slate-500"
+                )}
+              >
+                DNS-over-HTTPS (DoH)
+              </span>
+              <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+                <Lock className="w-4 h-4" />
+              </div>
+            </div>
 
             {(() => {
               const rawHosts =
@@ -958,70 +985,68 @@ export default function DnsDashboardPage() {
                 rawHosts.length === 1 && rawHosts[0] === "dns1.masdika.id"
                   ? ["dns1.masdika.id", "dns2.masdika.id"]
                   : rawHosts;
-              if (dohHosts.length === 0) return null;
 
-              return (
-                <div>
-                  <span
-                    className={cn(
-                      "text-[10px] font-semibold uppercase tracking-wider block mb-1.5",
-                      isDark ? "text-zinc-500" : "text-slate-500"
-                    )}
-                  >
-                    DNS-over-HTTPS (DoH)
-                  </span>
-                  <div className="space-y-1.5">
-                    {dohHosts.map((host, idx) => {
-                      const url = `https://${host}/dns-query`;
-                      return (
-                        <div
-                          key={host}
+              return dohHosts.length === 0 ? (
+                <code
+                  className={cn(
+                    "text-sm font-mono font-bold block",
+                    isDark ? "text-cyan-400" : "text-cyan-700"
+                  )}
+                >
+                  Not configured
+                </code>
+              ) : (
+                <div className="space-y-2">
+                  {dohHosts.map((host, idx) => {
+                    const url = `https://${host}/dns-query`;
+                    return (
+                      <div
+                        key={host}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-xl border px-3 py-2",
+                          isDark
+                            ? "bg-white/[0.025] border-white/[0.07]"
+                            : "bg-slate-50 border-slate-200"
+                        )}
+                      >
+                        <code
                           className={cn(
-                            "flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5",
-                            isDark
-                              ? "bg-white/[0.025] border-white/[0.07]"
-                              : "bg-slate-50 border-slate-200"
+                            "text-xs font-mono truncate",
+                            isDark ? "text-cyan-400" : "text-cyan-700"
                           )}
                         >
-                          <code
-                            className={cn(
-                              "text-xs font-mono truncate",
-                              isDark ? "text-cyan-400" : "text-cyan-700"
-                            )}
-                          >
-                            {url}
-                          </code>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {dohHosts.length > 1 && (
-                              <span
-                                className={cn(
-                                  "text-[10px] font-semibold px-1.5 py-0.5 rounded border",
-                                  isDark
-                                    ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
-                                    : "bg-white border-slate-200 text-slate-600"
-                                )}
-                              >
-                                {idx === 0 ? "Primary" : "Secondary"}
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => copyText(url, `DoH URL (${host}) copied`)}
+                          {url}
+                        </code>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {dohHosts.length > 1 && (
+                            <span
                               className={cn(
-                                "p-1 rounded-lg transition-colors cursor-pointer",
+                                "text-[10px] font-semibold px-1.5 py-0.5 rounded border",
                                 isDark
-                                  ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                                  : "hover:bg-slate-200/70 text-slate-500 hover:text-slate-900"
+                                  ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
+                                  : "bg-white border-slate-200 text-slate-600"
                               )}
-                              title={`Copy ${url}`}
                             >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                              {idx === 0 ? "Primary" : "Secondary"}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => copyText(url, `DoH URL (${host}) copied`)}
+                            className={cn(
+                              "p-1 rounded-lg transition-colors cursor-pointer",
+                              isDark
+                                ? "hover:bg-white/10 text-zinc-400 hover:text-white"
+                                : "hover:bg-slate-200/70 text-slate-500 hover:text-slate-900"
+                            )}
+                            title={`Copy ${url}`}
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })()}
@@ -1033,7 +1058,7 @@ export default function DnsDashboardPage() {
               isDark ? "text-zinc-500" : "text-slate-500"
             )}
           >
-            Use IP for Router/OS (port 53) or DoH URL for browsers. SafeDNS filtering enabled.
+            Encrypted RFC 8484 DoH for Chrome, Firefox, Android &amp; MikroTik.
           </p>
         </div>
       </motion.div>
@@ -1102,7 +1127,7 @@ export default function DnsDashboardPage() {
                 {selectedZone.status === "active" ? (
                   <span
                     className={cn(
-                      "col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border",
+                      "col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border",
                       isDark
                         ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
                         : "bg-emerald-50 border-emerald-200 text-emerald-700"
@@ -1113,7 +1138,7 @@ export default function DnsDashboardPage() {
                 ) : (
                   <span
                     className={cn(
-                      "col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border",
+                      "col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border",
                       isDark
                         ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
                         : "bg-amber-50 border-amber-200 text-amber-700"
@@ -1123,83 +1148,121 @@ export default function DnsDashboardPage() {
                   </span>
                 )}
 
-                <button
-                  onClick={() => fetchRecords(selectedZone.id)}
-                  disabled={loadingRecords}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors",
-                    isDark
-                      ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-300"
-                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                  )}
-                >
-                  <RefreshCw
-                    className={cn("w-3.5 h-3.5", loadingRecords && "animate-spin")}
-                  />
-                  Verify NS
-                </button>
-
-                <button
-                  onClick={() => setShowDnssecModal(true)}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors",
-                    dnssec.enabled
-                      ? isDark
-                        ? "bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20 text-emerald-400"
-                        : "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
-                      : isDark
-                        ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-300"
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowZoneActionsMenu((v) => !v)}
+                    className={cn(
+                      "w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer",
+                      isDark
+                        ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-200"
                         : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                  )}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  {dnssec.enabled ? "DNSSEC / DS" : "DNSSEC"}
-                </button>
+                    )}
+                  >
+                    <span>Manage Zone</span>
+                    <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", showZoneActionsMenu && "rotate-180")} />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowImportModal(true)}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer",
-                    isDark
-                      ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-300"
-                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+                  {showZoneActionsMenu && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setShowZoneActionsMenu(false)}
+                      />
+                      <div
+                        className={cn(
+                          "absolute left-0 sm:left-auto sm:right-0 mt-2 w-56 rounded-xl border p-1.5 shadow-2xl z-40 space-y-0.5",
+                          isDark
+                            ? "bg-[#0c0d12] border-white/[0.1] text-zinc-200"
+                            : "bg-white border-slate-200 text-slate-700"
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowZoneActionsMenu(false);
+                            fetchRecords(selectedZone.id);
+                          }}
+                          disabled={loadingRecords}
+                          className={cn(
+                            "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+                            isDark ? "hover:bg-white/[0.06]" : "hover:bg-slate-100"
+                          )}
+                        >
+                          <RefreshCw className={cn("w-3.5 h-3.5 text-cyan-400", loadingRecords && "animate-spin")} />
+                          <span>Verify Nameservers</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowZoneActionsMenu(false);
+                            setShowDnssecModal(true);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+                            isDark ? "hover:bg-white/[0.06]" : "hover:bg-slate-100"
+                          )}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>DNSSEC / DS Records</span>
+                          </span>
+                          {dnssec.enabled && (
+                            <span className="text-[10px] font-bold text-emerald-400">ON</span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowZoneActionsMenu(false);
+                            setShowImportModal(true);
+                          }}
+                          className={cn(
+                            "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+                            isDark ? "hover:bg-white/[0.06]" : "hover:bg-slate-100"
+                          )}
+                        >
+                          <Upload className="w-3.5 h-3.5 text-zinc-400" />
+                          <span>Import BIND / Cloudflare</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowZoneActionsMenu(false);
+                            handleExportZone();
+                          }}
+                          disabled={records.length === 0}
+                          className={cn(
+                            "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-40",
+                            isDark ? "hover:bg-white/[0.06]" : "hover:bg-slate-100"
+                          )}
+                        >
+                          <Download className="w-3.5 h-3.5 text-zinc-400" />
+                          <span>Export Zone (.txt)</span>
+                        </button>
+                        <div className={cn("my-1 border-t", isDark ? "border-white/[0.08]" : "border-slate-200")} />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowZoneActionsMenu(false);
+                            setDeletingZone(selectedZone);
+                          }}
+                          className={cn(
+                            "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-red-400 transition-colors cursor-pointer",
+                            isDark ? "hover:bg-red-500/10" : "hover:bg-red-50"
+                          )}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete Zone</span>
+                        </button>
+                      </div>
+                    </>
                   )}
-                  title="Import Cloudflare / BIND zone file"
-                >
-                  <Upload className="w-3.5 h-3.5" /> Import
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleExportZone}
-                  disabled={records.length === 0}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40",
-                    isDark
-                      ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-300"
-                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-                  )}
-                  title="Export BIND zone file (compatible with Cloudflare)"
-                >
-                  <Download className="w-3.5 h-3.5" /> Export
-                </button>
-
-                <button
-                  onClick={() => setDeletingZone(selectedZone)}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors",
-                    isDark
-                      ? "bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-400"
-                      : "bg-red-50 hover:bg-red-100 border-red-200 text-red-600"
-                  )}
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Delete Zone
-                </button>
+                </div>
 
                 <button
                   onClick={openAddRecordModal}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors shadow-md shadow-cyan-500/15"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors shadow-md shadow-cyan-500/15 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Record
                 </button>
