@@ -3728,8 +3728,8 @@ aider --model openai/glm-5.3
 
           {modelTypeTab === 'chat' && (
           <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
-            <div className={cn('p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
-              <div className="relative flex-1 max-w-md">
+            <div className={cn('p-4 border-b flex flex-col lg:flex-row lg:items-center gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
+              <div className="relative w-full lg:w-80 shrink-0">
                 <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -3739,7 +3739,7 @@ aider --model openai/glm-5.3
                     setModelCatalogPage(1);
                   }}
                   placeholder="Search model name, ID, or provider..."
-                  className={cn('w-full pl-10 pr-8 py-2 rounded-xl text-xs sm:text-sm border outline-none transition-colors', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white focus:border-cyan-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-cyan-500')}
+                  className={cn('w-full min-w-0 pl-10 pr-9 py-2 rounded-xl text-sm border outline-none transition-colors', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500')}
                 />
                 {modelSearch && (
                   <button
@@ -3755,7 +3755,7 @@ aider --model openai/glm-5.3
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 w-full overflow-x-auto flex-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto flex-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {providers.map((prov) => (
                   <button
                     key={prov}
