@@ -1612,11 +1612,12 @@ function parseNetstatOrSsLines(raw: string): NatVpsSocketEntry[] {
     const cols = trimmed.split(/\s+/);
     if (cols.length < 5) continue;
     const proto = cols[0];
-    // netstat: Proto Recv-Q Send-Q Local Foreign State PID/Program
-    // ss: Netid State Recv-Q Send-Q Local Peer Process
-    const isNetstat = proto.startsWith('tcp') || proto.startsWith('udp');
+    // netstat: Proto Recv-Q Send-Q Local Foreign State PID/Program (cols[1] is numeric)
+    // ss: Netid State Recv-Q Send-Q Local Peer Process (cols[1] is state like LISTEN/UNCONN)
+    const isNetstat = /^\d+$/.test(cols[1]);
     const state = isNetstat && cols[5] === 'LISTEN' ? 'LISTEN' : cols[1];
     const localAddr = isNetstat ? cols[3] || '' : cols[4] || cols[3] || '';
+    if (!localAddr.includes(':')) continue;
     const ssMatch = trimmed.match(/users:\(\("([^"]+)",pid=(\d+)/);
     const nsMatch = trimmed.match(/(\d+\/\S+)\s*$/);
     const process = ssMatch

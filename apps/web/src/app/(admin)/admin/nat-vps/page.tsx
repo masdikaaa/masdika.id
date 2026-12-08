@@ -1336,6 +1336,62 @@ export default function AdminNatVpsPage() {
               </button>
             </div>
 
+            {/* Per-VM Customer & Resource Summary */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div
+                className={cn(
+                  "rounded-xl border px-3 py-2 min-w-0",
+                  isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                )}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Customer</div>
+                <div className="text-xs font-semibold truncate mt-0.5">{inspectTarget.customerName}</div>
+                <div className="text-[11px] text-zinc-400 truncate">{inspectTarget.customerEmail}</div>
+              </div>
+              <div
+                className={cn(
+                  "rounded-xl border px-3 py-2 min-w-0",
+                  isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                )}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Instance &amp; Plan</div>
+                <div className="text-xs font-semibold truncate mt-0.5">
+                  {inspectTarget.name} <span className="text-zinc-400 font-normal">({inspectTarget.planName})</span>
+                </div>
+                <div className="text-[11px] text-zinc-400 truncate">
+                  {inspectTarget.osTemplate} • {inspectTarget.cpuShares} vCPU • {(inspectTarget.memoryMb / 1024).toFixed(inspectTarget.memoryMb % 1024 === 0 ? 0 : 1)} GB RAM
+                </div>
+              </div>
+              <div
+                className={cn(
+                  "rounded-xl border px-3 py-2 min-w-0",
+                  isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                )}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Live CPU</div>
+                <div className={cn("text-xs font-bold mt-0.5 tabular-nums", getUsageTone(inspectTarget.cpuPercent).text)}>
+                  {inspectTarget.cpuPercent.toFixed(1)}%
+                </div>
+                <div className="text-[11px] text-zinc-400 truncate tabular-nums">
+                  {inspectTarget.cpuMillicores}m / {inspectTarget.cpuLimitMillicores}m
+                </div>
+              </div>
+              <div
+                className={cn(
+                  "rounded-xl border px-3 py-2 min-w-0",
+                  isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200 bg-slate-50"
+                )}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Live RAM</div>
+                <div className={cn("text-xs font-bold mt-0.5 tabular-nums", getUsageTone(inspectTarget.memoryPercent).text)}>
+                  {inspectTarget.memoryPercent.toFixed(1)}%
+                </div>
+                <div className="text-[11px] text-zinc-400 truncate tabular-nums">
+                  {inspectTarget.memoryUsedMb} MB / {inspectTarget.memoryLimitMb} MB
+                </div>
+              </div>
+            </div>
+
             {inspectLoading ? (
               <div className="py-12 flex items-center justify-center gap-2 text-xs text-zinc-400">
                 <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
