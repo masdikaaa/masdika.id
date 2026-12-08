@@ -1427,15 +1427,15 @@ export default function AdminAiGatewayPage() {
       {/* MODAL: ADJUST CUSTOMER AI BALANCE */}
       {adjustModalCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className={cn("w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-5 border transition-all", isDark ? "bg-[#111115] border-white/10" : "bg-white border-slate-200")}>
-            <div className={cn("flex items-center justify-between border-b pb-3.5", isDark ? "border-white/[0.07]" : "border-slate-200")}>
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <div className={cn("w-full max-w-md rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 border transition-all max-h-[90vh] overflow-y-auto", isDark ? "bg-[#111115] border-white/10" : "bg-white border-slate-200")}>
+            <div className={cn("flex items-start sm:items-center justify-between gap-2 border-b pb-3.5", isDark ? "border-white/[0.07]" : "border-slate-200")}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
                   <Wallet className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className={cn(isDark ? 'text-sm font-bold text-white' : 'text-sm font-bold text-slate-900')}>Adjust Customer AI Balance</h3>
-                  <p className={cn(isDark ? 'text-[11px] text-zinc-400' : 'text-[11px] text-slate-600')}>
+                  <p className={cn("text-[11px] truncate", isDark ? 'text-zinc-400' : 'text-slate-600')}>
                     {adjustModalCustomer.name || 'Customer'} ({adjustModalCustomer.email})
                   </p>
                 </div>
@@ -1450,7 +1450,7 @@ export default function AdminAiGatewayPage() {
             </div>
 
             <form onSubmit={handleConfirmAdjustBalance} className="space-y-4">
-              <div className={cn("grid grid-cols-2 gap-3 p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
+              <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                     Current AI Credit
@@ -1473,7 +1473,7 @@ export default function AdminAiGatewayPage() {
                 <label className={cn(isDark ? 'block text-xs font-semibold text-zinc-300 mb-1.5' : 'block text-xs font-semibold text-slate-700 mb-1.5')}>
                   Adjustment Action
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
                     { id: 'add', label: 'Add Credit (+)', icon: Plus },
                     { id: 'deduct', label: 'Deduct (-)', icon: Minus },
@@ -1486,7 +1486,7 @@ export default function AdminAiGatewayPage() {
                         key={item.id}
                         type="button"
                         onClick={() => setAdjustMode(item.id as any)}
-                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 py-2.5 sm:py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                           active
                             ? isDark
                               ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300'
@@ -1517,14 +1517,14 @@ export default function AdminAiGatewayPage() {
                   className={cn(isDark ? 'w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-sm text-white font-mono focus:border-cyan-400 focus:outline-none' : 'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 font-mono focus:border-cyan-400 focus:outline-none')}
                   required
                 />
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-2">
                   {[25000, 50000, 100000, 250000, 500000].map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setAdjustAmount(String(preset))}
                       className={cn(
-                        'px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-all cursor-pointer',
+                        'px-2.5 py-1.5 rounded-lg border text-[11px] font-mono transition-all cursor-pointer text-center whitespace-nowrap',
                         isDark
                           ? 'bg-white/[0.04] hover:bg-cyan-500/15 border-white/[0.08] hover:border-cyan-500/30 text-zinc-300 hover:text-cyan-300'
                           : 'bg-slate-100 hover:bg-cyan-50 border-slate-200 hover:border-cyan-300 text-slate-700 hover:text-cyan-700',
@@ -1544,12 +1544,12 @@ export default function AdminAiGatewayPage() {
                 />
               </div>
 
-              <div className={cn("flex items-center justify-end gap-2.5 pt-3 border-t", isDark ? "border-white/[0.07]" : "border-slate-200")}>
+              <div className={cn("flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t", isDark ? "border-white/[0.07]" : "border-slate-200")}>
                 <button
                   type="button"
                   onClick={() => setAdjustModalCustomer(null)}
                   className={cn(
-                    "px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all",
+                    "w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all text-center whitespace-nowrap",
                     isDark
                       ? "bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300"
                       : "bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -1560,7 +1560,7 @@ export default function AdminAiGatewayPage() {
                 <button
                   type="submit"
                   disabled={adjustingBalance}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   {adjustingBalance ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
