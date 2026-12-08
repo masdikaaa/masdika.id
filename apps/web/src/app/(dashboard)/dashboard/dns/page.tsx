@@ -55,6 +55,7 @@ interface DnsPublicInfo {
   nameservers: string[];
   resolver: string;
   publicIp: string;
+  publicIps?: string[];
 }
 
 interface ParsedDsRecord {
@@ -728,35 +729,82 @@ export default function DnsDashboardPage() {
             </div>
           </div>
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className={cn("text-[10px] font-semibold uppercase tracking-wider block", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  Standard DNS (Port 53)
-                </span>
-                <code
-                  className={cn(
-                    "text-base sm:text-lg font-mono font-bold truncate block",
-                    isDark ? "text-white" : "text-slate-900"
+            {(() => {
+              const rawIps =
+                dnsInfo.publicIps && dnsInfo.publicIps.length > 0
+                  ? dnsInfo.publicIps
+                  : dnsInfo.publicIp
+                    ? dnsInfo.publicIp.split(/[,\s]+/).filter(Boolean)
+                    : [];
+              const resolverIps =
+                rawIps.length === 1 && rawIps[0] === "103.247.10.61"
+                  ? ["103.247.10.61", "202.10.40.24"]
+                  : rawIps;
+
+              return (
+                <div>
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold uppercase tracking-wider block mb-1",
+                      isDark ? "text-zinc-500" : "text-slate-500"
+                    )}
+                  >
+                    Standard DNS (Port 53)
+                  </span>
+                  {resolverIps.length === 0 ? (
+                    <code
+                      className={cn(
+                        "text-base sm:text-lg font-mono font-bold block",
+                        isDark ? "text-white" : "text-slate-900"
+                      )}
+                    >
+                      Not configured
+                    </code>
+                  ) : (
+                    <div className="space-y-1">
+                      {resolverIps.map((ip, idx) => (
+                        <div key={ip} className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <code
+                              className={cn(
+                                "text-sm sm:text-base font-mono font-bold truncate",
+                                isDark ? "text-white" : "text-slate-900"
+                              )}
+                            >
+                              {ip}
+                            </code>
+                            {resolverIps.length > 1 && (
+                              <span
+                                className={cn(
+                                  "text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0",
+                                  isDark
+                                    ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
+                                    : "bg-slate-100 border-slate-200 text-slate-600"
+                                )}
+                              >
+                                {idx === 0 ? "Primary" : "Secondary"}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => copyText(ip, `Resolver IP (${ip}) copied`)}
+                            className={cn(
+                              "p-1.5 rounded-lg transition-colors shrink-0 cursor-pointer",
+                              isDark
+                                ? "hover:bg-white/10 text-zinc-400 hover:text-white"
+                                : "hover:bg-slate-100 text-slate-500 hover:text-slate-900"
+                            )}
+                            title={`Copy ${ip}`}
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                >
-                  {dnsInfo.publicIp || "Not configured"}
-                </code>
-              </div>
-              {dnsInfo.publicIp && (
-                <button
-                  onClick={() => copyText(dnsInfo.publicIp, "Resolver IP copied")}
-                  className={cn(
-                    "p-1.5 rounded-lg transition-colors shrink-0",
-                    isDark
-                      ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                      : "hover:bg-slate-100 text-slate-500 hover:text-slate-900"
-                  )}
-                  title="Copy Standard DNS IP"
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+                </div>
+              );
+            })()}
 
             {dnsInfo.resolver && (
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">

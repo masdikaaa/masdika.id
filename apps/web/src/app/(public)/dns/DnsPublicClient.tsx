@@ -52,6 +52,7 @@ export interface DnsPublicInfo {
   nameservers: string[];
   resolver: string;
   publicIp: string;
+  publicIps?: string[];
 }
 
 interface QpsSample {
@@ -393,7 +394,20 @@ export default function DnsPublicClient({
     return { W, H, padX, padY, bottomY, resolverLine, resolverArea, authLine, authArea, points: pts };
   }, [activeSeries, maxChartVal]);
 
-  const resolverIp = publicInfo.publicIp || "103.247.10.61";
+  const rawResolverIps =
+    publicInfo.publicIps && publicInfo.publicIps.length > 0
+      ? publicInfo.publicIps
+      : publicInfo.publicIp
+        ? publicInfo.publicIp.split(/[,\s]+/).filter(Boolean)
+        : ["103.247.10.61", "202.10.40.24"];
+  const resolverIps =
+    rawResolverIps.length === 1 && rawResolverIps[0] === "103.247.10.61"
+      ? ["103.247.10.61", "202.10.40.24"]
+      : rawResolverIps;
+  const resolverIp = resolverIps[0] || "103.247.10.61";
+  const resolverIpsSpace = resolverIps.join(" ");
+  const resolverIpsComma = resolverIps.join(",");
+  const resolverIpsPwsh = resolverIps.map((ip) => `"${ip}"`).join(", ");
   const resolverHost =
     publicInfo.resolver && /[a-zA-Z]/.test(publicInfo.resolver)
       ? publicInfo.resolver
@@ -417,25 +431,25 @@ export default function DnsPublicClient({
       id: "linux",
       label: "Linux",
       hint: "Configure systemd-resolved on Ubuntu, Debian, or AlmaLinux.",
-      command: `sudo mkdir -p /etc/systemd/resolved.conf.d\ncat << 'EOF' | sudo tee /etc/systemd/resolved.conf.d/masdika-dns.conf\n[Resolve]\nDNS=${resolverIp}\nFallbackDNS=1.1.1.1\nEOF\nsudo systemctl restart systemd-resolved`,
+      command: `sudo mkdir -p /etc/systemd/resolved.conf.d\ncat << 'EOF' | sudo tee /etc/systemd/resolved.conf.d/masdika-dns.conf\n[Resolve]\nDNS=${resolverIpsSpace}\nFallbackDNS=1.1.1.1\nEOF\nsudo systemctl restart systemd-resolved`,
     },
     {
       id: "macos",
       label: "macOS",
       hint: "Apply Masdika SafeDNS to your Wi-Fi interface on macOS.",
-      command: `networksetup -setdnsservers Wi-Fi ${resolverIp} 1.1.1.1\nsudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`,
+      command: `networksetup -setdnsservers Wi-Fi ${resolverIpsSpace}\nsudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`,
     },
     {
       id: "windows",
       label: "Windows",
       hint: "Run in an elevated PowerShell window to switch your active adapter.",
-      command: `Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {\n  Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses ("${resolverIp}", "1.1.1.1")\n}\nClear-DnsClientCache`,
+      command: `Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {\n  Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses (${resolverIpsPwsh})\n}\nClear-DnsClientCache`,
     },
     {
       id: "mikrotik",
       label: "MikroTik",
       hint: "Apply SafeDNS or encrypted DoH directly on RouterOS.",
-      command: `# Standard UDP/TCP DNS\n/ip dns set servers=${resolverIp} allow-remote-requests=yes cache-size=8192KiB\n\n# Encrypted DNS-over-HTTPS (DoH)\n/ip dns set use-doh-server=${dohUrl} verify-doh-cert=yes`,
+      command: `# Standard UDP/TCP DNS\n/ip dns set servers=${resolverIpsComma} allow-remote-requests=yes cache-size=8192KiB\n\n# Encrypted DNS-over-HTTPS (DoH)\n/ip dns set use-doh-server=${dohUrl} verify-doh-cert=yes`,
     },
     {
       id: "doh",
@@ -575,26 +589,38 @@ export default function DnsPublicClient({
                     <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                       Standard DNS IP (UDP / TCP 53)
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText(resolverIp, "resolver-ip")}
-                      className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-cyan-500/40 font-mono text-sm transition-colors cursor-pointer group"
-                    >
-                      <code className="text-[var(--text-primary)] font-semibold">{resolverIp}</code>
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] group-hover:text-cyan-500 shrink-0">
-                        {copiedId === "resolver-ip" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-cyan-500" />
-                            <span className="text-cyan-500">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </span>
-                    </button>
+                    <div className="space-y-2">
+                      {resolverIps.map((ip, idx) => (
+                        <button
+                          key={ip}
+                          type="button"
+                          onClick={() => copyText(ip, `resolver-ip-${idx}`)}
+                          className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-cyan-500/40 font-mono text-sm transition-colors cursor-pointer group"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <code className="text-[var(--text-primary)] font-semibold">{ip}</code>
+                            {resolverIps.length > 1 && (
+                              <span className="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+                                {idx === 0 ? "Primary" : "Secondary"}
+                              </span>
+                            )}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] group-hover:text-cyan-500 shrink-0">
+                            {copiedId === `resolver-ip-${idx}` ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-cyan-500" />
+                                <span className="text-cyan-500">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div>

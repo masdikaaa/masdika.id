@@ -74,6 +74,7 @@ export interface PdnsRuntimeConfig {
   nameservers: string[];
   resolver: string;
   publicIp: string;
+  publicIps: string[];
 }
 
 const PDNS_SETTING_KEYS = [
@@ -150,11 +151,17 @@ export async function getPdnsRuntimeConfig(): Promise<PdnsRuntimeConfig> {
     ""
   ).trim();
 
-  const publicIp = (
+  const publicIpRaw = (
     map.powerdns_public_ip ||
     process.env.POWERDNS_PUBLIC_IP ||
     ""
   ).trim();
+
+  const publicIps = publicIpRaw
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const publicIp = publicIps[0] || publicIpRaw;
 
   const configured = Boolean(apiUrl && apiKey && nameservers.length > 0);
   const config: PdnsRuntimeConfig = {
@@ -165,6 +172,7 @@ export async function getPdnsRuntimeConfig(): Promise<PdnsRuntimeConfig> {
     nameservers,
     resolver,
     publicIp,
+    publicIps,
   };
 
   cachedConfig = {
@@ -183,6 +191,7 @@ export async function getPdnsPublicInfo() {
     nameservers: cfg.nameservers,
     resolver: cfg.resolver,
     publicIp: cfg.publicIp,
+    publicIps: cfg.publicIps,
   };
 }
 
@@ -502,7 +511,7 @@ export async function createPdnsZone(domain: string): Promise<PdnsZoneResponse> 
     method: "POST",
     body: JSON.stringify({
       name: zoneName,
-      kind: "Native",
+      kind: "Master",
       nameservers: nsFqdns,
       soa_edit_api: "DEFAULT",
     }),

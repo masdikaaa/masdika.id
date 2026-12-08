@@ -3428,17 +3428,17 @@ export default function SettingsPage() {
                       </div>
 
                       <div className="space-y-2 md:col-span-2">
-                        <label className={labelClass}>Public DNS IP Address</label>
+                        <label className={labelClass}>Public DNS IP Addresses</label>
                         <input
                           type="text"
                           name="powerdns_public_ip"
                           value={formData.powerdns_public_ip}
                           onChange={handleChange}
-                          placeholder="e.g. 103.247.10.61"
+                          placeholder="e.g. 103.247.10.61, 202.10.40.24"
                           className={inputClass}
                         />
                         <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                          Public IPv4 address of the DNS server shown in customer setup instructions.
+                          Comma-separated public IPv4 addresses of your DNS servers (Primary, Secondary) shown in customer setup instructions.
                         </p>
                       </div>
                     </div>
