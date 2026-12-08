@@ -73,6 +73,7 @@ export interface PdnsRuntimeConfig {
   apiKey: string;
   nameservers: string[];
   resolver: string;
+  resolvers: string[];
   publicIp: string;
   publicIps: string[];
 }
@@ -145,11 +146,17 @@ export async function getPdnsRuntimeConfig(): Promise<PdnsRuntimeConfig> {
     .map((s) => s.trim().toLowerCase().replace(/\.+$/, ""))
     .filter(Boolean);
 
-  const resolver = (
+  const resolverRaw = (
     map.powerdns_resolver ||
     process.env.POWERDNS_RESOLVER ||
     ""
   ).trim();
+
+  const resolvers = resolverRaw
+    .split(/[,\s]+/)
+    .map((s) => s.trim().toLowerCase().replace(/\.+$/, ""))
+    .filter(Boolean);
+  const resolver = resolvers[0] || resolverRaw;
 
   const publicIpRaw = (
     map.powerdns_public_ip ||
@@ -171,6 +178,7 @@ export async function getPdnsRuntimeConfig(): Promise<PdnsRuntimeConfig> {
     apiKey,
     nameservers,
     resolver,
+    resolvers,
     publicIp,
     publicIps,
   };
@@ -190,6 +198,7 @@ export async function getPdnsPublicInfo() {
     configured: cfg.configured,
     nameservers: cfg.nameservers,
     resolver: cfg.resolver,
+    resolvers: cfg.resolvers,
     publicIp: cfg.publicIp,
     publicIps: cfg.publicIps,
   };

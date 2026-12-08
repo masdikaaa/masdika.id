@@ -3419,11 +3419,11 @@ export default function SettingsPage() {
                           name="powerdns_resolver"
                           value={formData.powerdns_resolver}
                           onChange={handleChange}
-                          placeholder="e.g. dns1.masdika.id"
+                          placeholder="e.g. dns1.masdika.id, dns2.masdika.id"
                           className={inputClass}
                         />
                         <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                          Hostname displayed to customers for filtered DNS resolver usage.
+                          Comma-separated DoH hostnames displayed to customers for encrypted DNS-over-HTTPS usage.
                         </p>
                       </div>
 

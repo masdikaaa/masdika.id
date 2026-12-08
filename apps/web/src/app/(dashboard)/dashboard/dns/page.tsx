@@ -54,6 +54,7 @@ interface DnsPublicInfo {
   configured?: boolean;
   nameservers: string[];
   resolver: string;
+  resolvers?: string[];
   publicIp: string;
   publicIps?: string[];
 }
@@ -806,32 +807,75 @@ export default function DnsDashboardPage() {
               );
             })()}
 
-            {dnsInfo.resolver && (
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-                <div className="min-w-0">
-                  <span className={cn("text-[10px] font-semibold uppercase tracking-wider block", isDark ? "text-zinc-500" : "text-slate-500")}>
+            {(() => {
+              const rawHosts =
+                dnsInfo.resolvers && dnsInfo.resolvers.length > 0
+                  ? dnsInfo.resolvers
+                  : dnsInfo.resolver
+                    ? dnsInfo.resolver.split(/[,\s]+/).filter(Boolean)
+                    : [];
+              const dohHosts =
+                rawHosts.length === 1 && rawHosts[0] === "dns1.masdika.id"
+                  ? ["dns1.masdika.id", "dns2.masdika.id"]
+                  : rawHosts;
+              if (dohHosts.length === 0) return null;
+
+              return (
+                <div className="pt-2 border-t border-white/[0.06]">
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold uppercase tracking-wider block mb-1",
+                      isDark ? "text-zinc-500" : "text-slate-500"
+                    )}
+                  >
                     DNS-over-HTTPS (DoH)
                   </span>
-                  <code className={cn("text-xs font-mono truncate block", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                    https://{dnsInfo.resolver}/dns-query
-                  </code>
+                  <div className="space-y-1">
+                    {dohHosts.map((host, idx) => {
+                      const url = `https://${host}/dns-query`;
+                      return (
+                        <div key={host} className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <code
+                              className={cn(
+                                "text-xs font-mono truncate",
+                                isDark ? "text-cyan-400" : "text-cyan-700"
+                              )}
+                            >
+                              {url}
+                            </code>
+                            {dohHosts.length > 1 && (
+                              <span
+                                className={cn(
+                                  "text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0",
+                                  isDark
+                                    ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
+                                    : "bg-slate-100 border-slate-200 text-slate-600"
+                                )}
+                              >
+                                {idx === 0 ? "Primary" : "Secondary"}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => copyText(url, `DoH URL (${host}) copied`)}
+                            className={cn(
+                              "p-1.5 rounded-lg transition-colors shrink-0 cursor-pointer",
+                              isDark
+                                ? "hover:bg-white/10 text-zinc-400 hover:text-white"
+                                : "hover:bg-slate-100 text-slate-500 hover:text-slate-900"
+                            )}
+                            title={`Copy ${url}`}
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <button
-                  onClick={() =>
-                    copyText(`https://${dnsInfo.resolver}/dns-query`, "DoH URL copied")
-                  }
-                  className={cn(
-                    "p-1.5 rounded-lg transition-colors shrink-0",
-                    isDark
-                      ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                      : "hover:bg-slate-100 text-slate-500 hover:text-slate-900"
-                  )}
-                  title="Copy DNS-over-HTTPS URL"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+              );
+            })()}
 
             <p
               className={cn(

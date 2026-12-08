@@ -51,6 +51,7 @@ export interface DnsPublicInfo {
   configured: boolean;
   nameservers: string[];
   resolver: string;
+  resolvers?: string[];
   publicIp: string;
   publicIps?: string[];
 }
@@ -408,11 +409,21 @@ export default function DnsPublicClient({
   const resolverIpsSpace = resolverIps.join(" ");
   const resolverIpsComma = resolverIps.join(",");
   const resolverIpsPwsh = resolverIps.map((ip) => `"${ip}"`).join(", ");
-  const resolverHost =
-    publicInfo.resolver && /[a-zA-Z]/.test(publicInfo.resolver)
-      ? publicInfo.resolver
-      : "dns1.masdika.id";
-  const dohUrl = `https://${resolverHost}/dns-query`;
+  const rawResolverHosts =
+    publicInfo.resolvers && publicInfo.resolvers.length > 0
+      ? publicInfo.resolvers
+      : publicInfo.resolver
+        ? publicInfo.resolver.split(/[,\s]+/).filter((s) => /[a-zA-Z]/.test(s))
+        : ["dns1.masdika.id", "dns2.masdika.id"];
+  const resolverHosts =
+    rawResolverHosts.length === 1 && rawResolverHosts[0] === "dns1.masdika.id"
+      ? ["dns1.masdika.id", "dns2.masdika.id"]
+      : rawResolverHosts.length > 0
+        ? rawResolverHosts
+        : ["dns1.masdika.id", "dns2.masdika.id"];
+  const resolverHost = resolverHosts[0] || "dns1.masdika.id";
+  const dohUrls = resolverHosts.map((h) => `https://${h}/dns-query`);
+  const dohUrl = dohUrls[0];
   const nameservers =
     publicInfo.nameservers.length > 0
       ? publicInfo.nameservers
@@ -627,26 +638,38 @@ export default function DnsPublicClient({
                     <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                       Encrypted DNS-over-HTTPS (DoH)
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText(dohUrl, "doh-url")}
-                      className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-cyan-500/40 font-mono text-xs sm:text-sm transition-colors cursor-pointer group"
-                    >
-                      <code className="text-[var(--text-primary)] truncate">{dohUrl}</code>
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] group-hover:text-cyan-500 shrink-0">
-                        {copiedId === "doh-url" ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-cyan-500" />
-                            <span className="text-cyan-500">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </span>
-                    </button>
+                    <div className="space-y-2">
+                      {dohUrls.map((url, idx) => (
+                        <button
+                          key={url}
+                          type="button"
+                          onClick={() => copyText(url, `doh-url-${idx}`)}
+                          className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-cyan-500/40 font-mono text-xs sm:text-sm transition-colors cursor-pointer group"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <code className="text-[var(--text-primary)] truncate">{url}</code>
+                            {dohUrls.length > 1 && (
+                              <span className="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-500 border border-cyan-500/20 shrink-0">
+                                {idx === 0 ? "Primary" : "Secondary"}
+                              </span>
+                            )}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] group-hover:text-cyan-500 shrink-0">
+                            {copiedId === `doh-url-${idx}` ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-cyan-500" />
+                                <span className="text-cyan-500">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>

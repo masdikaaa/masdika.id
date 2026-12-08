@@ -44,6 +44,7 @@ interface AdminDnsInfo {
   configured: boolean;
   nameservers: string[];
   resolver: string;
+  resolvers?: string[];
   publicIp: string;
   publicIps?: string[];
 }
@@ -376,7 +377,22 @@ export default function AdminDnsPage() {
             )}
           </div>
           <p className={cn("text-xs mt-2", isDark ? "text-zinc-500" : "text-slate-500")}>
-            Resolver: <span className="font-mono">{dnsInfo.resolver || "—"}</span>
+            Resolver:{" "}
+            <span className="font-mono">
+              {(() => {
+                const raw =
+                  dnsInfo.resolvers && dnsInfo.resolvers.length > 0
+                    ? dnsInfo.resolvers
+                    : dnsInfo.resolver
+                      ? dnsInfo.resolver.split(/[,\s]+/).filter(Boolean)
+                      : [];
+                const list =
+                  raw.length === 1 && raw[0] === "dns1.masdika.id"
+                    ? ["dns1.masdika.id", "dns2.masdika.id"]
+                    : raw;
+                return list.length > 0 ? list.join(", ") : "—";
+              })()}
+            </span>
           </p>
         </div>
       </div>
