@@ -2,7 +2,7 @@
 import { useUrlString } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Bot, Search, Trash2, CheckCircle, Eye, X, AlertTriangle, Shield, Clock, MessageCircle, Check , RefreshCw , MessageSquare } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
@@ -80,8 +80,11 @@ export default function AdminChatHistoryPage() {
   const [banOption, setBanOption] = useState<'EXACT' | 'PREFIX'>('EXACT');
   const [isBanning, setIsBanning] = useState(false);
 
-  const fetchSessions = useCallback(async () => {
-    setLoading(true);
+  const detailMessagesEndRef = useRef<HTMLDivElement>(null);
+  const prevDetailMsgCountRef = useRef<number>(0);
+
+  const fetchSessions = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -90,7 +93,7 @@ export default function AdminChatHistoryPage() {
       if (search.trim()) params.set('search', search.trim());
       if (statusFilter) params.set('status', statusFilter);
 
-      const res = await fetch(`/api/admin/chat-sessions?${params}`);
+      const res = await fetch(`/api/admin/chat-sessions?${params}`, { cache: 'no-store' });
       const data = await res.json();
       if (!data.error) {
         setSessions(data.sessions || []);
@@ -99,15 +102,54 @@ export default function AdminChatHistoryPage() {
       }
     } catch (err) {
       console.error(err);
-      toast.error('Failed to fetch chat sessions');
+      if (!silent) toast.error('Failed to fetch chat sessions');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [page, search, statusFilter]);
 
   useEffect(() => {
-    fetchSessions();
+    fetchSessions(false);
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchSessions(true);
+      }
+    }, 4000);
+    return () => clearInterval(interval);
   }, [fetchSessions]);
+
+  // Poll open chat detail modal in real time every 3s
+  const detailSessionId = detailSession?.id ?? null;
+  useEffect(() => {
+    if (!detailSessionId) {
+      prevDetailMsgCountRef.current = 0;
+      return;
+    }
+
+    const pollDetail = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch(`/api/admin/chat-sessions/${detailSessionId}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!data.error && data.id === detailSessionId) {
+          setDetailSession(data);
+        }
+      } catch {
+        // Ignore transient polling error
+      }
+    };
+
+    const interval = setInterval(pollDetail, 3000);
+    return () => clearInterval(interval);
+  }, [detailSessionId]);
+
+  useEffect(() => {
+    const count = detailSession?.messages?.length ?? 0;
+    if (count > prevDetailMsgCountRef.current) {
+      detailMessagesEndRef.current?.scrollIntoView({ behavior: prevDetailMsgCountRef.current === 0 ? 'auto' : 'smooth' });
+    }
+    prevDetailMsgCountRef.current = count;
+  }, [detailSession?.messages?.length]);
 
   // Debounce search
   const [searchInput, setSearchInput] = useState('');
@@ -555,7 +597,8 @@ export default function AdminChatHistoryPage() {
                       <p className="text-sm font-medium">No messages in this session.</p>
                     </div>
                   ) : (
-                    detailSession.messages.map((msg) => (
+                    <>
+                      {detailSession.messages.map((msg) => (
                       <div
                         key={msg.id}
                         className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
@@ -589,7 +632,9 @@ export default function AdminChatHistoryPage() {
                           {new Date(msg.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                    ))
+                      ))}
+                      <div ref={detailMessagesEndRef} />
+                    </>
                   )}
                 </div>
               </>
