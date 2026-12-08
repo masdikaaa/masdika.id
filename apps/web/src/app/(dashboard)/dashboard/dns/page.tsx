@@ -16,7 +16,10 @@ import {
   Search,
   X,
   Info,
+  Upload,
+  Download,
 } from "lucide-react";
+import { exportBindZoneFile, parseBindZoneFile } from "@/lib/dns-bind";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -152,6 +155,77 @@ export default function DnsDashboardPage() {
     () => zones.find((z) => z.id === selectedZoneId) || null,
     [zones, selectedZoneId]
   );
+
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importBindText, setImportBindText] = useState("");
+  const [isImporting, setIsImporting] = useState(false);
+
+  const importPreview = useMemo(() => {
+    if (!selectedZone || !importBindText.trim()) return null;
+    return parseBindZoneFile(importBindText, selectedZone.domain);
+  }, [importBindText, selectedZone]);
+
+  const handleExportZone = () => {
+    if (!selectedZone) return;
+    const content = exportBindZoneFile(selectedZone.domain, records);
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${selectedZone.domain}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${selectedZone.domain}.txt (Cloudflare/BIND format)`);
+  };
+
+  const handleImportFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 262_144) {
+      toast.error("Zone file must be <= 256 KB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImportBindText(reader.result);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleImportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedZone || !importBindText.trim()) return;
+    setIsImporting(true);
+    try {
+      const res = await fetch(`/api/user/dns/${selectedZone.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "import_bind",
+          bindText: importBindText,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to import DNS records");
+        return;
+      }
+      toast.success(
+        `Imported ${data.importedCount} DNS ${data.importedCount === 1 ? "record" : "records"} into ${selectedZone.domain}`
+      );
+      setShowImportModal(false);
+      setImportBindText("");
+      fetchRecords(selectedZone.id);
+    } catch {
+      toast.error("An error occurred while importing DNS records");
+    } finally {
+      setIsImporting(false);
+    }
+  };
 
   const copyText = (text: string, label = "Copied to clipboard") => {
     navigator.clipboard.writeText(text);
@@ -1083,6 +1157,35 @@ export default function DnsDashboardPage() {
                 </button>
 
                 <button
+                  type="button"
+                  onClick={() => setShowImportModal(true)}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer",
+                    isDark
+                      ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-300"
+                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+                  )}
+                  title="Import Cloudflare / BIND zone file"
+                >
+                  <Upload className="w-3.5 h-3.5" /> Import
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportZone}
+                  disabled={records.length === 0}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40",
+                    isDark
+                      ? "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-zinc-300"
+                      : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+                  )}
+                  title="Export BIND zone file (compatible with Cloudflare)"
+                >
+                  <Download className="w-3.5 h-3.5" /> Export
+                </button>
+
+                <button
                   onClick={() => setDeletingZone(selectedZone)}
                   className={cn(
                     "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors",
@@ -1718,175 +1821,199 @@ export default function DnsDashboardPage() {
               </div>
 
               <form onSubmit={handleSaveRecord} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      className={cn(
-                        "block text-xs font-medium uppercase tracking-wider mb-1.5",
-                        isDark ? "text-zinc-400" : "text-slate-500"
-                      )}
-                    >
-                      Record Type
-                    </label>
-                    <Select
-                      value={recType}
-                      onChange={(val) => setRecType(val)}
-                      options={RECORD_TYPES.map((t) => ({ value: t, label: t }))}
-                      className={cn(
-                        "w-full border rounded-xl px-3.5 py-2 text-sm",
-                        isDark
-                          ? "bg-zinc-900/80 border-white/[0.1] text-white"
-                          : "bg-slate-50 border-slate-200 text-slate-900"
-                      )}
-                    />
-                  </div>
+                {(() => {
+                  const cleanHost = recName
+                    .trim()
+                    .toLowerCase()
+                    .replace(new RegExp(`(@|\\.)?${selectedZone.domain.replace(/\./g, "\\.")}\\.?$`), "")
+                    .replace(/\.+$/, "");
+                  const fullHost =
+                    !cleanHost || cleanHost === "@"
+                      ? selectedZone.domain
+                      : `${cleanHost}.${selectedZone.domain}`;
+                  const firstTarget = recContent.split(/\r?\n/)[0]?.trim();
+                  const isRenamingExisting =
+                    Boolean(editingRecord) &&
+                    (editingRecord!.name !== (cleanHost || "@") || editingRecord!.type !== recType);
+                  const valueLabel =
+                    recType === "A"
+                      ? "IPv4 address"
+                      : recType === "AAAA"
+                        ? "IPv6 address"
+                        : recType === "CNAME"
+                          ? "Target"
+                          : recType === "MX"
+                            ? "Mail server"
+                            : recType === "TXT"
+                              ? "Content"
+                              : "Value / Target";
 
-                  <div>
-                    <label
-                      className={cn(
-                        "block text-xs font-medium uppercase tracking-wider mb-1.5",
-                        isDark ? "text-zinc-400" : "text-slate-500"
-                      )}
-                    >
-                      TTL
-                    </label>
-                    <Select
-                      value={recTtl}
-                      onChange={(val) => setRecTtl(val)}
-                      options={TTL_OPTIONS}
-                      className={cn(
-                        "w-full border rounded-xl px-3.5 py-2 text-sm",
-                        isDark
-                          ? "bg-zinc-900/80 border-white/[0.1] text-white"
-                          : "bg-slate-50 border-slate-200 text-slate-900"
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    className={cn(
-                      "block text-xs font-medium uppercase tracking-wider mb-1.5",
-                      isDark ? "text-zinc-400" : "text-slate-500"
-                    )}
-                  >
-                    Host / Name (use @ for root)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      required
-                      value={recName}
-                      onChange={(e) => setRecName(e.target.value)}
-                      placeholder="@ or www or proxmox"
-                      className={cn(
-                        "flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
-                        isDark
-                          ? "bg-zinc-900/80 border-white/[0.1] text-white placeholder:text-zinc-600"
-                          : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "text-xs font-mono shrink-0",
-                        isDark ? "text-zinc-500" : "text-slate-500"
-                      )}
-                    >
-                      .{selectedZone.domain}
-                    </span>
-                  </div>
-                  {(() => {
-                    const cleanHost = recName.trim().toLowerCase().replace(new RegExp(`(@|\\.)?${selectedZone.domain.replace(/\./g, "\\.")}\\.?$`), "").replace(/\.+$/, "");
-                    const fullHost = !cleanHost || cleanHost === "@" ? selectedZone.domain : `${cleanHost}.${selectedZone.domain}`;
-                    const firstTarget = recContent.split(/\r?\n/)[0]?.trim();
-                    const isRenamingExisting =
-                      Boolean(editingRecord) &&
-                      (editingRecord!.name !== (cleanHost || "@") || editingRecord!.type !== recType);
-                    return (
-                      <div className="mt-2 space-y-1.5">
-                        <div
-                          className={cn(
-                            "px-3 py-2 rounded-lg border text-[11px] font-mono flex flex-wrap items-center gap-1.5",
-                            isDark
-                              ? "bg-white/[0.025] border-white/[0.07] text-zinc-400"
-                              : "bg-slate-50 border-slate-200 text-slate-600"
-                          )}
-                        >
-                          <span className="font-sans font-semibold text-cyan-400">{fullHost}</span>
-                          {firstTarget && (
-                            <>
-                              <span>→</span>
-                              <span className={isDark ? "text-zinc-200 truncate max-w-[220px]" : "text-slate-800 truncate max-w-[220px]"}>
-                                {firstTarget}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                        {isRenamingExisting && (
-                          <p className="text-[11px] text-amber-400 leading-snug">
-                            Editing will replace the existing{" "}
-                            <span className="font-mono font-semibold">
-                              {editingRecord!.name === "@" ? selectedZone.domain : `${editingRecord!.name}.${selectedZone.domain}`} ({editingRecord!.type})
-                            </span>{" "}
-                            record. Use <span className="font-semibold">+ Add Record</span> to add a new subdomain without replacing it.
-                          </p>
+                  return (
+                    <>
+                      {/* Cloudflare-style live summary sentence */}
+                      <div
+                        className={cn(
+                          "px-3.5 py-2.5 rounded-xl border text-xs leading-relaxed",
+                          isDark
+                            ? "bg-white/[0.025] border-white/[0.08] text-zinc-300"
+                            : "bg-slate-50 border-slate-200 text-slate-700"
                         )}
+                      >
+                        <span className="font-mono font-bold text-cyan-400">{fullHost}</span>{" "}
+                        {recType === "TXT" ? "has TXT record" : recType === "MX" ? "mail handled by" : "points to"}{" "}
+                        <span className={cn("font-mono font-bold break-all", isDark ? "text-white" : "text-slate-900")}>
+                          {firstTarget || "..."}
+                        </span>
+                        .
                       </div>
-                    );
-                  })()}
-                </div>
 
-                {recType === "MX" && (
-                  <div>
-                    <label
-                      className={cn(
-                        "block text-xs font-medium uppercase tracking-wider mb-1.5",
-                        isDark ? "text-zinc-400" : "text-slate-500"
+                      {isRenamingExisting && (
+                        <p className="text-[11px] text-amber-400 leading-snug">
+                          Editing will replace the existing{" "}
+                          <span className="font-mono font-semibold">
+                            {editingRecord!.name === "@" ? selectedZone.domain : `${editingRecord!.name}.${selectedZone.domain}`} ({editingRecord!.type})
+                          </span>{" "}
+                          record. Use <span className="font-semibold">+ Add Record</span> to add a new subdomain without replacing it.
+                        </p>
                       )}
-                    >
-                      Priority
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={65535}
-                      required
-                      value={recPriority}
-                      onChange={(e) => setRecPriority(e.target.value)}
-                      className={cn(
-                        "w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
-                        isDark
-                          ? "bg-zinc-900/80 border-white/[0.1] text-white"
-                          : "bg-slate-50 border-slate-200 text-slate-900"
-                      )}
-                    />
-                  </div>
-                )}
 
-                <div>
-                  <label
-                    className={cn(
-                      "block text-xs font-medium uppercase tracking-wider mb-1.5",
-                      isDark ? "text-zinc-400" : "text-slate-500"
-                    )}
-                  >
-                    Value / Target (one per line for multiple values)
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={recContent}
-                    onChange={(e) => setRecContent(e.target.value)}
-                    placeholder={getPlaceholderForType(recType)}
-                    className={cn(
-                      "w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
-                      isDark
-                        ? "bg-zinc-900/80 border-white/[0.1] text-white placeholder:text-zinc-600"
-                        : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
-                    )}
-                  />
-                </div>
+                      {/* Type + Name (Cloudflare style) */}
+                      <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-3">
+                        <div>
+                          <label
+                            className={cn(
+                              "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                              isDark ? "text-zinc-400" : "text-slate-500"
+                            )}
+                          >
+                            Type
+                          </label>
+                          <Select
+                            value={recType}
+                            onChange={(val) => setRecType(val)}
+                            options={RECORD_TYPES.map((t) => ({ value: t, label: t }))}
+                            className={cn(
+                              "w-full border rounded-xl px-3.5 py-2.5 text-sm",
+                              isDark
+                                ? "bg-zinc-900/80 border-white/[0.1] text-white"
+                                : "bg-slate-50 border-slate-200 text-slate-900"
+                            )}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            className={cn(
+                              "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                              isDark ? "text-zinc-400" : "text-slate-500"
+                            )}
+                          >
+                            Name <span className="normal-case font-normal text-zinc-500">(use @ for root)</span>
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              required
+                              value={recName}
+                              onChange={(e) => setRecName(e.target.value)}
+                              placeholder="@ or www or proxmox"
+                              className={cn(
+                                "flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
+                                isDark
+                                  ? "bg-zinc-900/80 border-white/[0.1] text-white placeholder:text-zinc-600"
+                                  : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                "text-xs font-mono shrink-0",
+                                isDark ? "text-zinc-500" : "text-slate-500"
+                              )}
+                            >
+                              .{selectedZone.domain}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {recType === "MX" && (
+                        <div>
+                          <label
+                            className={cn(
+                              "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                              isDark ? "text-zinc-400" : "text-slate-500"
+                            )}
+                          >
+                            Priority
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={65535}
+                            required
+                            value={recPriority}
+                            onChange={(e) => setRecPriority(e.target.value)}
+                            className={cn(
+                              "w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
+                              isDark
+                                ? "bg-zinc-900/80 border-white/[0.1] text-white"
+                                : "bg-slate-50 border-slate-200 text-slate-900"
+                            )}
+                          />
+                        </div>
+                      )}
+
+                      {/* Value + TTL side by side */}
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px] gap-3 items-start">
+                        <div>
+                          <label
+                            className={cn(
+                              "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                              isDark ? "text-zinc-400" : "text-slate-500"
+                            )}
+                          >
+                            {valueLabel} <span className="normal-case font-normal text-zinc-500">(multi-line supported)</span>
+                          </label>
+                          <textarea
+                            rows={recType === "TXT" ? 3 : 2}
+                            required
+                            value={recContent}
+                            onChange={(e) => setRecContent(e.target.value)}
+                            placeholder={getPlaceholderForType(recType)}
+                            className={cn(
+                              "w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
+                              isDark
+                                ? "bg-zinc-900/80 border-white/[0.1] text-white placeholder:text-zinc-600"
+                                : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+                            )}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            className={cn(
+                              "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                              isDark ? "text-zinc-400" : "text-slate-500"
+                            )}
+                          >
+                            TTL
+                          </label>
+                          <Select
+                            value={recTtl}
+                            onChange={(val) => setRecTtl(val)}
+                            options={TTL_OPTIONS}
+                            className={cn(
+                              "w-full border rounded-xl px-3.5 py-2.5 text-sm",
+                              isDark
+                                ? "bg-zinc-900/80 border-white/[0.1] text-white"
+                                : "bg-slate-50 border-slate-200 text-slate-900"
+                            )}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
 
                 <div className="flex items-center justify-end gap-2.5 pt-2">
                   <button
@@ -2214,6 +2341,155 @@ export default function DnsDashboardPage() {
         variant="danger"
         isLoading={isDeletingRecord}
       />
+
+      {/* Import DNS Records Modal (Cloudflare / BIND Zone File) */}
+      <AnimatePresence>
+        {showImportModal && selectedZone && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className={cn(
+                "w-full max-w-xl rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto",
+                isDark ? "bg-[#09090b] border-white/[0.1]" : "bg-white border-slate-200"
+              )}
+            >
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h3 className={cn("text-lg font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    Import DNS Records
+                  </h3>
+                  <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Upload or paste a Cloudflare / BIND zone file (.txt) for{" "}
+                    <span className="font-mono font-semibold text-cyan-400">{selectedZone.domain}</span>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowImportModal(false)}
+                  className={cn(
+                    "p-1.5 rounded-lg cursor-pointer",
+                    isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-100 text-slate-500"
+                  )}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleImportSubmit} className="space-y-4">
+                <div>
+                  <label
+                    className={cn(
+                      "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                      isDark ? "text-zinc-400" : "text-slate-500"
+                    )}
+                  >
+                    Upload Zone File (.txt / .zone)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".txt,.zone,text/plain"
+                    onChange={handleImportFileChange}
+                    className={cn(
+                      "w-full text-xs file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-cyan-400 file:text-zinc-950 hover:file:bg-cyan-300 file:cursor-pointer rounded-xl border p-1.5",
+                      isDark
+                        ? "bg-zinc-900/60 border-white/[0.1] text-zinc-300"
+                        : "bg-slate-50 border-slate-200 text-slate-700"
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    className={cn(
+                      "block text-xs font-medium uppercase tracking-wider mb-1.5",
+                      isDark ? "text-zinc-400" : "text-slate-500"
+                    )}
+                  >
+                    Or Paste BIND / Cloudflare Records
+                  </label>
+                  <textarea
+                    rows={7}
+                    value={importBindText}
+                    onChange={(e) => setImportBindText(e.target.value)}
+                    placeholder={`$ORIGIN ${selectedZone.domain}.\n@ 300 IN A 202.10.40.24\nproxmox 60 IN A 103.247.10.61\nwww 300 IN CNAME ${selectedZone.domain}.`}
+                    className={cn(
+                      "w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono focus:outline-none focus:border-cyan-500",
+                      isDark
+                        ? "bg-zinc-900/80 border-white/[0.1] text-white placeholder:text-zinc-600"
+                        : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+                    )}
+                  />
+                </div>
+
+                {importPreview && (
+                  <div
+                    className={cn(
+                      "rounded-xl border p-3 text-xs space-y-2",
+                      isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+                    )}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-cyan-400">
+                        {importPreview.records.length} valid {importPreview.records.length === 1 ? "record" : "records"} ready to import
+                      </span>
+                      {importPreview.skipped.length > 0 && (
+                        <span className="text-amber-400 font-medium">
+                          {importPreview.skipped.length} skipped
+                        </span>
+                      )}
+                    </div>
+                    {importPreview.records.length > 0 && (
+                      <div className="max-h-32 overflow-y-auto space-y-1 font-mono text-[11px]">
+                        {importPreview.records.slice(0, 12).map((r, i) => (
+                          <div key={i} className="flex items-center justify-between gap-2 text-zinc-400">
+                            <span className="truncate">
+                              <span className="text-cyan-400 font-bold">{r.type}</span>{" "}
+                              {r.name === "@" ? selectedZone.domain : `${r.name}.${selectedZone.domain}`}
+                            </span>
+                            <span className="truncate max-w-[200px] text-zinc-300">{r.content}</span>
+                          </div>
+                        ))}
+                        {importPreview.records.length > 12 && (
+                          <div className="text-zinc-500">+{importPreview.records.length - 12} more...</div>
+                        )}
+                      </div>
+                    )}
+                    {importPreview.skipped.length > 0 && (
+                      <div className="text-[11px] text-amber-400/90 max-h-20 overflow-y-auto">
+                        Skipped: {importPreview.skipped.slice(0, 5).join(" • ")}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowImportModal(false)}
+                    className={cn(
+                      "px-4 py-2 rounded-xl text-sm font-medium border cursor-pointer",
+                      isDark
+                        ? "border-white/[0.1] text-zinc-300 hover:bg-white/[0.05]"
+                        : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                    )}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isImporting || !importPreview || importPreview.records.length === 0}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    {isImporting ? "Importing..." : `Import ${importPreview?.records.length || 0} Records`}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

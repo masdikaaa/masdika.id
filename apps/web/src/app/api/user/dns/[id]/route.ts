@@ -15,6 +15,7 @@ import {
   toRecordFqdn,
   validateAndFormatRecordContent,
 } from "@/lib/powerdns";
+import { parseBindZoneFile } from "@/lib/dns-bind";
 
 export const dynamic = "force-dynamic";
 
@@ -143,6 +144,73 @@ export async function PATCH(
       const enabled = Boolean(body?.enabled);
       const dnssec = await setPdnsDnssec(zone.domain, enabled);
       return NextResponse.json({ success: true, dnssec });
+    }
+
+    if (body?.action === "import_bind") {
+      const bindText = typeof body?.bindText === "string" ? body.bindText : "";
+      if (!bindText.trim() || bindText.length > 262_144) {
+        return NextResponse.json(
+          { error: "Zone file content must be between 1 byte and 256 KB" },
+          { status: 400 }
+        );
+      }
+
+      const { records, skipped } = parseBindZoneFile(bindText, zone.domain);
+      if (records.length === 0) {
+        return NextResponse.json(
+          {
+            error:
+              skipped[0] ||
+              "No valid importable DNS records found in the zone file.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const grouped = new Map<
+        string,
+        {
+          name: string;
+          type: SupportedRecordType;
+          ttl: number;
+          values: Set<string>;
+        }
+      >();
+      for (const rec of records) {
+        const key = `${rec.fqdn}|${rec.type}`;
+        let group = grouped.get(key);
+        if (!group) {
+          group = {
+            name: rec.fqdn,
+            type: rec.type,
+            ttl: rec.ttl,
+            values: new Set<string>(),
+          };
+          grouped.set(key, group);
+        }
+        group.values.add(rec.content);
+      }
+
+      const rrsetsToPatch = Array.from(grouped.values())
+        .slice(0, 200)
+        .map((g) => ({
+          name: g.name,
+          type: g.type,
+          ttl: g.ttl,
+          changetype: "REPLACE" as const,
+          records: Array.from(g.values).map((content) => ({
+            content,
+            disabled: false,
+          })),
+        }));
+
+      await patchPdnsZoneRrsets(zone.domain, rrsetsToPatch);
+      return NextResponse.json({
+        success: true,
+        importedCount: records.length,
+        rrsetCount: rrsetsToPatch.length,
+        skipped,
+      });
     }
 
     const action = body?.action === "delete" ? "delete" : "upsert";
