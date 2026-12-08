@@ -1431,7 +1431,7 @@ export async function getNatVpsMetrics(vps: {
   try {
     const { stdout } = await execNatVpsCommand(
       vps,
-      `df -B1 /root 2>/dev/null | awk 'NR==2{print $3}'; awk '/eth0|ens|enp/{gsub(/:/," "); print $2, $10}' /proc/net/dev 2>/dev/null | head -n 1`
+      `df -B1 /root 2>/dev/null | awk 'NR==2{print $3}'; awk '/eth0|ens|enp/{gsub(/:/," "); print $2, $10}' /proc/net/dev 2>/dev/null | head -n 1; free -m 2>/dev/null | awk 'NR==2{print $3}'`
     );
     const lines = stdout.trim().split('\n');
     const diskBytes = parseInt(lines[0] || '0', 10);
@@ -1440,6 +1440,10 @@ export async function getNatVpsMetrics(vps: {
     if (netParts.length >= 2) {
       rxBytes = parseInt(netParts[0] || '0', 10) || 0;
       txBytes = parseInt(netParts[1] || '0', 10) || 0;
+    }
+    const execMemMb = parseInt(lines[2] || '0', 10);
+    if (!isNaN(execMemMb) && execMemMb > 0) {
+      memoryUsedMb = Math.min(vps.memoryMb, Math.max(memoryUsedMb, execMemMb));
     }
   } catch {
     // pod exec optional
