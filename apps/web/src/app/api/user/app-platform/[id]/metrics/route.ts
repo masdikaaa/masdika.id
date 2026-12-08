@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
+import { getAppPlatformK8sClients } from "@/lib/k8s-app-platform";
+import { getSinglePodMetrics } from "@/lib/k8s-metrics";
 
 export async function GET(
   req: NextRequest,
@@ -44,11 +46,34 @@ export async function GET(
       ? 75
       : 110;
 
+    let livePodMetrics: { cpuMillicores: number; memoryMb: number } | null = null;
+    if (isRunning) {
+      try {
+        const { kc, coreApi } = await getAppPlatformK8sClients();
+        const ns = app.k8sNamespace || "app-platform";
+        const podsRes: any = await (coreApi as any).listNamespacedPod({
+          namespace: ns,
+          labelSelector: `app=${app.subdomain}`,
+        });
+        const pods: any[] = podsRes?.items || podsRes?.body?.items || [];
+        const activePod = pods.find((p: any) => p?.status?.phase === "Running" && !p?.metadata?.deletionTimestamp) || pods[0];
+        if (activePod?.metadata?.name) {
+          livePodMetrics = await getSinglePodMetrics(kc, ns, activePod.metadata.name);
+        }
+      } catch {
+        // fallback if metrics-server unavailable
+      }
+    }
+
     const currentMemMb = isRunning
-      ? Math.min(maxMemMb, Math.max(60, baseMemMb + Math.floor(Math.sin(Date.now() / 60000) * 30 + 25)))
+      ? livePodMetrics
+        ? Math.min(maxMemMb, livePodMetrics.memoryMb)
+        : Math.min(maxMemMb, Math.max(60, baseMemMb))
       : 0;
     const currentCpuPct = isRunning
-      ? Math.min(100, Math.max(2, parseFloat((12.5 + Math.sin(Date.now() / 45000) * 8.0).toFixed(1))))
+      ? livePodMetrics
+        ? Math.min(100, parseFloat(((livePodMetrics.cpuMillicores / (maxCpu * 1000)) * 100).toFixed(1)))
+        : 0
       : 0;
     const currentDiskGb = Math.min(maxDiskGb, parseFloat(Math.max(0.4, (maxDiskGb * 0.1) + 0.12).toFixed(2)));
 

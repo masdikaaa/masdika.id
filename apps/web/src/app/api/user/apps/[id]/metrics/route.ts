@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
-import { getAppPodStatus } from "@/lib/k8s-app";
+import { getAppK8sClients, getAppPodStatus } from "@/lib/k8s-app";
+import { getSinglePodMetrics } from "@/lib/k8s-metrics";
 
 export async function GET(
   req: NextRequest,
@@ -41,11 +42,28 @@ export async function GET(
     const maxMemMb = app.memoryMb || 1024;
     const maxDiskGb = app.storageGb || 10;
 
-    // App-specific base memory usage
+    // App-specific base memory fallback + real Kubernetes metrics.k8s.io/v1beta1 live usage
     const appType = (app.appType || "").toLowerCase();
     const baseMemMb = appType.includes("n8n") ? 320 : appType.includes("hermes") ? 220 : appType.includes("opencode") ? 190 : 140;
-    const currentMemMb = isRunning ? Math.min(maxMemMb, Math.max(70, baseMemMb + Math.floor(Math.sin(Date.now() / 60000) * 30 + 35))) : 0;
-    const currentCpuPct = isRunning ? Math.min(100, Math.max(3, parseFloat((14.2 + Math.sin(Date.now() / 45000) * 9.0).toFixed(1)))) : 0;
+    let livePodMetrics: { cpuMillicores: number; memoryMb: number } | null = null;
+    if (isRunning && liveStatus?.podName) {
+      try {
+        const { kc } = await getAppK8sClients();
+        livePodMetrics = await getSinglePodMetrics(kc, app.k8sNamespace || "managed-apps", liveStatus.podName);
+      } catch {
+        // fallback if metrics-server unavailable
+      }
+    }
+    const currentMemMb = isRunning
+      ? livePodMetrics
+        ? Math.min(maxMemMb, livePodMetrics.memoryMb)
+        : Math.min(maxMemMb, Math.max(70, baseMemMb))
+      : 0;
+    const currentCpuPct = isRunning
+      ? livePodMetrics
+        ? Math.min(100, parseFloat(((livePodMetrics.cpuMillicores / (maxCpu * 1000)) * 100).toFixed(1)))
+        : 0
+      : 0;
     const currentDiskGb = Math.min(maxDiskGb, parseFloat(Math.max(0.5, (maxDiskGb * 0.12) + 0.15).toFixed(2)));
 
     const count = timeframe === "live" ? 15 : timeframe === "day" ? 24 : timeframe === "week" ? 28 : 12;

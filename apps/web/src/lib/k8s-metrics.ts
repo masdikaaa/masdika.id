@@ -107,6 +107,42 @@ export function parseK8sMemoryBytes(raw?: string | null): number {
 }
 
 /**
+ * Fetches live CPU (millicores) and Memory (MiB) usage for a specific pod via Kubernetes metrics.k8s.io/v1beta1.
+ */
+export async function getSinglePodMetrics(
+  kc: k8s.KubeConfig,
+  namespace: string,
+  podName: string
+): Promise<{ cpuMillicores: number; memoryMb: number } | null> {
+  try {
+    const customApi = kc.makeApiClient(k8s.CustomObjectsApi);
+    const mRes: any = await (customApi as any).getNamespacedCustomObject({
+      group: 'metrics.k8s.io',
+      version: 'v1beta1',
+      namespace,
+      plural: 'pods',
+      name: podName,
+    });
+    const mBody = mRes?.body || mRes;
+    const containers: any[] = mBody?.containers || [];
+    if (containers.length === 0) return null;
+
+    let totalCpuM = 0;
+    let totalMemBytes = 0;
+    for (const c of containers) {
+      totalCpuM += parseK8sCpuMillicores(String(c?.usage?.cpu || '0'));
+      totalMemBytes += parseK8sMemoryBytes(String(c?.usage?.memory || '0'));
+    }
+    return {
+      cpuMillicores: totalCpuM,
+      memoryMb: Math.round(totalMemBytes / (1024 * 1024)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Classify Kubernetes workload severity consistently with Proxmox VPS Resource Finding thresholds.
  */
 export function classifyK8sSeverity(params: {
