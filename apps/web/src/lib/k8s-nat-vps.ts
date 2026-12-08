@@ -577,6 +577,34 @@ export async function applyNatVpsResources(
   const cpuLimM = Math.max(250, Math.round(vps.cpuShares * 1000));
   const memReqMi = Math.max(128, Math.round(vps.memoryMb * 0.5));
   const memLimMi = Math.max(256, vps.memoryMb);
+
+  // Split purchased CPU & RAM budget strictly across vps + dind so total Pod limits match the plan (never 2x!)
+  const vpsCpuReqM = Math.max(80, Math.round(cpuReqM * 0.4));
+  const dindCpuReqM = Math.max(20, cpuReqM - vpsCpuReqM);
+  const vpsCpuLimM = Math.max(200, Math.round(cpuLimM * 0.35));
+  const dindCpuLimM = Math.max(200, cpuLimM - vpsCpuLimM);
+
+  const vpsMemReqMi = Math.max(96, Math.round(memReqMi * 0.4));
+  const dindMemReqMi = Math.max(64, memReqMi - vpsMemReqMi);
+  const vpsMemLimMi = Math.max(192, Math.round(memLimMi * 0.35));
+  const dindMemLimMi = Math.max(192, memLimMi - vpsMemLimMi);
+
+  const dindEntrypoint = [
+    '(',
+    '  i=0',
+    '  while true; do',
+    '    MEM=$(cat /sys/fs/cgroup/memory.current 2>/dev/null || cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null || echo 0)',
+    '    printf "%s\\n" "$MEM" > /var/run/docker-sock/dind-mem.bytes 2>/dev/null || true',
+    '    if [ $((i % 4)) -eq 0 ]; then',
+    '      DK=$(du -sk /var/lib/docker 2>/dev/null | awk \'{print $1+0}\')',
+    '      printf "%s\\n" "${DK:-0}" > /var/run/docker-sock/dind-disk.kb 2>/dev/null || true',
+    '    fi',
+    '    i=$((i + 1))',
+    '    sleep 3',
+    '  done',
+    ') &',
+    'exec dockerd-entrypoint.sh dockerd --host=unix:///var/run/docker-sock/docker.sock --host=tcp://127.0.0.1:2375',
+  ].join('\n');
   const bootScript = buildNatVpsBootstrapScript(vps.osTemplate);
   const bwMbps = Math.max(100, Number(vps.bandwidthMbps || 100));
   const tcScript = [
@@ -709,8 +737,8 @@ export async function applyNatVpsResources(
               ],
               ports: [{ name: 'ssh', containerPort: 22, protocol: 'TCP' }],
               resources: {
-                requests: { cpu: `${cpuReqM}m`, memory: `${memReqMi}Mi` },
-                limits: { cpu: `${cpuLimM}m`, memory: `${memLimMi}Mi` },
+                requests: { cpu: `${vpsCpuReqM}m`, memory: `${vpsMemReqMi}Mi` },
+                limits: { cpu: `${vpsCpuLimM}m`, memory: `${vpsMemLimMi}Mi` },
               },
               volumeMounts: [
                 { name: 'vps-storage', mountPath: '/usr', subPath: 'usr' },
@@ -739,15 +767,10 @@ export async function applyNatVpsResources(
                 privileged: true,
               },
               env: [{ name: 'DOCKER_TLS_CERTDIR', value: '' }],
-              command: [
-                'dockerd-entrypoint.sh',
-                'dockerd',
-                '--host=unix:///var/run/docker-sock/docker.sock',
-                '--host=tcp://127.0.0.1:2375',
-              ],
+              command: ['sh', '-c', dindEntrypoint],
               resources: {
-                requests: { cpu: '20m', memory: '64Mi' },
-                limits: { cpu: `${cpuLimM}m`, memory: `${memLimMi}Mi` },
+                requests: { cpu: `${dindCpuReqM}m`, memory: `${dindMemReqMi}Mi` },
+                limits: { cpu: `${dindCpuLimM}m`, memory: `${dindMemLimMi}Mi` },
               },
               volumeMounts: [
                 { name: 'docker-run', mountPath: '/var/run/docker-sock' },
@@ -1390,16 +1413,11 @@ export async function getNatVpsMetrics(vps: {
       name: pod.metadata.name,
     });
     const mBody = mRes?.body || mRes;
-    const container = (mBody?.containers || []).find((c: any) => c.name === 'vps') || mBody?.containers?.[0];
-    const cpuRaw = String(container?.usage?.cpu || '0');
-    const memRaw = String(container?.usage?.memory || '0');
-    if (cpuRaw.endsWith('n')) cpuMillicores = Math.round(parseInt(cpuRaw, 10) / 1_000_000);
-    else if (cpuRaw.endsWith('u')) cpuMillicores = Math.round(parseInt(cpuRaw, 10) / 1_000);
-    else if (cpuRaw.endsWith('m')) cpuMillicores = parseInt(cpuRaw, 10);
-
-    if (memRaw.endsWith('Ki')) memoryUsedMb = Math.round(parseInt(memRaw, 10) / 1024);
-    else if (memRaw.endsWith('Mi')) memoryUsedMb = parseInt(memRaw, 10);
-    else if (memRaw.endsWith('Gi')) memoryUsedMb = Math.round(parseInt(memRaw, 10) * 1024);
+    const containers: any[] = mBody?.containers || [];
+    for (const c of containers) {
+      cpuMillicores += parseK8sCpuMillicores(String(c?.usage?.cpu || '0'));
+      memoryUsedMb += parseK8sMemoryMb(String(c?.usage?.memory || '0'));
+    }
   } catch {
     // metrics-server optional
   }
@@ -1496,11 +1514,17 @@ export async function getAllNatVpsLiveUsage(): Promise<Record<string, NatVpsPodU
     for (const m of metricItems) {
       const podName = m?.metadata?.name;
       if (!podName) continue;
-      const container = (m?.containers || []).find((c: any) => c.name === 'vps') || m?.containers?.[0];
-      if (!container) continue;
+      const containers: any[] = m?.containers || [];
+      if (containers.length === 0) continue;
+      let totalCpuM = 0;
+      let totalMemMb = 0;
+      for (const c of containers) {
+        totalCpuM += parseK8sCpuMillicores(String(c?.usage?.cpu || '0'));
+        totalMemMb += parseK8sMemoryMb(String(c?.usage?.memory || '0'));
+      }
       metricsByPodName.set(podName, {
-        cpuMillicores: parseK8sCpuMillicores(String(container?.usage?.cpu || '0')),
-        memoryUsedMb: parseK8sMemoryMb(String(container?.usage?.memory || '0')),
+        cpuMillicores: totalCpuM,
+        memoryUsedMb: totalMemMb,
       });
     }
 

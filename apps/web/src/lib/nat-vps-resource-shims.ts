@@ -47,6 +47,12 @@ elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then
   USED_B=$(cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null || echo 0)
 fi
 [ -n "$USED_B" ] || USED_B=0
+DIND_B=0
+if [ -r /var/run/docker-sock/dind-mem.bytes ]; then
+  DIND_B=$(cat /var/run/docker-sock/dind-mem.bytes 2>/dev/null || echo 0)
+fi
+[ -n "$DIND_B" ] || DIND_B=0
+USED_B=$((USED_B + DIND_B))
 
 awk -v tot="$TOTAL_B" -v used="$USED_B" -v mode="$MODE" '
 function fmt(b,   v) {
@@ -84,6 +90,12 @@ done
 TOTAL_GB="\${NAT_STORAGE_GB:-10}"
 USED_KB=$(du -sk /usr /etc /var /root /home /opt /srv 2>/dev/null | awk '{s+=$1} END{printf "%.0f", s+0}')
 [ -n "$USED_KB" ] || USED_KB=0
+DIND_KB=0
+if [ -r /var/run/docker-sock/dind-disk.kb ]; then
+  DIND_KB=$(cat /var/run/docker-sock/dind-disk.kb 2>/dev/null || echo 0)
+fi
+[ -n "$DIND_KB" ] || DIND_KB=0
+USED_KB=$((USED_KB + DIND_KB))
 
 awk -v gb="$TOTAL_GB" -v ukb="$USED_KB" -v mode="$MODE" '
 function fmt(kb) {
