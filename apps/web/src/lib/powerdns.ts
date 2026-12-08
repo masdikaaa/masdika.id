@@ -390,7 +390,10 @@ export function toZoneFqdn(domain: string): string {
 
 export function toRecordFqdn(nameInput: string, zoneDomain: string): string {
   const zone = normalizeDomain(zoneDomain);
-  const raw = nameInput.trim().toLowerCase();
+  let raw = nameInput.trim().toLowerCase();
+  if (raw.endsWith(`@${zone}`)) {
+    raw = raw.slice(0, -(`@${zone}`.length)).trim();
+  }
 
   if (!raw || raw === "@" || raw === zone || raw === `${zone}.`) {
     return `${zone}.`;

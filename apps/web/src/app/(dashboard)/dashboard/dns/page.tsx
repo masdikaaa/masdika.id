@@ -1296,7 +1296,16 @@ export default function DnsDashboardPage() {
                                   isDark ? "text-white" : "text-slate-900"
                                 )}
                               >
-                                {rec.name === "@" ? selectedZone.domain : rec.name}
+                                                                {rec.name === "@" ? (
+                                  selectedZone.domain
+                                ) : (
+                                  <>
+                                    {rec.name}
+                                    <span className={isDark ? "text-zinc-500 font-normal" : "text-slate-400 font-normal"}>
+                                      .{selectedZone.domain}
+                                    </span>
+                                  </>
+                                )}
                               </span>
                               <span
                                 className={cn(
@@ -1433,7 +1442,16 @@ export default function DnsDashboardPage() {
                                     isDark ? "text-white" : "text-slate-900"
                                   }
                                 >
-                                  {rec.name === "@" ? selectedZone.domain : rec.name}
+                                                                  {rec.name === "@" ? (
+                                  selectedZone.domain
+                                ) : (
+                                  <>
+                                    {rec.name}
+                                    <span className={isDark ? "text-zinc-500 font-normal" : "text-slate-400 font-normal"}>
+                                      .{selectedZone.domain}
+                                    </span>
+                                  </>
+                                )}
                                 </span>
                               </td>
                               <td className="py-3.5 px-3 font-mono text-xs max-w-md">
@@ -1761,7 +1779,7 @@ export default function DnsDashboardPage() {
                       required
                       value={recName}
                       onChange={(e) => setRecName(e.target.value)}
-                      placeholder="@ or www or api"
+                      placeholder="@ or www or proxmox"
                       className={cn(
                         "flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-mono focus:outline-none focus:border-cyan-500",
                         isDark
@@ -1778,6 +1796,45 @@ export default function DnsDashboardPage() {
                       .{selectedZone.domain}
                     </span>
                   </div>
+                  {(() => {
+                    const cleanHost = recName.trim().toLowerCase().replace(new RegExp(`(@|\\.)?${selectedZone.domain.replace(/\./g, "\\.")}\\.?$`), "").replace(/\.+$/, "");
+                    const fullHost = !cleanHost || cleanHost === "@" ? selectedZone.domain : `${cleanHost}.${selectedZone.domain}`;
+                    const firstTarget = recContent.split(/\r?\n/)[0]?.trim();
+                    const isRenamingExisting =
+                      Boolean(editingRecord) &&
+                      (editingRecord!.name !== (cleanHost || "@") || editingRecord!.type !== recType);
+                    return (
+                      <div className="mt-2 space-y-1.5">
+                        <div
+                          className={cn(
+                            "px-3 py-2 rounded-lg border text-[11px] font-mono flex flex-wrap items-center gap-1.5",
+                            isDark
+                              ? "bg-white/[0.025] border-white/[0.07] text-zinc-400"
+                              : "bg-slate-50 border-slate-200 text-slate-600"
+                          )}
+                        >
+                          <span className="font-sans font-semibold text-cyan-400">{fullHost}</span>
+                          {firstTarget && (
+                            <>
+                              <span>→</span>
+                              <span className={isDark ? "text-zinc-200 truncate max-w-[220px]" : "text-slate-800 truncate max-w-[220px]"}>
+                                {firstTarget}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {isRenamingExisting && (
+                          <p className="text-[11px] text-amber-400 leading-snug">
+                            Editing will replace the existing{" "}
+                            <span className="font-mono font-semibold">
+                              {editingRecord!.name === "@" ? selectedZone.domain : `${editingRecord!.name}.${selectedZone.domain}`} ({editingRecord!.type})
+                            </span>{" "}
+                            record. Use <span className="font-semibold">+ Add Record</span> to add a new subdomain without replacing it.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {recType === "MX" && (
