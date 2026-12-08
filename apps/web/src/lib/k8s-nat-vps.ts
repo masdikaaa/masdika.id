@@ -1206,7 +1206,8 @@ export async function deleteNatVpsResources(vps: {
 
 export async function execNatVpsCommand(
   vps: { subdomain: string; k8sNamespace?: string | null },
-  command: string
+  command: string,
+  container: 'vps' | 'dind' = 'vps'
 ): Promise<{ stdout: string; stderr: string; exitCode: number }> {
   const cfg = await getNatVpsClusterConfig();
   const { kc, coreApi } = await getNatVpsK8sClients();
@@ -1245,7 +1246,7 @@ export async function execNatVpsCommand(
       .exec(
         namespace,
         pod.metadata.name,
-        'vps',
+        container,
         ['sh', '-c', command],
         outStream,
         errStream,
@@ -1592,70 +1593,157 @@ export interface NatVpsPodInspection {
   topOffender: string | null;
 }
 
-export async function inspectNatVpsPod(vps: {
-  subdomain: string;
-  k8sNamespace?: string | null;
-}): Promise<NatVpsPodInspection> {
-  const sep = '___MASDIKA_INSPECT_SEP___';
-  const script = [
-    '(ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null || echo "ss/netstat unavailable")',
-    `printf '\\n${sep}\\n'`,
-    '(ps -eo pid,%cpu,%mem,comm,args --sort=-%cpu 2>/dev/null | head -n 16 || ps -o pid,comm,args 2>/dev/null | head -n 16)',
-  ].join('\n');
+function parsePsRssToMb(raw: string): number {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return 0;
+  if (s.endsWith('g')) return Math.round(parseFloat(s) * 1024);
+  if (s.endsWith('m')) return Math.round(parseFloat(s));
+  const kb = parseFloat(s);
+  return Number.isFinite(kb) ? Math.round((kb / 1024) * 10) / 10 : 0;
+}
 
-  const { stdout } = await execNatVpsCommand(vps, script);
-  const parts = stdout.split(sep);
-  const rawSs = (parts[0] || '').trim();
-  const rawPs = (parts[1] || '').trim();
-
-  const sockets: NatVpsSocketEntry[] = [];
-  for (const line of rawSs.split('\n').slice(1)) {
+function parseNetstatOrSsLines(raw: string): NatVpsSocketEntry[] {
+  const entries: NatVpsSocketEntry[] = [];
+  for (const line of raw.split('\n')) {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed || trimmed.startsWith('Netid') || trimmed.startsWith('Proto') || trimmed.startsWith('Active ')) {
+      continue;
+    }
     const cols = trimmed.split(/\s+/);
     if (cols.length < 5) continue;
     const proto = cols[0];
-    const state = cols[1];
-    const localAddr = cols[4] || cols[3] || '';
-    const procMatch = trimmed.match(/users:\(\("([^"]+)",pid=(\d+)/);
-    const process = procMatch ? `${procMatch[1]} (pid ${procMatch[2]})` : cols.slice(6).join(' ') || '-';
-    sockets.push({ proto, state, localAddr, process });
+    // netstat: Proto Recv-Q Send-Q Local Foreign State PID/Program
+    // ss: Netid State Recv-Q Send-Q Local Peer Process
+    const isNetstat = proto.startsWith('tcp') || proto.startsWith('udp');
+    const state = isNetstat && cols[5] === 'LISTEN' ? 'LISTEN' : cols[1];
+    const localAddr = isNetstat ? cols[3] || '' : cols[4] || cols[3] || '';
+    const ssMatch = trimmed.match(/users:\(\("([^"]+)",pid=(\d+)/);
+    const nsMatch = trimmed.match(/(\d+\/\S+)\s*$/);
+    const process = ssMatch
+      ? `${ssMatch[1]} (pid ${ssMatch[2]})`
+      : nsMatch && nsMatch[1] !== '-'
+      ? nsMatch[1]
+      : cols.slice(6).join(' ') || '-';
+    entries.push({ proto, state, localAddr, process });
   }
+  return entries;
+}
 
-  const processes: NatVpsProcessEntry[] = [];
-  for (const line of rawPs.split('\n').slice(1)) {
+export async function inspectNatVpsPod(vps: {
+  subdomain: string;
+  k8sNamespace?: string | null;
+  memoryMb?: number | null;
+}): Promise<NatVpsPodInspection> {
+  const sep = '___MASDIKA_INSPECT_SEP___';
+  const planMemMb = Math.max(128, Number(vps.memoryMb || 512));
+  const vpsScript = [
+    '(ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null || echo "ss/netstat unavailable")',
+    `printf '\\n${sep}\\n'`,
+    '(ps -eo pid,%cpu,rss,comm,args --sort=-rss 2>/dev/null | head -n 16 || ps -o pid,rss,comm,args 2>/dev/null | head -n 16)',
+  ].join('\n');
+  const dindScript = [
+    '(netstat -tulpn 2>/dev/null || ss -tulpn 2>/dev/null || echo "")',
+    `printf '\\n${sep}\\n'`,
+    '(ps -o pid,rss,comm,args 2>/dev/null | head -n 30 || echo "")',
+  ].join('\n');
+
+  const [vpsExec, dindExec] = await Promise.all([
+    execNatVpsCommand(vps, vpsScript, 'vps'),
+    execNatVpsCommand(vps, dindScript, 'dind').catch(() => ({ stdout: '', stderr: '', exitCode: 1 })),
+  ]);
+
+  const vpsParts = vpsExec.stdout.split(sep);
+  const rawSsVps = (vpsParts[0] || '').trim();
+  const rawPsVps = (vpsParts[1] || '').trim();
+
+  const dindParts = (dindExec.stdout || '').split(sep);
+  const rawSsDind = (dindParts[0] || '').trim();
+  const rawPsDind = (dindParts[1] || '').trim();
+
+  const dindSockets = parseNetstatOrSsLines(rawSsDind);
+  const vpsSockets = parseNetstatOrSsLines(rawSsVps);
+  const socketMap = new Map<string, NatVpsSocketEntry>();
+  for (const s of [...vpsSockets, ...dindSockets]) {
+    const normKey = `${s.proto.replace(/6$/, '')}|${s.localAddr}`;
+    const existing = socketMap.get(normKey);
+    if (!existing || (existing.process === '-' && s.process !== '-')) {
+      socketMap.set(normKey, s);
+    }
+  }
+  const sockets = Array.from(socketMap.values());
+
+  const processes: (NatVpsProcessEntry & { _cpuNum: number; _memNum: number })[] = [];
+  // Parse VPS container processes (pid %cpu rss comm args)
+  for (const line of rawPsVps.split('\n').slice(1)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const cols = trimmed.split(/\s+/);
     if (cols.length >= 5 && !isNaN(Number(cols[1]))) {
+      const cpuNum = Number(cols[1]) || 0;
+      const rssMb = parsePsRssToMb(cols[2]);
+      const memPct = Math.min(100, Number(((rssMb / planMemMb) * 100).toFixed(1)));
       processes.push({
         pid: cols[0],
-        cpu: `${cols[1]}%`,
-        mem: `${cols[2]}%`,
+        cpu: `${cpuNum.toFixed(1)}%`,
+        mem: `${memPct.toFixed(1)}%`,
         comm: cols[3],
         args: cols.slice(4).join(' '),
+        _cpuNum: cpuNum,
+        _memNum: memPct,
       });
-    } else if (cols.length >= 2) {
+    } else if (cols.length >= 4) {
+      const rssMb = parsePsRssToMb(cols[1]);
+      const memPct = Math.min(100, Number(((rssMb / planMemMb) * 100).toFixed(1)));
       processes.push({
         pid: cols[0],
         cpu: '-',
-        mem: '-',
-        comm: cols[1],
-        args: cols.slice(2).join(' ') || cols[1],
+        mem: `${memPct.toFixed(1)}%`,
+        comm: cols[2],
+        args: cols.slice(3).join(' ') || cols[2],
+        _cpuNum: 0,
+        _memNum: memPct,
       });
     }
   }
 
-  const topProc = processes.find((p) => p.comm !== 'ps' && p.comm !== 'sh' && p.comm !== 'head');
+  // Parse DinD container processes (BusyBox: pid rss comm args)
+  for (const line of rawPsDind.split('\n').slice(1)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const cols = trimmed.split(/\s+/);
+    if (cols.length < 4) continue;
+    const comm = cols[2];
+    if (comm === 'docker-init' || comm === 'sh' || comm === 'ps' || comm === 'head') continue;
+    const rssMb = parsePsRssToMb(cols[1]);
+    const memPct = Math.min(100, Number(((rssMb / planMemMb) * 100).toFixed(1)));
+    processes.push({
+      pid: `dind:${cols[0]}`,
+      cpu: '-',
+      mem: `${memPct.toFixed(1)}%`,
+      comm,
+      args: cols.slice(3).join(' ') || comm,
+      _cpuNum: 0,
+      _memNum: memPct,
+    });
+  }
+
+  processes.sort((a, b) => b._cpuNum - a._cpuNum || b._memNum - a._memNum);
+
+  const visibleProcesses: NatVpsProcessEntry[] = processes.map(({ _cpuNum, _memNum, ...rest }) => rest);
+  const topProc = processes.find(
+    (p) => p.comm !== 'ps' && p.comm !== 'sh' && p.comm !== 'head' && (p._cpuNum > 0 || p._memNum > 0)
+  ) || processes[0];
   const topOffender = topProc
-    ? `${topProc.comm}${topProc.cpu !== '-' ? ` (${topProc.cpu} CPU)` : ''}`
+    ? topProc._cpuNum > 0
+      ? `${topProc.comm} (${topProc.cpu} CPU)`
+      : `${topProc.comm} (${topProc.mem} RAM)`
     : null;
 
   return {
     sockets,
-    processes,
-    rawSs,
-    rawPs,
+    processes: visibleProcesses.slice(0, 20),
+    rawSs: [rawSsVps, rawSsDind ? `--- dind ---\n${rawSsDind}` : ''].filter(Boolean).join('\n'),
+    rawPs: [rawPsVps, rawPsDind ? `--- dind ---\n${rawPsDind}` : ''].filter(Boolean).join('\n'),
     topOffender,
   };
 }
