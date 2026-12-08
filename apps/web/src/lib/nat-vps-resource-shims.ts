@@ -41,20 +41,31 @@ done
 TOTAL_MB="\${NAT_MEMORY_MB:-512}"
 TOTAL_B=$(awk -v m="$TOTAL_MB" 'BEGIN{ printf "%.0f", m * 1048576 }')
 USED_B=0
-if [ -r /sys/fs/cgroup/memory.current ]; then
+CACHE_B=0
+if [ -r /sys/fs/cgroup/memory.stat ]; then
+  USED_B=$(awk '/^(anon|kernel|kernel_stack|pagetables) /{s+=$2} END{printf "%.0f", s+0}' /sys/fs/cgroup/memory.stat 2>/dev/null || echo 0)
+  CACHE_B=$(awk '/^file /{printf "%.0f", $2+0}' /sys/fs/cgroup/memory.stat 2>/dev/null || echo 0)
+elif [ -r /sys/fs/cgroup/memory.current ]; then
   USED_B=$(cat /sys/fs/cgroup/memory.current 2>/dev/null || echo 0)
 elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then
   USED_B=$(cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null || echo 0)
 fi
 [ -n "$USED_B" ] || USED_B=0
+[ -n "$CACHE_B" ] || CACHE_B=0
 DIND_B=0
 if [ -r /var/run/docker-sock/dind-mem.bytes ]; then
   DIND_B=$(cat /var/run/docker-sock/dind-mem.bytes 2>/dev/null || echo 0)
 fi
 [ -n "$DIND_B" ] || DIND_B=0
 USED_B=$((USED_B + DIND_B))
+DIND_CB=0
+if [ -r /var/run/docker-sock/dind-cache.bytes ]; then
+  DIND_CB=$(cat /var/run/docker-sock/dind-cache.bytes 2>/dev/null || echo 0)
+fi
+[ -n "$DIND_CB" ] || DIND_CB=0
+CACHE_B=$((CACHE_B + DIND_CB))
 
-awk -v tot="$TOTAL_B" -v used="$USED_B" -v mode="$MODE" '
+awk -v tot="$TOTAL_B" -v used="$USED_B" -v cache="$CACHE_B" -v mode="$MODE" '
 function fmt(b,   v) {
   if (mode == "b") return sprintf("%.0f", b)
   if (mode == "k") return sprintf("%.0f", b / 1024)
@@ -67,10 +78,13 @@ function fmt(b,   v) {
 }
 BEGIN {
   if (used + 0 > tot + 0) used = tot
-  free_b = tot - used
+  avail_b = tot - used
+  if (avail_b < 0) avail_b = 0
+  if (cache + 0 > avail_b + 0) cache = avail_b
+  free_b = avail_b - cache
   if (free_b < 0) free_b = 0
   printf "               total        used        free      shared  buff/cache   available\\n"
-  printf "Mem:     %11s %11s %11s %11s %11s %11s\\n", fmt(tot), fmt(used), fmt(free_b), fmt(0), fmt(0), fmt(free_b)
+  printf "Mem:     %11s %11s %11s %11s %11s %11s\\n", fmt(tot), fmt(used), fmt(free_b), fmt(0), fmt(cache), fmt(avail_b)
   printf "Swap:    %11s %11s %11s\\n", fmt(0), fmt(0), fmt(0)
 }'
 `;
