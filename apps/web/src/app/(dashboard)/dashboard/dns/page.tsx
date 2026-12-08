@@ -641,12 +641,12 @@ export default function DnsDashboardPage() {
             <div className="mt-4 space-y-2">
               <div className={cn("h-1.5 w-full rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-100")}>
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-500"
+                  className="h-full rounded-full bg-cyan-500 transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(zones.length > 0 ? 5 : 0, Math.round((zones.length / Math.max(1, maxZones)) * 100)))}%` }}
                 />
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {["0s Master-Slave Sync", "DNSSEC Ready", "Free Hosting"].map((tag) => (
+                {["0s Master-Slave Sync", "DNSSEC Ready", "Free DNS"].map((tag) => (
                   <span
                     key={tag}
                     className={cn(
@@ -669,7 +669,7 @@ export default function DnsDashboardPage() {
               isDark ? "text-zinc-500" : "text-slate-500"
             )}
           >
-            Free authoritative DNS hosting included with your account.
+            Free authoritative DNS service included with your account.
           </p>
         </div>
 
@@ -974,9 +974,14 @@ export default function DnsDashboardPage() {
             : "bg-white border-slate-200 shadow-sm"
         )}
       >
-        <div className="p-4 sm:p-6 space-y-5">
-          {/* Domain Selector Bar */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="divide-y divide-white/[0.06]">
+          {/* Domain Selector Header Bar */}
+          <div
+            className={cn(
+              "px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4",
+              isDark ? "bg-white/[0.015]" : "bg-slate-50/60"
+            )}
+          >
             <div className="w-full lg:w-96">
               <label
                 className={cn(
@@ -1101,14 +1106,15 @@ export default function DnsDashboardPage() {
 
           {/* Pending NS Guidance Banner */}
           {selectedZone && selectedZone.status !== "active" && (
-            <div
-              className={cn(
-                "rounded-xl border p-4 flex items-start gap-3",
-                isDark
-                  ? "bg-cyan-500/5 border-cyan-500/20 text-cyan-200"
-                  : "bg-cyan-50/70 border-cyan-200 text-cyan-900"
-              )}
-            >
+            <div className="px-4 sm:px-6 py-4">
+              <div
+                className={cn(
+                  "rounded-xl border p-4 flex items-start gap-3",
+                  isDark
+                    ? "bg-cyan-500/5 border-cyan-500/20 text-cyan-200"
+                    : "bg-cyan-50/70 border-cyan-200 text-cyan-900"
+                )}
+              >
               <Info
                 className={cn(
                   "w-5 h-5 shrink-0 mt-0.5",
@@ -1142,6 +1148,7 @@ export default function DnsDashboardPage() {
                   )}
                   . Propagation usually completes within a few minutes up to 24 hours.
                 </p>
+              </div>
               </div>
             </div>
           )}
@@ -1181,36 +1188,43 @@ export default function DnsDashboardPage() {
               </button>
             </div>
           ) : selectedZone ? (
-            <div
-              className={cn(
-                "border-t pt-5 space-y-4",
-                isDark ? "border-white/[0.08]" : "border-slate-200/90"
-              )}
-            >
+            <div className="px-4 sm:px-6 py-5 space-y-4">
               {/* Search & Type Filter */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-sm">
-                  <Search
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="relative flex-1 max-w-sm">
+                    <Search
+                      className={cn(
+                        "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2",
+                        isDark ? "text-zinc-500" : "text-slate-400"
+                      )}
+                    />
+                    <input
+                      type="text"
+                      value={recordSearch}
+                      onChange={(e) => {
+                        setRecordSearch(e.target.value);
+                        setRecordPage(1);
+                      }}
+                      placeholder="Search host or record value..."
+                      className={cn(
+                        "w-full pl-10 pr-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:border-cyan-500 transition-colors",
+                        isDark
+                          ? "bg-[#0c0d12] border-white/[0.08] text-white placeholder:text-zinc-500"
+                          : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+                      )}
+                    />
+                  </div>
+                  <span
                     className={cn(
-                      "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2",
-                      isDark ? "text-zinc-500" : "text-slate-400"
-                    )}
-                  />
-                  <input
-                    type="text"
-                    value={recordSearch}
-                    onChange={(e) => {
-                      setRecordSearch(e.target.value);
-                      setRecordPage(1);
-                    }}
-                    placeholder="Search host or record value..."
-                    className={cn(
-                      "w-full pl-10 pr-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:border-cyan-500 transition-colors",
+                      "hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-mono shrink-0",
                       isDark
-                        ? "bg-zinc-900/70 border-white/[0.08] text-white placeholder:text-zinc-500"
-                        : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
+                        ? "bg-white/[0.03] border-white/[0.08] text-zinc-400"
+                        : "bg-slate-50 border-slate-200 text-slate-600"
                     )}
-                  />
+                  >
+                    {filteredRecords.length} {filteredRecords.length === 1 ? "record" : "records"}
+                  </span>
                 </div>
 
                 <div className="w-full sm:w-44">
@@ -1227,7 +1241,7 @@ export default function DnsDashboardPage() {
                     className={cn(
                       "w-full border rounded-xl px-3.5 py-2 text-sm",
                       isDark
-                        ? "bg-zinc-900/70 border-white/[0.08] text-white"
+                        ? "bg-[#0c0d12] border-white/[0.08] text-white"
                         : "bg-slate-50 border-slate-200 text-slate-900"
                     )}
                   />
@@ -1360,22 +1374,27 @@ export default function DnsDashboardPage() {
                   </div>
 
                   {/* Desktop Table */}
-                  <div className="hidden md:block overflow-x-auto w-full">
+                  <div
+                    className={cn(
+                      "hidden md:block overflow-x-auto w-full rounded-xl border",
+                      isDark ? "border-white/[0.07]" : "border-slate-200"
+                    )}
+                  >
                     <table className="w-full min-w-[680px] text-left border-collapse">
                       <thead>
                         <tr
                           className={cn(
                             "border-b text-[11px] font-semibold uppercase tracking-wider",
                             isDark
-                              ? "border-white/[0.08] text-zinc-400"
-                              : "border-slate-200 text-slate-500"
+                              ? "bg-[#0c0d12] border-white/[0.08] text-zinc-400"
+                              : "bg-slate-50 border-slate-200 text-slate-500"
                           )}
                         >
-                          <th className="py-3 px-3">Type</th>
-                          <th className="py-3 px-3">Name</th>
-                          <th className="py-3 px-3">Value</th>
-                          <th className="py-3 px-3">TTL</th>
-                          <th className="py-3 px-3 text-right">Actions</th>
+                          <th className="py-3 px-4">Type</th>
+                          <th className="py-3 px-4">Name</th>
+                          <th className="py-3 px-4">Value</th>
+                          <th className="py-3 px-4">TTL</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody
