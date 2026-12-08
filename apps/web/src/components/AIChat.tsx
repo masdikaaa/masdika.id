@@ -682,6 +682,7 @@ export function AIChat() {
         body: JSON.stringify({
           message: newUserMsg.content,
           sessionId: sessionInfo.sessionId,
+          currentPath: typeof window !== 'undefined' ? window.location.pathname : undefined,
           history: messages.filter(m => m.id !== 'greeting-initial' && !m.id.startsWith('greeting-')).map(m => ({ role: m.role, content: m.content }))
         }),
       });

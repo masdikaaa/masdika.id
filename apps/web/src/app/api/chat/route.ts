@@ -4,6 +4,14 @@ import OpenAI from 'openai';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { buildMemoryContext } from '@/lib/ai-memory';
 import { invalidateSecurityBlockCache } from '@/lib/ip-check';
+import { ensureAppPlansExist } from '@/lib/app-plans-server';
+import { ensureAppPlatformPlansExist } from '@/lib/app-platform-plans-server';
+import { ensureCdnPlansExist } from '@/lib/cdn-plans-server';
+import { ensureDatabasePlansExist } from '@/lib/database-plans-server';
+import { ensureEmailServicePlansExist } from '@/lib/email-service-plans-server';
+import { ensureNatVpsPlansExist } from '@/lib/nat-vps-plans-server';
+import { ensureObjectStoragePlansExist } from '@/lib/object-storage-plans-server';
+import { ensureWhatsAppPlansExist } from '@/lib/wa-plans-server';
 
 // ─── Cache static portfolio data (2 minutes TTL for freshness) ────────────────
 let cachedStaticDataStr: string | null = null;
@@ -150,7 +158,11 @@ export async function POST(req: Request): Promise<Response> {
       return jsonResponse({ error: 'Invalid request body.' }, 400);
     }
 
-    const { message, sessionId } = body;
+    const { message, sessionId, currentPath: rawCurrentPath } = body;
+    const currentPath =
+      typeof rawCurrentPath === 'string' && /^\/[a-zA-Z0-9\-_/]{0,120}$/.test(rawCurrentPath.trim())
+        ? rawCurrentPath.trim()
+        : null;
 
     if (!message) {
       return jsonResponse({ error: 'Message is required.' }, 400);
@@ -301,6 +313,17 @@ export async function POST(req: Request): Promise<Response> {
 
     // 8. Build / serve cached system prompt
     if (!cachedStaticDataStr || Date.now() - lastCacheTime > CACHE_TTL) {
+      await Promise.allSettled([
+        ensureAppPlansExist(),
+        ensureAppPlatformPlansExist(),
+        ensureCdnPlansExist(),
+        ensureDatabasePlansExist(),
+        ensureEmailServicePlansExist(),
+        ensureNatVpsPlansExist(),
+        ensureObjectStoragePlansExist(),
+        ensureWhatsAppPlansExist(),
+      ]);
+
       const [
         projects,
         plans,
@@ -313,6 +336,8 @@ export async function POST(req: Request): Promise<Response> {
         testimonials,
         seriesList,
         vpsPricings,
+        vpsPlans,
+        aiModels,
       ] = await Promise.all([
         prisma.project.findMany({
           where: { status: 'COMPLETED' },
@@ -328,7 +353,7 @@ export async function POST(req: Request): Promise<Response> {
         }),
         prisma.plan.findMany({
           where: { isActive: true },
-          orderBy: { price: 'asc' }
+          orderBy: [{ service: 'asc' }, { price: 'asc' }],
         }),
         prisma.blogPost.findMany({
           where: { published: true },
@@ -397,6 +422,23 @@ export async function POST(req: Request): Promise<Response> {
           take: 50,
         }),
         prisma.vpsPricing.findMany(),
+        prisma.vpsPlan.findMany({
+          where: { isActive: true },
+          orderBy: [{ order: 'asc' }, { monthlyPrice: 'asc' }],
+        }),
+        prisma.aiModel.findMany({
+          where: { isActive: true },
+          select: {
+            modelId: true,
+            name: true,
+            provider: true,
+            contextWindow: true,
+            inputPricePer1M: true,
+            outputPricePer1M: true,
+          },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          take: 100,
+        }),
       ]);
 
       cachedStaticDataStr = `
@@ -411,10 +453,10 @@ Your sole purpose is to assist users with inquiries regarding Masdika's backgrou
    - You are STRICTLY an assistant dedicated to Masdika and Masdika.id.
    - You are AUTHORIZED to answer questions ONLY about:
      a) Masdika: professional background, skills, certifications, work experience, education, portfolio projects, case studies, and contact info.
-     b) Masdika.id Services & Products: Cloud VPS, Managed Kubernetes, Managed Database, Managed Applications, AI Gateway, Object Storage (S3-compatible), File CDN, Private VPC, Cloud Firewall, Reserved IPs, Cloudflare Tunnels, and API Hub.
-     c) Pricing, specifications, hardware/storage (SSD, CPU, RAM, bandwidth), AI Gateway pay-per-token billing in Rupiah (AI Balance + Auto Top-Up), Pay-As-You-Go hourly billing (Cloud VPS, Managed DB, Managed Apps, Object Storage), deposit/top-up, and ordering on Masdika.id.
+     b) Masdika.id Services & Products: Cloud VPS, NAT VPS, App Platform (PaaS), Managed Applications, Managed Database, Managed Kubernetes, AI Gateway, Object Storage (S3-compatible), File CDN, WhatsApp OTP Gateway, Email SMTP & Mail Server, SafeDNS & DNS Pointing, API Hub, Private VPC, Cloud Firewall, Reserved IPs, Cloudflare Tunnels, Linux Mirror (mirror.masdika.id), dan Looking Glass (/lg).
+     c) Pricing, specifications, hardware/storage (SSD, CPU, RAM, bandwidth), AI Gateway pay-per-token billing in Rupiah (AI Balance + Auto Top-Up), Pay-As-You-Go hourly billing (Cloud VPS, NAT VPS, App Platform, Managed DB, Managed Apps, Object Storage, File CDN, WhatsApp OTP, Email SMTP), deposit/top-up, and ordering on Masdika.id.
      d) Masdika.id content: published blog posts, learning series, webinars/events, community groups.
-     e) Technical inquiries directly relevant to deploying, hosting, or configuring applications on Masdika's Cloud VPS, Kubernetes, Managed Database, Managed Apps, or AI Gateway APIs.
+     e) Technical inquiries directly relevant to deploying, hosting, or configuring applications on Masdika's Cloud VPS, NAT VPS, App Platform, Kubernetes, Managed Database, Managed Apps, SafeDNS/DNS Pointing, WhatsApp OTP, Email SMTP, or AI Gateway APIs.
    - STRICT FORBIDDEN TOPICS (NO HOMEWORK, NO EXAMS, NO GENERAL NON-MASDIKA TOPICS):
      * You MUST NOT answer school, college, or university homework, assignments, exam questions, quizzes, or test materials (e.g. general IT theories such as "CIA Triad", "threat vs vulnerability", "digital platform monetization", essays, or prompts formatted like "Kelompok X Materi Y", "Soal No 1", "Tugas", etc.).
      * You MUST NOT answer general math problems (e.g. "1+1", algebra, arithmetic) unrelated to calculating Masdika VPS pricing.
@@ -443,7 +485,7 @@ Your sole purpose is to assist users with inquiries regarding Masdika's backgrou
 10. LINKS: Format all links as Markdown: [Link Text](URL). For emails: [me@masdika.id](mailto:me@masdika.id). For internal pages, always use the full URL (e.g., [Halaman Contact](https://masdika.id/contact), [Blog](https://masdika.id/blog)).
 11. DATE/TIME: Do NOT mention the current time/date unless the user explicitly asks (e.g., "jam berapa?", "hari apa?"). For greetings like "pagi"/"siang"/"malam", just respond with a matching greeting without stating the time.
 12. CONTEXT AWARENESS: Read the full conversation history before responding. Do not repeat information you already provided. Do not contradict your previous answers.
-13. WHEN UNSURE: If the user's question is ambiguous, ask a clarifying question instead of guessing. It is better to ask than to give a wrong answer.
+13. PAGE CONTEXT & WHEN UNSURE: Check USER_CURRENT_PAGE (if provided in system context) first! If the user asks something like "ini harganya berapa?", "fiturnya apa?", or "cara ordernya gimana?" while viewing a specific service page (e.g. /nat-vps, /app-platform, /vps, /managed-db, /managed-apps, /object-storage, /file-cdn, /ai-gateway, /whatsapp-otp, /email, /dns), IMMEDIATELY answer about THAT service using its exact plans/pricing from <subscription_plans> / <vps_plans> / <services>! Only ask a clarifying question if USER_CURRENT_PAGE is generic (like / or /services) and the user hasn't mentioned which service they mean. When listing services, ALWAYS include all relevant services from <services>.
 14. ARTIKEL BLOG & KONTEN TERBARU (SANGAT PENTING & WAJIB AKURAT):
     - Bagian <blog_posts> di bawah ini SUDAH DIURUTKAN SECARA KRONOLOGIS dari yang PALING BARU (nomor 1 paling atas) ke yang lebih lama berdasarkan tanggal rilis publikasinya (createdAt).
     - Artikel nomor 1 bertanda [⭐ ARTIKEL PALING BARU / TERAKHIR DITERBITKAN ⭐] adalah ARTIKEL TERBARU yang dipublikasikan di Masdika.id!
@@ -492,14 +534,19 @@ Location: Sidoarjo, Indonesia
 
 <services>
 IT Consulting & Cloud Hosting Mandiri (Self-Service) di Masdika Cloud:
-- High-Performance Cloud VPS: Berbasis KVM (Proxmox), Pay-As-You-Go (per jam) atau Monthly, Custom CPU/RAM/SSD, Snapshots, Reinstall OS, VNC Console di browser, akses SSH penuh.
+- High-Performance Cloud VPS (/vps): Berbasis KVM (Proxmox), Pay-As-You-Go (per jam) atau Monthly, Custom CPU/RAM/SSD maupun paket preset, Snapshots, Reinstall OS, VNC Console di browser, akses SSH penuh.
+- NAT VPS (/nat-vps): Container/VM Kubernetes-native hemat biaya dengan SSH akses, Web Terminal (ttyd), Docker-in-Docker, Port Forwarding, Custom Domain + Let's Encrypt Auto SSL, serta billing PAYG (per jam) atau Monthly.
+- App Platform / PaaS (/app-platform): Deploy aplikasi langsung dari GitHub / Git repository atau Docker image dengan auto-build, environment variables, custom domain + Auto SSL, serta billing PAYG (per jam) atau Monthly.
+- Managed Applications (/managed-apps): One-click deployment aplikasi berbasis Kubernetes Native (Hermes Agent, 9Router, n8n, OpenCode, OpenClaw) lengkap dengan persistent SSD, Auto SSL, dan billing PAYG / Monthly.
+- Managed Database (/managed-db): PostgreSQL, MySQL, MariaDB, Redis, dan MongoDB berbasis Kubernetes Native dengan deployment otomatis, scaling, koneksi aman, dan billing PAYG / Monthly.
 - Managed Kubernetes: Provisioning cluster Kubernetes (v1.31 - v1.36) secara instan, mendukung multi-node dan add worker node.
-- Managed Database: PostgreSQL, MySQL, MariaDB, Redis, dan MongoDB berbasis Kubernetes Native dengan deployment otomatis, scaling, dan koneksi aman.
-- Managed Applications: One-click deployment aplikasi berbasis Kubernetes Native (Hermes Agent, 9Router, n8n, OpenCode, OpenClaw) lengkap dengan persistent SSD & Let's Encrypt Auto SSL.
-- AI Gateway: Satu API key (masdika_ai_...) untuk 73+ model chat LLM (DeepSeek, GLM, Kimi, MiniMax, Qwen, GPT, Claude, Gemini, Grok, Llama) dan 13 model Image Generation (Seedream, Kling, Vega, Vidu, Hunyuan). Kompatibel dengan OpenAI SDK (/api/ai/openai/v1), Responses API, dan Anthropic SDK / Claude Code (/api/ai/anthropic). Sistem saldo AI Balance terpisah yang bisa di-top up manual atau Auto Top-Up dari Masdika Wallet, dilengkapi Playground (support upload gambar Vision), Image Generator, dan dokumentasi untuk cURL, Node.js, Python, Go, PHP, Codex, Cursor, Cline, opencode, Continue, dan Aider.
-- Object Storage (S3-Compatible) & File CDN: Penyimpanan S3-compatible dengan bucket terisolasi, IAM keys, dan distribusi File CDN cepat.
-- Networking & Edge Security: Private VPC, Cloud Firewall, Reserved IPs, serta Cloudflare Tunnels & DNS integration.
-- API Hub & Developer Tools: Integrasi API untuk otomatisasi infrastruktur Masdika Cloud.
+- AI Gateway (/ai-gateway): Satu API key (masdika_ai_...) untuk 70+ model chat LLM (DeepSeek, GLM, Kimi, MiniMax, Qwen, GPT, Claude, Gemini, Grok, Llama) dan model Image Generation. Kompatibel dengan OpenAI SDK (/api/ai/openai/v1), Responses API, dan Anthropic SDK / Claude Code (/api/ai/anthropic). Sistem saldo AI Balance terpisah yang bisa di-top up manual atau Auto Top-Up dari Masdika Wallet, dilengkapi Playground (support Vision) & Image Generator.
+- Object Storage (S3-Compatible) (/object-storage): Penyimpanan S3-compatible dengan bucket terisolasi, IAM keys, dan zero-downtime upgrade.
+- File CDN (/file-cdn): Distribusi File CDN cepat dengan API upload & bucket terkelola.
+- WhatsApp OTP Gateway (/whatsapp-otp): API Gateway WhatsApp multi-session dengan QR login, webhook real-time, anti-ban rate limiting, dan REST API untuk OTP & notifikasi.
+- Email SMTP & Mail Server (/email): Layanan kirim & terima email custom domain lengkap dengan DKIM/SPF/DMARC, mailbox, REST API, dan delivery logs.
+- SafeDNS & Authoritative DNS Pointing (/dns): GRATIS untuk customer & publik! Authoritative DNS Pointing (ns1.masdika.id, ns2.masdika.id) untuk kelola record A, AAAA, CNAME, MX, TXT, DNSSEC + Public SafeDNS Resolver Port 53 (103.247.10.61 & 202.10.40.24) dan DoH (https://dns1.masdika.id/dns-query & https://dns2.masdika.id/dns-query) dengan filter TrustPositif Komdigi & anti-malware.
+- Networking, Mirror & Developer Tools: Private VPC, Cloud Firewall, Reserved IPs, Cloudflare Tunnels, API Hub, Linux Mirror (https://mirror.masdika.id), dan Looking Glass (/lg).
 - IT Consulting: Cloud Architecture, DevOps (CI/CD), & Web Development.
 </services>
 
@@ -571,17 +618,30 @@ ${testimonials.length > 0 ? testimonials.map(t => `- "${t.text}" — ${t.name} (
 
 <subscription_plans>
 ${plans.length > 0 ? plans.map(p => {
-  const priceStr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(p.price);
+  const priceStr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(p.price);
   let limitsStr = '';
+  let hourlyNote = '';
   if (p.limits) {
     try {
       const parsed = JSON.parse(p.limits);
-      limitsStr = ' (Limits/Kuota: ' + Object.entries(parsed).map(([k, v]) => `${k}=${v}`).join(', ') + ')';
+      if (parsed.hourlyRate) {
+        hourlyNote = ` (~Rp ${Number(parsed.hourlyRate).toLocaleString('id-ID')}/jam PAYG)`;
+      }
+      limitsStr = ' | Specs/Kuota: ' + Object.entries(parsed).map(([k, v]) => `${k}=${v}`).join(', ');
     } catch(e) {}
   }
-  return `- ${p.name} (${p.service.replace('_', ' ')}): ${priceStr}/bulan — ${p.description || ''}${limitsStr}`;
+  return `- [${p.service}] ${p.name}: ${priceStr}/bulan${hourlyNote} — ${p.description || ''}${limitsStr}`;
 }).join('\n') : 'None'}
 </subscription_plans>
+
+<vps_plans>
+${vpsPlans.length > 0 ? vpsPlans.map(vp => `- ${vp.name}: ${vp.cpuCores} vCPU, ${vp.ramGb} GB RAM, ${vp.diskGb} GB ${vp.diskType} — Rp ${Number(vp.monthlyPrice).toLocaleString('id-ID')}/bulan`).join('\n') : 'None'}
+</vps_plans>
+
+<ai_models>
+Daftar model aktif di AI Gateway (tarif dalam Rupiah per 1 juta token):
+${aiModels.length > 0 ? aiModels.map(m => `- ${m.name} (${m.provider}, id: ${m.modelId}, ctx: ${m.contextWindow}): Input Rp ${m.inputPricePer1M.toLocaleString('id-ID')}/1M, Output Rp ${m.outputPricePer1M.toLocaleString('id-ID')}/1M`).join('\n') : 'None'}
+</ai_models>
 
 <vps_pricing>
 Sistem VPS KAMI menagih per-jam (PAYG). Total Bulanan = Total Per Jam x 24 x 30 (720 jam).
@@ -649,7 +709,8 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
 
     const memoryContext = await buildMemoryContext();
 
-    const systemPrompt = `${currentDateTimeStr}\n\n${memoryContext}\n\n${cachedStaticDataStr}`;
+    const currentPageStr = currentPath ? `\nUSER_CURRENT_PAGE: ${currentPath}` : '';
+    const systemPrompt = `${currentDateTimeStr}${currentPageStr}\n\n${memoryContext}\n\n${cachedStaticDataStr}`;
 
     const aiMessages: AIMessage[] = [
       { role: 'system', content: systemPrompt },
