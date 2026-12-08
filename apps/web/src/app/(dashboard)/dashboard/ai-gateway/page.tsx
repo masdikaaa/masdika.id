@@ -111,6 +111,13 @@ interface AiUsageItem {
   cachedTokens: number;
   outputTokens: number;
   costRp: number;
+  listCostRp?: number;
+  savedRp?: number;
+  promoBadge?: string | null;
+  inRate?: number;
+  cacheRate?: number;
+  outRate?: number;
+  isPeak?: boolean;
   latencyMs: number;
   statusCode: number;
   createdAt: string;
@@ -121,6 +128,8 @@ interface MonthModelSummary {
   modelId: string;
   requests: number;
   costRp: number;
+  savedRp?: number;
+  promoBadge?: string | null;
   inputTokens: number;
   cachedTokens: number;
   outputTokens: number;
@@ -3085,11 +3094,18 @@ aider --model openai/glm-5.3
                 <div className={cn('md:hidden divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
                   {paginatedMonthByModel.map((row) => (
                     <div key={row.modelId} className="p-4 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-start justify-between gap-2">
                         <span className="text-xs font-mono font-bold text-cyan-400 truncate">{row.modelId}</span>
-                        <span className={cn('text-xs font-mono font-bold shrink-0', isDark ? 'text-white' : 'text-slate-900')}>
-                          {formatRupiah(row.costRp)}
-                        </span>
+                        <div className="text-right shrink-0">
+                          <div className={cn('text-xs font-mono font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                            {formatRupiah(row.costRp)}
+                          </div>
+                          {(row.savedRp || 0) > 0 && (
+                            <div className="text-[10px] font-mono text-emerald-400">
+                              saved {formatRupiah(row.savedRp || 0)}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-zinc-500 font-mono">
                         <span>{row.requests.toLocaleString('id-ID')} requests</span>
@@ -3110,10 +3126,23 @@ aider --model openai/glm-5.3
                       </div>
                     </div>
                   ))}
-                  <div className={cn('px-4 py-3 flex items-center justify-between text-xs font-bold', isDark ? 'bg-white/[0.02] text-white' : 'bg-slate-50 text-slate-900')}>
-                    <span>Total (all models)</span>
-                    <span className="font-mono text-cyan-400">{formatRupiah(thisMonthByModel.reduce((acc, r) => acc + r.costRp, 0))}</span>
-                  </div>
+                  {(() => {
+                    const totalCharge = thisMonthByModel.reduce((acc, r) => acc + r.costRp, 0);
+                    const totalSaved = thisMonthByModel.reduce((acc, r) => acc + (r.savedRp || 0), 0);
+                    return (
+                      <div className={cn('px-4 py-3 space-y-1 text-xs', isDark ? 'bg-white/[0.02] text-white' : 'bg-slate-50 text-slate-900')}>
+                        <div className="flex items-center justify-between font-bold">
+                          <span>Total (all models)</span>
+                          <span className="font-mono text-cyan-400">{formatRupiah(totalCharge)}</span>
+                        </div>
+                        {totalSaved > 0 && (
+                          <div className="text-[11px] text-emerald-400">
+                            You saved {formatRupiah(totalSaved)} with promos this month — the charges above are after the discount.
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Desktop Table for This Month by Model */}
@@ -3136,22 +3165,42 @@ aider --model openai/glm-5.3
                             {row.inputTokens.toLocaleString('id-ID')} / {row.cachedTokens.toLocaleString('id-ID')} / {row.outputTokens.toLocaleString('id-ID')}
                           </td>
                           <td className={cn('px-5 py-3 text-right font-bold', isDark ? 'text-white' : 'text-slate-900')}>
-                            {formatRupiah(row.costRp)}
+                            <div>{formatRupiah(row.costRp)}</div>
+                            {(row.savedRp || 0) > 0 && (
+                              <div className="text-[10px] font-normal text-emerald-400 mt-0.5">
+                                saved {formatRupiah(row.savedRp || 0)}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className={cn('border-t font-bold', isDark ? 'border-white/[0.08] bg-white/[0.02] text-white' : 'border-slate-200 bg-slate-50 text-slate-900')}>
-                        <td className="px-5 py-3">Total (all models)</td>
-                        <td className="px-4 py-3 text-right font-mono">
-                          {thisMonthByModel.reduce((acc, r) => acc + r.requests, 0).toLocaleString('id-ID')}
-                        </td>
-                        <td className="px-4 py-3 text-right text-zinc-400 font-normal">
-                          {thisMonthByModel.length} models this month
-                        </td>
-                        <td className="px-5 py-3 text-right font-mono text-cyan-400">{formatRupiah(thisMonthByModel.reduce((acc, r) => acc + r.costRp, 0))}</td>
-                      </tr>
+                      {(() => {
+                        const totalCharge = thisMonthByModel.reduce((acc, r) => acc + r.costRp, 0);
+                        const totalSaved = thisMonthByModel.reduce((acc, r) => acc + (r.savedRp || 0), 0);
+                        return (
+                          <tr className={cn('border-t font-bold', isDark ? 'border-white/[0.08] bg-white/[0.02] text-white' : 'border-slate-200 bg-slate-50 text-slate-900')}>
+                            <td className="px-5 py-3" colSpan={totalSaved > 0 ? 2 : 1}>
+                              <div>Total (all models)</div>
+                              {totalSaved > 0 && (
+                                <div className="text-[11px] font-normal text-emerald-400 mt-1">
+                                  You saved {formatRupiah(totalSaved)} with promos this month — the charges above are after the discount.
+                                </div>
+                              )}
+                            </td>
+                            {totalSaved === 0 && (
+                              <td className="px-4 py-3 text-right font-mono">
+                                {thisMonthByModel.reduce((acc, r) => acc + r.requests, 0).toLocaleString('id-ID')}
+                              </td>
+                            )}
+                            <td className="px-4 py-3 text-right text-zinc-400 font-normal">
+                              {thisMonthByModel.length} models this month
+                            </td>
+                            <td className="px-5 py-3 text-right font-mono text-cyan-400">{formatRupiah(totalCharge)}</td>
+                          </tr>
+                        );
+                      })()}
                     </tfoot>
                   </table>
                 </div>
@@ -3283,12 +3332,14 @@ aider --model openai/glm-5.3
                     const isExpanded = Boolean(expandedRequestIds[u.id]);
                     const isOk = u.statusCode >= 200 && u.statusCode < 300;
                     const modelMeta = models.find((m) => m.modelId === u.modelId);
-                    const inRate = modelMeta?.inputPricePer1M ?? 0;
-                    const cacheRate = modelMeta?.cachePricePer1M ?? 0;
-                    const outRate = modelMeta?.outputPricePer1M ?? 0;
+                    const inRate = u.inRate ?? modelMeta?.inputPricePer1M ?? 0;
+                    const cacheRate = u.cacheRate ?? modelMeta?.cachePricePer1M ?? 0;
+                    const outRate = u.outRate ?? modelMeta?.outputPricePer1M ?? 0;
                     const inEst = (u.inputTokens / 1_000_000) * inRate;
                     const cacheEst = (u.cachedTokens / 1_000_000) * cacheRate;
                     const outEst = (u.outputTokens / 1_000_000) * outRate;
+                    const savedRp = u.savedRp ?? 0;
+                    const listCostRp = u.listCostRp ?? u.costRp;
                     return (
                       <div key={u.id} className="p-4 space-y-3">
                         <div className="flex items-start justify-between gap-3">
@@ -3309,9 +3360,19 @@ aider --model openai/glm-5.3
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="text-xs font-mono font-bold text-cyan-400">
-                              {formatRupiah(u.costRp)}
+                            <div className="flex items-center justify-end gap-1.5 text-xs font-mono font-bold">
+                              {savedRp > 0 && (
+                                <span className="text-zinc-500 line-through font-normal text-[11px]">
+                                  {formatRupiah(listCostRp)}
+                                </span>
+                              )}
+                              <span className="text-cyan-400">{formatRupiah(u.costRp)}</span>
                             </div>
+                            {savedRp > 0 && (
+                              <div className="text-[10px] font-mono text-emerald-400 mt-0.5">
+                                Promo {u.promoBadge || ''} · saved {formatRupiah(savedRp)}
+                              </div>
+                            )}
                             <div className={cn('text-[10px] mt-0.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>
                               {new Date(u.createdAt).toLocaleString('id-ID')}
                             </div>
@@ -3373,19 +3434,31 @@ aider --model openai/glm-5.3
                           {isExpanded && (
                             <div className={cn('mt-2 p-3 rounded-xl border text-[11px] font-mono space-y-1.5', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-zinc-500">Input ({u.inputTokens.toLocaleString('id-ID')} x {formatRupiah(inRate)}/1M)</span>
+                                <span className="text-zinc-500">Input ({u.inputTokens.toLocaleString('id-ID')} × {formatRupiah(inRate)}/1M)</span>
                                 <span>Rp {inEst.toFixed(4)}</span>
                               </div>
                               {u.cachedTokens > 0 && (
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-zinc-500">Cached ({u.cachedTokens.toLocaleString('id-ID')} x {formatRupiah(cacheRate)}/1M)</span>
+                                  <span className="text-zinc-500">Cached ({u.cachedTokens.toLocaleString('id-ID')} × {formatRupiah(cacheRate)}/1M)</span>
                                   <span>Rp {cacheEst.toFixed(4)}</span>
                                 </div>
                               )}
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-zinc-500">Output ({u.outputTokens.toLocaleString('id-ID')} x {formatRupiah(outRate)}/1M)</span>
+                                <span className="text-zinc-500">Output ({u.outputTokens.toLocaleString('id-ID')} × {formatRupiah(outRate)}/1M)</span>
                                 <span>Rp {outEst.toFixed(4)}</span>
                               </div>
+                              {savedRp > 0 && (
+                                <>
+                                  <div className={cn('flex items-center justify-between gap-2 pt-1.5 border-t', isDark ? 'border-white/10' : 'border-slate-200')}>
+                                    <span className="text-zinc-400">List price</span>
+                                    <span>{formatRupiah(listCostRp)}</span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-2 text-emerald-400">
+                                    <span>Promo {u.promoBadge || ''}</span>
+                                    <span>- {formatRupiah(savedRp)}</span>
+                                  </div>
+                                </>
+                              )}
                               <div className={cn('flex items-center justify-between gap-2 pt-1.5 border-t font-bold', isDark ? 'border-white/10 text-cyan-400' : 'border-slate-200 text-cyan-700')}>
                                 <span>Charged</span>
                                 <span>{formatRupiah(u.costRp)}</span>
@@ -3418,12 +3491,14 @@ aider --model openai/glm-5.3
                         const isExpanded = Boolean(expandedRequestIds[u.id]);
                         const isOk = u.statusCode >= 200 && u.statusCode < 300;
                         const modelMeta = models.find((m) => m.modelId === u.modelId);
-                        const inRate = modelMeta?.inputPricePer1M ?? 0;
-                        const cacheRate = modelMeta?.cachePricePer1M ?? 0;
-                        const outRate = modelMeta?.outputPricePer1M ?? 0;
+                        const inRate = u.inRate ?? modelMeta?.inputPricePer1M ?? 0;
+                        const cacheRate = u.cacheRate ?? modelMeta?.cachePricePer1M ?? 0;
+                        const outRate = u.outRate ?? modelMeta?.outputPricePer1M ?? 0;
                         const inEst = (u.inputTokens / 1_000_000) * inRate;
                         const cacheEst = (u.cachedTokens / 1_000_000) * cacheRate;
                         const outEst = (u.outputTokens / 1_000_000) * outRate;
+                        const savedRp = u.savedRp ?? 0;
+                        const listCostRp = u.listCostRp ?? u.costRp;
                         return (
                           <Fragment key={u.id}>
                             <tr className={cn(isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50')}>
@@ -3462,7 +3537,19 @@ aider --model openai/glm-5.3
                                 </span>
                               </td>
                               <td className="px-4 py-3 text-right whitespace-nowrap">
-                                <div className="font-mono font-bold text-cyan-400">{formatRupiah(u.costRp)}</div>
+                                <div className="flex items-center justify-end gap-1.5 font-mono font-bold">
+                                  {savedRp > 0 && (
+                                    <span className="text-zinc-500 line-through font-normal text-[11px]">
+                                      {formatRupiah(listCostRp)}
+                                    </span>
+                                  )}
+                                  <span className="text-cyan-400">{formatRupiah(u.costRp)}</span>
+                                </div>
+                                {savedRp > 0 && (
+                                  <div className="text-[10px] font-mono text-emerald-400 mt-0.5">
+                                    Promo {u.promoBadge || ''} · saved {formatRupiah(savedRp)}
+                                  </div>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => toggleExpandRequest(u.id)}
@@ -3482,25 +3569,39 @@ aider --model openai/glm-5.3
                                 <td colSpan={8} className="px-5 py-3">
                                   <div className={cn('p-3.5 rounded-xl border text-xs font-mono space-y-1.5 max-w-2xl', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300' : 'bg-white border-slate-200 text-slate-700')}>
                                     <div className="text-[11px] font-sans text-zinc-500 mb-1">
-                                      Cost calculation breakdown for {u.modelId} (token rates based on current model pricing).
+                                      {u.modelId} {u.isPeak ? 'peak-hour' : modelMeta?.hasPeakPricing ? 'off-peak' : 'standard'} rate breakdown (rounded up to min Rp 1 per request).
                                     </div>
                                     <div className="grid grid-cols-3 gap-2">
                                       <span className="text-zinc-500">Input</span>
-                                      <span>{u.inputTokens.toLocaleString('id-ID')} tokens x {formatRupiah(inRate)} / 1M</span>
+                                      <span>{u.inputTokens.toLocaleString('id-ID')} tokens × {formatRupiah(inRate)} / 1M</span>
                                       <span className="text-right">Rp {inEst.toFixed(4)}</span>
                                     </div>
                                     {u.cachedTokens > 0 && (
                                       <div className="grid grid-cols-3 gap-2">
                                         <span className="text-zinc-500">Cached input</span>
-                                        <span>{u.cachedTokens.toLocaleString('id-ID')} tokens x {formatRupiah(cacheRate)} / 1M</span>
+                                        <span>{u.cachedTokens.toLocaleString('id-ID')} tokens × {formatRupiah(cacheRate)} / 1M</span>
                                         <span className="text-right">Rp {cacheEst.toFixed(4)}</span>
                                       </div>
                                     )}
                                     <div className="grid grid-cols-3 gap-2">
                                       <span className="text-zinc-500">Output</span>
-                                      <span>{u.outputTokens.toLocaleString('id-ID')} tokens x {formatRupiah(outRate)} / 1M</span>
+                                      <span>{u.outputTokens.toLocaleString('id-ID')} tokens × {formatRupiah(outRate)} / 1M</span>
                                       <span className="text-right">Rp {outEst.toFixed(4)}</span>
                                     </div>
+                                    {savedRp > 0 && (
+                                      <>
+                                        <div className={cn('grid grid-cols-3 gap-2 pt-1.5 border-t', isDark ? 'border-white/10' : 'border-slate-200')}>
+                                          <span className="text-zinc-400">List price</span>
+                                          <span />
+                                          <span className="text-right">{formatRupiah(listCostRp)}</span>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-2 text-emerald-400">
+                                          <span>Promo {u.promoBadge || ''}</span>
+                                          <span />
+                                          <span className="text-right">- {formatRupiah(savedRp)}</span>
+                                        </div>
+                                      </>
+                                    )}
                                     <div className={cn('grid grid-cols-3 gap-2 pt-1.5 border-t font-bold', isDark ? 'border-white/10 text-cyan-400' : 'border-slate-200 text-cyan-700')}>
                                       <span>Charged</span>
                                       <span />

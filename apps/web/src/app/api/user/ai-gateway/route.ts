@@ -38,7 +38,7 @@ export async function GET() {
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
-    const [dbUser, config, commitment, models, keys, usageLogs, aggregate, monthAggregate, monthByModel, timelineLogs] =
+    const [dbUser, config, commitment, models, keys, usageLogs, aggregate, monthAggregate, monthByModel, monthLogs, timelineLogs] =
       await Promise.all([
         prisma.user.findUnique({
           where: { id: user.id },
@@ -106,6 +106,17 @@ export async function GET() {
             inputTokens: true,
             cachedTokens: true,
             outputTokens: true,
+          },
+        }),
+        prisma.aiUsageLog.findMany({
+          where: { userId: user.id, createdAt: { gte: monthStart } },
+          select: {
+            modelId: true,
+            inputTokens: true,
+            cachedTokens: true,
+            outputTokens: true,
+            costRp: true,
+            createdAt: true,
           },
         }),
         prisma.aiUsageLog.findMany({
@@ -181,6 +192,95 @@ export async function GET() {
 
     const tokenUsageTimeline = Array.from(timelineMap.values());
 
+    const modelById = new Map(models.map((m) => [m.modelId, m]));
+    const computeUsagePricing = (log: {
+      modelId: string;
+      inputTokens: number;
+      cachedTokens: number;
+      outputTokens: number;
+      costRp: number;
+      createdAt: Date;
+    }) => {
+      const m = modelById.get(log.modelId);
+      if (!m) {
+        return {
+          listCostRp: log.costRp,
+          savedRp: 0,
+          promoBadge: null as string | null,
+          inRate: 0,
+          cacheRate: 0,
+          outRate: 0,
+          isPeak: false,
+        };
+      }
+      const isPeak = Boolean(m.hasPeakPricing && isPeakHourWib(log.createdAt));
+      const peakMult = isPeak ? 1.5 : 1;
+      const inRate = Math.round(applyMarkupPrice(m.inputPricePer1M, config.markupPercent) * peakMult);
+      const cacheRate = Math.round(applyMarkupPrice(m.cachePricePer1M, config.markupPercent) * peakMult);
+      const outRate = Math.round(applyMarkupPrice(m.outputPricePer1M, config.markupPercent) * peakMult);
+
+      const origIn = m.originalInputPricePer1M ?? m.inputPricePer1M;
+      const origCache = m.originalCachePricePer1M ?? m.cachePricePer1M;
+      const origOut = m.originalOutputPricePer1M ?? m.outputPricePer1M;
+      const hasDiscount =
+        origIn > m.inputPricePer1M ||
+        origCache > m.cachePricePer1M ||
+        origOut > m.outputPricePer1M;
+
+      if (!hasDiscount || log.costRp <= 0) {
+        return {
+          listCostRp: log.costRp,
+          savedRp: 0,
+          promoBadge: m.discountBadge || null,
+          inRate,
+          cacheRate,
+          outRate,
+          isPeak,
+        };
+      }
+
+      const listCalc = calculateTokenCostRp(
+        {
+          inputTokens: log.inputTokens,
+          cachedTokens: log.cachedTokens,
+          outputTokens: log.outputTokens,
+        },
+        {
+          inputPricePer1M: origIn,
+          cachePricePer1M: origCache,
+          outputPricePer1M: origOut,
+          hasPeakPricing: m.hasPeakPricing,
+        },
+        config.markupPercent,
+        log.createdAt
+      );
+      const savedRp = Math.max(0, listCalc.costRp - log.costRp);
+      return {
+        listCostRp: log.costRp + savedRp,
+        savedRp,
+        promoBadge: m.discountBadge || null,
+        inRate,
+        cacheRate,
+        outRate,
+        isPeak,
+      };
+    };
+
+    const enrichedUsageLogs = usageLogs.map((u) => ({
+      ...u,
+      ...computeUsagePricing(u),
+    }));
+
+    const savedByModel = new Map<string, number>();
+    let totalSavedThisMonthRp = 0;
+    for (const ml of monthLogs) {
+      const { savedRp } = computeUsagePricing(ml);
+      if (savedRp > 0) {
+        savedByModel.set(ml.modelId, (savedByModel.get(ml.modelId) || 0) + savedRp);
+        totalSavedThisMonthRp += savedRp;
+      }
+    }
+
     const walletBalance = dbUser?.balance ?? user.balance;
     const lockedCommitment = commitment.totalMonthly;
     const availableWalletBalance = Math.max(0, walletBalance - lockedCommitment);
@@ -237,12 +337,14 @@ export async function GET() {
             : undefined,
         })),
         keys,
-        usageLogs,
+        usageLogs: enrichedUsageLogs,
         tokenUsageTimeline,
         thisMonthByModel: monthByModel.map((g) => ({
           modelId: g.modelId,
           requests: g._count.id,
           costRp: g._sum.costRp || 0,
+          savedRp: savedByModel.get(g.modelId) || 0,
+          promoBadge: modelById.get(g.modelId)?.discountBadge || null,
           inputTokens: g._sum.inputTokens || 0,
           cachedTokens: g._sum.cachedTokens || 0,
           outputTokens: g._sum.outputTokens || 0,
@@ -251,6 +353,7 @@ export async function GET() {
           totalRequests: aggregate._count.id || 0,
           totalSpentRp: aggregate._sum.costRp || 0,
           spentThisMonthRp: monthAggregate._sum.costRp || 0,
+          savedThisMonthRp: totalSavedThisMonthRp,
           avgLatencyMs: Math.round(aggregate._avg.latencyMs || 0),
           inputTokens: aggregate._sum.inputTokens || 0,
           cachedTokens: aggregate._sum.cachedTokens || 0,

@@ -1320,6 +1320,19 @@ export default function DashboardOverview() {
           <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
             {appsList.slice((appsPage - 1) * 3, appsPage * 3).map((app) => {
               const isAppActive = app.status === "ACTIVE" || app.status === "RUNNING";
+              const normalizedType = (app.appType || "").toLowerCase();
+              const appIconSrc =
+                normalizedType.includes("9router") || normalizedType.includes("ninerouter")
+                  ? "/images/apps/9router.png"
+                  : normalizedType.includes("hermes")
+                    ? "/images/apps/hermes-agent.png"
+                    : normalizedType.includes("n8n")
+                      ? "/images/apps/n8n.png"
+                      : normalizedType.includes("openclaw")
+                        ? "/images/apps/openclaw.png"
+                        : normalizedType.includes("opencode")
+                          ? "/images/apps/opencode.png"
+                          : null;
               return (
                 <div
                   key={app.id}
@@ -1332,13 +1345,17 @@ export default function DashboardOverview() {
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={cn(
-                          "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+                          "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden",
                           isDark
                             ? "bg-white/[0.03] border-white/[0.08] text-cyan-400"
                             : "bg-slate-50 border-slate-200 text-cyan-700"
                         )}
                       >
-                        <Boxes className="w-5 h-5" />
+                        {appIconSrc ? (
+                          <img src={appIconSrc} alt={app.name} className="w-6 h-6 object-contain rounded-md" />
+                        ) : (
+                          <Boxes className="w-5 h-5" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <h3 className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
