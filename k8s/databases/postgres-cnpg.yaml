@@ -1,0 +1,44 @@
+# ==============================================================================
+# CloudNativePG (CNPG) High Availability PostgreSQL Cluster (Primary + Standby)
+# Automatic failover in seconds + dedicated -rw / -ro / -r Services.
+# ==============================================================================
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: masdika-pg-ha
+  namespace: masdika
+  labels:
+    app.kubernetes.io/part-of: masdika
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  primaryUpdateStrategy: unsupervised
+  enableSuperuserAccess: true
+
+  bootstrap:
+    initdb:
+      database: masdika
+      owner: masdika
+
+  postgresql:
+    parameters:
+      max_connections: "300"
+      shared_buffers: "1GB"
+      effective_cache_size: "3GB"
+      work_mem: "16MB"
+      maintenance_work_mem: "256MB"
+      wal_level: "logical"
+      max_wal_senders: "10"
+      max_replication_slots: "10"
+
+  storage:
+    storageClass: local-path
+    size: 20Gi
+
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "4000m"
+      memory: "6Gi"

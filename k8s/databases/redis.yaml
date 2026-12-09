@@ -116,4 +116,4 @@ spec:
       targetPort: 6379
       name: redis
   selector:
-    app: masdika-redis
+    app: masdika-redis-proxy

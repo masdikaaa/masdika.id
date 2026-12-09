@@ -6,8 +6,20 @@ metadata:
   labels:
     app: masdika-app
 spec:
-  minAvailable: 1
+  minAvailable: 12
   selector:
     matchLabels:
       app: masdika-app
-
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: masdika-pgbouncer-pdb
+  namespace: masdika
+  labels:
+    app: masdika-pgbouncer
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: masdika-pgbouncer

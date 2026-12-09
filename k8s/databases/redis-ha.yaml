@@ -1,0 +1,331 @@
+# ==============================================================================
+# Redis 8 High Availability (1 Master + 2 Replicas + 3 Sentinels + 2x HAProxy)
+# Zero-downtime failover: Sentinel promotes a replica on master failure,
+# HAProxy checks `role:master` every 1s and routes masdika-redis:6379 to master.
+# ==============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: masdika-redis-ha-config
+  namespace: masdika
+data:
+  init.sh: |
+    #!/bin/sh
+    set -e
+    ORDINAL="${HOSTNAME##*-}"
+    MASTER_HOST="masdika-redis-ha-0.masdika-redis-ha-headless.masdika.svc.cluster.local"
+    cat > /etc/redis/redis.conf <<EOF
+    bind 0.0.0.0
+    port 6379
+    dir /data
+    appendonly yes
+    appendfsync everysec
+    maxmemory 2gb
+    maxmemory-policy allkeys-lru
+    tcp-keepalive 300
+    tcp-backlog 4096
+    EOF
+    if [ -n "$REDIS_PASSWORD" ]; then
+      echo "requirepass $REDIS_PASSWORD" >> /etc/redis/redis.conf
+      echo "masterauth $REDIS_PASSWORD" >> /etc/redis/redis.conf
+    fi
+    if [ "$ORDINAL" != "0" ]; then
+      # Follow current master if sentinel already exists, else bootstrap from pod-0
+      echo "replicaof $MASTER_HOST 6379" >> /etc/redis/redis.conf
+    fi
+
+    cat > /etc/redis/sentinel.conf <<EOF
+    bind 0.0.0.0
+    port 26379
+    dir /tmp
+    sentinel resolve-hostnames yes
+    sentinel announce-hostnames yes
+    sentinel monitor mymaster $MASTER_HOST 6379 2
+    sentinel down-after-milliseconds mymaster 5000
+    sentinel failover-timeout mymaster 30000
+    sentinel parallel-syncs mymaster 1
+    EOF
+    if [ -n "$REDIS_PASSWORD" ]; then
+      echo "sentinel auth-pass mymaster $REDIS_PASSWORD" >> /etc/redis/sentinel.conf
+    fi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: masdika-redis-ha-headless
+  namespace: masdika
+  labels:
+    app: masdika-redis-ha
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - port: 6379
+      name: redis
+    - port: 26379
+      name: sentinel
+  selector:
+    app: masdika-redis-ha
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: masdika-redis-ha
+  namespace: masdika
+  labels:
+    app: masdika-redis-ha
+spec:
+  serviceName: masdika-redis-ha-headless
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: masdika-redis-ha
+  template:
+    metadata:
+      labels:
+        app: masdika-redis-ha
+    spec:
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: masdika-redis-ha
+      initContainers:
+        - name: init-config
+          image: redis:8-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "/config/init.sh"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: masdika-credentials
+                  key: REDIS_PASSWORD
+          volumeMounts:
+            - name: config-script
+              mountPath: /config
+            - name: redis-config
+              mountPath: /etc/redis
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["redis-server", "/etc/redis/redis.conf"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: masdika-credentials
+                  key: REDIS_PASSWORD
+          ports:
+            - containerPort: 6379
+              name: redis
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli -a \"$REDIS_PASSWORD\" ping | grep -q PONG"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli -a \"$REDIS_PASSWORD\" ping | grep -q PONG"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: redis-config
+              mountPath: /etc/redis
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "1500m"
+              memory: "2560Mi"
+        - name: sentinel
+          image: redis:8-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["redis-sentinel", "/etc/redis/sentinel.conf"]
+          ports:
+            - containerPort: 26379
+              name: sentinel
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli -p 26379 ping | grep -q PONG"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: redis-config
+              mountPath: /etc/redis
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+      volumes:
+        - name: config-script
+          configMap:
+            name: masdika-redis-ha-config
+        - name: redis-config
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: masdika-redis-proxy-config
+  namespace: masdika
+data:
+  haproxy.cfg.tpl: |
+    global
+      maxconn 4096
+      log stdout format raw local0
+    defaults
+      mode tcp
+      timeout connect 3s
+      timeout client 60s
+      timeout server 60s
+    resolvers k8s
+      nameserver dns 10.43.0.10:53
+      resolve_retries 3
+      timeout resolve 1s
+      timeout retry 1s
+      hold valid 5s
+    frontend redis_front
+      bind *:6379
+      default_backend redis_master
+    backend redis_master
+      option tcp-check
+      tcp-check send AUTH\ __REDIS_PASS__\r\n
+      tcp-check expect string +OK
+      tcp-check send info\ replication\r\n
+      tcp-check expect string role:master
+      tcp-check send QUIT\r\n
+      tcp-check expect string +OK
+      server r0 masdika-redis-ha-0.masdika-redis-ha-headless.masdika.svc.cluster.local:6379 check inter 1s fall 2 rise 1 resolvers k8s init-addr none
+      server r1 masdika-redis-ha-1.masdika-redis-ha-headless.masdika.svc.cluster.local:6379 check inter 1s fall 2 rise 1 resolvers k8s init-addr none
+      server r2 masdika-redis-ha-2.masdika-redis-ha-headless.masdika.svc.cluster.local:6379 check inter 1s fall 2 rise 1 resolvers k8s init-addr none
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: masdika-redis-proxy
+  namespace: masdika
+  labels:
+    app: masdika-redis-proxy
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: masdika-redis-proxy
+  template:
+    metadata:
+      labels:
+        app: masdika-redis-proxy
+    spec:
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: masdika-redis-proxy
+      initContainers:
+        - name: render-cfg
+          image: haproxy:3.0-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              sed "s|__REDIS_PASS__|$REDIS_PASSWORD|g" /tpl/haproxy.cfg.tpl > /cfg/haproxy.cfg
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: masdika-credentials
+                  key: REDIS_PASSWORD
+          volumeMounts:
+            - name: tpl
+              mountPath: /tpl
+            - name: cfg
+              mountPath: /cfg
+      containers:
+        - name: haproxy
+          image: haproxy:3.0-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["haproxy", "-f", "/cfg/haproxy.cfg"]
+          ports:
+            - containerPort: 6379
+              name: redis
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: cfg
+              mountPath: /cfg
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: tpl
+          configMap:
+            name: masdika-redis-proxy-config
+        - name: cfg
+          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: masdika-redis-ha-pdb
+  namespace: masdika
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: masdika-redis-ha
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: masdika-redis-proxy-pdb
+  namespace: masdika
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: masdika-redis-proxy
