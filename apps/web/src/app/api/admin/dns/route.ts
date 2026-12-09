@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-middleware";
 import { prisma } from "@/lib/prisma";
 import { decryptDeterministic } from "@/lib/encryption";
-import { getPdnsPublicInfo, getPdnsZone } from "@/lib/powerdns";
+import { checkNsDelegation, getPdnsPublicInfo, getPdnsZone } from "@/lib/powerdns";
 
 export const dynamic = "force-dynamic";
 
@@ -27,12 +27,36 @@ export async function GET() {
       zones.map(async (z) => {
         let recordCount = 0;
         let dnssecEnabled = false;
-        if (dnsInfo.configured) {
-          try {
-            const pdnsZone = await getPdnsZone(z.domain);
-            recordCount = (pdnsZone.rrsets || []).filter((r) => r.type !== "SOA").length;
-            dnssecEnabled = Boolean(pdnsZone.dnssec);
-          } catch {}
+        let status = z.status;
+
+        const [pdnsZone, nsCheck] = await Promise.all([
+          dnsInfo.configured ? getPdnsZone(z.domain).catch(() => null) : Promise.resolve(null),
+          checkNsDelegation(z.domain).catch(() => ({
+            delegated: false,
+            detectedNs: [],
+            lookupFailed: true,
+          })),
+        ]);
+
+        if (pdnsZone) {
+          recordCount = (pdnsZone.rrsets || []).filter((r) => r.type !== "SOA").length;
+          dnssecEnabled = Boolean(pdnsZone.dnssec);
+        }
+
+        // Never downgrade an already-active zone on a transient DNS lookup failure/timeout
+        const nextStatus = nsCheck.delegated
+          ? "active"
+          : nsCheck.lookupFailed
+            ? z.status
+            : "pending";
+        if (nextStatus !== z.status) {
+          status = nextStatus;
+          await prisma.dnsZone
+            .update({
+              where: { id: z.id },
+              data: { status: nextStatus },
+            })
+            .catch(() => {});
         }
 
         let parsedNs: string[] = dnsInfo.nameservers;
@@ -45,7 +69,7 @@ export async function GET() {
           id: z.id,
           zoneId: z.zoneId,
           domain: z.domain,
-          status: z.status,
+          status,
           nameservers: parsedNs,
           recordCount,
           dnssecEnabled,

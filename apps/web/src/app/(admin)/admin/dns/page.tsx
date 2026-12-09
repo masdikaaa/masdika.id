@@ -88,8 +88,8 @@ export default function AdminDnsPage() {
   const [inspectDnssec, setInspectDnssec] = useState<any>(null);
   const [dnsStats, setDnsStats] = useState<any>(null);
 
-  const fetchZones = async () => {
-    setLoading(true);
+  const fetchZones = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       const [res, statsRes] = await Promise.all([
         fetch("/api/admin/dns", { cache: "no-store" }),
@@ -97,7 +97,7 @@ export default function AdminDnsPage() {
       ]);
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to load DNS zones");
+        if (!silent) toast.error(data.error || "Failed to load DNS zones");
         return;
       }
       setZones(data.zones || []);
@@ -107,9 +107,9 @@ export default function AdminDnsPage() {
         if (statsJson.available) setDnsStats(statsJson);
       }
     } catch {
-      toast.error("An error occurred while loading DNS zones");
+      if (!silent) toast.error("An error occurred while loading DNS zones");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -117,12 +117,7 @@ export default function AdminDnsPage() {
     fetchZones();
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
-        fetch("/api/admin/dns/stats", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((statsJson) => {
-            if (statsJson?.available) setDnsStats(statsJson);
-          })
-          .catch(() => {});
+        fetchZones(true);
       }
     }, 10000);
     return () => clearInterval(interval);
@@ -249,7 +244,7 @@ export default function AdminDnsPage() {
             PowerDNS Settings
           </Link>
           <button
-            onClick={fetchZones}
+            onClick={() => fetchZones(false)}
             disabled={loading}
             className="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl justify-center text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors disabled:opacity-50"
           >

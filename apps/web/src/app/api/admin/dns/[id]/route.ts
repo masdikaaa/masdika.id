@@ -42,7 +42,12 @@ export async function GET(
       checkNsDelegation(zone.domain),
     ]);
 
-    const newStatus = nsCheck.delegated ? "active" : "pending";
+    // Never downgrade an already-active zone on a transient DNS lookup failure/timeout
+    const newStatus = nsCheck.delegated
+      ? "active"
+      : nsCheck.lookupFailed
+        ? zone.status
+        : "pending";
     if (newStatus !== zone.status) {
       await prisma.dnsZone.update({
         where: { id: zone.id },
