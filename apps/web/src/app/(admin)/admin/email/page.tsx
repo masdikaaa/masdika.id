@@ -364,13 +364,14 @@ export default function AdminEmailSmtpPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setShowCreateUnlimited(true)}
-            className="h-10 px-3.5 rounded-xl justify-center text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="h-10 px-3 rounded-xl justify-center text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" /> Create Unlimited Email
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Create Unlimited</span>
           </button>
           <button
             type="button"
@@ -382,16 +383,16 @@ export default function AdminEmailSmtpPage() {
               }
             }}
             className={cn(
-              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition-colors',
+              'h-10 px-3 rounded-xl justify-center text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap',
               isDark
                 ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20'
                 : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
             )}
           >
-            <Inbox className="w-3.5 h-3.5" />
+            <Inbox className="w-3.5 h-3.5 shrink-0" />
             <span>Admin Email</span>
             {adminEmailServices.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-cyan-400/20 text-cyan-300">
+              <span className={cn('px-1.5 py-0.5 rounded-md text-[10px] font-mono', isDark ? 'bg-cyan-400/20 text-cyan-300' : 'bg-cyan-100 text-cyan-800')}>
                 {adminEmailServices.reduce((acc, s) => acc + (s.mailboxes?.length || 0), 0)}
               </span>
             )}
@@ -399,21 +400,21 @@ export default function AdminEmailSmtpPage() {
           <Link
             href="/admin/settings?tab=smtp"
             className={cn(
-              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border flex items-center gap-1.5 transition-colors',
+              'h-10 px-3 rounded-xl justify-center text-xs font-bold border flex items-center gap-1.5 transition-colors whitespace-nowrap',
               isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             )}
           >
-            <Settings className="w-3.5 h-3.5 text-cyan-400" /> SMTP Settings
+            <Settings className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> SMTP Settings
           </Link>
           <button
             type="button"
             onClick={fetchMonitor}
             className={cn(
-              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors',
+              'h-10 px-3 rounded-xl justify-center text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap',
               isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             )}
           >
-            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} /> Refresh
+            <RefreshCw className={cn('w-3.5 h-3.5 shrink-0', loading && 'animate-spin')} /> Refresh
           </button>
         </div>
       </div>
@@ -778,13 +779,13 @@ export default function AdminEmailSmtpPage() {
       {/* 24h Outbound Abuse & Bounce Log Monitor */}
       <div className={cn('rounded-2xl border overflow-hidden', isDark ? 'bg-[#111115] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm')}>
         <div className={cn('px-5 py-4 border-b flex items-center justify-between gap-3', isDark ? 'border-white/[0.08]' : 'border-slate-200')}>
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-              <ShieldAlert className="w-4 h-4" />
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-bold">24h Abuse &amp; Bounce Telemetry</h2>
-              <p className={cn('text-[11px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+              <p className={cn('text-[11px] leading-relaxed mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                 Monitor recent SMTP bounces, spam rejections, and transient deferrals across all customers ({stats.totalDelivered24h ?? 0} sent • {stats.totalBounced24h ?? 0} bounced • {stats.totalDeferred24h ?? 0} deferred in 24h).
               </p>
             </div>
@@ -994,60 +995,71 @@ export default function AdminEmailSmtpPage() {
                   ))}
                 </div>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm sm:text-base font-bold truncate">{managingService.name}</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-                      {managingService.planName} • No Limit Mode
-                    </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm sm:text-base font-bold truncate">{managingService.name}</h3>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                          {managingService.planName} • No Limit Mode
+                        </span>
+                      </div>
+                      <p className={cn('text-xs truncate mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                        {managingService.user?.name} ({managingService.user?.email}) • {managingService.mailboxes?.length || 0} Mailboxes
+                      </p>
+                    </div>
                   </div>
-                  <p className={cn('text-xs truncate', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                    {managingService.user?.name} ({managingService.user?.email}) • {managingService.mailboxes?.length || 0} Mailboxes
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setManagingServiceId(null)}
+                    aria-label="Close"
+                    className={cn('sm:hidden p-2 rounded-xl border cursor-pointer shrink-0', isDark ? 'border-white/10 text-zinc-400 hover:text-white' : 'border-slate-200 text-slate-500 hover:text-slate-900')}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <div className={cn('p-1 rounded-xl border flex items-center gap-1', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className={cn('p-1 rounded-xl border grid grid-cols-2 sm:flex items-center gap-1 w-full sm:w-auto', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceTab('mailboxes')}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors text-center',
+                        workspaceTab === 'mailboxes' ? 'bg-cyan-400 text-slate-950' : isDark ? 'text-zinc-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      Mailboxes ({managingService.mailboxes?.length || 0})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('webmail');
+                        if (!selectedWebmailMailboxId && managingService.mailboxes?.length > 0) {
+                          setSelectedWebmailMailboxId(managingService.mailboxes[0].id);
+                        }
+                      }}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors flex items-center justify-center gap-1.5',
+                        workspaceTab === 'webmail' ? 'bg-cyan-400 text-slate-950' : isDark ? 'text-zinc-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      <Inbox className="w-3.5 h-3.5" /> Webmail
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setWorkspaceTab('mailboxes')}
-                    className={cn(
-                      'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors',
-                      workspaceTab === 'mailboxes' ? 'bg-cyan-400 text-slate-950' : isDark ? 'text-zinc-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                    )}
+                    onClick={() => setManagingServiceId(null)}
+                    aria-label="Close"
+                    className={cn('hidden sm:flex p-2 rounded-xl border cursor-pointer shrink-0', isDark ? 'border-white/10 text-zinc-400 hover:text-white' : 'border-slate-200 text-slate-500 hover:text-slate-900')}
                   >
-                    Mailboxes ({managingService.mailboxes?.length || 0})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWorkspaceTab('webmail');
-                      if (!selectedWebmailMailboxId && managingService.mailboxes?.length > 0) {
-                        setSelectedWebmailMailboxId(managingService.mailboxes[0].id);
-                      }
-                    }}
-                    className={cn(
-                      'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5',
-                      workspaceTab === 'webmail' ? 'bg-cyan-400 text-slate-950' : isDark ? 'text-zinc-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                    )}
-                  >
-                    <Inbox className="w-3.5 h-3.5" /> Webmail
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setManagingServiceId(null)}
-                  className={cn('p-2 rounded-xl border cursor-pointer', isDark ? 'border-white/10 text-zinc-400 hover:text-white' : 'border-slate-200 text-slate-500 hover:text-slate-900')}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
               </div>
             </div>
 
