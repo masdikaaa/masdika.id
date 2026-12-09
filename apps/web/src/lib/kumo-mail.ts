@@ -164,8 +164,24 @@ export async function provisionMailboxOnNode(params: {
   email: string;
   password: string;
   quotaMb: number;
+  disableStrictFromCheck?: boolean;
+  discardIncoming?: boolean;
 }): Promise<void> {
   await mailAgentRequest('/mailboxes', { method: 'POST', body: params });
+}
+
+export async function updateMailboxSettingsOnNode(params: {
+  email: string;
+  disableStrictFromCheck: boolean;
+  discardIncoming: boolean;
+}): Promise<void> {
+  await mailAgentRequest(`/mailboxes/${encodeURIComponent(params.email)}/settings`, {
+    method: 'PATCH',
+    body: {
+      disableStrictFromCheck: params.disableStrictFromCheck,
+      discardIncoming: params.discardIncoming,
+    },
+  }).catch(() => {});
 }
 
 export async function setMailboxSuspendedOnNode(email: string, suspended: boolean): Promise<void> {

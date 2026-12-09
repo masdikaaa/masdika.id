@@ -1654,6 +1654,8 @@ model EmailMailbox {
   quotaMb     Int          @default(1024)
   isActive    Boolean      @default(true)
   isSuspended Boolean      @default(false)
+  disableStrictFromCheck Boolean @default(false)
+  discardIncoming        Boolean @default(false)
   lastLoginAt DateTime?
 
   // Sender Identity & Signature (Webmail)

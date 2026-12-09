@@ -65,8 +65,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         throw Object.assign(new Error('Service must be RUNNING to add domains.'), { status: 403 });
       }
 
+      const isUnlimited = service.planName === 'MAIL-UNLIMITED' || (user.role === 'ADMIN' && service.hourlyRate === 0);
       const customDomainsCount = service.domains.filter((d) => d.domain !== DEFAULT_SHARED_MAIL_DOMAIN).length;
-      if (customDomainsCount >= service.maxDomains) {
+      if (!isUnlimited && customDomainsCount >= service.maxDomains) {
         throw Object.assign(
           new Error(`Custom domain limit reached (${service.maxDomains} max for ${service.planName}).`),
           { status: 400 }

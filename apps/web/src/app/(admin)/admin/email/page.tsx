@@ -22,9 +22,18 @@ import {
   Activity,
   Wallet,
   ShieldAlert,
+  Plus,
+  Inbox,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Copy,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Pagination } from '@/components/ui/Pagination';
+import { WebmailClient } from '@/components/email/WebmailClient';
 
 export default function AdminEmailSmtpPage() {
   const { theme } = useTheme();
@@ -45,6 +54,38 @@ export default function AdminEmailSmtpPage() {
   const [suspendTarget, setSuspendTarget] = useState<any>(null);
   const [suspendReason, setSuspendReason] = useState<string>('Suspended by Administrator');
   const [actingId, setActingId] = useState<number | null>(null);
+
+  // Admin Unlimited Email Creation & Workspace (Mailboxes + Webmail)
+  const [showCreateUnlimited, setShowCreateUnlimited] = useState(false);
+  const [newUnlimitedName, setNewUnlimitedName] = useState('Masdika Admin Mail');
+  const [creatingUnlimited, setCreatingUnlimited] = useState(false);
+
+  const [managingServiceId, setManagingServiceId] = useState<number | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<'mailboxes' | 'webmail'>('mailboxes');
+  const [selectedWebmailMailboxId, setSelectedWebmailMailboxId] = useState<number | ''>('');
+
+  // Admin Create Mailbox form
+  const [mbDomainId, setMbDomainId] = useState<number | ''>('');
+  const [mbCustomDomain, setMbCustomDomain] = useState('');
+  const [mbUseCustomDomain, setMbUseCustomDomain] = useState(false);
+  const [mbLocalPart, setMbLocalPart] = useState('');
+  const [mbPassword, setMbPassword] = useState('');
+  const [mbQuotaMb, setMbQuotaMb] = useState('10240');
+  const [mbDisableStrictFromCheck, setMbDisableStrictFromCheck] = useState(false);
+  const [mbDiscardIncoming, setMbDiscardIncoming] = useState(false);
+  const [creatingMailbox, setCreatingMailbox] = useState(false);
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<number, string>>({});
+  const [editingMailbox, setEditingMailbox] = useState<any | null>(null);
+  const [editMbPassword, setEditMbPassword] = useState('');
+  const [editMbQuota, setEditMbQuota] = useState('');
+  const [editMbDisableStrictFrom, setEditMbDisableStrictFrom] = useState(false);
+  const [editMbDiscardIncoming, setEditMbDiscardIncoming] = useState(false);
+  const [savingMailboxEdit, setSavingMailboxEdit] = useState(false);
+
+  const managingService = useMemo(
+    () => services.find((s) => s.id === managingServiceId) || null,
+    [services, managingServiceId],
+  );
 
   const fetchMonitor = async () => {
     setLoading(true);
@@ -70,6 +111,136 @@ export default function AdminEmailSmtpPage() {
   useEffect(() => {
     fetchMonitor();
   }, []);
+
+  const handleCreateUnlimitedService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingUnlimited(true);
+    try {
+      const res = await fetch('/api/admin/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newUnlimitedName.trim() || 'Masdika Admin Mail' }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to create unlimited email service');
+      toast.success('Unlimited Admin Email service created!');
+      setShowCreateUnlimited(false);
+      await fetchMonitor();
+      if (json.service?.id) {
+        setManagingServiceId(json.service.id);
+        setWorkspaceTab('mailboxes');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to create email service');
+    } finally {
+      setCreatingUnlimited(false);
+    }
+  };
+
+  const openWorkspace = (svc: any, initialTab: 'mailboxes' | 'webmail' = 'mailboxes') => {
+    setManagingServiceId(svc.id);
+    setWorkspaceTab(initialTab);
+    setMbDomainId(svc.domains?.[0]?.id || '');
+    setMbUseCustomDomain(false);
+    setMbCustomDomain('');
+    if (svc.mailboxes?.length > 0) {
+      setSelectedWebmailMailboxId(svc.mailboxes[0].id);
+    } else {
+      setSelectedWebmailMailboxId('');
+    }
+  };
+
+  const handleAdminCreateMailbox = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!managingService) return;
+    setCreatingMailbox(true);
+    try {
+      const res = await fetch('/api/admin/email/mailboxes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceId: managingService.id,
+          ...(mbUseCustomDomain ? { customDomain: mbCustomDomain.trim() } : { domainId: Number(mbDomainId) }),
+          localPart: mbLocalPart.trim(),
+          password: mbPassword,
+          quotaMb: Number(mbQuotaMb) || 10240,
+          disableStrictFromCheck: mbDisableStrictFromCheck,
+          discardIncoming: mbDiscardIncoming,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to create mailbox');
+      toast.success(`Mailbox ${json.data.email} created!`);
+      setMbLocalPart('');
+      setMbPassword('');
+      setMbCustomDomain('');
+      setMbDisableStrictFromCheck(false);
+      setMbDiscardIncoming(false);
+      await fetchMonitor();
+      if (json.data?.id) setSelectedWebmailMailboxId(json.data.id);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to create mailbox');
+    } finally {
+      setCreatingMailbox(false);
+    }
+  };
+
+  const handleRevealAdminPassword = async (mailboxId: number) => {
+    if (revealedPasswords[mailboxId]) {
+      const copy = { ...revealedPasswords };
+      delete copy[mailboxId];
+      setRevealedPasswords(copy);
+      return;
+    }
+    const res = await fetch(`/api/admin/email/mailboxes?mailboxId=${mailboxId}`);
+    const json = await res.json();
+    if (res.ok && json.password) {
+      setRevealedPasswords((prev) => ({ ...prev, [mailboxId]: json.password }));
+    } else {
+      toast.error(json.error || 'Failed to reveal password');
+    }
+  };
+
+  const handleSaveMailboxEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMailbox) return;
+    setSavingMailboxEdit(true);
+    try {
+      const res = await fetch('/api/admin/email/mailboxes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mailboxId: editingMailbox.id,
+          ...(editMbPassword.trim().length >= 8 ? { password: editMbPassword.trim() } : {}),
+          ...(Number(editMbQuota) >= 50 ? { quotaMb: Number(editMbQuota) } : {}),
+          disableStrictFromCheck: editMbDisableStrictFrom,
+          discardIncoming: editMbDiscardIncoming,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to update mailbox');
+      toast.success(`Mailbox ${editingMailbox.email} updated`);
+      setEditingMailbox(null);
+      await fetchMonitor();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update mailbox');
+    } finally {
+      setSavingMailboxEdit(false);
+    }
+  };
+
+  const handleDeleteAdminMailbox = async (mb: any) => {
+    try {
+      const res = await fetch(`/api/admin/email/mailboxes?mailboxId=${mb.id}`, { method: 'DELETE' });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed to delete mailbox');
+      toast.success(`Mailbox ${mb.email} deleted`);
+      if (selectedWebmailMailboxId === mb.id) setSelectedWebmailMailboxId('');
+      await fetchMonitor();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to delete mailbox');
+    }
+  };
 
   const executeSuspend = async () => {
     if (!suspendTarget) return;
@@ -152,7 +323,14 @@ export default function AdminEmailSmtpPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowCreateUnlimited(true)}
+            className="h-10 px-3.5 rounded-xl justify-center text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" /> Create Unlimited Email
+          </button>
           <Link
             href="/admin/settings?tab=smtp"
             className={cn(
@@ -402,6 +580,18 @@ export default function AdminEmailSmtpPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
+                              onClick={() => openWorkspace(svc, 'mailboxes')}
+                              className={cn(
+                                'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer',
+                                isDark
+                                  ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20'
+                                  : 'border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100'
+                              )}
+                            >
+                              <Inbox className="w-3 h-3" /> Manage &amp; Webmail
+                            </button>
+                            <button
+                              type="button"
                               disabled={actingId === svc.id}
                               onClick={() => {
                                 setSuspendTarget(svc);
@@ -469,6 +659,16 @@ export default function AdminEmailSmtpPage() {
                         {svc.mailboxes?.length || 0}/{svc.maxMailboxes} MBX • {svc.domains?.length || 0} Dom
                       </span>
                       <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openWorkspace(svc, 'mailboxes')}
+                          className={cn(
+                            'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer',
+                            isDark ? 'border-cyan-500/30 text-cyan-400' : 'border-cyan-200 text-cyan-700'
+                          )}
+                        >
+                          <Inbox className="w-3 h-3" /> Webmail
+                        </button>
                         <button
                           type="button"
                           disabled={actingId === svc.id}
@@ -645,6 +845,439 @@ export default function AdminEmailSmtpPage() {
         variant="danger"
         isLoading={actingId === terminateTarget?.id}
       />
+
+      {/* Create Unlimited Admin Email Service Modal */}
+      {showCreateUnlimited && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !creatingUnlimited && setShowCreateUnlimited(false)}>
+          <div
+            className={cn('w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.1]' : 'bg-white border-slate-200')}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={cn('px-5 py-4 border-b flex items-center justify-between', isDark ? 'bg-[#121216] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-cyan-400" />
+                <h3 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>Create Unlimited Admin Email</h3>
+              </div>
+              <button type="button" onClick={() => setShowCreateUnlimited(false)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateUnlimitedService} className="p-5 space-y-4 text-xs">
+              <div>
+                <label className={cn('font-semibold block mb-1.5', isDark ? 'text-zinc-300' : 'text-slate-700')}>Service Label</label>
+                <input
+                  type="text"
+                  required
+                  value={newUnlimitedName}
+                  onChange={(e) => setNewUnlimitedName(e.target.value)}
+                  placeholder="e.g. Masdika Official Mail"
+                  className={cn(
+                    'w-full h-10 rounded-xl px-3 border focus:outline-none focus:border-cyan-400 text-xs',
+                    isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                  )}
+                />
+              </div>
+              <div className={cn('rounded-xl border p-3 space-y-1', isDark ? 'bg-cyan-500/[0.05] border-cyan-500/20 text-zinc-300' : 'bg-cyan-50 border-cyan-200 text-slate-700')}>
+                <div className="font-bold text-cyan-400">Admin Unlimited Plan (Rp 0/hr)</div>
+                <div>• No billing deduction &amp; never auto-suspended</div>
+                <div>• Unlimited mailboxes, custom domains &amp; Webmail included</div>
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" onClick={() => setShowCreateUnlimited(false)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 hover:text-white cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingUnlimited}
+                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {creatingUnlimited ? 'Creating...' : 'Create Service'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Email & Webmail Workspace Modal (No Limitations) */}
+      {managingService && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onClick={() => setManagingServiceId(null)}>
+          <div
+            className={cn('w-full max-w-6xl rounded-2xl border shadow-2xl flex flex-col max-h-[92vh] overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.1] text-white' : 'bg-white border-slate-200 text-slate-900')}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Workspace Header */}
+            <div className={cn('px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3', isDark ? 'bg-[#111116] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm sm:text-base font-bold truncate">{managingService.name}</h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                      {managingService.planName} • No Limit Mode
+                    </span>
+                  </div>
+                  <p className={cn('text-xs truncate', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                    {managingService.user?.name} ({managingService.user?.email}) • {managingService.mailboxes?.length || 0} Mailboxes
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className={cn('p-1 rounded-xl border flex items-center gap-1', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200')}>
+                  <button
+                    type="button"
+                    onClick={() => setWorkspaceTab('mailboxes')}
+                    className={cn(
+                      'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors',
+                      workspaceTab === 'mailboxes' ? 'bg-cyan-400 text-slate-950' : isDark ? 'text-zinc-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    )}
+                  >
+                    Mailboxes ({managingService.mailboxes?.length || 0})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkspaceTab('webmail');
+                      if (!selectedWebmailMailboxId && managingService.mailboxes?.length > 0) {
+                        setSelectedWebmailMailboxId(managingService.mailboxes[0].id);
+                      }
+                    }}
+                    className={cn(
+                      'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5',
+                      workspaceTab === 'webmail' ? 'bg-cyan-400 text-slate-950' : isDark ? 'text-zinc-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    )}
+                  >
+                    <Inbox className="w-3.5 h-3.5" /> Webmail
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setManagingServiceId(null)}
+                  className={cn('p-2 rounded-xl border cursor-pointer', isDark ? 'border-white/10 text-zinc-400 hover:text-white' : 'border-slate-200 text-slate-500 hover:text-slate-900')}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Workspace Body */}
+            <div className="p-5 overflow-y-auto flex-1 space-y-5">
+              {workspaceTab === 'mailboxes' && (
+                <>
+                  {/* Admin Create Mailbox Form (Unlimited) */}
+                  <form
+                    onSubmit={handleAdminCreateMailbox}
+                    className={cn('rounded-2xl border p-4 space-y-3', isDark ? 'bg-[#0d0e13] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-bold">Create Mailbox (Unlimited Quota &amp; Count)</div>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer text-cyan-400">
+                        <input
+                          type="checkbox"
+                          checked={mbUseCustomDomain}
+                          onChange={(e) => setMbUseCustomDomain(e.target.checked)}
+                          className="accent-cyan-500 cursor-pointer"
+                        />
+                        Use new custom domain
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={mbLocalPart}
+                        onChange={(e) => setMbLocalPart(e.target.value)}
+                        placeholder="username (e.g. admin)"
+                        className={cn(
+                          'h-10 rounded-xl px-3 border text-xs font-mono focus:outline-none focus:border-cyan-400',
+                          isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                        )}
+                      />
+                      {mbUseCustomDomain ? (
+                        <input
+                          type="text"
+                          required
+                          value={mbCustomDomain}
+                          onChange={(e) => setMbCustomDomain(e.target.value)}
+                          placeholder="domain (e.g. mail.masdika.id)"
+                          className={cn(
+                            'h-10 rounded-xl px-3 border text-xs font-mono focus:outline-none focus:border-cyan-400',
+                            isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                          )}
+                        />
+                      ) : (
+                        <select
+                          value={mbDomainId}
+                          onChange={(e) => setMbDomainId(Number(e.target.value))}
+                          className={cn(
+                            'h-10 rounded-xl px-3 border text-xs font-mono focus:outline-none focus:border-cyan-400',
+                            isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                          )}
+                        >
+                          {(managingService.domains || []).map((d: any) => (
+                            <option key={d.id} value={d.id}>
+                              @{d.domain}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <input
+                        type="text"
+                        required
+                        minLength={8}
+                        value={mbPassword}
+                        onChange={(e) => setMbPassword(e.target.value)}
+                        placeholder="Password (min 8 chars)"
+                        className={cn(
+                          'h-10 rounded-xl px-3 border text-xs font-mono focus:outline-none focus:border-cyan-400',
+                          isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                        )}
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          min={50}
+                          value={mbQuotaMb}
+                          onChange={(e) => setMbQuotaMb(e.target.value)}
+                          placeholder="Quota MB"
+                          title="Quota in MB (default 10240 MB = 10 GB)"
+                          className={cn(
+                            'w-28 h-10 rounded-xl px-3 border text-xs font-mono focus:outline-none focus:border-cyan-400',
+                            isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                          )}
+                        />
+                        <button
+                          type="submit"
+                          disabled={creatingMailbox}
+                          className="flex-1 h-10 px-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          {creatingMailbox ? 'Creating...' : 'Create'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+                      <label className={cn('inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none', isDark ? 'text-zinc-300' : 'text-slate-700')}>
+                        <input
+                          type="checkbox"
+                          checked={mbDisableStrictFromCheck}
+                          onChange={(e) => setMbDisableStrictFromCheck(e.target.checked)}
+                          className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
+                        />
+                        <span>Disable strict &quot;From&quot; header check</span>
+                      </label>
+                      <label className={cn('inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none', isDark ? 'text-zinc-300' : 'text-slate-700')}>
+                        <input
+                          type="checkbox"
+                          checked={mbDiscardIncoming}
+                          onChange={(e) => setMbDiscardIncoming(e.target.checked)}
+                          className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
+                        />
+                        <span className="inline-flex items-center gap-1">
+                          Discard all incoming email
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        </span>
+                      </label>
+                    </div>
+                  </form>
+
+                  {/* Mailboxes List */}
+                  <div className="space-y-2.5">
+                    {(managingService.mailboxes || []).length === 0 ? (
+                      <div className={cn('rounded-2xl border p-8 text-center text-xs', isDark ? 'border-white/[0.08] text-zinc-500' : 'border-slate-200 text-slate-500')}>
+                        No mailboxes yet. Create your first mailbox above.
+                      </div>
+                    ) : (
+                      managingService.mailboxes.map((mb: any) => (
+                        <div
+                          key={mb.id}
+                          className={cn(
+                            'p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                            isDark ? 'bg-[#0d0e13] border-white/[0.08]' : 'bg-white border-slate-200'
+                          )}
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
+                              <span className="text-sm font-bold font-mono">{mb.email}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(mb.email);
+                                  toast.success('Email copied');
+                                }}
+                                className="text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                              {mb.disableStrictFromCheck && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                                  Flexible From
+                                </span>
+                              )}
+                              {mb.discardIncoming && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 inline-flex items-center gap-1">
+                                  <AlertTriangle className="w-3 h-3" /> Discard Incoming
+                                </span>
+                              )}
+                            </div>
+                            <div className={cn('text-xs font-mono flex items-center gap-2 flex-wrap', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                              <span>Quota: {mb.quotaMb || 10240} MB</span>
+                              <span>•</span>
+                              <span>Password: {revealedPasswords[mb.id] || '••••••••••••'}</span>
+                              <button type="button" onClick={() => handleRevealAdminPassword(mb.id)} className="text-cyan-400 hover:text-cyan-300 cursor-pointer">
+                                {revealedPasswords[mb.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMailbox(mb);
+                                setEditMbPassword('');
+                                setEditMbQuota(String(mb.quotaMb || 10240));
+                                setEditMbDisableStrictFrom(Boolean(mb.disableStrictFromCheck));
+                                setEditMbDiscardIncoming(Boolean(mb.discardIncoming));
+                              }}
+                              className={cn(
+                                'h-9 px-3 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer',
+                                isDark ? 'border-white/10 text-zinc-300 hover:text-white' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                              )}
+                            >
+                              <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> Settings
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedWebmailMailboxId(mb.id);
+                                setWorkspaceTab('webmail');
+                              }}
+                              className={cn(
+                                'h-9 px-3 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer',
+                                isDark ? 'bg-cyan-500/10 border-cyan-500/25 text-cyan-400 hover:bg-cyan-500/20' : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+                              )}
+                            >
+                              <Inbox className="w-3.5 h-3.5" /> Open Webmail
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAdminMailbox(mb)}
+                              className="h-9 px-3 rounded-xl text-xs font-bold border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+
+              {workspaceTab === 'webmail' && (
+                <WebmailClient
+                  serviceId={String(managingService.id)}
+                  mailboxes={managingService.mailboxes || []}
+                  selectedMailboxId={selectedWebmailMailboxId}
+                  onSelectMailbox={(id) => setSelectedWebmailMailboxId(id)}
+                  isDark={isDark}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Admin Mailbox Settings Modal */}
+      {editingMailbox && (
+        <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => !savingMailboxEdit && setEditingMailbox(null)}>
+          <div
+            className={cn('w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden', isDark ? 'bg-[#09090b] border-white/[0.12] text-white' : 'bg-white border-slate-200 text-slate-900')}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={cn('px-5 py-4 border-b flex items-center justify-between', isDark ? 'bg-[#121216] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-cyan-400" />
+                <h3 className="text-sm font-bold">Mailbox Settings</h3>
+              </div>
+              <button type="button" onClick={() => setEditingMailbox(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveMailboxEdit} className="p-5 space-y-4 text-xs">
+              <div>
+                <div className="text-[11px] text-zinc-400">Mailbox</div>
+                <div className="text-sm font-bold font-mono">{editingMailbox.email}</div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">New Password (optional)</label>
+                  <input
+                    type="password"
+                    minLength={8}
+                    value={editMbPassword}
+                    onChange={(e) => setEditMbPassword(e.target.value)}
+                    placeholder="Keep current"
+                    className={cn('w-full h-10 rounded-xl px-3 border text-xs font-mono', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white' : 'bg-slate-50 border-slate-200')}
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Quota (MB)</label>
+                  <input
+                    type="number"
+                    min={50}
+                    value={editMbQuota}
+                    onChange={(e) => setEditMbQuota(e.target.value)}
+                    className={cn('w-full h-10 rounded-xl px-3 border text-xs font-mono', isDark ? 'bg-[#0a0a0c] border-white/[0.08] text-white' : 'bg-slate-50 border-slate-200')}
+                  />
+                </div>
+              </div>
+              <div className={cn('rounded-xl border p-3.5 space-y-2.5', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+                <label className="flex items-center gap-2.5 font-medium cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={editMbDisableStrictFrom}
+                    onChange={(e) => setEditMbDisableStrictFrom(e.target.checked)}
+                    className="w-4 h-4 rounded accent-cyan-500 cursor-pointer"
+                  />
+                  <span>Disable strict &quot;From&quot; header check</span>
+                </label>
+                <label className="flex items-center gap-2.5 font-medium cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={editMbDiscardIncoming}
+                    onChange={(e) => setEditMbDiscardIncoming(e.target.checked)}
+                    className="w-4 h-4 rounded accent-cyan-500 cursor-pointer"
+                  />
+                  <span className="inline-flex items-center gap-1.5">
+                    Discard all incoming email
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  </span>
+                </label>
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button type="button" onClick={() => setEditingMailbox(null)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 hover:text-white cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingMailboxEdit}
+                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingMailboxEdit ? 'Saving...' : 'Save Settings'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

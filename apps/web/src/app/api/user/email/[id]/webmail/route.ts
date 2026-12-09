@@ -82,7 +82,12 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   const query = (req.nextUrl.searchParams.get('q') || '').trim().toLowerCase();
 
   const mb = await prisma.emailMailbox.findFirst({
-    where: { id: mailboxId, serviceId, userId: user.id, isSuspended: false },
+    where: {
+      id: mailboxId,
+      serviceId,
+      ...(user.role === 'ADMIN' ? {} : { userId: user.id }),
+      isSuspended: false,
+    },
     include: { service: { select: { status: true } } },
   });
   if (!mb || mb.service.status !== 'RUNNING') {

@@ -34,6 +34,8 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
             quotaMb: true,
             isActive: true,
             isSuspended: true,
+            disableStrictFromCheck: true,
+            discardIncoming: true,
             lastLoginAt: true,
             displayName: true,
             organization: true,

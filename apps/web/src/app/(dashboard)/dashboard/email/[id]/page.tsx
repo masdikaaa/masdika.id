@@ -92,6 +92,8 @@ function EmailServiceDetailContent() {
   const [mbDomainOpen, setMbDomainOpen] = useState(false);
   const [mbLocalPart, setMbLocalPart] = useState("");
   const [mbPassword, setMbPassword] = useState("");
+  const [mbDisableStrictFromCheck, setMbDisableStrictFromCheck] = useState(false);
+  const [mbDiscardIncoming, setMbDiscardIncoming] = useState(false);
   const [showMbPassword, setShowMbPassword] = useState(false);
   const [addingMb, setAddingMb] = useState(false);
   const [revealedPasswords, setRevealedPasswords] = useState<Record<number, string>>({});
@@ -147,8 +149,15 @@ function EmailServiceDetailContent() {
   const [terminating, setTerminating] = useState(false);
 
   // Change Mailbox Password Modal
-  const [changePasswordTarget, setChangePasswordTarget] = useState<{ id: number; email: string } | null>(null);
+  const [changePasswordTarget, setChangePasswordTarget] = useState<{
+    id: number;
+    email: string;
+    disableStrictFromCheck?: boolean;
+    discardIncoming?: boolean;
+  } | null>(null);
   const [newMailboxPassword, setNewMailboxPassword] = useState("");
+  const [editDisableStrictFromCheck, setEditDisableStrictFromCheck] = useState(false);
+  const [editDiscardIncoming, setEditDiscardIncoming] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
   // Upgrade Plan Modal
@@ -163,8 +172,9 @@ function EmailServiceDetailContent() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!changePasswordTarget || !newMailboxPassword.trim()) return;
-    if (newMailboxPassword.length < 8) {
+    if (!changePasswordTarget) return;
+    const trimmedPass = newMailboxPassword.trim();
+    if (trimmedPass.length > 0 && trimmedPass.length < 8) {
       toast.error("Password must be at least 8 characters");
       return;
     }
@@ -175,23 +185,25 @@ function EmailServiceDetailContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mailboxId: changePasswordTarget.id,
-          password: newMailboxPassword,
+          ...(trimmedPass.length >= 8 ? { password: trimmedPass } : {}),
+          disableStrictFromCheck: editDisableStrictFromCheck,
+          discardIncoming: editDiscardIncoming,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to update password");
+        toast.error(data.error || "Failed to update mailbox settings");
         return;
       }
-      toast.success(data.message || "Password updated successfully!");
-      // Update revealedPasswords cache if present
-      if (revealedPasswords[changePasswordTarget.id]) {
-        setRevealedPasswords((prev) => ({ ...prev, [changePasswordTarget.id]: newMailboxPassword }));
+      toast.success(data.message || "Mailbox settings updated successfully!");
+      if (trimmedPass.length >= 8 && revealedPasswords[changePasswordTarget.id]) {
+        setRevealedPasswords((prev) => ({ ...prev, [changePasswordTarget.id]: trimmedPass }));
       }
       setChangePasswordTarget(null);
       setNewMailboxPassword("");
+      await loadService();
     } catch {
-      toast.error("Failed to update password");
+      toast.error("Failed to update mailbox settings");
     } finally {
       setChangingPassword(false);
     }
@@ -333,13 +345,21 @@ function EmailServiceDetailContent() {
       const res = await fetch(`/api/user/email/${serviceId}/mailboxes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domainId: Number(mbDomainId), localPart: mbLocalPart.trim(), password: mbPassword }),
+        body: JSON.stringify({
+          domainId: Number(mbDomainId),
+          localPart: mbLocalPart.trim(),
+          password: mbPassword,
+          disableStrictFromCheck: mbDisableStrictFromCheck,
+          discardIncoming: mbDiscardIncoming,
+        }),
       });
       const json = await res.json();
       if (!res.ok) return toast.error(json.error || "Failed to create mailbox");
       toast.success(`Mailbox ${json.data.email} created!`);
       setMbLocalPart("");
       setMbPassword("");
+      setMbDisableStrictFromCheck(false);
+      setMbDiscardIncoming(false);
       await loadService();
     } finally {
       setAddingMb(false);
@@ -1174,6 +1194,32 @@ function EmailServiceDetailContent() {
               <Plus className="w-4 h-4" />
               {addingMb ? "Creating..." : "Create Mailbox"}
             </button>
+
+            <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+              <label className={cn("inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-300" : "text-slate-700")}>
+                <input
+                  type="checkbox"
+                  disabled={service.status === "SUSPENDED"}
+                  checked={mbDisableStrictFromCheck}
+                  onChange={(e) => setMbDisableStrictFromCheck(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
+                />
+                <span>Disable strict &quot;From&quot; header check</span>
+              </label>
+              <label className={cn("inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-300" : "text-slate-700")}>
+                <input
+                  type="checkbox"
+                  disabled={service.status === "SUSPENDED"}
+                  checked={mbDiscardIncoming}
+                  onChange={(e) => setMbDiscardIncoming(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
+                />
+                <span className="inline-flex items-center gap-1">
+                  Discard all incoming email
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                </span>
+              </label>
+            </div>
           </form>
 
           <div className="space-y-2.5">
@@ -1187,6 +1233,16 @@ function EmailServiceDetailContent() {
                     {mb.autoresponderEnabled && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                         Auto-reply Active
+                      </span>
+                    )}
+                    {mb.disableStrictFromCheck && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                        Flexible From
+                      </span>
+                    )}
+                    {mb.discardIncoming && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 inline-flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" /> Discard Incoming
                       </span>
                     )}
                   </div>
@@ -1262,7 +1318,14 @@ function EmailServiceDetailContent() {
                     type="button"
                     disabled={service.status === "SUSPENDED"}
                     onClick={() => {
-                      setChangePasswordTarget({ id: mb.id, email: mb.email });
+                      setChangePasswordTarget({
+                        id: mb.id,
+                        email: mb.email,
+                        disableStrictFromCheck: Boolean(mb.disableStrictFromCheck),
+                        discardIncoming: Boolean(mb.discardIncoming),
+                      });
+                      setEditDisableStrictFromCheck(Boolean(mb.disableStrictFromCheck));
+                      setEditDiscardIncoming(Boolean(mb.discardIncoming));
                       setNewMailboxPassword("");
                     }}
                     className={cn(
@@ -1275,7 +1338,7 @@ function EmailServiceDetailContent() {
                     )}
                   >
                     <KeyRound className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span className="truncate">Change Password</span>
+                    <span className="truncate">Settings</span>
                   </button>
                   <button
                     type="button"
@@ -1648,7 +1711,7 @@ function EmailServiceDetailContent() {
             <div className={cn("px-5 py-4 border-b flex items-center justify-between gap-3", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
               <div className="flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-cyan-400" />
-                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Change Mailbox Password</h3>
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Mailbox Settings &amp; Password</h3>
               </div>
               <button
                 type="button"
@@ -1660,29 +1723,51 @@ function EmailServiceDetailContent() {
               </button>
             </div>
             <form onSubmit={handleChangePassword}>
-              <div className="p-5 space-y-3.5 text-xs">
+              <div className="p-5 space-y-4 text-xs">
                 <div>
                   <span className={cn("font-medium text-[11px] block", isDark ? "text-zinc-400" : "text-slate-500")}>Mailbox Address</span>
                   <span className={cn("font-mono font-bold text-sm", isDark ? "text-white" : "text-slate-900")}>{changePasswordTarget.email}</span>
                 </div>
                 <div className="space-y-1.5">
-                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>New Password</label>
+                  <label className={cn("font-semibold block", isDark ? "text-zinc-300" : "text-slate-700")}>New Password (optional)</label>
                   <input
                     type="password"
-                    required
                     minLength={8}
                     maxLength={128}
                     value={newMailboxPassword}
                     onChange={(e) => setNewMailboxPassword(e.target.value)}
-                    placeholder="Enter new strong password (min. 8 chars)"
+                    placeholder="Leave empty to keep current password"
                     className={cn(
                       "w-full h-10 rounded-xl px-3 border focus:outline-none focus:border-cyan-400 font-mono text-xs",
                       isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
                     )}
                   />
                   <p className="text-[10px] text-zinc-500">
-                    This password will be immediately updated on the SMTP submission relay and Dovecot IMAP server.
+                    When filled, password is updated immediately on SMTP submission relay and Dovecot IMAP.
                   </p>
+                </div>
+                <div className={cn("rounded-xl border p-3.5 space-y-2.5", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                  <label className={cn("flex items-center gap-2.5 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-200" : "text-slate-800")}>
+                    <input
+                      type="checkbox"
+                      checked={editDisableStrictFromCheck}
+                      onChange={(e) => setEditDisableStrictFromCheck(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
+                    />
+                    <span>Disable strict &quot;From&quot; header check</span>
+                  </label>
+                  <label className={cn("flex items-center gap-2.5 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-200" : "text-slate-800")}>
+                    <input
+                      type="checkbox"
+                      checked={editDiscardIncoming}
+                      onChange={(e) => setEditDiscardIncoming(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="inline-flex items-center gap-1.5">
+                      Discard all incoming email
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    </span>
+                  </label>
                 </div>
               </div>
               <div className={cn("px-5 py-3 border-t flex items-center justify-end gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
@@ -1696,16 +1781,16 @@ function EmailServiceDetailContent() {
                 </button>
                 <button
                   type="submit"
-                  disabled={changingPassword || newMailboxPassword.length < 8}
+                  disabled={changingPassword || (newMailboxPassword.trim().length > 0 && newMailboxPassword.trim().length < 8)}
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm"
                 >
                   {changingPassword ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Updating...</span>
+                      <span>Saving...</span>
                     </>
                   ) : (
-                    <span>Update Password</span>
+                    <span>Save Settings</span>
                   )}
                 </button>
               </div>
