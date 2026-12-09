@@ -2418,6 +2418,21 @@ svg[data-refresh-spin="true"] {
 }
 
 /* ===== Unified Tactile & Staggered Motion System (Customer & Admin Panels) ===== */
+@keyframes panel-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-motion .panel-page-enter {
+  animation: panel-route-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes panel-card-in {
   from {
     opacity: 0;
@@ -2497,6 +2512,7 @@ svg[data-refresh-spin="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .panel-motion .panel-page-enter,
   .panel-motion .panel-page-enter .grid > * {
     animation: none !important;
   }
