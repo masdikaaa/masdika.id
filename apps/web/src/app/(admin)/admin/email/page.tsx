@@ -85,6 +85,37 @@ export default function AdminEmailSmtpPage() {
   const [deleteMailboxTarget, setDeleteMailboxTarget] = useState<any | null>(null);
   const [deletingMailbox, setDeletingMailbox] = useState(false);
 
+  const adminEmailServices = useMemo(
+    () => services.filter((s) => s.planName === 'MAIL-UNLIMITED'),
+    [services],
+  );
+  const customerServices = useMemo(
+    () => services.filter((s) => s.planName !== 'MAIL-UNLIMITED'),
+    [services],
+  );
+
+  const customerStats = useMemo(() => {
+    const runningCount = customerServices.filter((s) => s.status === 'RUNNING').length;
+    const suspendedCount = customerServices.filter((s) => s.status === 'SUSPENDED').length;
+    const totalMailboxes = customerServices.reduce((acc, s) => acc + (s.mailboxes?.length || 0), 0);
+    const totalDomains = customerServices.reduce((acc, s) => acc + (s.domains?.length || 0), 0);
+    const totalHourlyRevenue = customerServices
+      .filter((s) => s.status === 'RUNNING')
+      .reduce((acc, s) => acc + (s.hourlyRate || 0), 0);
+    const highRiskCount = customerServices.filter(
+      (s) => s.telemetry24h?.abuseRisk === 'HIGH' || s.telemetry24h?.abuseRisk === 'MEDIUM',
+    ).length;
+    return {
+      totalServices: customerServices.length,
+      runningCount,
+      suspendedCount,
+      totalMailboxes,
+      totalDomains,
+      totalHourlyRevenue,
+      highRiskCount,
+    };
+  }, [customerServices]);
+
   const managingService = useMemo(
     () => services.find((s) => s.id === managingServiceId) || null,
     [services, managingServiceId],
@@ -295,7 +326,7 @@ export default function AdminEmailSmtpPage() {
   };
 
   const filteredServices = useMemo(() => {
-    return services.filter((svc) => {
+    return customerServices.filter((svc) => {
       if (statusFilter === 'running' && svc.status !== 'RUNNING') return false;
       if (statusFilter === 'suspended' && svc.status !== 'SUSPENDED') return false;
       if (statusFilter === 'high-risk' && svc.telemetry24h?.abuseRisk !== 'HIGH' && svc.telemetry24h?.abuseRisk !== 'MEDIUM') return false;
@@ -308,7 +339,7 @@ export default function AdminEmailSmtpPage() {
       }
       return true;
     });
-  }, [services, statusFilter, searchQuery]);
+  }, [customerServices, statusFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredServices.length / ITEMS_PER_PAGE));
   const paginatedServices = filteredServices.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -339,6 +370,30 @@ export default function AdminEmailSmtpPage() {
           >
             <Plus className="w-3.5 h-3.5" /> Create Unlimited Email
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (adminEmailServices.length > 0) {
+                openWorkspace(adminEmailServices[0], 'mailboxes');
+              } else {
+                setShowCreateUnlimited(true);
+              }
+            }}
+            className={cn(
+              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition-colors',
+              isDark
+                ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20'
+                : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+            )}
+          >
+            <Inbox className="w-3.5 h-3.5" />
+            <span>Admin Email</span>
+            {adminEmailServices.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-cyan-400/20 text-cyan-300">
+                {adminEmailServices.reduce((acc, s) => acc + (s.mailboxes?.length || 0), 0)}
+              </span>
+            )}
+          </button>
           <Link
             href="/admin/settings?tab=smtp"
             className={cn(
@@ -366,14 +421,14 @@ export default function AdminEmailSmtpPage() {
         {[
           {
             label: 'Active Services',
-            value: stats.totalServices ?? 0,
-            sub: `${stats.runningCount ?? 0} running • ${stats.suspendedCount ?? 0} suspended`,
+            value: customerStats.totalServices,
+            sub: `${customerStats.runningCount} running • ${customerStats.suspendedCount} suspended`,
             icon: Mail,
           },
           {
             label: 'Mailboxes & Domains',
-            value: stats.totalMailboxes ?? 0,
-            sub: `${stats.totalDomains ?? 0} domains configured`,
+            value: customerStats.totalMailboxes,
+            sub: `${customerStats.totalDomains} domains configured`,
             icon: Users,
           },
           {
@@ -384,8 +439,8 @@ export default function AdminEmailSmtpPage() {
           },
           {
             label: 'Hourly Burn Rate',
-            value: `${formatRupiah(stats.totalHourlyRevenue ?? 0)}/hr`,
-            sub: `${formatRupiah((stats.totalHourlyRevenue ?? 0) * 730)}/mo est.`,
+            value: `${formatRupiah(customerStats.totalHourlyRevenue)}/hr`,
+            sub: `${formatRupiah(customerStats.totalHourlyRevenue * 730)}/mo est.`,
             icon: Wallet,
           },
         ].map((card) => (
@@ -425,10 +480,10 @@ export default function AdminEmailSmtpPage() {
           )}
         >
           {[
-            { id: 'all', label: 'All Services', count: services.length },
-            { id: 'running', label: 'Running', count: stats.runningCount ?? 0 },
-            { id: 'suspended', label: 'Suspended', count: stats.suspendedCount ?? 0 },
-            { id: 'high-risk', label: 'Abuse Risk', count: stats.highRiskCount ?? 0 },
+            { id: 'all', label: 'All Services', count: customerStats.totalServices },
+            { id: 'running', label: 'Running', count: customerStats.runningCount },
+            { id: 'suspended', label: 'Suspended', count: customerStats.suspendedCount },
+            { id: 'high-risk', label: 'Abuse Risk', count: customerStats.highRiskCount },
           ].map((t) => (
             <button
               key={t.id}
@@ -915,7 +970,29 @@ export default function AdminEmailSmtpPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Workspace Header */}
-            <div className={cn('px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3', isDark ? 'bg-[#111116] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+            <div className={cn('px-5 py-4 border-b space-y-3', isDark ? 'bg-[#111116] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+              {managingService.planName === 'MAIL-UNLIMITED' && adminEmailServices.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {adminEmailServices.map((admSvc) => (
+                    <button
+                      key={admSvc.id}
+                      type="button"
+                      onClick={() => openWorkspace(admSvc, workspaceTab)}
+                      className={cn(
+                        'px-3 py-1 rounded-lg text-[11px] font-bold border whitespace-nowrap cursor-pointer transition-colors',
+                        admSvc.id === managingService.id
+                          ? 'bg-cyan-400 border-cyan-400 text-slate-950'
+                          : isDark
+                          ? 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
+                          : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      {admSvc.name} ({admSvc.mailboxes?.length || 0})
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
                   <Mail className="w-4 h-4" />
@@ -968,6 +1045,7 @@ export default function AdminEmailSmtpPage() {
                 >
                   <X className="w-4 h-4" />
                 </button>
+              </div>
               </div>
             </div>
 
