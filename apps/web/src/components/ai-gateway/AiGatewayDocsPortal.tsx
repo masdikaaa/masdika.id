@@ -810,7 +810,7 @@ HERMES_MODEL="glm-5.3"`,
     },
     pricing: {
       title: 'Pricing and billing',
-      subtitle: '100% Pay-as-you-go per token in Rupiah from your AI Balance — transparent for both direct users and resellers.',
+      subtitle: '100% Pay-as-you-go per token in Rupiah from your AI Balance - transparent for both direct users and resellers.',
       anchors: ['Token prices & example', 'Peak hours (WIB)', 'Holds & settlement', 'Available balance & Top up', 'Reseller margin & Usage'],
     },
     limits: {
@@ -1062,7 +1062,7 @@ HERMES_MODEL="glm-5.3"`,
                   ))}
                 </div>
                 <Callout variant="info" title="Zero-Retention Privacy" isDark={isDark}>
-                  Prompts and model answers pass through the gateway only to generate responses. Masdika stores token counts, charges, and latency metrics for billing — never your prompt or response text.
+                  Prompts and model answers pass through the gateway only to generate responses. Masdika stores token counts, charges, and latency metrics for billing - never your prompt or response text.
                 </Callout>
               </div>
 
@@ -1178,7 +1178,7 @@ HERMES_MODEL="glm-5.3"`,
               </div>
 
               <Callout variant="warning" title="Keep keys secret" isDark={isDark}>
-                Call the gateway from your backend server or CLI environment variables — never ship a <code className="font-mono">masdika_ai_...</code> key inside public frontend/mobile code. If a key leaks, revoke it immediately in the dashboard. Setting a Monthly Spend Limit and Model Allowlist limits blast radius.
+                Call the gateway from your backend server or CLI environment variables - never ship a <code className="font-mono">masdika_ai_...</code> key inside public frontend/mobile code. If a key leaks, revoke it immediately in the dashboard. Setting a Monthly Spend Limit and Model Allowlist limits blast radius.
               </Callout>
             </div>
           )}
@@ -1704,7 +1704,7 @@ HERMES_MODEL="glm-5.3"`,
             <div className="space-y-6">
               <div className="space-y-2">
                 <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages', desc: 'Anthropic Messages API (supports extended thinking, tools, vision, and streaming).' }} />
-                <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages/count_tokens', badges: ['Free'], desc: 'Estimate input tokens for a messages request. Free — never charged.' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages/count_tokens', badges: ['Free'], desc: 'Estimate input tokens for a messages request. Free - never charged.' }} />
               </div>
               <Callout variant="info" title="Do not append /v1 to Anthropic baseURL" isDark={isDark}>
                 Official Anthropic SDKs and Claude Code append <code className="font-mono text-cyan-400">/v1/messages</code> automatically, so use <code className="font-mono text-cyan-400">{anthropicBase}</code>.
@@ -1844,8 +1844,8 @@ HERMES_MODEL="glm-5.3"`,
                   isDark={isDark}
                   headers={['Scenario', 'Charge']}
                   rows={[
-                    ['Rejected before model call (invalid key, unknown model, 402, 429)', 'Rp 0 — no hold taken.'],
-                    ['Upstream provider error or timeout (5xx) before output starts', 'Rp 0 — hold fully released, recorded at Rp 0 in Usage.'],
+                    ['Rejected before model call (invalid key, unknown model, 402, 429)', 'Rp 0 - no hold taken.'],
+                    ['Upstream provider error or timeout (5xx) before output starts', 'Rp 0 - hold fully released, recorded at Rp 0 in Usage.'],
                     ['Stream cancelled mid-answer by client', 'Charged only for tokens generated up to disconnect.'],
                     ['Successful completion', 'Exact token usage charged; remaining hold refunded immediately.'],
                   ]}
