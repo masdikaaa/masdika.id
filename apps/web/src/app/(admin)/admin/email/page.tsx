@@ -30,6 +30,7 @@ import {
   Copy,
   AlertTriangle,
   X,
+  Check,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Pagination } from '@/components/ui/Pagination';
@@ -81,6 +82,8 @@ export default function AdminEmailSmtpPage() {
   const [editMbDisableStrictFrom, setEditMbDisableStrictFrom] = useState(false);
   const [editMbDiscardIncoming, setEditMbDiscardIncoming] = useState(false);
   const [savingMailboxEdit, setSavingMailboxEdit] = useState(false);
+  const [deleteMailboxTarget, setDeleteMailboxTarget] = useState<any | null>(null);
+  const [deletingMailbox, setDeletingMailbox] = useState(false);
 
   const managingService = useMemo(
     () => services.find((s) => s.id === managingServiceId) || null,
@@ -229,16 +232,21 @@ export default function AdminEmailSmtpPage() {
     }
   };
 
-  const handleDeleteAdminMailbox = async (mb: any) => {
+  const handleDeleteAdminMailbox = async () => {
+    if (!deleteMailboxTarget) return;
+    setDeletingMailbox(true);
     try {
-      const res = await fetch(`/api/admin/email/mailboxes?mailboxId=${mb.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/email/mailboxes?mailboxId=${deleteMailboxTarget.id}`, { method: 'DELETE' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'Failed to delete mailbox');
-      toast.success(`Mailbox ${mb.email} deleted`);
-      if (selectedWebmailMailboxId === mb.id) setSelectedWebmailMailboxId('');
+      toast.success(`Mailbox ${deleteMailboxTarget.email} deleted`);
+      if (selectedWebmailMailboxId === deleteMailboxTarget.id) setSelectedWebmailMailboxId('');
+      setDeleteMailboxTarget(null);
       await fetchMonitor();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to delete mailbox');
+    } finally {
+      setDeletingMailbox(false);
     }
   };
 
@@ -974,15 +982,25 @@ export default function AdminEmailSmtpPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-bold">Create Mailbox (Unlimited Quota &amp; Count)</div>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer text-cyan-400">
-                        <input
-                          type="checkbox"
-                          checked={mbUseCustomDomain}
-                          onChange={(e) => setMbUseCustomDomain(e.target.checked)}
-                          className="accent-cyan-500 cursor-pointer"
-                        />
-                        Use new custom domain
-                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setMbUseCustomDomain((v) => !v)}
+                        className="inline-flex items-center gap-2 text-[11px] font-semibold cursor-pointer text-cyan-400 select-none"
+                      >
+                        <span
+                          className={cn(
+                            'w-4 h-4 rounded-md border flex items-center justify-center transition-colors',
+                            mbUseCustomDomain
+                              ? 'bg-cyan-400 border-cyan-400 text-slate-950'
+                              : isDark
+                              ? 'bg-[#09090b] border-white/20'
+                              : 'bg-white border-slate-300'
+                          )}
+                        >
+                          {mbUseCustomDomain && <Check className="w-3 h-3 stroke-[3]" />}
+                        </span>
+                        <span>Use new custom domain</span>
+                      </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1062,27 +1080,47 @@ export default function AdminEmailSmtpPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-                      <label className={cn('inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none', isDark ? 'text-zinc-300' : 'text-slate-700')}>
-                        <input
-                          type="checkbox"
-                          checked={mbDisableStrictFromCheck}
-                          onChange={(e) => setMbDisableStrictFromCheck(e.target.checked)}
-                          className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
-                        />
+                      <button
+                        type="button"
+                        onClick={() => setMbDisableStrictFromCheck((v) => !v)}
+                        className={cn('inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none', isDark ? 'text-zinc-300' : 'text-slate-700')}
+                      >
+                        <span
+                          className={cn(
+                            'w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0',
+                            mbDisableStrictFromCheck
+                              ? 'bg-cyan-400 border-cyan-400 text-slate-950'
+                              : isDark
+                              ? 'bg-[#09090b] border-white/20'
+                              : 'bg-white border-slate-300'
+                          )}
+                        >
+                          {mbDisableStrictFromCheck && <Check className="w-3 h-3 stroke-[3]" />}
+                        </span>
                         <span>Disable strict &quot;From&quot; header check</span>
-                      </label>
-                      <label className={cn('inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none', isDark ? 'text-zinc-300' : 'text-slate-700')}>
-                        <input
-                          type="checkbox"
-                          checked={mbDiscardIncoming}
-                          onChange={(e) => setMbDiscardIncoming(e.target.checked)}
-                          className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
-                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMbDiscardIncoming((v) => !v)}
+                        className={cn('inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none', isDark ? 'text-zinc-300' : 'text-slate-700')}
+                      >
+                        <span
+                          className={cn(
+                            'w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0',
+                            mbDiscardIncoming
+                              ? 'bg-cyan-400 border-cyan-400 text-slate-950'
+                              : isDark
+                              ? 'bg-[#09090b] border-white/20'
+                              : 'bg-white border-slate-300'
+                          )}
+                        >
+                          {mbDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                        </span>
                         <span className="inline-flex items-center gap-1">
                           Discard all incoming email
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         </span>
-                      </label>
+                      </button>
                     </div>
                   </form>
 
@@ -1168,10 +1206,10 @@ export default function AdminEmailSmtpPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDeleteAdminMailbox(mb)}
-                              className="h-9 px-3 rounded-xl text-xs font-bold border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                              onClick={() => setDeleteMailboxTarget(mb)}
+                              className="h-9 px-3 rounded-xl text-xs font-bold border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              Delete
+                              <Trash2 className="w-3.5 h-3.5" /> Delete
                             </button>
                           </div>
                         </div>
@@ -1240,27 +1278,47 @@ export default function AdminEmailSmtpPage() {
                 </div>
               </div>
               <div className={cn('rounded-xl border p-3.5 space-y-2.5', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
-                <label className="flex items-center gap-2.5 font-medium cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={editMbDisableStrictFrom}
-                    onChange={(e) => setEditMbDisableStrictFrom(e.target.checked)}
-                    className="w-4 h-4 rounded accent-cyan-500 cursor-pointer"
-                  />
+                <button
+                  type="button"
+                  onClick={() => setEditMbDisableStrictFrom((v) => !v)}
+                  className="flex items-center gap-2.5 font-medium cursor-pointer select-none w-full text-left"
+                >
+                  <span
+                    className={cn(
+                      'w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0',
+                      editMbDisableStrictFrom
+                        ? 'bg-cyan-400 border-cyan-400 text-slate-950'
+                        : isDark
+                        ? 'bg-[#09090b] border-white/20'
+                        : 'bg-white border-slate-300'
+                    )}
+                  >
+                    {editMbDisableStrictFrom && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
                   <span>Disable strict &quot;From&quot; header check</span>
-                </label>
-                <label className="flex items-center gap-2.5 font-medium cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={editMbDiscardIncoming}
-                    onChange={(e) => setEditMbDiscardIncoming(e.target.checked)}
-                    className="w-4 h-4 rounded accent-cyan-500 cursor-pointer"
-                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditMbDiscardIncoming((v) => !v)}
+                  className="flex items-center gap-2.5 font-medium cursor-pointer select-none w-full text-left"
+                >
+                  <span
+                    className={cn(
+                      'w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0',
+                      editMbDiscardIncoming
+                        ? 'bg-cyan-400 border-cyan-400 text-slate-950'
+                        : isDark
+                        ? 'bg-[#09090b] border-white/20'
+                        : 'bg-white border-slate-300'
+                    )}
+                  >
+                    {editMbDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
                   <span className="inline-flex items-center gap-1.5">
                     Discard all incoming email
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   </span>
-                </label>
+                </button>
               </div>
               <div className="flex justify-end gap-2 pt-1">
                 <button type="button" onClick={() => setEditingMailbox(null)} className="px-4 py-2 rounded-xl border border-white/10 text-zinc-400 hover:text-white cursor-pointer">
@@ -1278,6 +1336,22 @@ export default function AdminEmailSmtpPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!deleteMailboxTarget}
+        onClose={() => !deletingMailbox && setDeleteMailboxTarget(null)}
+        onConfirm={handleDeleteAdminMailbox}
+        title="Delete Mailbox?"
+        description={
+          deleteMailboxTarget
+            ? `This will permanently delete ${deleteMailboxTarget.email} and all stored emails in this mailbox. This action cannot be undone.`
+            : ''
+        }
+        confirmText={deletingMailbox ? 'Deleting...' : 'Delete Mailbox'}
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={deletingMailbox}
+      />
     </div>
   );
 }

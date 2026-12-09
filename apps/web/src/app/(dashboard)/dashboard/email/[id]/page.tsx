@@ -1196,29 +1196,57 @@ function EmailServiceDetailContent() {
             </button>
 
             <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-              <label className={cn("inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-300" : "text-slate-700")}>
-                <input
-                  type="checkbox"
-                  disabled={service.status === "SUSPENDED"}
-                  checked={mbDisableStrictFromCheck}
-                  onChange={(e) => setMbDisableStrictFromCheck(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
-                />
+              <button
+                type="button"
+                disabled={service.status === "SUSPENDED"}
+                onClick={() => setMbDisableStrictFromCheck((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-2 text-xs font-medium select-none",
+                  service.status === "SUSPENDED" ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                  isDark ? "text-zinc-300" : "text-slate-700"
+                )}
+              >
+                <span
+                  className={cn(
+                    "w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0",
+                    mbDisableStrictFromCheck
+                      ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                      : isDark
+                      ? "bg-[#09090b] border-white/20"
+                      : "bg-white border-slate-300"
+                  )}
+                >
+                  {mbDisableStrictFromCheck && <Check className="w-3 h-3 stroke-[3]" />}
+                </span>
                 <span>Disable strict &quot;From&quot; header check</span>
-              </label>
-              <label className={cn("inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-300" : "text-slate-700")}>
-                <input
-                  type="checkbox"
-                  disabled={service.status === "SUSPENDED"}
-                  checked={mbDiscardIncoming}
-                  onChange={(e) => setMbDiscardIncoming(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
-                />
+              </button>
+              <button
+                type="button"
+                disabled={service.status === "SUSPENDED"}
+                onClick={() => setMbDiscardIncoming((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-2 text-xs font-medium select-none",
+                  service.status === "SUSPENDED" ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                  isDark ? "text-zinc-300" : "text-slate-700"
+                )}
+              >
+                <span
+                  className={cn(
+                    "w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0",
+                    mbDiscardIncoming
+                      ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                      : isDark
+                      ? "bg-[#09090b] border-white/20"
+                      : "bg-white border-slate-300"
+                  )}
+                >
+                  {mbDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                </span>
                 <span className="inline-flex items-center gap-1">
                   Discard all incoming email
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 </span>
-              </label>
+              </button>
             </div>
           </form>
 
@@ -1747,27 +1775,47 @@ function EmailServiceDetailContent() {
                   </p>
                 </div>
                 <div className={cn("rounded-xl border p-3.5 space-y-2.5", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-                  <label className={cn("flex items-center gap-2.5 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-200" : "text-slate-800")}>
-                    <input
-                      type="checkbox"
-                      checked={editDisableStrictFromCheck}
-                      onChange={(e) => setEditDisableStrictFromCheck(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
-                    />
+                  <button
+                    type="button"
+                    onClick={() => setEditDisableStrictFromCheck((v) => !v)}
+                    className={cn("flex items-center gap-2.5 text-xs font-medium cursor-pointer select-none w-full text-left", isDark ? "text-zinc-200" : "text-slate-800")}
+                  >
+                    <span
+                      className={cn(
+                        "w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0",
+                        editDisableStrictFromCheck
+                          ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                          : isDark
+                          ? "bg-[#09090b] border-white/20"
+                          : "bg-white border-slate-300"
+                      )}
+                    >
+                      {editDisableStrictFromCheck && <Check className="w-3 h-3 stroke-[3]" />}
+                    </span>
                     <span>Disable strict &quot;From&quot; header check</span>
-                  </label>
-                  <label className={cn("flex items-center gap-2.5 text-xs font-medium cursor-pointer select-none", isDark ? "text-zinc-200" : "text-slate-800")}>
-                    <input
-                      type="checkbox"
-                      checked={editDiscardIncoming}
-                      onChange={(e) => setEditDiscardIncoming(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 accent-cyan-500 cursor-pointer"
-                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditDiscardIncoming((v) => !v)}
+                    className={cn("flex items-center gap-2.5 text-xs font-medium cursor-pointer select-none w-full text-left", isDark ? "text-zinc-200" : "text-slate-800")}
+                  >
+                    <span
+                      className={cn(
+                        "w-4 h-4 rounded-md border flex items-center justify-center transition-colors shrink-0",
+                        editDiscardIncoming
+                          ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                          : isDark
+                          ? "bg-[#09090b] border-white/20"
+                          : "bg-white border-slate-300"
+                      )}
+                    >
+                      {editDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                    </span>
                     <span className="inline-flex items-center gap-1.5">
                       Discard all incoming email
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     </span>
-                  </label>
+                  </button>
                 </div>
               </div>
               <div className={cn("px-5 py-3 border-t flex items-center justify-end gap-2", isDark ? "bg-[#141419] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
