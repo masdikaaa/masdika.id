@@ -1298,34 +1298,41 @@ HERMES_MODEL="glm-5.3"`,
                     {/* Recommended Models Quick Copy */}
                     <div
                       className={cn(
-                        'rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center gap-2',
+                        'rounded-xl border p-3.5 space-y-2.5',
                         isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200',
                       )}
                     >
-                      <span className={cn('text-[11px] font-semibold mr-1', isDark ? 'text-zinc-400' : 'text-slate-600')}>
-                        Recommended models:
-                      </span>
-                      {activeTool.recommendedModels.map((modelId) => (
-                        <button
-                          key={modelId}
-                          type="button"
-                          onClick={() => handleCopy(modelId, `rec-${activeId}-${modelId}`, `Copied ${modelId}`)}
-                          className={cn(
-                            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono cursor-pointer transition-colors',
-                            isDark
-                              ? 'bg-white/[0.03] border-white/[0.08] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-500/50',
-                          )}
-                          title={`Copy model ID ${modelId}`}
-                        >
-                          <span>{modelId}</span>
-                          {copiedKey === `rec-${activeId}-${modelId}` ? (
-                            <Check className="w-3 h-3 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-3 h-3 opacity-60" />
-                          )}
-                        </button>
-                      ))}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn('text-[11px] font-semibold uppercase tracking-wider', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                          Recommended models
+                        </span>
+                        <span className={cn('text-[10px]', isDark ? 'text-zinc-500' : 'text-slate-400')}>
+                          Click to copy
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {activeTool.recommendedModels.map((modelId) => (
+                          <button
+                            key={modelId}
+                            type="button"
+                            onClick={() => handleCopy(modelId, `rec-${activeId}-${modelId}`, `Copied ${modelId}`)}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono cursor-pointer transition-colors',
+                              isDark
+                                ? 'bg-white/[0.03] border-white/[0.08] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-500/50 hover:text-cyan-700',
+                            )}
+                            title={`Copy model ID ${modelId}`}
+                          >
+                            <span>{modelId}</span>
+                            {copiedKey === `rec-${activeId}-${modelId}` ? (
+                              <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                            ) : (
+                              <Copy className="w-3 h-3 opacity-60 shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 );

@@ -116,7 +116,7 @@ export function AiToolIcon({
     case 'cline':
       return <BrandImg src="/images/tools/cline.svg" alt="Cline" className={className} invertOnLight isDark={isDark} />;
     case 'roocode':
-      return <BrandImg src="/images/tools/roocode.svg" alt="Roo Code" className={className} invertOnLight isDark={isDark} />;
+      return <BrandImg src="/images/tools/roocode.svg" alt="Roo Code" className={className} invertOnDark isDark={isDark} />;
     case 'kilocode':
       return <BrandImg src="/images/tools/kilocode.png" alt="Kilo Code" className={className} isDark={isDark} />;
     case 'cursor':
