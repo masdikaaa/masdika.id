@@ -1373,7 +1373,7 @@ export function HomeClient({
                           <span className="flex items-center gap-1.5">
                             <Calendar className={cn("w-3.5 h-3.5", iconAccent)} />
                             {post.createdAt
-                              ? new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                              ? new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Jakarta" })
                               : "Recently"}
                           </span>
                           <span className="flex items-center gap-1.5">

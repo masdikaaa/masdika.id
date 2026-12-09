@@ -151,6 +151,7 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const themeCookie = cookieStore.get("masdika-theme")?.value;
   const initialTheme = (themeCookie === "light" || themeCookie === "dark") ? themeCookie : "light";
+  const hasSession = Boolean(cookieStore.get("admin_session")?.value);
 
   return (
     <html
@@ -339,7 +340,7 @@ export default async function RootLayout({
         <ThemeProvider initialTheme={initialTheme}>
           <InitialPreloader />
           <Tracker />
-          <UserPresenceHeartbeat />
+          {hasSession && <UserPresenceHeartbeat />}
           <main className="flex-1 flex flex-col overflow-x-hidden">
             {children}
           </main>

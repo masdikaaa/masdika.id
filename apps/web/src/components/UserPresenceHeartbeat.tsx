@@ -7,19 +7,33 @@ export function UserPresenceHeartbeat() {
 
   useEffect(() => {
     let isMounted = true;
+    let unauthenticated = false;
+
+    const cleanupListeners = () => {
+      clearInterval(interval);
+      window.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pointerdown", handleUserInteraction);
+      window.removeEventListener("keydown", handleUserInteraction);
+    };
 
     const sendPing = async () => {
+      if (unauthenticated) return;
       // Throttle pings to at most once every 10 seconds
       const now = Date.now();
       if (now - lastPingRef.current < 10000) return;
       lastPingRef.current = now;
 
       try {
-        await fetch("/api/user/ping", {
+        const res = await fetch("/api/user/ping", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
         });
+        if (res.status === 401) {
+          unauthenticated = true;
+          cleanupListeners();
+        }
       } catch {
         // Silently ignore ping errors (e.g. offline, guest visitor)
       }
@@ -30,7 +44,7 @@ export function UserPresenceHeartbeat() {
 
     // 2. Periodic heartbeat every 25 seconds while document is visible
     const interval = setInterval(() => {
-      if (!isMounted) return;
+      if (!isMounted || unauthenticated) return;
       if (typeof document !== "undefined" && document.visibilityState === "visible") {
         sendPing();
       }
@@ -59,11 +73,7 @@ export function UserPresenceHeartbeat() {
 
     return () => {
       isMounted = false;
-      clearInterval(interval);
-      window.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("pointerdown", handleUserInteraction);
-      window.removeEventListener("keydown", handleUserInteraction);
+      cleanupListeners();
     };
   }, []);
 
