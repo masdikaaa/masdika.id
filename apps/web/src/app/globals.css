@@ -2467,6 +2467,31 @@ svg[data-refresh-spin="true"] {
   transform: scale(1.1);
 }
 
+/* ===== Public Frontend Live Tactile & Micro-Interaction Motion ===== */
+.public-motion button:not(:disabled),
+.public-motion [role="button"],
+.public-motion a.inline-flex,
+.public-motion a.flex {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.public-motion button:not(:disabled):active,
+.public-motion [role="button"]:active,
+.public-motion a.inline-flex:active,
+.public-motion a.flex:active {
+  transform: scale(0.965);
+}
+
+.public-motion a svg,
+.public-motion button svg {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.public-motion a:hover svg,
+.public-motion button:hover svg {
+  transform: scale(1.08);
+}
+
 [data-sonner-toast] {
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important;
 }
@@ -2477,7 +2502,11 @@ svg[data-refresh-spin="true"] {
   }
   .panel-motion button:not(:disabled):active,
   .panel-motion [role="button"]:active,
-  .panel-motion aside nav a:active {
+  .panel-motion aside nav a:active,
+  .public-motion button:not(:disabled):active,
+  .public-motion [role="button"]:active,
+  .public-motion a.inline-flex:active,
+  .public-motion a.flex:active {
     transform: none !important;
   }
 }
