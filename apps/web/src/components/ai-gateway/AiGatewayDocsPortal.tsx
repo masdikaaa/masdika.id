@@ -245,6 +245,59 @@ function PropTable({ rows, isDark }: { rows: PropRow[]; isDark: boolean }) {
   );
 }
 
+function DocTable({
+  headers,
+  rows,
+  isDark,
+}: {
+  headers: string[];
+  rows: (React.ReactNode[])[];
+  isDark: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-xl border overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-white border-slate-200',
+      )}
+    >
+      <table className="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr
+            className={cn(
+              'border-b text-[11px] font-semibold uppercase tracking-wider',
+              isDark ? 'bg-white/[0.03] border-white/[0.08] text-zinc-400' : 'bg-slate-50 border-slate-200 text-slate-500',
+            )}
+          >
+            {headers.map((h) => (
+              <th key={h} className="py-2.5 px-3.5 whitespace-nowrap">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className={cn('divide-y', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
+          {rows.map((cells, idx) => (
+            <tr key={idx} className={isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/70'}>
+              {cells.map((cell, cIdx) => (
+                <td
+                  key={cIdx}
+                  className={cn(
+                    'py-2.5 px-3.5 align-top leading-relaxed',
+                    isDark ? 'text-zinc-300' : 'text-slate-700',
+                  )}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function CodeBox({
   code,
   tabs,
@@ -717,64 +770,64 @@ HERMES_MODEL="glm-5.3"`,
   const pageMeta: Record<DocPageId, { title: string; subtitle: string; anchors: string[] }> = {
     overview: {
       title: 'Overview',
-      subtitle: `One API key for ${modelCount || 73}+ chat models and ${imageModelCount || 13} image models, billed per token in Rupiah.`,
-      anchors: ['Base URLs', 'Quickstart', 'Supported protocols'],
+      subtitle: `One API key for ${modelCount || 73}+ chat models and ${imageModelCount || 13} image models, compatible with OpenAI & Anthropic APIs, billed per token in Rupiah.`,
+      anchors: ['Key capabilities', 'Base URLs', 'Endpoints', 'How it works', 'Quick start', 'For Resellers'],
     },
     authentication: {
       title: 'Authentication',
-      subtitle: 'Authenticate gateway inference with AI keys (masdika_ai_...) or manage billing & usage with Masdika API keys (masdika_...).',
-      anchors: ['Key types', 'Headers', 'Restrictions & expiry'],
+      subtitle: 'Authenticate gateway inference with AI keys (masdika_ai_...) or manage billing, usage & white-label reseller flows with Masdika API keys (masdika_...).',
+      anchors: ['Key formats', 'Sending the key', 'Auth errors', 'Key options & reseller isolation', 'Keep keys secret'],
     },
     'coding-tools': {
       title: 'Coding tools & Agents',
       subtitle: 'Connect Claude Code, Codex CLI, opencode, Cursor, Windsurf, Cline, Roo Code, Kilo Code, Copilot, Zed, Continue, Aider, OpenClaw, Hermes Agent, and n8n.',
-      anchors: ['Select tool', 'Install & config', 'Recommended models'],
+      anchors: ['Base URL summary', 'Select tool', 'Install & config', 'Recommended models', 'Tips'],
     },
     openai: {
       title: 'OpenAI compatible',
-      subtitle: 'Standard Chat Completions endpoint with streaming SSE, tool calling, vision, and JSON mode.',
-      anchors: ['Endpoint', 'Request', 'Examples', 'Response'],
+      subtitle: 'Standard Chat Completions endpoint with streaming SSE, tool calling, JSON mode, vision, and reasoning.',
+      anchors: ['Request', 'Examples', 'Response', 'Token usage', 'Streaming', 'Tools, JSON & Vision', 'Response headers'],
     },
     responses: {
       title: 'Responses API',
       subtitle: 'Stateless OpenAI Responses API (/v1/responses) for OpenAI Codex CLI and newer OpenAI SDKs.',
-      anchors: ['Endpoint', 'Request', 'Examples', 'Response'],
+      anchors: ['Request & Input items', 'Examples', 'Response', 'Streaming events', 'Tools & Differences'],
     },
     images: {
       title: 'Image generation',
       subtitle: 'Create images with POST /v1/images/generations (OpenAI format). Images are kept for 7 days.',
-      anchors: ['Endpoints', 'Request', 'Examples', 'Response'],
+      anchors: ['Endpoints', 'Request', 'Examples', 'Response & Async 202', 'Pricing & Errors'],
     },
     anthropic: {
       title: 'Anthropic compatible',
       subtitle: 'Use official Anthropic SDKs and Claude Code with /v1/messages and /v1/messages/count_tokens.',
-      anchors: ['Endpoints', 'Base URL rule', 'Examples', 'Response'],
+      anchors: ['Endpoints & Base URL', 'Examples', 'Response & Token usage', 'Streaming & Thinking', 'Claude Code', 'Format conversion'],
     },
     models: {
       title: 'Models',
       subtitle: 'Discover active chat and image models, context windows, and live Rupiah pricing programmatically.',
-      anchors: ['Endpoints', 'Example', 'Response'],
+      anchors: ['List models', 'Response fields', 'Picking a model', 'Retirement & Aliases'],
     },
     pricing: {
       title: 'Pricing and billing',
-      subtitle: 'Pay-as-you-go per token in Rupiah from your AI Balance - no token bundles or expiring quotas.',
-      anchors: ['Pay-as-you-go per token', 'Hold & settle lifecycle', 'Token formula & Peak hours', 'Image billing & Commitment'],
+      subtitle: '100% Pay-as-you-go per token in Rupiah from your AI Balance — transparent for both direct users and resellers.',
+      anchors: ['Token prices & example', 'Peak hours (WIB)', 'Holds & settlement', 'Available balance & Top up', 'Reseller margin & Usage'],
     },
     limits: {
       title: 'Limits and errors',
-      subtitle: 'Rate limits, payload caps, response headers, and standard HTTP error codes.',
-      anchors: ['Rate & size limits', 'Error codes'],
+      subtitle: 'Rate limits, payload caps, error body formats, stream errors, HTTP error codes, and retry strategy.',
+      anchors: ['Rate limits', 'Sizes & timeouts', 'Error body & Stream errors', 'Error codes', 'Retries'],
     },
     management: {
       title: 'Management API',
-      subtitle: 'Read prices, balance, usage and metrics, revoke AI keys, top up AI balance, generate images, and chat using a Masdika API key.',
-      anchors: ['Base URL & keys', 'Endpoints', 'Top up & Auto top-up', 'Images & Chat', 'Errors'],
+      subtitle: 'Read prices, balance, usage and metrics, revoke AI keys, top up AI balance, generate images, and chat using a Masdika API key (ideal for resellers & SaaS).',
+      anchors: ['Base URL & Scope', 'Endpoints', 'Prices & Balance', 'Usage & Metrics', 'Top up & Auto top-up', 'Images & Chat', 'Errors'],
     },
   };
 
   const getPageMarkdown = () => {
     const meta = pageMeta[page];
-    return `# ${meta.title}\n\n${meta.subtitle}\n\n- OpenAI Base URL: ${openaiBase}\n- Anthropic Base URL: ${anthropicBase}\n- Management Base URL: ${mgmtBase}\n`;
+    return `# ${meta.title}\n\n${meta.subtitle}\n\n## Base URLs\n- OpenAI / Responses / Images Base URL: ${openaiBase}\n- Anthropic Base URL: ${anthropicBase}\n- Management API Base URL: ${mgmtBase}\n\n## Authentication\n- Gateway Inference Key: masdika_ai_YOUR_KEY (Authorization: Bearer or x-api-key)\n- Management API Key: masdika_YOUR_API_KEY (Authorization: Bearer)\n`;
   };
 
   const meta = pageMeta[page];
@@ -950,29 +1003,76 @@ HERMES_MODEL="glm-5.3"`,
           {/* PAGE: OVERVIEW */}
           {page === 'overview' && (
             <div className="space-y-6">
+              <div className={cn('rounded-xl border p-4 text-xs leading-relaxed space-y-2.5', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
+                <p>
+                  The <strong>Masdika AI Gateway</strong> gives you one API key for {modelCount || 73}+ chat models and {imageModelCount || 13} image models: DeepSeek, GLM, Kimi, MiniMax, Qwen, Claude, GPT, Hunyuan, and more. Masdika routes every request to the model you name.
+                </p>
+                <ul className="space-y-1.5 list-disc pl-5">
+                  <li><strong>OpenAI compatible:</strong> <code className="font-mono text-cyan-400">POST /v1/chat/completions</code> works with official OpenAI SDKs and any OpenAI-compatible client.</li>
+                  <li><strong>Anthropic compatible:</strong> <code className="font-mono text-cyan-400">POST /v1/messages</code> works with official Anthropic SDKs and Claude Code.</li>
+                  <li><strong>Responses API:</strong> <code className="font-mono text-cyan-400">POST /v1/responses</code> works with OpenAI Codex CLI and newer OpenAI SDKs.</li>
+                  <li><strong>Every model in both formats:</strong> Pick the format your app already speaks; Masdika automatically translates requests and streams between OpenAI and Anthropic formats.</li>
+                  <li><strong>Pay per token, in Rupiah:</strong> Charged strictly for actual tokens used from your AI Balance. No subscriptions, no minimum spend, no expiring token packs.</li>
+                </ul>
+              </div>
+
               <div className="space-y-2.5">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Base URLs</h3>
-                <div className="grid grid-cols-1 gap-2.5">
-                  {[
-                    { label: 'OpenAI Base URL', url: openaiBase },
-                    { label: 'Anthropic Base URL', url: anthropicBase },
-                    { label: 'Management API Base URL', url: mgmtBase },
-                  ].map((b) => (
-                    <div key={b.label} className={cn('rounded-xl border px-4 py-2.5 flex items-center justify-between gap-3', isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{b.label}</div>
-                        <code className="text-xs font-mono text-cyan-400 break-all">{b.url}</code>
-                      </div>
-                      <button type="button" onClick={() => handleCopy(b.url, b.label, `${b.label} copied`)} className="text-zinc-400 hover:text-cyan-400 cursor-pointer shrink-0">
-                        {copiedKey === b.label ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  ))}
+                <DocTable
+                  isDark={isDark}
+                  headers={['Format', 'Base URL', 'Primary Endpoint']}
+                  rows={[
+                    ['OpenAI Chat & Images', <code key="oai" className="font-mono text-cyan-400 break-all">{openaiBase}</code>, <code key="oep" className="font-mono">POST /chat/completions</code>],
+                    ['OpenAI Responses', <code key="res" className="font-mono text-cyan-400 break-all">{openaiBase}</code>, <code key="rep" className="font-mono">POST /responses</code>],
+                    ['Anthropic Messages', <code key="ant" className="font-mono text-cyan-400 break-all">{anthropicBase}</code>, <code key="aep" className="font-mono">POST /v1/messages</code>],
+                    ['Management API', <code key="mgt" className="font-mono text-emerald-400 break-all">{mgmtBase}</code>, <code key="mep" className="font-mono">GET /overview, /usage, /models</code>],
+                  ]}
+                />
+                <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                  OpenAI SDKs expect the base URL to end in <code className="font-mono text-cyan-400">/v1</code>. Anthropic SDKs append <code className="font-mono text-cyan-400">/v1/messages</code> themselves, so their base URL is <code className="font-mono text-cyan-400">{anthropicBase}</code>.
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Endpoints</h3>
+                <div className="space-y-2">
+                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/chat/completions', desc: 'Create a chat completion in OpenAI format (streaming SSE, tools, JSON mode, vision, reasoning).' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/responses', desc: 'Create a stateless response in OpenAI Responses format (Codex CLI).' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/images/generations', desc: 'Generate images in OpenAI format (Seedream, Kling, Vega, Vidu, Hunyuan Image). Retained 7 days.' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages', desc: 'Create a message in Anthropic format (@anthropic-ai/sdk & Claude Code).' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages/count_tokens', badges: ['Free'], desc: 'Estimate input tokens for an Anthropic request. Free, never charged.' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/models', desc: 'List active models your AI key is allowed to use.' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/health', badges: ['No auth'], desc: 'Returns gateway health status (ok).' }} />
                 </div>
               </div>
 
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>How it works</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  {[
+                    { step: '1. Authenticate', desc: 'Your app or client sends a request using a Masdika AI key (masdika_ai_...).' },
+                    { step: '2. Estimate & Hold', desc: 'Gateway verifies key limits, then reserves the max possible cost from your AI Balance (hold).' },
+                    { step: '3. Stream Response', desc: 'Request runs on the upstream model and streams tokens back immediately as generated.' },
+                    { step: '4. Settle & Refund', desc: 'Gateway reads exact token usage, charges only that amount, and releases unused hold. Failed requests cost Rp 0.' },
+                  ].map((s) => (
+                    <div key={s.step} className={cn('rounded-xl border p-3.5 space-y-1', isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+                      <div className="font-bold text-cyan-400">{s.step}</div>
+                      <p className={cn('leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>{s.desc}</p>
+                    </div>
+                  ))}
+                </div>
+                <Callout variant="info" title="Zero-Retention Privacy" isDark={isDark}>
+                  Prompts and model answers pass through the gateway only to generate responses. Masdika stores token counts, charges, and latency metrics for billing — never your prompt or response text.
+                </Callout>
+              </div>
+
               <div className="space-y-3">
-                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Quickstart</h3>
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Quick start</h3>
+                <div className={cn('rounded-xl border p-4 text-xs space-y-1.5', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
+                  <div><strong>Step 1:</strong> Create an AI Gateway key (<code className="font-mono text-cyan-400">masdika_ai_...</code>) in <strong>Dashboard → AI Gateway → API Keys</strong>.</div>
+                  <div><strong>Step 2:</strong> Top up your <strong>AI Balance</strong> from your Masdika Wallet (min. Rp 10.000) or enable <strong>Auto Top-Up</strong> so production apps never hit <code className="font-mono">402 insufficient_balance</code>.</div>
+                  <div><strong>Step 3:</strong> Send your first request using any SDK below:</div>
+                </div>
                 <CodeBox
                   isDark={isDark}
                   copiedKey={copiedKey}
@@ -981,31 +1081,25 @@ HERMES_MODEL="glm-5.3"`,
                     {
                       id: 'curl',
                       label: 'cURL',
-                      code: `curl ${openaiBase}/chat/completions \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${sampleModel}",\n    "messages": [{ "role": "user", "content": "Explain Cloud VPS in 2 sentences." }]\n  }'`,
+                      code: `curl ${openaiBase}/chat/completions \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${sampleModel}",\n    "messages": [{ "role": "user", "content": "Say hello in Indonesian." }]\n  }'`,
                     },
                     {
                       id: 'node',
                       label: 'JavaScript',
-                      code: `import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "${openaiBase}",\n  apiKey: process.env.MASDIKA_AI_KEY,\n});\n\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);`,
+                      code: `import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "${openaiBase}",\n  apiKey: process.env.MASDIKA_AI_KEY,\n});\n\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  messages: [{ role: "user", content: "Say hello in Indonesian." }],\n});\nconsole.log(res.choices[0].message.content);`,
                     },
                     {
                       id: 'python',
                       label: 'Python',
-                      code: `import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    base_url="${openaiBase}",\n    api_key=os.environ["MASDIKA_AI_KEY"],\n)\n\nres = client.chat.completions.create(\n    model="${sampleModel}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(res.choices[0].message.content)`,
+                      code: `import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    base_url="${openaiBase}",\n    api_key=os.environ["MASDIKA_AI_KEY"],\n)\n\nres = client.chat.completions.create(\n    model="${sampleModel}",\n    messages=[{"role": "user", "content": "Say hello in Indonesian."}],\n)\nprint(res.choices[0].message.content)`,
                     },
                   ]}
                 />
               </div>
 
-              <div className="space-y-2.5">
-                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Supported protocols</h3>
-                <div className="space-y-2">
-                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/chat/completions', desc: 'OpenAI Chat Completions, streaming SSE, tools, vision, reasoning.' }} />
-                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/responses', desc: 'OpenAI Responses API for Codex CLI and newer OpenAI SDKs.' }} />
-                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/images/generations', desc: 'OpenAI Images API for Seedream, Kling, Vega, Vidu, and Hunyuan Image.' }} />
-                  <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages', desc: 'Anthropic Messages API for @anthropic-ai/sdk and Claude Code CLI.' }} />
-                </div>
-              </div>
+              <Callout variant="info" title="Built for Resellers & White-Label SaaS" isDark={isDark}>
+                Want to resell AI access or assign keys to separate clients? Create one <code className="font-mono text-cyan-400">masdika_ai_...</code> key per customer with a <strong>Monthly Spend Limit (Rp)</strong>, <strong>Allowed Models</strong>, and <strong>Expiry</strong>. Track per-key usage in real time via <button type="button" onClick={() => selectDocPage('management')} className="underline text-cyan-400 font-semibold cursor-pointer">Management API</button> (<code className="font-mono">GET /api/ai/usage?keyId=...</code>) and set your own markup.
+              </Callout>
             </div>
           )}
 
@@ -1013,37 +1107,78 @@ HERMES_MODEL="glm-5.3"`,
           {page === 'authentication' && (
             <div className="space-y-6">
               <div className="space-y-2.5">
-                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Key types</h3>
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Key formats</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className={cn('rounded-xl border p-4 space-y-1.5', isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
                     <div className="flex items-center gap-2 text-xs font-bold text-cyan-400">
                       <ShieldCheck className="w-4 h-4" /> AI Gateway Key
                     </div>
                     <code className="text-xs font-mono text-zinc-300">masdika_ai_...</code>
-                    <p className="text-xs text-zinc-400">Used for model inference (/v1/chat/completions, /v1/responses, /v1/messages, /v1/images/generations). Max 25 active keys.</p>
+                    <p className="text-xs text-zinc-400 leading-relaxed">Used for model inference (<code className="font-mono">/chat/completions</code>, <code className="font-mono">/responses</code>, <code className="font-mono">/messages</code>, <code className="font-mono">/images/generations</code>, <code className="font-mono">/models</code>). Up to 25 active keys per account.</p>
                   </div>
                   <div className={cn('rounded-xl border p-4 space-y-1.5', isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
                     <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
                       <ShieldCheck className="w-4 h-4" /> Masdika API Key
                     </div>
                     <code className="text-xs font-mono text-zinc-300">masdika_...</code>
-                    <p className="text-xs text-zinc-400">Used for Management API (/api/ai/overview, /api/ai/topup, /api/ai/usage, /api/ai/keys, /api/ai/chat).</p>
+                    <p className="text-xs text-zinc-400 leading-relaxed">Used for Management API (<code className="font-mono">/api/ai/overview</code>, <code className="font-mono">/api/ai/topup</code>, <code className="font-mono">/api/ai/usage</code>, <code className="font-mono">/api/ai/keys</code>). Needs <code className="font-mono">AI</code> or <code className="font-mono">ALL</code> scope.</p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Headers</h3>
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Sending the key</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Header', 'Used by']}
+                  rows={[
+                    [<code key="b" className="font-mono text-cyan-400">Authorization: Bearer masdika_ai_YOUR_KEY</code>, 'OpenAI SDKs, cURL, Cursor, Cline, Codex, most OpenAI-compatible clients'],
+                    [<code key="x" className="font-mono text-cyan-400">x-api-key: masdika_ai_YOUR_KEY</code>, 'Anthropic SDKs, Claude Code (ANTHROPIC_API_KEY)'],
+                  ]}
+                />
+                <p className={cn('text-xs', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                  When both headers are sent, <code className="font-mono text-cyan-400">Authorization</code> takes precedence. Header names and <code className="font-mono">Bearer</code> are case-insensitive.
+                </p>
                 <CodeBox
                   isDark={isDark}
                   copiedKey={copiedKey}
                   onCopy={(t, id) => handleCopy(t, id)}
-                  code={`# OpenAI format\nAuthorization: Bearer masdika_ai_YOUR_KEY\n\n# Anthropic format (also supported everywhere)\nx-api-key: masdika_ai_YOUR_KEY`}
+                  code={`# OpenAI style\ncurl ${openaiBase}/models \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY"\n\n# Anthropic style (also works on all gateway routes)\ncurl ${openaiBase}/models \\\n  -H "x-api-key: masdika_ai_YOUR_KEY"`}
                 />
               </div>
 
-              <Callout variant="info" title="Restrictions, spend limits & expiry" isDark={isDark}>
-                Each AI Gateway key can optionally restrict <strong>Allowed Models</strong>, cap <strong>Monthly Spend Limit (Rp)</strong>, and set an <strong>Expiry Date (days)</strong>. Always keep keys in server/CLI environment variables and never expose them in browser code.
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Auth error codes (401)</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Code', 'Meaning']}
+                  rows={[
+                    [<code key="m" className="font-mono text-rose-400">missing_api_key</code>, 'No key found in Authorization or x-api-key header.'],
+                    [<code key="i" className="font-mono text-rose-400">invalid_api_key</code>, 'Key does not exist, was revoked, or uses the wrong prefix.'],
+                    [<code key="e" className="font-mono text-rose-400">expired_api_key</code>, 'Key passed its configured expiry date.'],
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Key options &amp; reseller isolation</h3>
+                <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                  All keys share your account AI Balance. For resellers or multi-app setups, create a separate key per client or project so you can monitor spend, cap budgets, and revoke keys individually.
+                </p>
+                <PropTable
+                  isDark={isDark}
+                  rows={[
+                    { prop: 'name', type: 'string (required)', desc: 'Label for your key (e.g. "client-acme-prod", "claude-code-dev").' },
+                    { prop: 'allowedModels?', type: 'string[]', desc: 'Restrict this key to specific model IDs. Other models return 404 model_not_found, and GET /models returns only allowed models.' },
+                    { prop: 'spendLimitMonthly?', type: 'number (Rp)', desc: 'Maximum Rupiah this key can spend in a calendar month (UTC). Once reached, requests return 403 key_spend_limit_reached.' },
+                    { prop: 'expiresInDays?', type: 'number', desc: 'Auto-expire key after N days (returns 401 expired_api_key). Leave empty for non-expiring keys.' },
+                    { prop: 'rateLimitRpm?', type: 'number', desc: 'Optional per-key requests-per-minute limit on top of the 600 req/min account limit.' },
+                  ]}
+                />
+              </div>
+
+              <Callout variant="warning" title="Keep keys secret" isDark={isDark}>
+                Call the gateway from your backend server or CLI environment variables — never ship a <code className="font-mono">masdika_ai_...</code> key inside public frontend/mobile code. If a key leaks, revoke it immediately in the dashboard. Setting a Monthly Spend Limit and Model Allowlist limits blast radius.
               </Callout>
             </div>
           )}
@@ -1051,6 +1186,21 @@ HERMES_MODEL="glm-5.3"`,
           {/* PAGE: CODING TOOLS */}
           {page === 'coding-tools' && (
             <div className="space-y-5">
+              <div className="space-y-2">
+                <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                  Any coding tool that lets you set an OpenAI or Anthropic base URL runs on Masdika models. Pay per token in Rupiah from one AI Balance, using the same <code className="font-mono text-cyan-400">masdika_ai_...</code> key (or one key per client/tool).
+                </p>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Tool', 'Protocol Format', 'Base URL']}
+                  rows={[
+                    ['Codex CLI', 'Responses API', <code key="cx" className="font-mono text-cyan-400 break-all">{openaiBase}</code>],
+                    ['Claude Code', 'Anthropic Messages', <code key="cc" className="font-mono text-cyan-400 break-all">{anthropicBase}</code>],
+                    ['opencode, Cline, Roo Code, Kilo Code, Continue, Aider, Cursor, Windsurf, Zed, Copilot, OpenClaw, Hermes, n8n', 'OpenAI Chat Completions', <code key="oa" className="font-mono text-cyan-400 break-all">{openaiBase}</code>],
+                  ]}
+                />
+              </div>
+
               {/* Search & Category Filter */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative w-full sm:w-72 shrink-0">
@@ -1334,6 +1484,13 @@ HERMES_MODEL="glm-5.3"`,
                         ))}
                       </div>
                     </div>
+
+                    <div className={cn('rounded-xl border p-4 text-xs space-y-1.5', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-400' : 'bg-slate-50 border-slate-200 text-slate-600')}>
+                      <div className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>Tips for coding agents &amp; resellers</div>
+                      <div>• <strong>Long agent sessions:</strong> Each turn resends history. Models with prompt caching bill repeated prefixes at the lower cached rate.</div>
+                      <div>• <strong>One key per tool/client:</strong> Set a Monthly Spend Limit per key so you can track usage separately or revoke a single key anytime.</div>
+                      <div>• <strong>Errors:</strong> <code className="font-mono">402</code> means AI Balance ran out (enable Auto Top-Up); <code className="font-mono">429</code> means rate limit reached.</div>
+                    </div>
                   </div>
                 );
               })()}
@@ -1343,22 +1500,31 @@ HERMES_MODEL="glm-5.3"`,
           {/* PAGE: OPENAI COMPATIBLE */}
           {page === 'openai' && (
             <div className="space-y-6">
-              <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/chat/completions', desc: 'Chat completions with streaming SSE, tool calling, JSON mode, vision, and reasoning.' }} />
+              <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/chat/completions', desc: 'Create a chat completion. Charged to your AI balance by the tokens used.' }} />
+
               <div className="space-y-2.5">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Request</h3>
                 <PropTable
                   isDark={isDark}
                   rows={[
-                    { prop: 'model', type: 'string', desc: `Required. Active model ID (e.g. "${sampleModel}", "glm-5.3", "claude-sonnet-4-6").` },
-                    { prop: 'messages', type: 'array', desc: 'Required. List of { role: "system" | "user" | "assistant", content } objects.' },
-                    { prop: 'stream?', type: 'boolean', desc: 'Stream Server-Sent Events (SSE) token by token. Default false.' },
-                    { prop: 'max_completion_tokens?', type: 'number', desc: 'Maximum generated tokens. Default cap 16,384.' },
-                    { prop: 'temperature?', type: 'number', desc: 'Sampling temperature between 0 and 2.' },
+                    { prop: 'model', type: 'string (required)', desc: `Active model ID from GET /models (e.g. "${sampleModel}", "glm-5.3", "claude-sonnet-4-6").` },
+                    { prop: 'messages', type: 'object[] (required)', desc: 'Conversation turns: system, developer, user, assistant, and tool messages.' },
+                    { prop: 'stream?', type: 'boolean (default false)', desc: 'Stream the answer as Server-Sent Events (SSE) ending with data: [DONE].' },
+                    { prop: 'max_completion_tokens?', type: 'number', desc: 'Max tokens the model may write, reasoning included. Default cap is 16,384 (or model maxOutput if lower).' },
+                    { prop: 'max_tokens?', type: 'number', desc: 'Legacy alias for max_completion_tokens.' },
+                    { prop: 'temperature?', type: 'number', desc: 'Sampling temperature (0 to 2).' },
                     { prop: 'tools?', type: 'array', desc: 'OpenAI function/tool definitions for tool calling.' },
-                    { prop: 'response_format?', type: 'object', desc: 'Use { "type": "json_object" } for structured JSON output.' },
+                    { prop: 'response_format?', type: 'object', desc: 'Use { "type": "json_object" } or { "type": "json_schema", "json_schema": {...} }.' },
+                    { prop: 'reasoning_effort?', type: '"low" | "medium" | "high"', desc: 'Controls thinking depth on reasoning models.' },
+                    { prop: 'stream_options?', type: 'object', desc: 'Set { "include_usage": true } to include token counts on the final SSE chunk.' },
                   ]}
                 />
+                <div className={cn('rounded-xl border p-3.5 text-xs space-y-1', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-400' : 'bg-slate-50 border-slate-200 text-slate-600')}>
+                  <div>• <strong>Output cap sets the hold:</strong> Before the call, the gateway holds enough balance for the full output cap. Lower <code className="font-mono">max_completion_tokens</code> if you hit <code className="font-mono">402</code> with a small balance.</div>
+                  <div>• <strong>Cap above model limit:</strong> Automatically clamped to the model&apos;s max output instead of failing the request.</div>
+                </div>
               </div>
+
               <div className="space-y-2.5">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Examples</h3>
                 <CodeBox
@@ -1366,11 +1532,55 @@ HERMES_MODEL="glm-5.3"`,
                   copiedKey={copiedKey}
                   onCopy={(t, id) => handleCopy(t, id)}
                   tabs={[
-                    { id: 'curl', label: 'cURL', code: `curl ${openaiBase}/chat/completions \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${sampleModel}",\n    "stream": false,\n    "messages": [{ "role": "user", "content": "Hello!" }]\n  }'` },
-                    { id: 'js', label: 'JavaScript', code: `import OpenAI from "openai";\nconst client = new OpenAI({ baseURL: "${openaiBase}", apiKey: process.env.MASDIKA_AI_KEY });\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);` },
-                    { id: 'py', label: 'Python', code: `from openai import OpenAI\nclient = OpenAI(base_url="${openaiBase}", api_key="masdika_ai_YOUR_KEY")\nres = client.chat.completions.create(\n    model="${sampleModel}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(res.choices[0].message.content)` },
+                    { id: 'curl', label: 'cURL', code: `curl ${openaiBase}/chat/completions \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${sampleModel}",\n    "max_completion_tokens": 2000,\n    "messages": [\n      { "role": "system", "content": "You are a concise assistant." },\n      { "role": "user", "content": "Explain what a VPS is in two sentences." }\n    ]\n  }'` },
+                    { id: 'js', label: 'JavaScript', code: `import OpenAI from "openai";\nconst client = new OpenAI({ baseURL: "${openaiBase}", apiKey: process.env.MASDIKA_AI_KEY });\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  max_completion_tokens: 2000,\n  messages: [\n    { role: "system", content: "You are a concise assistant." },\n    { role: "user", content: "Explain what a VPS is in two sentences." },\n  ],\n});\nconsole.log(res.choices[0].message.content);\nconsole.log(res.usage);` },
+                    { id: 'py', label: 'Python', code: `from openai import OpenAI\nclient = OpenAI(base_url="${openaiBase}", api_key="masdika_ai_YOUR_KEY")\nres = client.chat.completions.create(\n    model="${sampleModel}",\n    max_completion_tokens=2000,\n    messages=[\n        {"role": "system", "content": "You are a concise assistant."},\n        {"role": "user", "content": "Explain what a VPS is in two sentences."},\n    ],\n)\nprint(res.choices[0].message.content)\nprint(res.usage)` },
                     { id: 'go', label: 'Go', code: `client := openai.NewClient(\n  option.WithBaseURL("${openaiBase}"),\n  option.WithAPIKey(os.Getenv("MASDIKA_AI_KEY")),\n)` },
                     { id: 'php', label: 'PHP', code: `$res = Http::withToken(env('MASDIKA_AI_KEY'))\n  ->post('${openaiBase}/chat/completions', [\n    'model' => '${sampleModel}',\n    'messages' => [['role' => 'user', 'content' => 'Hello!']],\n  ])->json();` },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Response &amp; Token usage</h3>
+                <CodeBox
+                  isDark={isDark}
+                  copiedKey={copiedKey}
+                  onCopy={(t, id) => handleCopy(t, id)}
+                  code={`{\n  "id": "chatcmpl-8f3c2a1b9d7e4f60",\n  "object": "chat.completion",\n  "model": "${sampleModel}",\n  "choices": [{\n    "index": 0,\n    "message": { "role": "assistant", "content": "A VPS is a virtual server...", "reasoning_content": "..." },\n    "finish_reason": "stop"\n  }],\n  "usage": {\n    "prompt_tokens": 1250,\n    "completion_tokens": 310,\n    "total_tokens": 1560,\n    "prompt_tokens_details": { "cached_tokens": 1024 },\n    "completion_tokens_details": { "reasoning_tokens": 240 }\n  }\n}`}
+                />
+                <DocTable
+                  isDark={isDark}
+                  headers={['Field', 'Meaning', 'Billed as']}
+                  rows={[
+                    [<code key="pt" className="font-mono text-cyan-400">usage.prompt_tokens</code>, 'Total prompt tokens including cached tokens.', 'Input (minus cached_tokens)'],
+                    [<code key="ct" className="font-mono text-cyan-400">prompt_tokens_details.cached_tokens</code>, 'Tokens read from prompt cache.', 'Cached input (cheaper)'],
+                    [<code key="ot" className="font-mono text-cyan-400">usage.completion_tokens</code>, 'Everything generated, including reasoning.', 'Output'],
+                    [<code key="rt" className="font-mono text-cyan-400">completion_tokens_details.reasoning_tokens</code>, 'Reasoning portion inside completion_tokens.', 'Already inside Output'],
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Streaming, Tools, JSON, Reasoning &amp; Vision</h3>
+                <div className={cn('rounded-xl border p-4 text-xs leading-relaxed space-y-2', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
+                  <div>• <strong>Streaming (SSE):</strong> Reasoning models stream thinking in <code className="font-mono">delta.reasoning_content</code> before <code className="font-mono">delta.content</code>. Send <code className="font-mono">stream_options: &#123; include_usage: true &#125;</code> to receive final usage before <code className="font-mono">data: [DONE]</code>. If you cancel mid-stream, you are charged only for tokens generated so far.</div>
+                  <div>• <strong>Keep-alive:</strong> Slow models receive SSE comment lines (<code className="font-mono">: keep-alive</code>) every ~15s so HTTP proxies do not drop connections.</div>
+                  <div>• <strong>Tools &amp; JSON:</strong> Standard <code className="font-mono">tools</code>, <code className="font-mono">tool_choice</code>, <code className="font-mono">parallel_tool_calls</code>, and <code className="font-mono">response_format</code> pass through unchanged.</div>
+                  <div>• <strong>Vision:</strong> Send <code className="font-mono">image_url</code> parts (<code className="font-mono">https://</code> or <code className="font-mono">data:image/...;base64,...</code>) on vision-capable models (max body 8 MB).</div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Response headers</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Header', 'Meaning']}
+                  rows={[
+                    [<code key="xri" className="font-mono text-cyan-400">x-request-id</code>, 'Unique request ID (req_...) matching your Usage logs & support tickets. Exposed via CORS.'],
+                    [<code key="xmm" className="font-mono text-cyan-400">x-masdika-model</code>, 'Catalog model ID that served and billed the request.'],
+                    [<code key="xms" className="font-mono text-cyan-400">x-masdika-model-sunset</code>, 'Included within 30 days of model retirement (ISO 8601 timestamp).'],
+                    [<code key="xmr" className="font-mono text-cyan-400">x-masdika-model-replacement</code>, 'Recommended replacement model ID during retirement window.'],
                   ]}
                 />
               </div>
@@ -1381,19 +1591,27 @@ HERMES_MODEL="glm-5.3"`,
           {page === 'responses' && (
             <div className="space-y-6">
               <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/responses', desc: 'Stateless Responses API for OpenAI Codex CLI and newer OpenAI SDK clients.' }} />
+              <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                Responses are <strong>stateless</strong>: every request carries the full conversation in <code className="font-mono">input</code>. <code className="font-mono">previous_response_id</code> and stored server conversations are not available (Codex already sends <code className="font-mono">store: false</code>).
+              </p>
+
               <div className="space-y-2.5">
-                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Request</h3>
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Request &amp; Input items</h3>
                 <PropTable
                   isDark={isDark}
                   rows={[
-                    { prop: 'model', type: 'string', desc: 'Required. Active model ID (e.g. "glm-5.3").' },
-                    { prop: 'input', type: 'string | array', desc: 'Required. User prompt string or structured input items.' },
-                    { prop: 'instructions?', type: 'string', desc: 'Optional system-level instructions.' },
-                    { prop: 'max_output_tokens?', type: 'number', desc: 'Maximum output tokens.' },
-                    { prop: 'stream?', type: 'boolean', desc: 'Stream SSE events when true.' },
+                    { prop: 'model', type: 'string (required)', desc: 'Active model ID from GET /models (e.g. "glm-5.3").' },
+                    { prop: 'input', type: 'string | item[] (required)', desc: 'Prompt string or conversation items: messages, function_call, function_call_output, custom_tool_call, reasoning.' },
+                    { prop: 'instructions?', type: 'string', desc: 'System instructions placed before all input items.' },
+                    { prop: 'max_output_tokens?', type: 'number', desc: 'Maximum output tokens (same default/hold rules as max_completion_tokens).' },
+                    { prop: 'stream?', type: 'boolean', desc: 'Stream Responses SSE events (response.created, response.output_text.delta, response.completed).' },
+                    { prop: 'tools?', type: 'tool[]', desc: 'function tools, custom (freeform) tools, and MCP namespaces. Built-in tools (web_search, code_interpreter) are ignored.' },
+                    { prop: 'reasoning?', type: 'object', desc: '{ "effort": "low" | "medium" | "high" } for reasoning models.' },
+                    { prop: 'text.format?', type: 'object', desc: 'json_schema or json_object for structured output.' },
                   ]}
                 />
               </div>
+
               <div className="space-y-2.5">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Examples</h3>
                 <CodeBox
@@ -1401,8 +1619,24 @@ HERMES_MODEL="glm-5.3"`,
                   copiedKey={copiedKey}
                   onCopy={(t, id) => handleCopy(t, id)}
                   tabs={[
-                    { id: 'curl', label: 'cURL', code: `curl ${openaiBase}/responses \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "glm-5.3",\n    "instructions": "Be concise.",\n    "input": "Explain Kubernetes in 2 sentences."\n  }'` },
+                    { id: 'curl', label: 'cURL', code: `curl ${openaiBase}/responses \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "glm-5.3",\n    "instructions": "Be concise.",\n    "input": "Explain Kubernetes in 2 sentences.",\n    "max_output_tokens": 2000\n  }'` },
                     { id: 'js', label: 'JavaScript', code: `import OpenAI from "openai";\nconst client = new OpenAI({ baseURL: "${openaiBase}", apiKey: process.env.MASDIKA_AI_KEY });\nconst res = await client.responses.create({\n  model: "glm-5.3",\n  input: "Explain Kubernetes in 2 sentences.",\n});\nconsole.log(res.output_text);` },
+                    { id: 'py', label: 'Python', code: `from openai import OpenAI\nclient = OpenAI(base_url="${openaiBase}", api_key="masdika_ai_YOUR_KEY")\nres = client.responses.create(model="glm-5.3", input="Explain Kubernetes in 2 sentences.")\nprint(res.output_text)` },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Streaming events &amp; Differences</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Event', 'When']}
+                  rows={[
+                    [<code key="rc" className="font-mono text-cyan-400">response.created / in_progress</code>, 'Stream start with response object.'],
+                    [<code key="rd" className="font-mono text-cyan-400">response.reasoning_summary_text.delta</code>, 'Streaming reasoning summary text.'],
+                    [<code key="od" className="font-mono text-cyan-400">response.output_text.delta / .done</code>, 'Streaming answer text chunks and completion.'],
+                    [<code key="fc" className="font-mono text-cyan-400">response.function_call_arguments.delta / .done</code>, 'Function call arguments (also custom_tool_call_input.done).'],
+                    [<code key="cp" className="font-mono text-cyan-400">response.completed / .incomplete</code>, 'Final response with billed usage object.'],
                   ]}
                 />
               </div>
@@ -1413,25 +1647,25 @@ HERMES_MODEL="glm-5.3"`,
           {page === 'images' && (
             <div className="space-y-6">
               <Callout variant="warning" title="Images are kept for 7 days" isDark={isDark}>
-                Generated images are retained for <strong>7 days</strong> and then deleted automatically. Download the ones you want to keep.
+                Every generated image is stored for <strong>7 days</strong> and then deleted permanently together with its URL. Check <code className="font-mono">expires_at</code> in the response and download images you want to keep.
               </Callout>
               <div className="space-y-2">
                 <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/openai/v1/images/generations', desc: 'Create one or more images. Charged to your AI balance only when images are delivered.' }} />
-                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/images/generations', desc: 'List image requests of the last 7 days, newest first.' }} />
-                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/images/generations/{id}', desc: 'Fetch status and image URLs for a specific generation request.' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/images/generations', desc: 'List image requests of the last 7 days, newest first, with fresh links.' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/images/generations/{id}', desc: 'Fetch status and image URLs for async or long-running generation requests.' }} />
               </div>
               <div className="space-y-2.5">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Request</h3>
                 <PropTable
                   isDark={isDark}
                   rows={[
-                    { prop: 'model', type: 'string', desc: 'Image model ID (e.g. "seedream-image-v5.0-flash", "kling-image-v3", "hy-image-v3.5-preview").' },
-                    { prop: 'prompt', type: 'string', desc: 'Text prompt describing the desired image.' },
+                    { prop: 'model', type: 'string (required)', desc: 'Image model ID (e.g. "seedream-image-v5.0-flash", "kling-image-v3", "hy-image-v3.5-preview").' },
+                    { prop: 'prompt', type: 'string (required)', desc: 'Text prompt describing the desired image (up to 4,000 chars).' },
                     { prop: 'size?', type: 'string', desc: 'Supported resolution for the chosen model (e.g. "2048x2048" or "1024x1024").' },
-                    { prop: 'n?', type: 'number', desc: 'Number of images to generate (1 up to model maxN).' },
+                    { prop: 'n?', type: 'number (default 1)', desc: 'Number of images to generate (1 up to model maxN, e.g. up to 4 on Kling Image 3).' },
                     { prop: 'images?', type: 'string[]', desc: 'HTTPS reference image URLs (only for models with refImages > 0).' },
-                    { prop: 'response_format?', type: '"url" | "b64_json"', desc: 'Return signed image URLs or base64 JSON.' },
-                    { prop: 'async?', type: 'boolean', desc: 'Return job ID immediately and poll GET /images/generations/{id}.' },
+                    { prop: 'response_format?', type: '"url" | "b64_json"', desc: 'Return signed image URLs (default) or inline base64 JSON.' },
+                    { prop: 'async?', type: 'boolean (default false)', desc: 'Return 202 immediately with request ID and poll GET /images/generations/{id}.' },
                   ]}
                 />
               </div>
@@ -1448,6 +1682,20 @@ HERMES_MODEL="glm-5.3"`,
                   ]}
                 />
               </div>
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Async polling (202) &amp; Image errors</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Status / Code', 'Meaning']}
+                  rows={[
+                    [<code key="p" className="font-mono text-cyan-400">processing (202)</code>, 'Generation queued/running (>80s or async: true). Poll GET /images/generations/{id}.'],
+                    [<code key="s" className="font-mono text-emerald-400">succeeded</code>, 'Images delivered with signed URLs and expires_at timestamp.'],
+                    [<code key="f" className="font-mono text-rose-400">failed / 422 / 502 / 504</code>, 'Refused prompt, upstream failure, or timeout. Rp 0 charged.'],
+                    [<code key="ex" className="font-mono text-amber-400">410 expired</code>, 'Images were automatically deleted after 7 days.'],
+                    [<code key="is" className="font-mono text-rose-400">400 invalid_size / invalid_n</code>, 'Unsupported resolution or n exceeds model maxN.'],
+                  ]}
+                />
+              </div>
             </div>
           )}
 
@@ -1455,8 +1703,8 @@ HERMES_MODEL="glm-5.3"`,
           {page === 'anthropic' && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages', desc: 'Anthropic Messages API (supports extended thinking, tools, and streaming).' }} />
-                <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages/count_tokens', desc: 'Estimate input tokens for a messages request. Free - never charged.' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages', desc: 'Anthropic Messages API (supports extended thinking, tools, vision, and streaming).' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/anthropic/v1/messages/count_tokens', badges: ['Free'], desc: 'Estimate input tokens for a messages request. Free — never charged.' }} />
               </div>
               <Callout variant="info" title="Do not append /v1 to Anthropic baseURL" isDark={isDark}>
                 Official Anthropic SDKs and Claude Code append <code className="font-mono text-cyan-400">/v1/messages</code> automatically, so use <code className="font-mono text-cyan-400">{anthropicBase}</code>.
@@ -1466,78 +1714,209 @@ HERMES_MODEL="glm-5.3"`,
                 copiedKey={copiedKey}
                 onCopy={(t, id) => handleCopy(t, id)}
                 tabs={[
+                  { id: 'curl', label: 'cURL', code: `curl ${anthropicBase}/v1/messages \\\n  -H "x-api-key: masdika_ai_YOUR_KEY" \\\n  -H "anthropic-version: 2023-06-01" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "claude-sonnet-4-6",\n    "max_tokens": 2000,\n    "system": "You are a concise assistant.",\n    "messages": [{ "role": "user", "content": "Explain what a VPS is." }]\n  }'` },
                   { id: 'js', label: 'JavaScript', code: `import Anthropic from "@anthropic-ai/sdk";\n\nconst client = new Anthropic({\n  baseURL: "${anthropicBase}",\n  apiKey: process.env.MASDIKA_AI_KEY,\n});\n\nconst msg = await client.messages.create({\n  model: "claude-sonnet-4-6",\n  max_tokens: 2000,\n  messages: [{ role: "user", content: "Hello from Anthropic SDK!" }],\n});\nconsole.log(msg.content);` },
                   { id: 'py', label: 'Python', code: `from anthropic import Anthropic\n\nclient = Anthropic(\n    base_url="${anthropicBase}",\n    api_key="masdika_ai_YOUR_KEY",\n)\n\nmsg = client.messages.create(\n    model="claude-sonnet-4-6",\n    max_tokens=2000,\n    messages=[{"role": "user", "content": "Hello from Anthropic SDK!"}],\n)\nprint(msg.content[0].text)` },
                 ]}
               />
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Token usage &amp; Thinking</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Field', 'Meaning', 'Billed as']}
+                  rows={[
+                    [<code key="ai" className="font-mono text-cyan-400">usage.input_tokens</code>, 'Non-cached prompt tokens (excludes cache_read).', 'Input'],
+                    [<code key="acr" className="font-mono text-cyan-400">cache_read_input_tokens</code>, 'Prompt tokens read from prompt cache.', 'Cached input (cheaper)'],
+                    [<code key="acw" className="font-mono text-cyan-400">cache_creation_input_tokens</code>, 'Prompt tokens written to cache.', 'Cache-write / Input price'],
+                    [<code key="ao" className="font-mono text-cyan-400">usage.output_tokens</code>, 'Everything written, including thinking.', 'Output'],
+                  ]}
+                />
+                <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                  In streaming mode, final billed counts arrive in <code className="font-mono">message_delta</code>. Send <code className="font-mono">thinking: &#123; &quot;type&quot;: &quot;enabled&quot;, &quot;budget_tokens&quot;: 4096 &#125;</code> for extended thinking (keep <code className="font-mono">budget_tokens</code> below <code className="font-mono">max_tokens</code>).
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>OpenAI ↔ Anthropic automatic conversion</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Parameter', 'Gateway conversion behaviour']}
+                  rows={[
+                    ['thinking.budget_tokens', 'Maps to reasoning_effort: <=2048 low, <=8192 medium, >8192 high.'],
+                    ['reasoning_effort', 'Maps to thinking budget: minimal 1024, low 2048, medium 8192, high 16384 tokens.'],
+                    ['response_format', 'Converted to system JSON schema instructions when calling Anthropic-native models.'],
+                    ['stop_sequences', 'Only the first 4 stop sequences are kept on OpenAI-native models.'],
+                    ['Tools & Vision', 'Fully translated in both directions (function calls, tool_result, images).'],
+                  ]}
+                />
+              </div>
             </div>
           )}
 
           {/* PAGE: MODELS */}
           {page === 'models' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="space-y-2">
-                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/models', desc: 'OpenAI-format list of active models.' }} />
-                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/models', desc: 'Detailed Management API catalog with IDR pricing tiers, peak windows, and imageModels.' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/openai/v1/models', desc: 'OpenAI-format list of active models this key is permitted to use.' }} />
+                <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/models', desc: 'Detailed Management API catalog with Rupiah pricing tiers, peak windows, limits, capabilities, and imageModels.' }} />
               </div>
-              <CodeBox
-                isDark={isDark}
-                copiedKey={copiedKey}
-                onCopy={(t, id) => handleCopy(t, id)}
-                code={`curl ${openaiBase}/models \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY"`}
-              />
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>List models</h3>
+                <CodeBox
+                  isDark={isDark}
+                  copiedKey={copiedKey}
+                  onCopy={(t, id) => handleCopy(t, id)}
+                  tabs={[
+                    { id: 'curl', label: 'cURL', code: `curl ${openaiBase}/models \\\n  -H "Authorization: Bearer masdika_ai_YOUR_KEY"` },
+                    { id: 'js', label: 'JavaScript', code: `const models = await client.models.list();\nfor await (const m of models) console.log(m.id);` },
+                    { id: 'py', label: 'Python', code: `for m in client.models.list():\n    print(m.id)` },
+                  ]}
+                />
+                <PropTable
+                  isDark={isDark}
+                  rows={[
+                    { prop: 'id', type: 'string', desc: 'Model ID to pass as model in your chat/responses requests.' },
+                    { prop: 'display_name / name', type: 'string', desc: 'Human-readable display name.' },
+                    { prop: 'owned_by', type: 'string', desc: 'Catalog owner identifier.' },
+                    { prop: 'created / created_at', type: 'number / ISO 8601', desc: 'When the model was added to the catalog.' },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Picking a model &amp; Retirement</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Criteria', 'Why it matters']}
+                  rows={[
+                    [<strong>Price</strong>, 'Input, cached input, and output price per 1M tokens in Rupiah. Flash models are cheapest for fast/background tasks.'],
+                    [<strong>Capabilities</strong>, 'Check reasoning, tools, structured_output, vision, and caching in Models & Pricing.'],
+                    [<strong>Context &amp; Max Output</strong>, 'Total tokens a request can hold, and max output tokens per reply (reasoning counts toward output).'],
+                    [<strong>Retirement (410)</strong>, 'Retiring models send x-masdika-model-sunset and x-masdika-model-replacement headers for 30 days before returning 410 model_retired.'],
+                  ]}
+                />
+              </div>
             </div>
           )}
 
           {/* PAGE: PRICING & BILLING */}
           {page === 'pricing' && (
-            <div className="space-y-4 text-xs leading-relaxed">
+            <div className="space-y-6 text-xs leading-relaxed">
               <Callout variant="info" title="100% Pay-As-You-Go Per Token (No Token Bundles)" isDark={isDark}>
-                You do not buy fixed token packs. Simply top up your <strong>AI Balance</strong> in Rupiah from your Masdika Wallet (minimum Rp 10.000, platform fee Rp {topupFeeRp.toLocaleString('id-ID')}) and pay only for the exact tokens each request uses.
+                You do not buy fixed token packs. Top up your <strong>AI Balance</strong> in Rupiah from your Masdika Wallet (minimum Rp 10.000, platform fee Rp {topupFeeRp.toLocaleString('id-ID')}) and pay strictly for exact tokens used.
               </Callout>
 
-              <div className={cn('rounded-xl border p-4 space-y-2', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
-                <div className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>Hold, Settle &amp; Zero Charge on Failure</div>
-                <p>Before forwarding a request, the gateway reserves a small estimated hold from your AI Balance. Once the model finishes, only the exact token cost is settled and any unused hold is immediately refunded.</p>
-                <p>Failed or rejected upstream requests (<code className="font-mono">4xx/5xx</code>) are <strong>never charged (Rp 0)</strong> - the full hold is released back to your AI Balance.</p>
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Token prices &amp; example</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Price tier', 'Applies to']}
+                  rows={[
+                    [<strong>Input</strong>, 'Prompt tokens not read from cache (per 1M tokens in Rupiah).'],
+                    [<strong>Cached input</strong>, 'Repeated prefix tokens read from prompt cache (much cheaper).'],
+                    [<strong>Output</strong>, 'Everything generated by the model, including reasoning/thinking tokens.'],
+                  ]}
+                />
+                <CodeBox
+                  isDark={isDark}
+                  copiedKey={copiedKey}
+                  onCopy={(t, id) => handleCopy(t, id)}
+                  code={`# Example: Rp 2.500 input, Rp 250 cached, Rp 10.000 output per 1M tokens\n# Request: prompt_tokens=12,000 (cached_tokens=8,000), completion_tokens=900\n\ninput   (12,000 - 8,000) × 2,500  / 1,000,000 = Rp 10.00\ncached        8,000      ×   250  / 1,000,000 = Rp  2.00\noutput          900      × 10,000 / 1,000,000 = Rp  9.00\n                                         Total = Rp 21.00`}
+                />
               </div>
 
-              <div className={cn('rounded-xl border p-4 space-y-2', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
-                <div className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>Token Formula, Prompt Caching &amp; Peak Hours (WIB)</div>
-                <p>Cost formula: <code className="font-mono text-cyan-400">(input × inputPrice + cached × cachePrice + output × outputPrice) / 1,000,000</code> in Rupiah.</p>
-                <p>Cached prompt reads are billed at the lower <code className="font-mono">cachePrice</code>. Models marked with <strong>Peak Pricing</strong> apply peak multipliers on <strong>Monday-Friday, 08:00-11:00 and 13:00-17:00 WIB</strong>.</p>
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Peak hours (WIB, UTC+7)</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Days', 'Peak Hours (WIB)', 'Off-Peak']}
+                  rows={[
+                    ['Monday to Friday', '08:00 - 11:00 and 13:00 - 17:00 WIB', 'All other hours + full weekends'],
+                  ]}
+                />
               </div>
 
-              <div className={cn('rounded-xl border p-4 space-y-2', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
-                <div className={cn('font-bold text-sm', isDark ? 'text-white' : 'text-slate-900')}>Image Billing &amp; Active Service Commitment Guard</div>
-                <p>Image generation is billed <strong>per delivered image</strong> according to the model and resolution. Failed or refused generations cost Rp 0.</p>
-                <p>Both manual and Auto Top-Up always protect the wallet balance locked by your active Masdika services (Cloud VPS, Managed Database, Managed Apps, File CDN, Object Storage) so AI top-ups never consume committed service funds.</p>
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Holds, settlement &amp; zero-charge failures</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Scenario', 'Charge']}
+                  rows={[
+                    ['Rejected before model call (invalid key, unknown model, 402, 429)', 'Rp 0 — no hold taken.'],
+                    ['Upstream provider error or timeout (5xx) before output starts', 'Rp 0 — hold fully released, recorded at Rp 0 in Usage.'],
+                    ['Stream cancelled mid-answer by client', 'Charged only for tokens generated up to disconnect.'],
+                    ['Successful completion', 'Exact token usage charged; remaining hold refunded immediately.'],
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Available balance, Auto Top-Up &amp; Resellers</h3>
+                <div className={cn('rounded-xl border p-4 space-y-2', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
+                  <div>• <strong>Available Balance:</strong> <code className="font-mono text-cyan-400">Balance + Free Credit - Held</code>. Promotional Free Credit is always spent first before your paid balance.</div>
+                  <div>• <strong>Active Service Commitment Guard:</strong> Manual and Auto Top-Up never consume wallet funds committed to active Masdika services (Cloud VPS, Managed DB, Managed Apps, File CDN, Object Storage).</div>
+                  <div>• <strong>For Resellers:</strong> Track exact per-key spend via <code className="font-mono text-cyan-400">GET /api/ai/usage?keyId=...</code>, enforce per-client monthly Rupiah budgets on each key, and apply your own markup in your billing layer.</div>
+                </div>
               </div>
             </div>
           )}
 
           {/* PAGE: LIMITS & ERRORS */}
           {page === 'limits' && (
-            <div className="space-y-5">
-              <div className={cn('rounded-xl border p-4 text-xs leading-relaxed space-y-1', isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300' : 'bg-slate-50 border-slate-200 text-slate-700')}>
-                <div>• Gateway rate limit: <strong>600 requests/minute</strong> per account</div>
-                <div>• Management API rate limit: <strong>60 requests/second</strong> per key</div>
-                <div>• Max request body: <strong>8 MB</strong> · Default output cap: <strong>16,384 tokens</strong></div>
-                <div>• Every gateway response includes <code className="font-mono text-cyan-400">x-request-id</code> and <code className="font-mono text-cyan-400">x-masdika-model</code> headers.</div>
+            <div className="space-y-6">
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Rate limits &amp; Payload caps</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Limit', 'Scope / Value', 'When exceeded']}
+                  rows={[
+                    [<strong>Key RPM</strong>, 'Optional per-key requests/minute', <code key="kr" className="font-mono text-rose-400">429 rate_limited</code>],
+                    [<strong>Account RPM</strong>, '600 requests/minute across all keys', <code key="ar" className="font-mono text-rose-400">429 rate_limited</code>],
+                    [<strong>Monthly Spend Limit</strong>, 'Optional Rupiah cap per key (UTC month)', <code key="ms" className="font-mono text-rose-400">403 key_spend_limit_reached</code>],
+                    [<strong>Concurrency</strong>, '20 concurrent in-flight requests/account', <code key="cc" className="font-mono text-rose-400">429 too_many_concurrent_requests</code>],
+                    [<strong>Management API</strong>, '60 requests/second per key', <code key="mg" className="font-mono text-rose-400">429 RATE_LIMITED</code>],
+                    [<strong>Body / Output Cap</strong>, 'Max 8 MB body · Default 16,384 output tokens', <code key="bd" className="font-mono text-rose-400">413 request_too_large</code>],
+                  ]}
+                />
               </div>
-              <PropTable
-                isDark={isDark}
-                rows={[
-                  { prop: '400', type: 'invalid_request / unsupported_format', desc: 'Invalid JSON, missing model, or invalid parameter.' },
-                  { prop: '401', type: 'missing_api_key / invalid_api_key', desc: 'Missing, unknown, expired, or revoked key.' },
-                  { prop: '402', type: 'insufficient_balance', desc: 'AI balance cannot cover the request hold. Top up or enable Auto Top-Up.' },
-                  { prop: '403', type: 'key_spend_limit_reached / SCOPE_NOT_ALLOWED', desc: 'Key reached its monthly spend limit or lacks required scope.' },
-                  { prop: '404 / 410', type: 'model_not_found / model_retired', desc: 'Unknown, disabled, or retired model ID.' },
-                  { prop: '413', type: 'request_too_large', desc: 'Request body exceeds 8 MB.' },
-                  { prop: '429', type: 'rate_limited', desc: 'Too many requests. Retry with exponential backoff.' },
-                  { prop: '502 / 503 / 504', type: 'upstream_error / TIMEOUT', desc: 'Upstream failure or timeout (>95s). Rp 0 charged.' },
-                ]}
-              />
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Error body &amp; Stream errors</h3>
+                <CodeBox
+                  isDark={isDark}
+                  copiedKey={copiedKey}
+                  onCopy={(t, id) => handleCopy(t, id)}
+                  tabs={[
+                    { id: 'oai-err', label: 'OpenAI Error', code: `{\n  "error": {\n    "message": "Insufficient balance. Top up your AI balance to continue.",\n    "type": "billing_error",\n    "code": "insufficient_balance"\n  }\n}` },
+                    { id: 'ant-err', label: 'Anthropic Error', code: `{\n  "type": "error",\n  "error": {\n    "type": "billing_error",\n    "message": "Insufficient balance. Top up your AI balance to continue."\n  }\n}` },
+                    { id: 'sse-err', label: 'Stream Error', code: `# OpenAI SSE\ndata: {"error":{"message":"Upstream unreachable","type":"api_error","code":"upstream_unreachable"}}\ndata: [DONE]\n\n# Anthropic SSE\nevent: error\ndata: {"type":"error","error":{"type":"api_error","message":"Upstream unreachable"}}` },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Error codes</h3>
+                <PropTable
+                  isDark={isDark}
+                  rows={[
+                    { prop: '400', type: 'invalid_request / unsupported_format', desc: 'Invalid JSON, missing model, unsupported parameter, or wrong endpoint format. Do not retry unchanged.' },
+                    { prop: '401', type: 'missing_api_key / invalid_api_key / expired_api_key', desc: 'Missing, unknown, revoked, or expired key.' },
+                    { prop: '402', type: 'insufficient_balance', desc: 'AI Balance cannot cover request hold. Top up, enable Auto Top-Up, or lower max_tokens.' },
+                    { prop: '403', type: 'key_spend_limit_reached / SCOPE_NOT_ALLOWED', desc: 'Key reached its monthly spend limit or lacks AI API scope.' },
+                    { prop: '404', type: 'model_not_found / not_found', desc: 'Unknown/disabled model, not in key allowlist, or wrong base URL.' },
+                    { prop: '410', type: 'model_retired', desc: 'Model was retired. Check error message or x-masdika-model-replacement header.' },
+                    { prop: '413', type: 'request_too_large', desc: 'Request body exceeds 8 MB.' },
+                    { prop: '429', type: 'rate_limited / too_many_concurrent_requests', desc: 'Rate or concurrency limit reached. Retry with exponential backoff.' },
+                    { prop: '500 / 502 / 503 / 504', type: 'internal_error / upstream_error / model_unavailable / TIMEOUT', desc: 'Temporary gateway or upstream error. Rp 0 charged. Retry with backoff or fallback model.' },
+                  ]}
+                />
+              </div>
+
+              <Callout variant="info" title="Retry strategy" isDark={isDark}>
+                Retry <code className="font-mono">429, 500, 502, 503</code> using exponential backoff (1s, 2s, 4s...) and honor <code className="font-mono">retry-after</code>. Never retry <code className="font-mono">400, 401, 402, 403, 404, 410, 413</code> unchanged.
+              </Callout>
             </div>
           )}
 
@@ -1547,7 +1926,7 @@ HERMES_MODEL="glm-5.3"`,
               <div className="space-y-2">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Base URL &amp; Authentication</h3>
                 <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-slate-600')}>
-                  Call <code className="font-mono text-cyan-400">{mgmtBase}</code> with a <strong>Masdika API Key</strong> (<code className="font-mono">masdika_...</code> with <code className="font-mono">AI</code> or <code className="font-mono">ALL</code> scope). AI Gateway keys (<code className="font-mono">masdika_ai_...</code>) are rejected here.
+                  Call <code className="font-mono text-cyan-400">{mgmtBase}</code> with a <strong>Masdika API Key</strong> (<code className="font-mono">masdika_...</code> with <code className="font-mono">AI</code> or <code className="font-mono">ALL</code> scope). Ideal for resellers, billing automation, and custom dashboards. AI Gateway keys (<code className="font-mono">masdika_ai_...</code>) are rejected here.
                 </p>
                 <CodeBox
                   isDark={isDark}
@@ -1560,11 +1939,11 @@ HERMES_MODEL="glm-5.3"`,
               <div className="space-y-2">
                 <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Endpoints</h3>
                 <div className="space-y-2">
-                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/models', desc: 'All active chat models & imageModels with IDR pricing.' }} />
-                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/overview', desc: 'AI balance, wallet balance, auto top-up settings, and top-up packs.' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/models', desc: 'All active chat models & imageModels with IDR pricing tiers, promo discounts, and peak windows.' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/overview', desc: 'AI balance, held amount, free credit, wallet balance, auto top-up settings, and packs.' }} />
                   <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/usage', desc: 'Monthly per-model totals and latest 100 requests (?keyId, ?model, ?limit, ?page).' }} />
                   <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/metrics', desc: 'Hourly (24h) or daily (7d/30d) WIB series, p95 latency, cache hit rate.' }} />
-                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/keys', desc: 'List AI Gateway keys (without secrets).' }} />
+                  <EndpointCard isDark={isDark} item={{ method: 'GET', path: '/api/ai/keys', desc: 'List active AI Gateway keys (without secrets).' }} />
                   <EndpointCard isDark={isDark} item={{ method: 'DELETE', path: '/api/ai/keys/{keyId}', desc: 'Revoke an AI Gateway key immediately.' }} />
                   <EndpointCard isDark={isDark} item={{ method: 'POST', path: '/api/ai/topup', badges: ['charges wallet', 'dryRun', 'Idempotency-Key'], desc: 'Move money from Masdika Wallet to AI Balance via packId or amount.' }} />
                   <EndpointCard isDark={isDark} item={{ method: 'PUT', path: '/api/ai/auto-topup', badges: ['dryRun'], desc: 'Enable/configure automatic wallet-to-AI refill.' }} />
@@ -1582,6 +1961,7 @@ HERMES_MODEL="glm-5.3"`,
                   rows={[
                     { prop: 'packId?', type: 'string', desc: 'Pack ID (e.g. "pack-50k", "pack-100k", "pack-250k", "pack-500k", "pack-1m"). Send either packId or amount.' },
                     { prop: 'amount?', type: 'number', desc: 'Custom top-up amount in Rupiah (minimum Rp 10.000).' },
+                    { prop: 'Idempotency-Key', type: 'header (required on live)', desc: '8-128 chars to prevent duplicate wallet charges on retries. Preview first with ?dryRun=true.' },
                   ]}
                 />
                 <CodeBox
@@ -1605,6 +1985,22 @@ HERMES_MODEL="glm-5.3"`,
                   tabs={[
                     { id: 'img', label: 'Generate Image', code: `curl -X POST ${mgmtBase}/images \\\n  -H "Authorization: Bearer masdika_YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -H "Idempotency-Key: img-2026-11-16-0001" \\\n  -d '{ "model": "kling-image-v3", "prompt": "A lighthouse at dusk, watercolor" }'` },
                     { id: 'chat', label: 'Chat Reply', code: `curl -X POST ${mgmtBase}/chat \\\n  -H "Authorization: Bearer masdika_YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{ "model": "glm-5.3", "messages": [{ "role": "user", "content": "Write a bakery tagline." }], "maxTokens": 200 }'` },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className={cn('text-base font-bold', isDark ? 'text-white' : 'text-slate-900')}>Management API errors</h3>
+                <DocTable
+                  isDark={isDark}
+                  headers={['Status', 'Code', 'When']}
+                  rows={[
+                    ['401', <code key="ak" className="font-mono text-rose-400">NO_API_KEY / INVALID_API_KEY</code>, 'Missing, revoked, or expired Masdika API key.'],
+                    ['403', <code key="sc" className="font-mono text-rose-400">SCOPE_NOT_ALLOWED</code>, 'Key does not have AI or ALL scope enabled.'],
+                    ['400', <code key="ik" className="font-mono text-rose-400">IDEMPOTENCY_KEY_REQUIRED / AMOUNT_TOO_SMALL</code>, 'Missing Idempotency-Key or top-up amount below minimum.'],
+                    ['402', <code key="iw" className="font-mono text-rose-400">INSUFFICIENT_WALLET</code>, 'Wallet available balance cannot cover top-up.'],
+                    ['409', <code key="ip" className="font-mono text-amber-400">REQUEST_IN_PROGRESS</code>, 'Top-up with the same Idempotency-Key is still running.'],
+                    ['429', <code key="rl" className="font-mono text-rose-400">RATE_LIMITED</code>, 'Exceeded 60 requests/second on Management API.'],
                   ]}
                 />
               </div>
