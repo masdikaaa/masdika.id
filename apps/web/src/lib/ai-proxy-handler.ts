@@ -619,6 +619,7 @@ export async function handleAiProxyRequest(
   let streamedOutputChars = 0;
   let sseBuffer = '';
   let charged = false;
+  let firstChunkAt: number | null = null;
 
   const parseSseLines = (lines: string[]) => {
     for (const line of lines) {
@@ -674,7 +675,7 @@ export async function handleAiProxyRequest(
       outputTokens: usage.outputTokens,
       costRp,
       upstreamCostRp,
-      latencyMs: Date.now() - startedAt,
+      latencyMs: (firstChunkAt ?? Date.now()) - startedAt,
       statusCode: 200,
       heldRp: estimatedHoldRp,
     }).catch((err) => console.error('[AI_GATEWAY_STREAM_CHARGE]', err));
@@ -691,6 +692,9 @@ export async function handleAiProxyRequest(
           return;
         }
 
+        if (firstChunkAt === null) {
+          firstChunkAt = Date.now();
+        }
         controller.enqueue(value);
         sseBuffer += decoder.decode(value, { stream: true });
         const lines = sseBuffer.split('\n');
