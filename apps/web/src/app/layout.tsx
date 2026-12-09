@@ -256,6 +256,9 @@ export default async function RootLayout({
             })
           }}
         />
+        {/* Preconnect & DNS-Prefetch for high-frequency external endpoints */}
+        <link rel="dns-prefetch" href="https://challenges.cloudflare.com" />
+        <link rel="preconnect" href="https://challenges.cloudflare.com" crossOrigin="anonymous" />
         {/* Speculation Rules API: Native Chromium 0ms instant page navigation */}
         <script
           type="speculationrules"

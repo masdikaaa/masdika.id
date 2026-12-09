@@ -2323,11 +2323,6 @@ html.light input[type="range"]::-moz-range-progress {
   animation: page-fade-in 0.25s ease-out both;
 }
 
-.cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 560px;
-}
-
 /* ===== Unified Admin Panel Typography & Compact Component Scale ===== */
 .admin-panel {
   font-family: var(--font-sans), sans-serif;

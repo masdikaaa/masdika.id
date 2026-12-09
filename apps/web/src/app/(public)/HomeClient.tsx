@@ -41,6 +41,7 @@ import {
   SiNextdotjs,
   SiPostgresql,
 } from "react-icons/si";
+import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -253,14 +254,7 @@ export function HomeClient({
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // Defer TypeAnimation until after LCP & idle so character-by-character typing
-    // does not trigger layout recalculations during initial mobile paint.
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      const id = (window as any).requestIdleCallback(() => setIsMounted(true), { timeout: 2800 });
-      return () => (window as any).cancelIdleCallback(id);
-    }
-    const timer = setTimeout(() => setIsMounted(true), 2200);
-    return () => clearTimeout(timer);
+    setIsMounted(true);
   }, []);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -383,53 +377,38 @@ export function HomeClient({
     }
   }, []);
 
-  // Auto-scroll testimonials (only runs rAF when visible & unpaused, avoiding forced reflows)
+  // Auto-scroll testimonials
   useEffect(() => {
     const container = scrollRef.current;
-    if (!container || isPaused) return;
+    if (!container) return;
 
-    let animationId: number | null = null;
+    let animationId: number;
     let accumulatedScroll = 0;
     const scrollSpeed = 0.5;
-    let halfWidth = container.scrollWidth / 2;
+    let isVisible = false;
 
-    const stopLoop = () => {
-      if (animationId !== null) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-      }
-    };
+    const observer = new IntersectionObserver((entries) => {
+      isVisible = entries[0].isIntersecting;
+    });
+    observer.observe(container);
 
     const scroll = () => {
-      accumulatedScroll += scrollSpeed;
-      if (accumulatedScroll >= 1) {
-        const step = Math.floor(accumulatedScroll);
-        accumulatedScroll -= step;
-        container.scrollLeft += step;
-        if (halfWidth > 0 && container.scrollLeft >= halfWidth) {
-          container.scrollLeft = 0;
+      if (!isPaused && isVisible) {
+        accumulatedScroll += scrollSpeed;
+        if (accumulatedScroll >= 1) {
+          container.scrollLeft += Math.floor(accumulatedScroll);
+          accumulatedScroll -= Math.floor(accumulatedScroll);
+          if (container.scrollLeft >= container.scrollWidth / 2) {
+            container.scrollLeft = 0;
+          }
         }
       }
       animationId = requestAnimationFrame(scroll);
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          halfWidth = container.scrollWidth / 2;
-          if (animationId === null) {
-            animationId = requestAnimationFrame(scroll);
-          }
-        } else {
-          stopLoop();
-        }
-      },
-      { threshold: 0.05 }
-    );
-    observer.observe(container);
-
+    animationId = requestAnimationFrame(scroll);
     return () => {
-      stopLoop();
+      cancelAnimationFrame(animationId);
       observer.disconnect();
     };
   }, [isPaused]);
@@ -474,8 +453,13 @@ export function HomeClient({
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-start">
 
-            {/* Left – text (immediately visible on SSR for zero LCP delay) */}
-            <div className="max-w-2xl relative z-30 order-1 lg:pt-20">
+            {/* Left – text */}
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="max-w-2xl relative z-30 order-1 lg:pt-20"
+            >
               {/* Status pill using shared Badge */}
               <div className="mb-8">
                 <Badge variant="brand" dot dotColor="bg-cyan-400" size="md" className="font-mono uppercase">
@@ -532,9 +516,14 @@ export function HomeClient({
                   View Resume
                 </Button>
               </div>
-            </div>
+            </motion.div>
             {/* Right – hero image with smooth grounded bottom fade */}
-            <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center order-2">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
+              className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center order-2"
+            >
               <HeroAvatarFrame
                 imageSrc="/images/mascots/masdika-hero.webp"
                 imageAlt="Masdika – Cloud Engineer"
@@ -549,7 +538,7 @@ export function HomeClient({
                   { icon: SiKubernetes, label: "Kubernetes", value: "Mastery" },
                 ]}
               />
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -575,7 +564,7 @@ export function HomeClient({
       </section>
 
       {/* ── 2. ABOUT ──────────────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="sides" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-x-8 lg:gap-y-6 items-stretch">
@@ -710,7 +699,7 @@ export function HomeClient({
       </section>
 
       {/* ── 3. WORKING PROCESS ──────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="diagonal" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" className="text-center max-w-2xl mx-auto mb-16">
@@ -747,7 +736,7 @@ export function HomeClient({
       </section>
 
       {/* ── 3.5 PRODUCTS ────────────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="center" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" duration={0.5} className="text-center max-w-2xl mx-auto mb-16">
@@ -832,7 +821,7 @@ export function HomeClient({
       </section>
 
       {/* ── 3.8 SUPPORT & INFRASTRUCTURE ────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="sides" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" duration={0.5} className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
@@ -879,7 +868,7 @@ export function HomeClient({
       </section>
 
       {/* ── 4. TOOLS & TECHNOLOGIES ─────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="center-wide" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="up" duration={0.7} className="text-center max-w-2xl mx-auto mb-16">
@@ -910,7 +899,7 @@ export function HomeClient({
       </section>
 
       {/* ── 5. SERVICES ─────────────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="bottom-left" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" className="text-center max-w-2xl mx-auto mb-14 sm:mb-16">
@@ -1040,7 +1029,7 @@ export function HomeClient({
       </section>
 
       {/* ── 6. PORTFOLIO HIGHLIGHTS ─────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="right-focus" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
@@ -1179,7 +1168,7 @@ export function HomeClient({
       </section>
 
       {/* ── 7. TESTIMONIALS ─────────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden" data-nosnippet>
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden" data-nosnippet>
         <SectionOrnaments variant="sides" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12 sm:mb-16">
@@ -1326,7 +1315,7 @@ export function HomeClient({
       </section>
 
       {/* ── 8. LATEST BLOG POSTS ────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="right-focus" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="down" className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
@@ -1415,7 +1404,7 @@ export function HomeClient({
       </section>
 
       {/* ── 9. CTA ──────────────────────────────────────────────────── */}
-      <section className="cv-auto py-10 sm:py-14 relative z-10 overflow-hidden">
+      <section className="py-10 sm:py-14 relative z-10 overflow-hidden">
         <SectionOrnaments variant="cta" />
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <FadeIn direction="up" duration={0.7} className="relative rounded-3xl overflow-hidden border border-cyan-500/20 bg-[var(--surface)] hover:border-cyan-500/40 p-6 sm:p-8 md:p-12 lg:p-14 xl:p-16 shadow-sm transition-all duration-300">
