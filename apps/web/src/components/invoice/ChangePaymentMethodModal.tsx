@@ -155,13 +155,18 @@ export function ChangePaymentMethodModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400 shrink-0">
-              <CreditCard className="w-4 h-4" />
+          <div className="flex items-center gap-3">
+            <div
+              className={cn(
+                'w-10 h-10 rounded-xl border flex items-center justify-center shrink-0',
+                isDark ? 'bg-cyan-500/15 border-cyan-500/25 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700'
+              )}
+            >
+              <CreditCard className="w-5 h-5" strokeWidth={2} />
             </div>
             <div>
-              <h3 className="text-sm font-bold">Change Payment Method</h3>
-              <p className={cn('text-[11px] font-mono', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+              <h3 className="text-base font-bold tracking-tight">Change Payment Method</h3>
+              <p className={cn('text-xs font-medium tracking-tight tabular-nums', isDark ? 'text-zinc-400' : 'text-slate-600')}>
                 {invoice.invoiceNumber || invoice.merchantOrderId}
               </p>
             </div>
@@ -178,7 +183,7 @@ export function ChangePaymentMethodModal({
           </button>
         </div>
 
-        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+        <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
           {loadingMethods ? (
             <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-400">
               <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
@@ -199,17 +204,19 @@ export function ChangePaymentMethodModal({
                   className={cn(
                     'w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 cursor-pointer transition-all',
                     active
-                      ? 'border-cyan-400 bg-cyan-500/10'
+                      ? isDark
+                        ? 'border-cyan-400 bg-cyan-500/10'
+                        : 'border-cyan-500 bg-cyan-50/70'
                       : isDark
                         ? 'border-white/[0.08] bg-[#0a0a0c] hover:border-white/20'
-                        : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                   )}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <div
                       className={cn(
-                        'w-12 h-10 flex items-center justify-center rounded-xl overflow-hidden shrink-0 bg-white border',
-                        active ? 'border-cyan-400 ring-1 ring-cyan-400/50' : 'border-slate-200'
+                        'w-14 h-10 flex items-center justify-center rounded-xl overflow-hidden shrink-0 bg-white border',
+                        active ? 'border-cyan-500 ring-1 ring-cyan-400/50' : 'border-slate-200'
                       )}
                     >
                       {m.image ? (
@@ -217,34 +224,38 @@ export function ChangePaymentMethodModal({
                           referrerPolicy="no-referrer"
                           src={m.image}
                           alt={m.name}
-                          className="w-full h-full object-contain p-1.5"
+                          className="w-full h-full object-contain p-1"
                           loading="lazy"
                           decoding="async"
                         />
                       ) : (
-                        <div className="flex items-center justify-center text-slate-800">
+                        <div className="flex items-center justify-center text-slate-900">
                           {m.type === 'VIRTUAL_ACCOUNT' ? (
-                            <Building2 className="w-5 h-5" />
+                            <Building2 className="w-6 h-6" strokeWidth={1.85} />
                           ) : m.type === 'EWALLET' ? (
-                            <Wallet className="w-5 h-5" />
+                            <Wallet className="w-6 h-6" strokeWidth={1.85} />
                           ) : m.type === 'RETAIL' ? (
-                            <Store className="w-5 h-5" />
+                            <Store className="w-6 h-6" strokeWidth={1.85} />
                           ) : m.type === 'QRIS' ? (
-                            <QrCode className="w-5 h-5" />
+                            <QrCode className="w-6 h-6" strokeWidth={1.85} />
                           ) : (
-                            <CreditCard className="w-5 h-5" />
+                            <CreditCard className="w-6 h-6" strokeWidth={1.85} />
                           )}
                         </div>
                       )}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold truncate">{m.name}</div>
-                      <div className={cn('text-[11px] font-mono', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                      <div className={cn('text-[13px] font-bold truncate', isDark ? 'text-white' : 'text-slate-900')}>
+                        {m.name}
+                      </div>
+                      <div className={cn('text-xs font-medium tabular-nums mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>
                         Fee: {m.fee > 0 ? formatRupiah(m.fee) : 'Free'}
                       </div>
                     </div>
                   </div>
-                  {active && <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />}
+                  {active && (
+                    <CheckCircle2 className={cn('w-5 h-5 shrink-0', isDark ? 'text-cyan-400' : 'text-cyan-600')} />
+                  )}
                 </button>
               );
             })
@@ -253,12 +264,12 @@ export function ChangePaymentMethodModal({
 
         <div
           className={cn(
-            'p-3 rounded-xl border flex items-center justify-between text-xs',
+            'p-3.5 rounded-xl border flex items-center justify-between',
             isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-50 border-slate-200'
           )}
         >
-          <span className={isDark ? 'text-zinc-400' : 'text-slate-600'}>New Total</span>
-          <span className="font-mono font-black text-sm text-cyan-400">
+          <span className={cn('text-xs font-semibold', isDark ? 'text-zinc-400' : 'text-slate-600')}>New Total</span>
+          <span className={cn('text-base font-extrabold tabular-nums', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
             {formatRupiah(previewTotal)}
           </span>
         </div>

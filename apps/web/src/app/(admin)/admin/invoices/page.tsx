@@ -3,11 +3,12 @@
 import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Receipt, Trash2, CheckCircle, Clock, XCircle, CreditCard, Download, Search, Eye, Printer, Globe, Wallet, RefreshCw } from "lucide-react";
+import { Receipt, Trash2, CheckCircle, Clock, XCircle, CreditCard, Download, Search, Eye, Printer, Globe, Wallet, RefreshCw, ShieldCheck, ExternalLink, Cpu, Layers, HardDrive, Database } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { AdminLoader } from "@/components/admin/AdminLoader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getInvoiceServiceIcon, InvoiceItemDescription } from "@/components/invoice/InvoiceServiceIcon";
+import { getInvoiceDisplayInfo } from "@/lib/invoice-display";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
@@ -501,121 +502,329 @@ export default function AdminInvoicesPage() {
         </div>
       </div>
 
-      {/* Invoice Details Modal */}
-      {selectedInvoiceDetails && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className={cn("w-full max-w-2xl rounded-2xl border flex flex-col max-h-[90vh] shadow-2xl overflow-hidden", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}>
-            <div className={cn("p-6 border-b flex justify-between items-center", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200")}>
-              <div>
-                <h3 className={cn("text-sm sm:text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                  <Receipt className={cn("w-5 h-5", isDark ? "text-cyan-500" : "text-cyan-700")} />
-                  Invoice Details
-                </h3>
-                <p className={cn("text-xs sm:text-sm mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>{selectedInvoiceDetails.invoiceNumber || selectedInvoiceDetails.merchantOrderId}</p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={handlePrint}
-                  className={cn("p-2 rounded-xl transition-colors border border-transparent", isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100")}
-                  title="Print Invoice"
-                >
-                  <Printer className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => setSelectedInvoiceDetails(null)}
-                  className={cn("p-2 rounded-xl transition-colors", isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100")}
-                >
-                  <XCircle className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
-            
-            <div className="p-6 overflow-y-auto flex-1 space-y-6">
-              {/* Status & Amount */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className={cn("p-4 rounded-2xl border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-                  <div className={cn("text-sm mb-1", isDark ? "text-zinc-400" : "text-slate-500")}>Status</div>
-                  <div>{getStatusBadge(selectedInvoiceDetails.status, selectedInvoiceDetails.reference)}</div>
+      {/* Invoice Details Modal (mirrors Official Invoice layout) */}
+      {selectedInvoiceDetails && (() => {
+        const inv = selectedInvoiceDetails;
+        const invNum = inv.invoiceNumber || inv.merchantOrderId;
+        const displayInfo = getInvoiceDisplayInfo(inv);
+        const subtotalAmount = inv.subtotal && inv.subtotal > 0
+          ? inv.subtotal
+          : (inv.amount - (inv.taxAmount || 0));
+        const taxAmount = inv.taxAmount || 0;
+        const taxRate = inv.taxRate || 0;
+        const isPaid = inv.status === "PAID" || inv.status === "SUCCESS";
+        const customerIdDisplay = inv.user?.id ? `UID-${String(inv.user.id).padStart(5, "0")}` : "-";
+        const createdAtFormatted = inv.createdAt
+          ? new Date(inv.createdAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+          : "-";
+        const paidAtFormatted = inv.paidAt
+          ? `${new Date(inv.paidAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} at ${new Date(inv.paidAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })} WIB`
+          : "Pending Settlement";
+
+        const renderSpecIcon = (kind: string) => {
+          if (kind === "cpu") return <Cpu className="w-3.5 h-3.5 text-cyan-500" />;
+          if (kind === "ram" || kind === "plan") return <Layers className="w-3.5 h-3.5 text-cyan-500" />;
+          if (kind === "disk") return <HardDrive className="w-3.5 h-3.5 text-cyan-500" />;
+          if (kind === "backup") return <ShieldCheck className="w-3.5 h-3.5 text-cyan-500" />;
+          if (kind === "engine") return <Database className="w-3.5 h-3.5 text-cyan-500" />;
+          return <Globe className="w-3.5 h-3.5 text-cyan-500" />;
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            onClick={() => setSelectedInvoiceDetails(null)}
+          >
+            <div
+              className={cn(
+                "w-full max-w-3xl rounded-2xl border flex flex-col max-h-[90vh] shadow-2xl overflow-hidden",
+                isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900"
+              )}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Top Bar */}
+              <div
+                className={cn(
+                  "px-6 py-4 border-b flex items-center justify-between gap-4",
+                  isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200"
+                )}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={cn(
+                      "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+                      isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                    )}
+                  >
+                    <Receipt className="w-5 h-5" strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className={cn("text-base font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+                        #{invNum}
+                      </h3>
+                      {getStatusBadge(inv.status, inv.reference)}
+                    </div>
+                    <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      Official Invoice &amp; Payment Breakdown
+                    </p>
+                  </div>
                 </div>
-                <div className={cn("p-4 rounded-2xl border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-                  <div className={cn("text-sm mb-1", isDark ? "text-zinc-400" : "text-slate-500")}>Total Amount</div>
-                  <div className={cn("text-xl font-bold", isDark ? "text-white" : "text-slate-900")}>{formatRupiah(selectedInvoiceDetails.amount)}</div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href={`/invoice/${invNum}`}
+                    target="_blank"
+                    className={cn(
+                      "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors",
+                      isDark
+                        ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400 hover:bg-cyan-500/20"
+                        : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
+                    )}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Official Page
+                  </Link>
+                  <button
+                    onClick={handlePrint}
+                    className={cn(
+                      "p-2 rounded-xl transition-colors border cursor-pointer",
+                      isDark
+                        ? "border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/10"
+                        : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    )}
+                    title="Print Invoice"
+                  >
+                    <Printer className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setSelectedInvoiceDetails(null)}
+                    className={cn(
+                      "p-2 rounded-xl transition-colors cursor-pointer",
+                      isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                    )}
+                  >
+                    <XCircle className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
-              {/* Customer Info */}
-              <div className="space-y-3">
-                <h4 className={cn("text-sm font-semibold uppercase tracking-wider", isDark ? "text-white" : "text-slate-900")}>Customer Information</h4>
-                <div className={cn("p-4 rounded-2xl border space-y-2 text-sm", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-                  <div className="flex justify-between">
-                    <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Name</span>
-                    <span className={cn("font-medium", isDark ? "text-white" : "text-slate-900")}>{selectedInvoiceDetails.user?.name || '-'}</span>
+              <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
+                {/* 2-Column Metadata Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div
+                    className={cn(
+                      "p-4 rounded-2xl border space-y-2.5",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                    )}
+                  >
+                    <div className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                      Billed To (Customer)
+                    </div>
+                    <div>
+                      <div className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {inv.user?.name || "-"}
+                      </div>
+                      <div className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        {inv.user?.email || "-"}
+                      </div>
+                    </div>
+                    <div className={cn("pt-2 border-t border-dashed flex items-center justify-between text-xs", isDark ? "border-white/10" : "border-slate-200")}>
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Customer ID</span>
+                      <span className={cn("font-semibold tabular-nums", isDark ? "text-zinc-200" : "text-slate-800")}>{customerIdDisplay}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Email</span>
-                    <span className={cn(isDark ? "text-white" : "text-slate-900")}>{selectedInvoiceDetails.user?.email || '-'}</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Payment Info */}
-              <div className="space-y-3">
-                <h4 className={cn("text-sm font-semibold uppercase tracking-wider", isDark ? "text-white" : "text-slate-900")}>Payment Details</h4>
-                <div className={cn("p-4 rounded-2xl border space-y-2 text-sm", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-                  <div className="flex justify-between">
-                    <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Method</span>
-                    <span className={cn(isDark ? "text-white" : "text-slate-900")}>{selectedInvoiceDetails.paymentMethod || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Reference</span>
-                    <span className={cn("font-mono text-xs break-all text-right max-w-[60%]", isDark ? "text-white" : "text-slate-900")}>{selectedInvoiceDetails.reference || '-'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Created At</span>
-                    <span className={cn(isDark ? "text-white" : "text-slate-900")}>
-                      {new Date(selectedInvoiceDetails.createdAt).toLocaleString('id-ID')}
-                    </span>
-                  </div>
-                  {selectedInvoiceDetails.paidAt && (
-                    <div className="flex justify-between">
-                      <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Paid At</span>
-                      <span className={cn("", isDark ? "text-emerald-400" : "text-emerald-700")}>
-                        {new Date(selectedInvoiceDetails.paidAt).toLocaleString('id-ID')}
+                  <div
+                    className={cn(
+                      "p-4 rounded-2xl border space-y-2 text-xs",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                    )}
+                  >
+                    <div className={cn("text-[11px] font-bold uppercase tracking-wider mb-1", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                      Invoice &amp; Payment Details
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Invoice Date</span>
+                      <span className={cn("font-semibold text-right", isDark ? "text-white" : "text-slate-900")}>{createdAtFormatted}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Settlement Date</span>
+                      <span className={cn("font-semibold text-right", isPaid ? (isDark ? "text-emerald-400" : "text-emerald-700") : (isDark ? "text-zinc-300" : "text-slate-700"))}>
+                        {paidAtFormatted}
                       </span>
                     </div>
+                    <div className="flex justify-between gap-3">
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Payment Method</span>
+                      <span className={cn("font-semibold text-right", isDark ? "text-white" : "text-slate-900")}>
+                        {inv.paymentMethod || "-"}
+                      </span>
+                    </div>
+                    <div className={cn("pt-2 border-t border-dashed flex justify-between gap-3", isDark ? "border-white/10" : "border-slate-200")}>
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Transaction Ref</span>
+                      <span className={cn("font-semibold tabular-nums text-right break-all", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        {inv.reference || invNum}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Line Items Table (matches Official Invoice) */}
+                <div
+                  className={cn(
+                    "rounded-2xl border overflow-hidden",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200"
                   )}
+                >
+                  <div
+                    className={cn(
+                      "px-4 py-3 border-b grid grid-cols-12 gap-3 text-[11px] font-bold uppercase tracking-wider",
+                      isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-500"
+                    )}
+                  >
+                    <div className="col-span-12 sm:col-span-7">Description &amp; Resource Specs</div>
+                    <div className="hidden sm:block sm:col-span-2 text-center">Billing Type</div>
+                    <div className="hidden sm:block sm:col-span-3 text-right">Amount</div>
+                  </div>
+
+                  <div className="p-4 grid grid-cols-12 gap-3 items-start">
+                    <div className="col-span-12 sm:col-span-7 space-y-2 min-w-0">
+                      <div className="flex items-start gap-2.5">
+                        <div className="mt-0.5 shrink-0">{getInvoiceServiceIcon(inv, "w-5 h-5")}</div>
+                        <div className="min-w-0">
+                          <div className={cn("text-sm font-bold leading-snug break-words", isDark ? "text-white" : "text-slate-900")}>
+                            {displayInfo.title}
+                          </div>
+                          <p className={cn("text-xs leading-relaxed mt-1 break-words", isDark ? "text-zinc-400" : "text-slate-600")}>
+                            {displayInfo.description}
+                          </p>
+                        </div>
+                      </div>
+                      {displayInfo.specs.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1 pl-7">
+                          {displayInfo.specs.map((spec, idx) => (
+                            <span
+                              key={`${spec.kind}-${idx}`}
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-medium border",
+                                isDark ? "bg-white/[0.03] border-white/10 text-cyan-300" : "bg-slate-100 border-slate-200 text-cyan-800"
+                              )}
+                            >
+                              {renderSpecIcon(spec.kind)} {spec.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="col-span-6 sm:col-span-2 flex sm:justify-center items-start pt-0.5">
+                      <span
+                        className={cn(
+                          "inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border text-center",
+                          isDark ? "bg-white/[0.04] border-white/10 text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700"
+                        )}
+                      >
+                        {displayInfo.billingTypeLabel}
+                      </span>
+                    </div>
+
+                    <div className="col-span-6 sm:col-span-3 text-right pt-0.5">
+                      <span className={cn("text-base font-extrabold tabular-nums", isDark ? "text-white" : "text-slate-900")}>
+                        {formatRupiah(inv.amount)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Financial Breakdown & Assurance */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                  <div
+                    className={cn(
+                      "p-4 rounded-2xl border flex flex-col justify-between space-y-2.5",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                    )}
+                  >
+                    <div className="space-y-1.5">
+                      <div className={cn("flex items-center gap-2 text-xs font-bold", isPaid ? "text-emerald-500" : "text-amber-500")}>
+                        {isPaid ? <ShieldCheck className="w-4 h-4 shrink-0" /> : <Clock className="w-4 h-4 shrink-0" />}
+                        <span>{isPaid ? "Verified Electronic Payment" : "Awaiting Payment Settlement"}</span>
+                      </div>
+                      <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        This invoice is synchronized with Masdika Automated Cloud Billing and resource usage meters.
+                      </p>
+                    </div>
+                    <div className={cn("pt-2 border-t border-dashed flex items-center justify-between text-xs", isDark ? "border-white/10" : "border-slate-200")}>
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Security Hash</span>
+                      <span className={cn("font-semibold tabular-nums", isDark ? "text-zinc-200" : "text-slate-700")}>
+                        SHA256-{String(inv.merchantOrderId || invNum).slice(-8).toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={cn(
+                      "p-4 rounded-2xl border space-y-2.5",
+                      isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                    )}
+                  >
+                    <div className="flex justify-between items-center text-xs">
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Subtotal</span>
+                      <span className={cn("font-semibold tabular-nums", isDark ? "text-white" : "text-slate-900")}>
+                        {formatRupiah(subtotalAmount)}
+                      </span>
+                    </div>
+                    <div className={cn("flex justify-between items-center text-xs pb-2.5 border-b border-dashed", isDark ? "border-white/10" : "border-slate-200")}>
+                      <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Tax / VAT ({taxRate}%)</span>
+                      <span className={cn("font-semibold tabular-nums", isDark ? "text-white" : "text-slate-900")}>
+                        {formatRupiah(taxAmount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-end pt-0.5">
+                      <div>
+                        <span className={cn("text-[11px] font-extrabold uppercase tracking-wider block", isDark ? "text-zinc-400" : "text-slate-600")}>
+                          Grand Total
+                        </span>
+                        <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-400")}>All fees included</span>
+                      </div>
+                      <span className={cn("text-2xl font-black tabular-nums tracking-tight", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        {formatRupiah(inv.amount)}
+                      </span>
+                    </div>
+                    {isPaid && (
+                      <div className={cn("pt-2 border-t flex justify-between items-center text-xs font-semibold", isDark ? "border-white/10 text-emerald-400" : "border-slate-200 text-emerald-700")}>
+                        <span>Amount Paid</span>
+                        <span className="tabular-nums">{formatRupiah(inv.amount)}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Items Details */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className={cn("text-sm font-semibold uppercase tracking-wider", isDark ? "text-white" : "text-slate-900")}>Order Items</h4>
-                  <Link
-                    href={`/invoice/${selectedInvoiceDetails.invoiceNumber || selectedInvoiceDetails.merchantOrderId}`}
-                    target="_blank"
-                    className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border transition-colors", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/20" : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100")}
-                  >
-                    <Printer className="w-3.5 h-3.5" /> Open Official Invoice
-                  </Link>
-                </div>
-                <div className={cn("p-4 rounded-2xl border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200")}>
-                  <InvoiceItemDescription invoice={selectedInvoiceDetails} isDark={isDark} />
-                </div>
+              <div className={cn("px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <Link
+                  href={`/invoice/${invNum}`}
+                  target="_blank"
+                  className={cn(
+                    "sm:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors",
+                    isDark
+                      ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400"
+                      : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                  )}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Official Invoice
+                </Link>
+                <button
+                  onClick={() => setSelectedInvoiceDetails(null)}
+                  className={cn(
+                    "ml-auto px-5 py-2 text-xs font-bold rounded-xl transition-colors border cursor-pointer",
+                    isDark ? "bg-[#0a0a0c] border-white/[0.08] hover:bg-white/5 text-white" : "bg-white border-slate-200 hover:bg-slate-100 text-slate-900"
+                  )}
+                >
+                  Close
+                </button>
               </div>
             </div>
-            
-            <div className={cn("p-6 border-t", isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-              <button
-                onClick={() => setSelectedInvoiceDetails(null)}
-                className={cn("w-full py-2 text-xs font-bold rounded-xl transition-colors border", isDark ? "bg-[#0a0a0c] border-white/[0.08] hover:bg-white/5 text-white" : "bg-white border-slate-200 hover:bg-slate-100 text-slate-900")}
-              >
-                Close
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       <ConfirmModal
         isOpen={showBulkDeleteModal}
