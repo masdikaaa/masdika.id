@@ -473,7 +473,7 @@ export function AiTopModelsRanking({
                     <th className="py-3 px-3 w-24 text-right">Avg Latency</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-inherit">
+                <tbody>
                   {paginatedModels.map((item, idx) => {
                     const rankNum = (currentPage - 1) * pageSize + idx + 1;
                     return (
