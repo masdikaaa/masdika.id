@@ -16,6 +16,7 @@ import {
   Info,
   KeyRound,
   List,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sliders,
@@ -388,6 +389,8 @@ export function AiGatewayDocsPortal({
 }: AiGatewayDocsPortalProps) {
   const [page, setPage] = useState<DocPageId>('overview');
   const [codingTool, setCodingTool] = useState<QuickstartDocId>('claudecode');
+  const [codingToolSearch, setCodingToolSearch] = useState('');
+  const [codingToolCategory, setCodingToolCategory] = useState<'ALL' | 'CLI' | 'IDE' | 'AGENT'>('ALL');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -402,14 +405,48 @@ export function AiGatewayDocsPortal({
     }
   };
 
+  type CodingToolId = Extract<
+    QuickstartDocId,
+    | 'claudecode'
+    | 'codex'
+    | 'opencode'
+    | 'cline'
+    | 'roocode'
+    | 'kilocode'
+    | 'cursor'
+    | 'windsurf'
+    | 'copilot'
+    | 'zed'
+    | 'continue'
+    | 'aider'
+    | 'openclaw'
+    | 'hermes'
+    | 'n8n'
+  >;
+
   const codingToolSnippets: Record<
-    Extract<QuickstartDocId, 'claudecode' | 'codex' | 'opencode' | 'cline' | 'cursor' | 'continue' | 'aider'>,
-    { label: string; install?: string; configPath?: string; code: string }
+    CodingToolId,
+    {
+      label: string;
+      category: 'CLI' | 'IDE' | 'AGENT';
+      protocol: 'Anthropic' | 'Responses' | 'OpenAI';
+      baseUrl: string;
+      description: string;
+      install?: string;
+      configPath?: string;
+      recommendedModels: string[];
+      code: string;
+    }
   > = {
     claudecode: {
       label: 'Claude Code',
+      category: 'CLI',
+      protocol: 'Anthropic',
+      baseUrl: anthropicBase,
+      description: 'Official Anthropic agentic CLI connected to Masdika Anthropic Messages gateway.',
       install: 'npm install -g @anthropic-ai/claude-code',
       configPath: '~/.claude/settings.json',
+      recommendedModels: ['claude-sonnet-4-6', 'glm-5.3', 'deepseek-v4.1-flash', 'kimi-k3'],
       code: `# macOS / Linux (Bash / Zsh)
 export ANTHROPIC_BASE_URL="${anthropicBase}"
 export ANTHROPIC_AUTH_TOKEN="masdika_ai_YOUR_KEY"
@@ -425,9 +462,14 @@ $env:ANTHROPIC_DEFAULT_HAIKU_MODEL="deepseek-v4.1-flash"
 claude`,
     },
     codex: {
-      label: 'Codex',
+      label: 'Codex CLI',
+      category: 'CLI',
+      protocol: 'Responses',
+      baseUrl: openaiBase,
+      description: 'OpenAI Codex CLI routing stateless Responses API traffic through Masdika AI Gateway.',
       install: 'npm install -g @openai/codex',
       configPath: '~/.codex/config.toml',
+      recommendedModels: ['gpt-5.4', 'glm-5.3', 'deepseek-v4-pro', 'qwen3.8-27b'],
       code: `# ~/.codex/config.toml
 model = "glm-5.3"
 model_provider = "masdika"
@@ -444,8 +486,13 @@ codex`,
     },
     opencode: {
       label: 'opencode',
+      category: 'CLI',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Terminal AI coding agent using @ai-sdk/openai-compatible provider.',
       install: 'npm install -g opencode-ai',
       configPath: '~/.config/opencode/opencode.json',
+      recommendedModels: ['glm-5.3', 'kimi-k3', 'deepseek-v4-pro', 'deepseek-v4.1-flash'],
       code: `{
   "$schema": "https://opencode.ai/config.json",
   "provider": {
@@ -467,23 +514,130 @@ codex`,
 }`,
     },
     cline: {
-      label: 'Cline / Roo / Kilo',
-      code: `API Provider : OpenAI Compatible
-Base URL     : ${openaiBase}
-API Key      : masdika_ai_YOUR_KEY
-Model ID     : glm-5.3 (or kimi-k3, deepseek-v4-pro, claude-sonnet-4-6)`,
+      label: 'Cline',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Autonomous VS Code coding agent supporting OpenAI Compatible & Anthropic endpoints.',
+      configPath: 'VS Code -> Cline Settings',
+      recommendedModels: ['claude-sonnet-4-6', 'glm-5.3', 'deepseek-v4-pro', 'kimi-k3'],
+      code: `1. Open Cline extension settings (gear icon)
+2. Set API Provider  : OpenAI Compatible
+3. Set Base URL      : ${openaiBase}
+4. Set API Key       : masdika_ai_YOUR_KEY
+5. Set Model ID      : glm-5.3
+   (or claude-sonnet-4-6, deepseek-v4-pro, kimi-k3)`,
+    },
+    roocode: {
+      label: 'Roo Code',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Multi-mode VS Code AI coding agent (Architect, Code, Debug) via OpenAI Compatible API.',
+      configPath: 'VS Code -> Roo Code Settings',
+      recommendedModels: ['claude-sonnet-4-6', 'glm-5.3', 'deepseek-v4-pro', 'qwen3.8-27b'],
+      code: `1. Open Roo Code settings in VS Code
+2. Choose API Provider : OpenAI Compatible
+3. Base URL            : ${openaiBase}
+4. API Key             : masdika_ai_YOUR_KEY
+5. Model               : glm-5.3 (supports streaming & tool calling)`,
+    },
+    kilocode: {
+      label: 'Kilo Code',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'AI coding assistant extension for VS Code & JetBrains with custom OpenAI providers.',
+      configPath: 'Extension -> Provider Settings',
+      recommendedModels: ['glm-5.3', 'deepseek-v4.1-flash', 'kimi-k3', 'claude-sonnet-4-6'],
+      code: `1. Open Kilo Code Provider Settings
+2. Select Provider : OpenAI Compatible
+3. Base URL        : ${openaiBase}
+4. API Key         : masdika_ai_YOUR_KEY
+5. Model ID        : deepseek-v4.1-flash (or glm-5.3)`,
     },
     cursor: {
       label: 'Cursor',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Use any Masdika model inside Cursor Chat & Composer via OpenAI Base URL override.',
+      configPath: 'Cursor Settings -> Models',
+      recommendedModels: ['glm-5.3', 'deepseek-v4-pro', 'kimi-k3', 'claude-sonnet-4-6'],
       code: `1. Open Cursor Settings -> Models
-2. Paste your masdika_ai_... key in "OpenAI API Key"
-3. Enable "Override OpenAI Base URL": ${openaiBase}
-4. Add custom model IDs: glm-5.3, deepseek-v4-pro, kimi-k3, claude-sonnet-4-6
+2. Under "API Keys", paste your key in "OpenAI API Key":
+   masdika_ai_YOUR_KEY
+3. Enable "Override OpenAI Base URL" and set:
+   ${openaiBase}
+4. Click "+ Add Model" and add any model ID:
+   glm-5.3, deepseek-v4-pro, kimi-k3, claude-sonnet-4-6
 5. Click Verify`,
+    },
+    windsurf: {
+      label: 'Windsurf',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Connect Windsurf BYOK / custom OpenAI-compatible provider to Masdika AI Gateway.',
+      configPath: 'Windsurf Settings -> Models',
+      recommendedModels: ['claude-sonnet-4-6', 'glm-5.3', 'deepseek-v4-pro', 'qwen3.8-27b'],
+      code: `1. Open Windsurf Settings -> Cascade / Models
+2. Add Custom OpenAI-Compatible Provider:
+   - Base URL : ${openaiBase}
+   - API Key  : masdika_ai_YOUR_KEY
+   - Model ID : glm-5.3 (or claude-sonnet-4-6, deepseek-v4-pro)`,
+    },
+    copilot: {
+      label: 'GitHub Copilot',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Use VS Code Copilot Chat BYOK (Manage Models -> OpenAI Compatible) with Rupiah billing.',
+      configPath: 'VS Code -> Copilot Manage Models',
+      recommendedModels: ['gpt-5.4', 'claude-sonnet-4-6', 'glm-5.3', 'deepseek-v4.1-flash'],
+      code: `1. Open VS Code Chat panel -> Model Picker -> "Manage Models..."
+2. Choose "OpenAI Compatible"
+3. Endpoint / Base URL : ${openaiBase}
+4. API Key               : masdika_ai_YOUR_KEY
+5. Model ID              : glm-5.3 (or deepseek-v4.1-flash)`,
+    },
+    zed: {
+      label: 'Zed',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'High-speed Rust editor configured with custom OpenAI-compatible models in settings.json.',
+      configPath: '~/.config/zed/settings.json',
+      recommendedModels: ['claude-sonnet-4-6', 'glm-5.3', 'deepseek-v4.1-flash', 'qwen3.8-27b'],
+      code: `// ~/.config/zed/settings.json
+{
+  "language_models": {
+    "openai": {
+      "api_url": "${openaiBase}",
+      "available_models": [
+        {
+          "name": "glm-5.3",
+          "display_name": "GLM-5.3 (Masdika)",
+          "max_tokens": 128000
+        },
+        {
+          "name": "deepseek-v4.1-flash",
+          "display_name": "DeepSeek V4.1 Flash (Masdika)",
+          "max_tokens": 128000
+        }
+      ]
+    }
+  }
+}`,
     },
     continue: {
       label: 'Continue',
+      category: 'IDE',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Open-source VS Code & JetBrains assistant for chat, inline edit, and autocomplete.',
       configPath: '~/.continue/config.yaml',
+      recommendedModels: ['glm-5.3', 'deepseek-v4.1-flash', 'qwen3.8-27b', 'kimi-k3'],
       code: `name: Masdika AI Gateway
 version: 1.0.0
 schema: v1
@@ -497,11 +651,66 @@ models:
     },
     aider: {
       label: 'Aider',
+      category: 'CLI',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Git-aware AI pair programming in your terminal via OpenAI-compatible endpoints.',
       install: 'pip install aider-chat',
       configPath: '~/.aider.conf.yml',
+      recommendedModels: ['glm-5.3', 'deepseek-v4-pro', 'claude-sonnet-4-6', 'kimi-k3'],
       code: `export OPENAI_API_BASE="${openaiBase}"
 export OPENAI_API_KEY="masdika_ai_YOUR_KEY"
 aider --model openai/glm-5.3`,
+    },
+    openclaw: {
+      label: 'OpenClaw',
+      category: 'AGENT',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Autonomous AI agent & chat assistant (also available as 1-click Managed App on Masdika).',
+      configPath: '~/.openclaw/openclaw.json',
+      recommendedModels: ['glm-5.3', 'deepseek-v4.1-flash', 'kimi-k3', 'claude-sonnet-4-6'],
+      code: `{
+  "models": {
+    "providers": {
+      "masdika": {
+        "baseUrl": "${openaiBase}",
+        "apiKey": "masdika_ai_YOUR_KEY",
+        "api": "openai-completions",
+        "models": [
+          { "id": "glm-5.3", "name": "GLM-5.3" },
+          { "id": "deepseek-v4.1-flash", "name": "DeepSeek V4.1 Flash" }
+        ]
+      }
+    }
+  }
+}`,
+    },
+    hermes: {
+      label: 'Hermes Agent',
+      category: 'AGENT',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Self-hosted autonomous AI agent (also deployable via Masdika Managed Applications).',
+      configPath: '~/.hermes/.env',
+      recommendedModels: ['glm-5.3', 'deepseek-v4.1-flash', 'qwen3.8-27b', 'kimi-k3'],
+      code: `OPENAI_BASE_URL="${openaiBase}"
+OPENAI_API_KEY="masdika_ai_YOUR_KEY"
+HERMES_MODEL="glm-5.3"`,
+    },
+    n8n: {
+      label: 'n8n',
+      category: 'AGENT',
+      protocol: 'OpenAI',
+      baseUrl: openaiBase,
+      description: 'Workflow automation AI Agent & OpenAI Chat Model node using Custom Base URL.',
+      configPath: 'Credentials -> OpenAI API',
+      recommendedModels: ['deepseek-v4.1-flash', 'glm-5.3', 'qwen3.8-27b', 'hy4'],
+      code: `1. In n8n, create/open an "OpenAI" credential
+2. API Key  : masdika_ai_YOUR_KEY
+3. Base URL : ${openaiBase}
+4. In the AI Agent / OpenAI Chat Model node, enter any model ID:
+   deepseek-v4.1-flash, glm-5.3, qwen3.8-27b, or hy4`,
     },
   };
 
@@ -517,8 +726,8 @@ aider --model openai/glm-5.3`,
       anchors: ['Key types', 'Headers', 'Restrictions & expiry'],
     },
     'coding-tools': {
-      title: 'Coding tools',
-      subtitle: 'Use Masdika AI Gateway inside Claude Code, Codex CLI, opencode, Cline, Roo Code, Kilo Code, Cursor, Continue, and Aider.',
+      title: 'Coding tools & Agents',
+      subtitle: 'Connect Claude Code, Codex CLI, opencode, Cursor, Windsurf, Cline, Roo Code, Kilo Code, Copilot, Zed, Continue, Aider, OpenClaw, Hermes Agent, and n8n.',
       anchors: ['Select tool', 'Install & config', 'Recommended models'],
     },
     openai: {
@@ -842,52 +1051,219 @@ aider --model openai/glm-5.3`,
           {/* PAGE: CODING TOOLS */}
           {page === 'coding-tools' && (
             <div className="space-y-5">
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                {(Object.keys(codingToolSnippets) as Array<keyof typeof codingToolSnippets>).map((id) => {
-                  const active = codingTool === id;
-                  return (
+              {/* Search & Category Filter */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative w-full sm:w-72 shrink-0">
+                  <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={codingToolSearch}
+                    onChange={(e) => setCodingToolSearch(e.target.value)}
+                    placeholder="Search tool or agent..."
+                    className={cn(
+                      'w-full pl-8 pr-7 py-2 rounded-xl border text-xs outline-none transition-colors focus:border-cyan-500',
+                      isDark
+                        ? 'bg-[#0b0d12] border-white/[0.08] text-white placeholder:text-zinc-500'
+                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400',
+                    )}
+                  />
+                  {codingToolSearch && (
                     <button
-                      key={id}
                       type="button"
-                      onClick={() => setCodingTool(id)}
+                      onClick={() => setCodingToolSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {(
+                    [
+                      { id: 'ALL', label: `All (${Object.keys(codingToolSnippets).length})` },
+                      { id: 'CLI', label: 'CLI' },
+                      { id: 'IDE', label: 'IDE & Extensions' },
+                      { id: 'AGENT', label: 'Agents & Automation' },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCodingToolCategory(cat.id)}
                       className={cn(
-                        'inline-flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer outline-none focus:outline-none whitespace-nowrap',
-                        active
-                          ? 'bg-cyan-400 border-cyan-400 text-slate-950 font-bold shadow-2xs'
+                        'px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap cursor-pointer',
+                        codingToolCategory === cat.id
+                          ? 'bg-cyan-400 text-slate-950 font-bold'
                           : isDark
-                          ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300 hover:border-cyan-500/40'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-cyan-500/50',
+                          ? 'bg-white/[0.04] text-zinc-400 hover:text-white'
+                          : 'bg-slate-100 text-slate-600 hover:text-slate-900',
                       )}
                     >
-                      <AiToolIcon id={id} active={active} isDark={isDark} />
-                      <span className="truncate">{codingToolSnippets[id].label}</span>
+                      {cat.label}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
 
+              {/* Clean Responsive Tool Card Grid */}
               {(() => {
-                const activeTool = codingToolSnippets[codingTool as keyof typeof codingToolSnippets] || codingToolSnippets.claudecode;
+                const q = codingToolSearch.trim().toLowerCase();
+                const filteredToolIds = (Object.keys(codingToolSnippets) as CodingToolId[]).filter((id) => {
+                  const t = codingToolSnippets[id];
+                  if (codingToolCategory !== 'ALL' && t.category !== codingToolCategory) return false;
+                  if (!q) return true;
+                  return (
+                    t.label.toLowerCase().includes(q) ||
+                    t.description.toLowerCase().includes(q) ||
+                    t.protocol.toLowerCase().includes(q)
+                  );
+                });
+
+                if (filteredToolIds.length === 0) {
+                  return (
+                    <div
+                      className={cn(
+                        'rounded-2xl border p-6 text-center text-xs space-y-2',
+                        isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-400' : 'bg-slate-50 border-slate-200 text-slate-600',
+                      )}
+                    >
+                      <p>No coding tools found matching &quot;{codingToolSearch}&quot;.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCodingToolSearch('');
+                          setCodingToolCategory('ALL');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-bold cursor-pointer"
+                      >
+                        Reset Filter
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                    {filteredToolIds.map((id) => {
+                      const active = codingTool === id;
+                      const tool = codingToolSnippets[id];
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setCodingTool(id)}
+                          className={cn(
+                            'group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer outline-none focus:outline-none',
+                            active
+                              ? isDark
+                                ? 'bg-cyan-500/10 border-cyan-400/60 shadow-2xs'
+                                : 'bg-cyan-50 border-cyan-500 shadow-2xs'
+                              : isDark
+                              ? 'bg-[#0b0d12] border-white/[0.08] hover:border-white/20'
+                              : 'bg-white border-slate-200 hover:border-slate-300',
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              'w-8 h-8 rounded-lg border flex items-center justify-center shrink-0',
+                              active
+                                ? isDark
+                                  ? 'bg-cyan-500/15 border-cyan-400/40'
+                                  : 'bg-white border-cyan-300'
+                                : isDark
+                                ? 'bg-white/[0.03] border-white/[0.08]'
+                                : 'bg-slate-50 border-slate-200',
+                            )}
+                          >
+                            <AiToolIcon id={id} active={false} isDark={isDark} className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className={cn('text-xs font-bold truncate', active ? 'text-cyan-400' : isDark ? 'text-white' : 'text-slate-900')}>
+                              {tool.label}
+                            </div>
+                            <div className="text-[10px] font-mono text-zinc-500 truncate">{tool.protocol}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+
+              {/* Selected Tool Setup Panel */}
+              {(() => {
+                const activeTool = codingToolSnippets[codingTool as CodingToolId] || codingToolSnippets.claudecode;
+                const activeId = (codingTool in codingToolSnippets ? codingTool : 'claudecode') as CodingToolId;
                 return (
                   <div className="space-y-3">
+                    {/* Tool Header & Base URL */}
+                    <div
+                      className={cn(
+                        'rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                        isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200',
+                      )}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div
+                          className={cn(
+                            'w-10 h-10 rounded-xl border flex items-center justify-center shrink-0',
+                            isDark ? 'bg-white/[0.04] border-white/[0.08]' : 'bg-white border-slate-200',
+                          )}
+                        >
+                          <AiToolIcon id={activeId} active={false} isDark={isDark} className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className={cn('text-sm font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                              {activeTool.label}
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                              {activeTool.protocol} API
+                            </span>
+                          </div>
+                          <p className={cn('text-xs mt-0.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                            {activeTool.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(activeTool.baseUrl, `baseurl-${activeId}`, 'Base URL copied')}
+                        className={cn(
+                          'inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-mono shrink-0 cursor-pointer transition-colors',
+                          isDark
+                            ? 'bg-[#09090b] border-white/[0.08] text-cyan-400 hover:border-cyan-500/40'
+                            : 'bg-white border-slate-200 text-cyan-700 hover:border-cyan-500/50',
+                        )}
+                        title="Copy Base URL"
+                      >
+                        <span className="truncate max-w-[230px]">{activeTool.baseUrl}</span>
+                        {copiedKey === `baseurl-${activeId}` ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                      </button>
+                    </div>
+
                     {(activeTool.install || activeTool.configPath) && (
-                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {activeTool.install && (
                           <button
                             type="button"
-                            onClick={() => handleCopy(activeTool.install!, `install-${codingTool}`, 'Install command copied')}
+                            onClick={() => handleCopy(activeTool.install!, `install-${activeId}`, 'Install command copied')}
                             className={cn(
-                              'w-full sm:w-auto max-w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-xs font-mono cursor-pointer outline-none focus:outline-none text-left',
+                              'w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-mono cursor-pointer outline-none focus:outline-none text-left',
                               isDark ? 'bg-[#0b0d12] border-white/[0.08] text-emerald-400 hover:border-emerald-500/40' : 'bg-slate-50 border-slate-200 text-emerald-700 hover:border-emerald-500/50',
                             )}
                           >
                             <span className="flex items-center gap-2 min-w-0 flex-1">
                               <span className={cn('font-sans text-[11px] font-semibold shrink-0', isDark ? 'text-zinc-400' : 'text-slate-500')}>Install:</span>
-                              <span className="overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                                {activeTool.install}
-                              </span>
+                              <span className="truncate">{activeTool.install}</span>
                             </span>
-                            {copiedKey === `install-${codingTool}` ? (
+                            {copiedKey === `install-${activeId}` ? (
                               <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
                             ) : (
                               <Copy className="w-3.5 h-3.5 shrink-0" />
@@ -897,9 +1273,9 @@ aider --model openai/glm-5.3`,
                         {activeTool.configPath && (
                           <button
                             type="button"
-                            onClick={() => handleCopy(activeTool.configPath!, `cfg-${codingTool}`, 'Config path copied')}
+                            onClick={() => handleCopy(activeTool.configPath!, `cfg-${activeId}`, 'Config path copied')}
                             className={cn(
-                              'w-full sm:w-auto max-w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-xs font-mono cursor-pointer outline-none focus:outline-none text-left',
+                              'w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-mono cursor-pointer outline-none focus:outline-none text-left',
                               isDark ? 'bg-[#0b0d12] border-white/[0.08] text-zinc-300 hover:border-cyan-500/40' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-cyan-500/50',
                             )}
                           >
@@ -907,7 +1283,7 @@ aider --model openai/glm-5.3`,
                               <span className={cn('font-sans text-[11px] font-semibold shrink-0', isDark ? 'text-zinc-400' : 'text-slate-500')}>Config:</span>
                               <span className="truncate">{activeTool.configPath}</span>
                             </span>
-                            {copiedKey === `cfg-${codingTool}` ? (
+                            {copiedKey === `cfg-${activeId}` ? (
                               <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
                             ) : (
                               <Copy className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
@@ -916,7 +1292,41 @@ aider --model openai/glm-5.3`,
                         )}
                       </div>
                     )}
+
                     <CodeBox isDark={isDark} copiedKey={copiedKey} onCopy={(t, id) => handleCopy(t, id)} code={activeTool.code} />
+
+                    {/* Recommended Models Quick Copy */}
+                    <div
+                      className={cn(
+                        'rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center gap-2',
+                        isDark ? 'bg-[#0b0d12] border-white/[0.08]' : 'bg-slate-50 border-slate-200',
+                      )}
+                    >
+                      <span className={cn('text-[11px] font-semibold mr-1', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                        Recommended models:
+                      </span>
+                      {activeTool.recommendedModels.map((modelId) => (
+                        <button
+                          key={modelId}
+                          type="button"
+                          onClick={() => handleCopy(modelId, `rec-${activeId}-${modelId}`, `Copied ${modelId}`)}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono cursor-pointer transition-colors',
+                            isDark
+                              ? 'bg-white/[0.03] border-white/[0.08] text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-400'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-500/50',
+                          )}
+                          title={`Copy model ID ${modelId}`}
+                        >
+                          <span>{modelId}</span>
+                          {copiedKey === `rec-${activeId}-${modelId}` ? (
+                            <Check className="w-3 h-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-3 h-3 opacity-60" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 );
               })()}

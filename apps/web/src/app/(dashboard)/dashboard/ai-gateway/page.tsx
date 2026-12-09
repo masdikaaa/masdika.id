@@ -1020,7 +1020,7 @@ export default function CustomerAiGatewayPage() {
   const anthropicBase = `${origin}/api/ai/anthropic`;
   const sampleModel = models[0]?.modelId || 'deepseek-v4.1-flash';
 
-  const codeSnippets: Record<
+  const codeSnippets: Partial<Record<
     QuickstartDocId,
     {
       title: string;
@@ -1030,7 +1030,7 @@ export default function CustomerAiGatewayPage() {
       configPath?: string;
       code: string;
     }
-  > = {
+  >> = {
     curl: {
       title: 'cURL - Chat Completions, Streaming SSE, Vision & Models',
       summary: 'Test any model directly from your terminal using standard OpenAI-compatible REST endpoints.',
