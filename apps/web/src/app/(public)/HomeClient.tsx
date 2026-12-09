@@ -377,38 +377,53 @@ export function HomeClient({
     }
   }, []);
 
-  // Auto-scroll testimonials
+  // Auto-scroll testimonials (only runs rAF when visible & unpaused, avoiding forced reflows)
   useEffect(() => {
     const container = scrollRef.current;
-    if (!container) return;
+    if (!container || isPaused) return;
 
-    let animationId: number;
+    let animationId: number | null = null;
     let accumulatedScroll = 0;
     const scrollSpeed = 0.5;
-    let isVisible = false;
+    let halfWidth = container.scrollWidth / 2;
 
-    const observer = new IntersectionObserver((entries) => {
-      isVisible = entries[0].isIntersecting;
-    });
-    observer.observe(container);
+    const stopLoop = () => {
+      if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    };
 
     const scroll = () => {
-      if (!isPaused && isVisible) {
-        accumulatedScroll += scrollSpeed;
-        if (accumulatedScroll >= 1) {
-          container.scrollLeft += Math.floor(accumulatedScroll);
-          accumulatedScroll -= Math.floor(accumulatedScroll);
-          if (container.scrollLeft >= container.scrollWidth / 2) {
-            container.scrollLeft = 0;
-          }
+      accumulatedScroll += scrollSpeed;
+      if (accumulatedScroll >= 1) {
+        const step = Math.floor(accumulatedScroll);
+        accumulatedScroll -= step;
+        container.scrollLeft += step;
+        if (halfWidth > 0 && container.scrollLeft >= halfWidth) {
+          container.scrollLeft = 0;
         }
       }
       animationId = requestAnimationFrame(scroll);
     };
 
-    animationId = requestAnimationFrame(scroll);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          halfWidth = container.scrollWidth / 2;
+          if (animationId === null) {
+            animationId = requestAnimationFrame(scroll);
+          }
+        } else {
+          stopLoop();
+        }
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(container);
+
     return () => {
-      cancelAnimationFrame(animationId);
+      stopLoop();
       observer.disconnect();
     };
   }, [isPaused]);
@@ -453,13 +468,8 @@ export function HomeClient({
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-start">
 
-            {/* Left – text */}
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7, ease: "easeOut" }}
-              className="max-w-2xl relative z-30 order-1 lg:pt-20"
-            >
+            {/* Left – text (immediately visible on SSR for zero LCP delay) */}
+            <div className="max-w-2xl relative z-30 order-1 lg:pt-20">
               {/* Status pill using shared Badge */}
               <div className="mb-8">
                 <Badge variant="brand" dot dotColor="bg-cyan-400" size="md" className="font-mono uppercase">
@@ -516,14 +526,9 @@ export function HomeClient({
                   View Resume
                 </Button>
               </div>
-            </motion.div>
+            </div>
             {/* Right – hero image with smooth grounded bottom fade */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
-              className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center order-2"
-            >
+            <div className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center order-2">
               <HeroAvatarFrame
                 imageSrc="/images/mascots/masdika-hero.webp"
                 imageAlt="Masdika – Cloud Engineer"
@@ -538,7 +543,7 @@ export function HomeClient({
                   { icon: SiKubernetes, label: "Kubernetes", value: "Mastery" },
                 ]}
               />
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
