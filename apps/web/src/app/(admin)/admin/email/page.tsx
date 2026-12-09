@@ -30,7 +30,8 @@ import {
   Copy,
   AlertTriangle,
   X,
-  Check,
+  CheckCircle2,
+  ChevronDown,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Pagination } from '@/components/ui/Pagination';
@@ -67,6 +68,7 @@ export default function AdminEmailSmtpPage() {
 
   // Admin Create Mailbox form
   const [mbDomainId, setMbDomainId] = useState<number | ''>('');
+  const [mbDomainOpen, setMbDomainOpen] = useState(false);
   const [mbCustomDomain, setMbCustomDomain] = useState('');
   const [mbUseCustomDomain, setMbUseCustomDomain] = useState(false);
   const [mbLocalPart, setMbLocalPart] = useState('');
@@ -1075,7 +1077,7 @@ export default function AdminEmailSmtpPage() {
                               : 'bg-white border-slate-300'
                           )}
                         >
-                          {mbUseCustomDomain && <Check className="w-3 h-3 stroke-[3]" />}
+                          {mbUseCustomDomain && <CheckCircle2 className="w-3.5 h-3.5" />}
                         </span>
                         <span>Use new custom domain</span>
                       </button>
@@ -1106,20 +1108,60 @@ export default function AdminEmailSmtpPage() {
                           )}
                         />
                       ) : (
-                        <select
-                          value={mbDomainId}
-                          onChange={(e) => setMbDomainId(Number(e.target.value))}
-                          className={cn(
-                            'h-10 rounded-xl px-3 border text-xs font-mono focus:outline-none focus:border-cyan-400',
-                            isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setMbDomainOpen((v) => !v)}
+                            className={cn(
+                              'w-full h-10 rounded-xl px-3 border text-xs font-mono flex items-center justify-between gap-2 cursor-pointer transition-all focus:outline-none',
+                              mbDomainOpen && 'border-cyan-400',
+                              isDark ? 'bg-[#09090b] border-white/[0.08] text-white' : 'bg-white border-slate-200 text-slate-900'
+                            )}
+                          >
+                            <span className="truncate">
+                              @{((managingService.domains || []).find((d: any) => d.id === Number(mbDomainId)) || managingService.domains?.[0])?.domain || 'select-domain'}
+                            </span>
+                            <ChevronDown className={cn('w-3.5 h-3.5 shrink-0 transition-transform', mbDomainOpen && 'rotate-180', isDark ? 'text-zinc-400' : 'text-slate-500')} />
+                          </button>
+                          {mbDomainOpen && (
+                            <>
+                              <div className="fixed inset-0 z-20" onClick={() => setMbDomainOpen(false)} />
+                              <div
+                                className={cn(
+                                  'absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border shadow-2xl py-1.5 max-h-56 overflow-y-auto',
+                                  isDark ? 'bg-[#0b0d13] border-white/[0.12]' : 'bg-white border-slate-200'
+                                )}
+                              >
+                                {(managingService.domains || []).map((d: any) => {
+                                  const selected = d.id === Number(mbDomainId);
+                                  return (
+                                    <button
+                                      key={d.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setMbDomainId(d.id);
+                                        setMbDomainOpen(false);
+                                      }}
+                                      className={cn(
+                                        'w-full px-3.5 py-2 text-left text-xs font-mono flex items-center justify-between gap-2 cursor-pointer transition-colors',
+                                        selected
+                                          ? isDark
+                                            ? 'bg-cyan-500/15 text-cyan-400 font-semibold'
+                                            : 'bg-cyan-50 text-cyan-700 font-semibold'
+                                          : isDark
+                                          ? 'text-zinc-200 hover:bg-white/[0.06]'
+                                          : 'text-slate-700 hover:bg-slate-100'
+                                      )}
+                                    >
+                                      <span className="truncate">@{d.domain}</span>
+                                      {selected && <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </>
                           )}
-                        >
-                          {(managingService.domains || []).map((d: any) => (
-                            <option key={d.id} value={d.id}>
-                              @{d.domain}
-                            </option>
-                          ))}
-                        </select>
+                        </div>
                       )}
                       <input
                         type="text"
@@ -1173,7 +1215,7 @@ export default function AdminEmailSmtpPage() {
                               : 'bg-white border-slate-300'
                           )}
                         >
-                          {mbDisableStrictFromCheck && <Check className="w-3 h-3 stroke-[3]" />}
+                          {mbDisableStrictFromCheck && <CheckCircle2 className="w-3.5 h-3.5" />}
                         </span>
                         <span>Disable strict &quot;From&quot; header check</span>
                       </button>
@@ -1192,7 +1234,7 @@ export default function AdminEmailSmtpPage() {
                               : 'bg-white border-slate-300'
                           )}
                         >
-                          {mbDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                          {mbDiscardIncoming && <CheckCircle2 className="w-3.5 h-3.5" />}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           Discard all incoming email
@@ -1371,7 +1413,7 @@ export default function AdminEmailSmtpPage() {
                         : 'bg-white border-slate-300'
                     )}
                   >
-                    {editMbDisableStrictFrom && <Check className="w-3 h-3 stroke-[3]" />}
+                    {editMbDisableStrictFrom && <CheckCircle2 className="w-3.5 h-3.5" />}
                   </span>
                   <span>Disable strict &quot;From&quot; header check</span>
                 </button>
@@ -1390,7 +1432,7 @@ export default function AdminEmailSmtpPage() {
                         : 'bg-white border-slate-300'
                     )}
                   >
-                    {editMbDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                    {editMbDiscardIncoming && <CheckCircle2 className="w-3.5 h-3.5" />}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     Discard all incoming email

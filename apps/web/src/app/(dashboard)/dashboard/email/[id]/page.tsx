@@ -1216,7 +1216,7 @@ function EmailServiceDetailContent() {
                       : "bg-white border-slate-300"
                   )}
                 >
-                  {mbDisableStrictFromCheck && <Check className="w-3 h-3 stroke-[3]" />}
+                  {mbDisableStrictFromCheck && <CheckCircle2 className="w-3.5 h-3.5" />}
                 </span>
                 <span>Disable strict &quot;From&quot; header check</span>
               </button>
@@ -1240,7 +1240,7 @@ function EmailServiceDetailContent() {
                       : "bg-white border-slate-300"
                   )}
                 >
-                  {mbDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                  {mbDiscardIncoming && <CheckCircle2 className="w-3.5 h-3.5" />}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   Discard all incoming email
@@ -1790,7 +1790,7 @@ function EmailServiceDetailContent() {
                           : "bg-white border-slate-300"
                       )}
                     >
-                      {editDisableStrictFromCheck && <Check className="w-3 h-3 stroke-[3]" />}
+                      {editDisableStrictFromCheck && <CheckCircle2 className="w-3.5 h-3.5" />}
                     </span>
                     <span>Disable strict &quot;From&quot; header check</span>
                   </button>
@@ -1809,7 +1809,7 @@ function EmailServiceDetailContent() {
                           : "bg-white border-slate-300"
                       )}
                     >
-                      {editDiscardIncoming && <Check className="w-3 h-3 stroke-[3]" />}
+                      {editDiscardIncoming && <CheckCircle2 className="w-3.5 h-3.5" />}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       Discard all incoming email
