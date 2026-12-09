@@ -921,20 +921,22 @@ model KubernetesCluster {
 }
 
 model Promo {
-  id            Int          @id @default(autoincrement())
-  title         String
-  description   String
-  image         String?
-  link          String?
-  isActive      Boolean      @default(true)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  currentClaims Int          @default(0)
-  isReward      Boolean      @default(false)
-  maxClaims     Int          @default(0)
-  rewardAmount  Int          @default(0)
-  validUntil    DateTime?
-  claims        PromoClaim[]
+  id             Int          @id @default(autoincrement())
+  title          String
+  description    String
+  image          String?
+  link           String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  currentClaims  Int          @default(0)
+  isReward       Boolean      @default(false)
+  promoType      String       @default("CLAIMABLE") // "CLAIMABLE" | "TOPUP_BONUS"
+  minTopupAmount Int          @default(0)
+  maxClaims      Int          @default(0)
+  rewardAmount   Int          @default(0)
+  validUntil     DateTime?
+  claims         PromoClaim[]
 }
 
 model PromoClaim {

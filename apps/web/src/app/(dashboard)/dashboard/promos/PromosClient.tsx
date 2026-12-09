@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -152,7 +153,24 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                   <p className={cn("text-xs sm:text-sm mb-5 flex-1 line-clamp-3 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>{promo.description}</p>
                   
                   <div className={cn("mt-auto pt-4 border-t", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
-                    {promo.isReward ? (
+                    {promo.isReward && promo.promoType === "TOPUP_BONUS" ? (
+                      promo.claims.length > 0 ? (
+                        <div className="w-full bg-cyan-500/10 text-cyan-400 font-semibold py-2.5 rounded-lg text-center border border-cyan-500/20 cursor-default flex items-center justify-center gap-2 text-sm">
+                          <CheckCircle2 className="w-4 h-4" /> Top-Up Bonus Claimed!
+                        </div>
+                      ) : promo.maxClaims > 0 && promo.currentClaims >= promo.maxClaims ? (
+                        <div className={cn("w-full bg-zinc-500/10 font-semibold py-2.5 rounded-lg text-center border border-zinc-500/20 cursor-default text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>
+                          Fully Claimed
+                        </div>
+                      ) : (
+                        <Link
+                          href="/dashboard/topup"
+                          className="w-full font-bold px-3.5 py-2.5 rounded-xl transition-all text-center block text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 shadow-2xs text-xs sm:text-sm"
+                        >
+                          Top Up min. Rp {(promo.minTopupAmount || 0).toLocaleString("id-ID")} • +Rp {(promo.rewardAmount || 0).toLocaleString("id-ID")}
+                        </Link>
+                      )
+                    ) : promo.isReward ? (
                       <ClaimRewardButton 
                         promoId={promo.id} 
                         rewardAmount={promo.rewardAmount} 

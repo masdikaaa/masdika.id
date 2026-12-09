@@ -53,6 +53,8 @@ export default function AdminVouchersPage() {
     link: "",
     isActive: true,
     isReward: false,
+    promoType: "CLAIMABLE" as "CLAIMABLE" | "TOPUP_BONUS",
+    minTopupAmount: 0,
     rewardAmount: 0,
     maxClaims: 0,
     validUntil: ""
@@ -226,7 +228,7 @@ export default function AdminVouchersPage() {
         toast.success(isEdit ? "Promo updated!" : "Promo saved!", { id: toastId });
         setIsPromoModalOpen(false);
         setEditingPromoId(null);
-        setNewPromo({ title: "", description: "", image: "", link: "", isActive: true, isReward: false, rewardAmount: 0, maxClaims: 0, validUntil: "" });
+        setNewPromo({ title: "", description: "", image: "", link: "", isActive: true, isReward: false, promoType: "CLAIMABLE", minTopupAmount: 0, rewardAmount: 0, maxClaims: 0, validUntil: "" });
         fetchPromos();
       } else {
         toast.error(data.error || "Failed to save promo", { id: toastId });
@@ -245,6 +247,8 @@ export default function AdminVouchersPage() {
       link: p.link || "",
       isActive: p.isActive,
       isReward: p.isReward || false,
+      promoType: p.promoType === "TOPUP_BONUS" ? "TOPUP_BONUS" : "CLAIMABLE",
+      minTopupAmount: p.minTopupAmount || 0,
       rewardAmount: p.rewardAmount || 0,
       maxClaims: p.maxClaims || 0,
       validUntil: p.validUntil ? new Date(p.validUntil).toISOString().split('T')[0] : ""
@@ -654,7 +658,7 @@ export default function AdminVouchersPage() {
               <button
                 onClick={() => {
                   setEditingPromoId(null);
-                  setNewPromo({ title: "", description: "", image: "", link: "", isActive: true, isReward: false, rewardAmount: 0, maxClaims: 0, validUntil: "" });
+                  setNewPromo({ title: "", description: "", image: "", link: "", isActive: true, isReward: false, promoType: "CLAIMABLE", minTopupAmount: 0, rewardAmount: 0, maxClaims: 0, validUntil: "" });
                   setIsPromoModalOpen(true);
                 }}
                 className="px-4 py-2 text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 w-full sm:w-auto"
@@ -714,7 +718,14 @@ export default function AdminVouchersPage() {
                       <td className="px-3.5 py-2.5">
                         {p.image ? <img referrerPolicy="no-referrer" src={p.image} alt={p.title} className={cn("w-12 h-12 object-cover rounded-lg border", isDark ? "border-white/[0.08]" : "border-slate-200")} loading="lazy" decoding="async" /> : <div className={cn("w-12 h-12 rounded-lg border flex items-center justify-center text-xs", isDark ? "border-white/[0.08]" : "border-slate-200")}>No img</div>}
                       </td>
-                      <td className={cn("px-3.5 py-2.5 font-bold max-w-[200px] truncate", isDark ? "text-white" : "text-slate-900")}>{p.title}</td>
+                      <td className={cn("px-3.5 py-2.5 font-bold max-w-[240px]", isDark ? "text-white" : "text-slate-900")}>
+                        <div className="truncate">{p.title}</div>
+                        {p.isReward && p.promoType === "TOPUP_BONUS" && (
+                          <div className={cn("text-[11px] font-medium mt-0.5 truncate", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                            Top-Up ≥ Rp {(p.minTopupAmount || 0).toLocaleString("id-ID")} → +Rp {(p.rewardAmount || 0).toLocaleString("id-ID")}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-3.5 py-2.5 truncate max-w-[150px]">
                         {p.link ? <a href={p.link} target="_blank" rel="noopener noreferrer" className={cn("hover:underline", isDark ? "text-cyan-400" : "text-cyan-700")}>{p.link}</a> : "-"}
                       </td>
@@ -932,41 +943,92 @@ export default function AdminVouchersPage() {
                       </>
                     );
                   })()}
-                  <span className={cn("text-sm font-medium select-none", isDark ? "text-white" : "text-slate-900")}>This promo is a Claimable Reward</span>
+                  <span className={cn("text-sm font-medium select-none", isDark ? "text-white" : "text-slate-900")}>Enable Balance Reward / Top-Up Bonus</span>
                 </label>
               </div>
 
               {newPromo.isReward && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2">
+                <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
                   <div>
-                    <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>Reward Amount (Balance)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      required={newPromo.isReward}
-                      value={newPromo.rewardAmount}
-                      onChange={e => setNewPromo({ ...newPromo, rewardAmount: parseInt(e.target.value) || 0 })}
-                      className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-                    />
+                    <label className={cn("block text-sm font-medium mb-1.5", isDark ? "text-zinc-300" : "text-slate-600")}>Reward Mode</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setNewPromo({ ...newPromo, promoType: "CLAIMABLE", minTopupAmount: 0 })}
+                        className={cn(
+                          "px-3 py-2 rounded-xl text-xs font-semibold border transition-all text-center",
+                          newPromo.promoType === "CLAIMABLE"
+                            ? "bg-cyan-500/15 border-cyan-500 text-cyan-400"
+                            : (isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-white" : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900")
+                        )}
+                      >
+                        Claimable Reward
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewPromo({ ...newPromo, promoType: "TOPUP_BONUS" })}
+                        className={cn(
+                          "px-3 py-2 rounded-xl text-xs font-semibold border transition-all text-center",
+                          newPromo.promoType === "TOPUP_BONUS"
+                            ? "bg-cyan-500/15 border-cyan-500 text-cyan-400"
+                            : (isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-white" : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900")
+                        )}
+                      >
+                        Top-Up Bonus
+                      </button>
+                    </div>
                   </div>
-                  <div>
-                    <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>Max Claims (0=unlimited)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={newPromo.maxClaims}
-                      onChange={e => setNewPromo({ ...newPromo, maxClaims: parseInt(e.target.value) || 0 })}
-                      className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>Valid Until (Optional)</label>
-                    <input
-                      type="date"
-                      value={newPromo.validUntil}
-                      onChange={e => setNewPromo({ ...newPromo, validUntil: e.target.value })}
-                      className={cn("block w-full min-w-0 max-w-full box-border border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all [appearance:none] [-webkit-appearance:none] [&::-webkit-date-and-time-value]:text-left", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-900 [color-scheme:light]")}
-                    />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {newPromo.promoType === "TOPUP_BONUS" && (
+                      <div className="sm:col-span-2">
+                        <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>Minimum Top-Up (Rp)</label>
+                        <input
+                          type="number"
+                          min="1"
+                          required={newPromo.promoType === "TOPUP_BONUS"}
+                          placeholder="e.g. 50000"
+                          value={newPromo.minTopupAmount}
+                          onChange={e => setNewPromo({ ...newPromo, minTopupAmount: parseInt(e.target.value) || 0 })}
+                          className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                        />
+                        <p className={cn("text-[11px] mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                          Automatically credited once per user when a paid top-up reaches this net amount.
+                        </p>
+                      </div>
+                    )}
+                    <div>
+                      <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>
+                        {newPromo.promoType === "TOPUP_BONUS" ? "Bonus Balance (Rp)" : "Reward Amount (Balance)"}
+                      </label>
+                      <input
+                        type="number"
+                        min={newPromo.promoType === "TOPUP_BONUS" ? "1" : "0"}
+                        required={newPromo.isReward}
+                        value={newPromo.rewardAmount}
+                        onChange={e => setNewPromo({ ...newPromo, rewardAmount: parseInt(e.target.value) || 0 })}
+                        className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                      />
+                    </div>
+                    <div>
+                      <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>Max Claims (0=unlimited)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={newPromo.maxClaims}
+                        onChange={e => setNewPromo({ ...newPromo, maxClaims: parseInt(e.target.value) || 0 })}
+                        className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>Valid Until (Optional)</label>
+                      <input
+                        type="date"
+                        value={newPromo.validUntil}
+                        onChange={e => setNewPromo({ ...newPromo, validUntil: e.target.value })}
+                        className={cn("block w-full min-w-0 max-w-full box-border border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all [appearance:none] [-webkit-appearance:none] [&::-webkit-date-and-time-value]:text-left", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-900 [color-scheme:light]")}
+                      />
+                    </div>
                   </div>
                 </div>
               )}

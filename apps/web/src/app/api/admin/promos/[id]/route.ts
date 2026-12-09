@@ -17,11 +17,30 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ success: false, error: "Invalid promo ID" }, { status: 400 });
     }
 
-    const { title, description, image, link, isActive, isReward, rewardAmount, maxClaims, validUntil } = await req.json();
+    const { title, description, image, link, isActive, isReward, promoType, minTopupAmount, rewardAmount, maxClaims, validUntil } = await req.json();
 
     const existingPromo = await prisma.promo.findUnique({ where: { id: promoId } });
     if (!existingPromo) {
       return NextResponse.json({ success: false, error: "Promo not found" }, { status: 404 });
+    }
+
+    const normalizedType = promoType !== undefined
+      ? (promoType === "TOPUP_BONUS" ? "TOPUP_BONUS" : "CLAIMABLE")
+      : existingPromo.promoType;
+    const parsedReward = rewardAmount !== undefined ? Math.max(0, parseInt(rewardAmount) || 0) : existingPromo.rewardAmount;
+    const parsedMinTopup = normalizedType === "TOPUP_BONUS"
+      ? (minTopupAmount !== undefined ? Math.max(0, parseInt(minTopupAmount) || 0) : existingPromo.minTopupAmount)
+      : 0;
+    const parsedMaxClaims = maxClaims !== undefined ? Math.max(0, parseInt(maxClaims) || 0) : existingPromo.maxClaims;
+    const effectiveIsReward = normalizedType === "TOPUP_BONUS"
+      ? true
+      : (isReward !== undefined ? Boolean(isReward) : existingPromo.isReward);
+
+    if (normalizedType === "TOPUP_BONUS" && (parsedMinTopup <= 0 || parsedReward <= 0)) {
+      return NextResponse.json(
+        { success: false, error: "Minimum top-up amount and bonus reward must be greater than 0" },
+        { status: 400 }
+      );
     }
 
     const updatedPromo = await prisma.promo.update({
@@ -32,9 +51,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         image: image !== undefined ? image : existingPromo.image,
         link: link !== undefined ? link : existingPromo.link,
         isActive: isActive !== undefined ? isActive : existingPromo.isActive,
-        isReward: isReward !== undefined ? isReward : existingPromo.isReward,
-        rewardAmount: rewardAmount !== undefined ? parseInt(rewardAmount) : existingPromo.rewardAmount,
-        maxClaims: maxClaims !== undefined ? parseInt(maxClaims) : existingPromo.maxClaims,
+        isReward: effectiveIsReward,
+        promoType: normalizedType,
+        minTopupAmount: parsedMinTopup,
+        rewardAmount: parsedReward,
+        maxClaims: parsedMaxClaims,
         validUntil: validUntil !== undefined ? (validUntil ? new Date(validUntil) : null) : existingPromo.validUntil,
       }
     });

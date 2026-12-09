@@ -154,6 +154,18 @@ export async function POST(req: NextRequest) {
           console.error('Failed to process affiliate topup commission:', affErr);
         }
 
+        // Apply eligible Top-Up Bonus Promo (e.g. Top Up Rp 50.000 get Rp 10.000 bonus)
+        try {
+          const { applyTopupBonusPromos } = await import('@/lib/topup-promo');
+          await applyTopupBonusPromos({
+            userId: invoice.userId,
+            netTopupAmount: netAmount,
+            paymentMethod: invoice.paymentMethod,
+          });
+        } catch (promoErr) {
+          console.error('Failed to apply top-up bonus promo:', promoErr);
+        }
+
         // Auto-Resume Suspended Services (VPS, CDN, File Storage, etc.) with Auto-Renew enabled
         try {
           const { attemptAutoUnsuspendAllForUser } = await import('@/lib/auto-unsuspend');

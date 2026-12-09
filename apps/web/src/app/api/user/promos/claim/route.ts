@@ -49,6 +49,10 @@ export async function POST(req: NextRequest) {
         throw new Error("This promo is not a claimable reward");
       }
 
+      if (promo.promoType === "TOPUP_BONUS") {
+        throw new Error("This promo is automatically awarded after a qualifying top-up");
+      }
+
       if (promo.validUntil && new Date(promo.validUntil).getTime() < Date.now()) {
         throw new Error("This promo has expired");
       }
@@ -147,6 +151,7 @@ export async function POST(req: NextRequest) {
       "Promo not found",
       "Promo is not active",
       "This promo is not a claimable reward",
+      "This promo is automatically awarded after a qualifying top-up",
       "This promo has expired",
       "You have already claimed this reward",
       "This reward has been fully claimed",
