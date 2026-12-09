@@ -540,7 +540,7 @@ export default function DashboardLayoutClient({
                 <span className={cn("text-[9px] font-bold uppercase tracking-wider hidden sm:inline", isDark ? "text-cyan-400/75" : "text-slate-400")}>
                   Credit
                 </span>
-                <span className={cn("text-xs sm:text-[13px] font-bold font-mono tracking-tight whitespace-nowrap sm:mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                <span className={cn("text-xs sm:text-[13px] font-bold font-mono tabular-nums tracking-tight whitespace-nowrap sm:mt-0.5", isDark ? "text-white" : "text-slate-900")}>
                   {/* Desktop / Tablet: Full Rupiah */}
                   <span className="hidden sm:inline">
                     <AnimatedBalance value={userBalance || 0} />
