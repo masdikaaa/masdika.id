@@ -209,7 +209,7 @@ export default function AdminLayout({
   };
 
   return (
-    <div className={cn("admin-panel font-sans flex h-[100dvh] relative overflow-hidden selection:bg-cyan-500/30 text-xs sm:text-[13px]", isDark ? "bg-[#000000] text-zinc-100" : "bg-[#f8fafb] text-slate-900")}>
+    <div className={cn("panel-motion admin-panel font-sans flex h-[100dvh] relative overflow-hidden selection:bg-cyan-500/30 text-xs sm:text-[13px]", isDark ? "bg-[#000000] text-zinc-100" : "bg-[#f8fafb] text-slate-900")}>
 
       {/* Clean atmospheric cyan background matching frontend */}
       <div 
@@ -677,7 +677,7 @@ export default function AdminLayout({
 
         {/* Content Area */}
         <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
-          <div key={pathname} className="w-full max-w-full min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
+          <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
             {children}
           </div>
         </div>

@@ -2416,3 +2416,68 @@ body:has(#initial-preloader) .premium-fullscreen-loader {
 svg[data-refresh-spin="true"] {
   animation: spin 0.65s linear infinite !important;
 }
+
+/* ===== Unified Tactile & Staggered Motion System (Customer & Admin Panels) ===== */
+@keyframes panel-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.panel-motion .panel-page-enter .grid > * {
+  animation: panel-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.panel-motion .panel-page-enter .grid > *:nth-child(1) { animation-delay: 20ms; }
+.panel-motion .panel-page-enter .grid > *:nth-child(2) { animation-delay: 55ms; }
+.panel-motion .panel-page-enter .grid > *:nth-child(3) { animation-delay: 90ms; }
+.panel-motion .panel-page-enter .grid > *:nth-child(4) { animation-delay: 125ms; }
+.panel-motion .panel-page-enter .grid > *:nth-child(5) { animation-delay: 160ms; }
+.panel-motion .panel-page-enter .grid > *:nth-child(6) { animation-delay: 195ms; }
+.panel-motion .panel-page-enter .grid > *:nth-child(n+7) { animation-delay: 220ms; }
+
+.panel-motion button:not(:disabled),
+.panel-motion [role="button"] {
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.panel-motion button:not(:disabled):active,
+.panel-motion [role="button"]:active {
+  transform: scale(0.965);
+}
+
+.panel-motion aside nav a {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.panel-motion aside nav a:active {
+  transform: scale(0.98);
+}
+
+.panel-motion aside nav a svg {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.panel-motion aside nav a:hover svg {
+  transform: scale(1.1);
+}
+
+[data-sonner-toast] {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-motion .panel-page-enter .grid > * {
+    animation: none !important;
+  }
+  .panel-motion button:not(:disabled):active,
+  .panel-motion [role="button"]:active,
+  .panel-motion aside nav a:active {
+    transform: none !important;
+  }
+}

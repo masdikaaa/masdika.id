@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { formatRupiah, formatCompactRupiah } from "@/lib/billing";
+import { AnimatedBalance } from "@/components/ui/AnimatedBalance";
 
 const VpcIcon = ({ className }: { className?: string }) => (
   <svg
@@ -259,7 +260,7 @@ export default function DashboardLayoutClient({
   }, []);
 
   return (
-    <div className={cn("admin-panel font-sans flex h-[100dvh] relative overflow-hidden selection:bg-cyan-500/30 text-xs sm:text-[13px]", isDark ? "bg-[#000000] text-zinc-100" : "bg-[#f8fafb] text-slate-900")}>
+    <div className={cn("panel-motion admin-panel font-sans flex h-[100dvh] relative overflow-hidden selection:bg-cyan-500/30 text-xs sm:text-[13px]", isDark ? "bg-[#000000] text-zinc-100" : "bg-[#f8fafb] text-slate-900")}>
 
       {/* Clean atmospheric cyan background matching frontend */}
       <div 
@@ -542,7 +543,7 @@ export default function DashboardLayoutClient({
                 <span className={cn("text-xs sm:text-[13px] font-bold font-mono tracking-tight whitespace-nowrap sm:mt-0.5", isDark ? "text-white" : "text-slate-900")}>
                   {/* Desktop / Tablet: Full Rupiah */}
                   <span className="hidden sm:inline">
-                    {formatRupiah(userBalance || 0)}
+                    <AnimatedBalance value={userBalance || 0} />
                   </span>
                   {/* Mobile: Compact when in millions (e.g. Rp 1,5 jt) to prevent header overflow */}
                   <span className="inline sm:hidden">
@@ -833,7 +834,7 @@ export default function DashboardLayoutClient({
 
         {/* Scrollable Content */}
         <div className="flex-1 min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden relative">
-          <div key={pathname} className="w-full max-w-full min-w-0 p-3.5 sm:p-6 lg:p-8 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out box-border">
+          <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0 p-3.5 sm:p-6 lg:p-8 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out box-border">
             {children}
           </div>
         </div>
