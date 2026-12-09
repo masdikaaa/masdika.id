@@ -3104,7 +3104,7 @@ aider --model openai/glm-5.3
                             {formatRupiah(row.costRp)}
                           </div>
                           {(row.savedRp || 0) > 0 && (
-                            <div className="text-[10px] font-mono text-emerald-400">
+                            <div className={cn('text-[10px] font-sans tabular-nums font-medium', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                               saved {formatRupiah(row.savedRp || 0)}
                             </div>
                           )}
@@ -3139,7 +3139,7 @@ aider --model openai/glm-5.3
                           <span className="font-mono text-cyan-400">{formatRupiah(totalCharge)}</span>
                         </div>
                         {totalSaved > 0 && (
-                          <div className="text-[11px] text-emerald-400">
+                          <div className={cn('text-[11px] font-medium', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                             You saved {formatRupiah(totalSaved)} with promos this month - the charges above are after the discount.
                           </div>
                         )}
@@ -3170,7 +3170,7 @@ aider --model openai/glm-5.3
                           <td className={cn('px-5 py-3 text-right font-bold', isDark ? 'text-white' : 'text-slate-900')}>
                             <div>{formatRupiah(row.costRp)}</div>
                             {(row.savedRp || 0) > 0 && (
-                              <div className="text-[10px] font-normal text-emerald-400 mt-0.5">
+                              <div className={cn('text-[10px] font-medium mt-0.5', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                                 saved {formatRupiah(row.savedRp || 0)}
                               </div>
                             )}
@@ -3187,7 +3187,7 @@ aider --model openai/glm-5.3
                             <td className="px-5 py-3" colSpan={totalSaved > 0 ? 2 : 1}>
                               <div>Total (all models)</div>
                               {totalSaved > 0 && (
-                                <div className="text-[11px] font-normal text-emerald-400 mt-1">
+                                <div className={cn('text-[11px] font-medium mt-1', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                                   You saved {formatRupiah(totalSaved)} with promos this month - the charges above are after the discount.
                                 </div>
                               )}
@@ -3369,10 +3369,10 @@ aider --model openai/glm-5.3
                                   {formatRupiah(listCostRp)}
                                 </span>
                               )}
-                              <span className="text-cyan-400">{formatRupiah(u.costRp)}</span>
+                              <span className={isDark ? 'text-cyan-400' : 'text-cyan-700'}>{formatRupiah(u.costRp)}</span>
                             </div>
                             {savedRp > 0 && (
-                              <div className="text-[10px] font-mono text-emerald-400 mt-0.5">
+                              <div className={cn('text-[10px] font-sans tabular-nums font-medium mt-0.5', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                                 Promo {u.promoBadge || ''} · saved {formatRupiah(savedRp)}
                               </div>
                             )}
@@ -3453,10 +3453,10 @@ aider --model openai/glm-5.3
                               {savedRp > 0 && (
                                 <>
                                   <div className={cn('flex items-center justify-between gap-2 pt-1.5 border-t', isDark ? 'border-white/10' : 'border-slate-200')}>
-                                    <span className="text-zinc-400">List price</span>
+                                    <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>List price</span>
                                     <span>{formatRupiah(listCostRp)}</span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 text-emerald-400">
+                                  <div className={cn('flex items-center justify-between gap-2 font-semibold', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                                     <span>Promo {u.promoBadge || ''}</span>
                                     <span>- {formatRupiah(savedRp)}</span>
                                   </div>
@@ -3546,10 +3546,10 @@ aider --model openai/glm-5.3
                                       {formatRupiah(listCostRp)}
                                     </span>
                                   )}
-                                  <span className="text-cyan-400">{formatRupiah(u.costRp)}</span>
+                                  <span className={isDark ? 'text-cyan-400' : 'text-cyan-700'}>{formatRupiah(u.costRp)}</span>
                                 </div>
                                 {savedRp > 0 && (
-                                  <div className="text-[10px] font-mono text-emerald-400 mt-0.5">
+                                  <div className={cn('text-[10px] font-sans tabular-nums font-medium mt-0.5', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                                     Promo {u.promoBadge || ''} · saved {formatRupiah(savedRp)}
                                   </div>
                                 )}
@@ -3570,45 +3570,45 @@ aider --model openai/glm-5.3
                             {isExpanded && (
                               <tr className={isDark ? 'bg-white/[0.015]' : 'bg-slate-50/70'}>
                                 <td colSpan={8} className="px-5 py-3">
-                                  <div className={cn('p-3.5 rounded-xl border text-xs font-mono space-y-1.5 max-w-2xl', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300' : 'bg-white border-slate-200 text-slate-700')}>
-                                    <div className="text-[11px] font-sans text-zinc-500 mb-1">
+                                  <div className={cn('p-4 rounded-xl border text-xs font-sans tabular-nums space-y-2 max-w-2xl', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300' : 'bg-white border-slate-200 text-slate-700')}>
+                                    <div className={cn('text-[11px] mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                                       {u.modelId} {u.isPeak ? 'peak-hour' : modelMeta?.hasPeakPricing ? 'off-peak' : 'standard'} rate breakdown (rounded up to min Rp 1 per request).
                                     </div>
-                                    <div className="grid grid-cols-3 gap-2">
-                                      <span className="text-zinc-500">Input</span>
-                                      <span>{u.inputTokens.toLocaleString('id-ID')} tokens × {formatRupiah(inRate)} / 1M</span>
-                                      <span className="text-right">Rp {inEst.toFixed(4)}</span>
+                                    <div className="grid grid-cols-12 gap-2 items-center">
+                                      <span className={cn('col-span-3 font-medium', isDark ? 'text-zinc-400' : 'text-slate-500')}>Input</span>
+                                      <span className="col-span-6">{u.inputTokens.toLocaleString('id-ID')} tokens × {formatRupiah(inRate)} / 1M</span>
+                                      <span className="col-span-3 text-right font-medium">Rp {inEst.toFixed(4)}</span>
                                     </div>
                                     {u.cachedTokens > 0 && (
-                                      <div className="grid grid-cols-3 gap-2">
-                                        <span className="text-zinc-500">Cached input</span>
-                                        <span>{u.cachedTokens.toLocaleString('id-ID')} tokens × {formatRupiah(cacheRate)} / 1M</span>
-                                        <span className="text-right">Rp {cacheEst.toFixed(4)}</span>
+                                      <div className="grid grid-cols-12 gap-2 items-center">
+                                        <span className={cn('col-span-3 font-medium', isDark ? 'text-zinc-400' : 'text-slate-500')}>Cached input</span>
+                                        <span className="col-span-6">{u.cachedTokens.toLocaleString('id-ID')} tokens × {formatRupiah(cacheRate)} / 1M</span>
+                                        <span className="col-span-3 text-right font-medium">Rp {cacheEst.toFixed(4)}</span>
                                       </div>
                                     )}
-                                    <div className="grid grid-cols-3 gap-2">
-                                      <span className="text-zinc-500">Output</span>
-                                      <span>{u.outputTokens.toLocaleString('id-ID')} tokens × {formatRupiah(outRate)} / 1M</span>
-                                      <span className="text-right">Rp {outEst.toFixed(4)}</span>
+                                    <div className="grid grid-cols-12 gap-2 items-center">
+                                      <span className={cn('col-span-3 font-medium', isDark ? 'text-zinc-400' : 'text-slate-500')}>Output</span>
+                                      <span className="col-span-6">{u.outputTokens.toLocaleString('id-ID')} tokens × {formatRupiah(outRate)} / 1M</span>
+                                      <span className="col-span-3 text-right font-medium">Rp {outEst.toFixed(4)}</span>
                                     </div>
                                     {savedRp > 0 && (
                                       <>
-                                        <div className={cn('grid grid-cols-3 gap-2 pt-1.5 border-t', isDark ? 'border-white/10' : 'border-slate-200')}>
-                                          <span className="text-zinc-400">List price</span>
-                                          <span />
-                                          <span className="text-right">{formatRupiah(listCostRp)}</span>
+                                        <div className={cn('grid grid-cols-12 gap-2 pt-2 border-t items-center', isDark ? 'border-white/10' : 'border-slate-200')}>
+                                          <span className={cn('col-span-3 font-medium', isDark ? 'text-zinc-400' : 'text-slate-500')}>List price</span>
+                                          <span className="col-span-6" />
+                                          <span className="col-span-3 text-right font-medium">{formatRupiah(listCostRp)}</span>
                                         </div>
-                                        <div className="grid grid-cols-3 gap-2 text-emerald-400">
-                                          <span>Promo {u.promoBadge || ''}</span>
-                                          <span />
-                                          <span className="text-right">- {formatRupiah(savedRp)}</span>
+                                        <div className={cn('grid grid-cols-12 gap-2 items-center font-semibold', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
+                                          <span className="col-span-6">Promo {u.promoBadge || ''}</span>
+                                          <span className="col-span-3" />
+                                          <span className="col-span-3 text-right">- {formatRupiah(savedRp)}</span>
                                         </div>
                                       </>
                                     )}
-                                    <div className={cn('grid grid-cols-3 gap-2 pt-1.5 border-t font-bold', isDark ? 'border-white/10 text-cyan-400' : 'border-slate-200 text-cyan-700')}>
-                                      <span>Charged</span>
-                                      <span />
-                                      <span className="text-right">{formatRupiah(u.costRp)}</span>
+                                    <div className={cn('grid grid-cols-12 gap-2 pt-2 border-t font-bold items-center', isDark ? 'border-white/10 text-cyan-400' : 'border-slate-200 text-cyan-700')}>
+                                      <span className="col-span-3">Charged</span>
+                                      <span className="col-span-6" />
+                                      <span className="col-span-3 text-right">{formatRupiah(u.costRp)}</span>
                                     </div>
                                   </div>
                                 </td>
