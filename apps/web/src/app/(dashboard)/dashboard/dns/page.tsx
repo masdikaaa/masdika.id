@@ -261,37 +261,43 @@ export default function DnsDashboardPage() {
     }
   };
 
-  const fetchRecords = async (zoneId: number) => {
-    setLoadingRecords(true);
+  const fetchRecords = async (zoneId: number, silent = false) => {
+    if (!silent) setLoadingRecords(true);
     try {
       const res = await fetch(`/api/user/dns/${zoneId}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "Failed to load DNS records");
-        setRecords([]);
+        if (!silent) {
+          toast.error(data.error || "Failed to load DNS records");
+          setRecords([]);
+        }
         return;
       }
       setRecords(data.records || []);
       setDnssec(data.dnssec || { enabled: false, dsRecords: [] });
       if (data.zone) {
         setZones((prev) =>
-          prev.map((z) =>
-            z.id === zoneId
-              ? {
-                ...z,
-                status: data.zone.status,
-                detectedNs: data.zone.detectedNs || [],
-                recordCount: (data.records || []).length,
-              }
-              : z
-          )
+          prev.map((z) => {
+            if (z.id !== zoneId) return z;
+            if (silent && z.status !== "active" && data.zone.status === "active") {
+              toast.success(`${z.domain} nameservers are now active!`);
+            }
+            return {
+              ...z,
+              status: data.zone.status,
+              detectedNs: data.zone.detectedNs || [],
+              recordCount: (data.records || []).length,
+            };
+          })
         );
       }
     } catch {
-      toast.error("An error occurred while loading DNS records");
-      setRecords([]);
+      if (!silent) {
+        toast.error("An error occurred while loading DNS records");
+        setRecords([]);
+      }
     } finally {
-      setLoadingRecords(false);
+      if (!silent) setLoadingRecords(false);
     }
   };
 
@@ -308,6 +314,18 @@ export default function DnsDashboardPage() {
       setDnssec({ enabled: false, dsRecords: [] });
     }
   }, [selectedZoneId]);
+
+  // Auto-verify pending NS delegation silently every 10s until active (no manual refresh needed)
+  const selectedZoneStatus = selectedZone?.status ?? null;
+  useEffect(() => {
+    if (!selectedZoneId || selectedZoneStatus === "active") return;
+    const interval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        fetchRecords(selectedZoneId, true);
+      }
+    }, 10_000);
+    return () => clearInterval(interval);
+  }, [selectedZoneId, selectedZoneStatus]);
 
   const handleAddDomain = async (e: React.FormEvent) => {
     e.preventDefault();

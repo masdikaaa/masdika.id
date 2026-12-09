@@ -625,29 +625,66 @@ export async function setPdnsDnssec(
 export async function checkNsDelegation(domain: string): Promise<{
   delegated: boolean;
   detectedNs: string[];
+  lookupFailed?: boolean;
 }> {
   const { nameservers } = await getPdnsPublicInfo();
   const expected = new Set(nameservers.map((n) => n.toLowerCase()));
   if (expected.size === 0) {
-    return { delegated: false, detectedNs: [] };
+    return { delegated: false, detectedNs: [], lookupFailed: true };
   }
+
+  const cleanDomain = normalizeDomain(domain);
 
   try {
     const resolver = new dns.promises.Resolver();
-    resolver.setServers(["1.1.1.1", "8.8.8.8"]);
+    resolver.setServers(["1.1.1.1", "8.8.8.8", "9.9.9.9"]);
     const timeoutPromise = new Promise<string[]>((_, reject) =>
-      setTimeout(() => reject(new Error("DNS timeout")), 2500)
+      setTimeout(() => reject(new Error("DNS timeout")), 4000)
     );
     const nsList = await Promise.race([
-      resolver.resolveNs(normalizeDomain(domain)),
+      resolver.resolveNs(cleanDomain),
       timeoutPromise,
     ]);
     const normalized = nsList.map((n) => n.toLowerCase().replace(/\.+$/, ""));
-    const delegated = normalized.some((ns) => expected.has(ns));
-    return { delegated, detectedNs: normalized };
+    if (normalized.length > 0) {
+      const delegated = normalized.some((ns) => expected.has(ns));
+      return { delegated, detectedNs: normalized, lookupFailed: false };
+    }
   } catch {
-    return { delegated: false, detectedNs: [] };
+    // Fallback to Cloudflare DoH if UDP/53 from pod timed out
   }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const dohRes = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(cleanDomain)}&type=NS`,
+      {
+        headers: { Accept: "application/dns-json" },
+        signal: controller.signal,
+        cache: "no-store",
+      }
+    ).finally(() => clearTimeout(timer));
+
+    if (dohRes.ok) {
+      const dohJson = await dohRes.json();
+      const answers: Array<{ type?: number; data?: string }> = dohJson?.Answer || [];
+      const normalized = answers
+        .filter((a) => a.type === 2 && typeof a.data === "string")
+        .map((a) => String(a.data).toLowerCase().replace(/\.+$/, ""));
+      if (normalized.length > 0) {
+        const delegated = normalized.some((ns) => expected.has(ns));
+        return { delegated, detectedNs: normalized, lookupFailed: false };
+      }
+      if (dohJson?.Status === 0 || dohJson?.Status === 3) {
+        return { delegated: false, detectedNs: [], lookupFailed: false };
+      }
+    }
+  } catch {
+    // Both UDP and DoH failed
+  }
+
+  return { delegated: false, detectedNs: [], lookupFailed: true };
 }
 
 export interface DnsLatencyBucket {
