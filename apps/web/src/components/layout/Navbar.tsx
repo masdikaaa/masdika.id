@@ -488,9 +488,9 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
             <button
               onClick={toggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="w-8 h-8 rounded-full border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 hover:border-[var(--text-muted)] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+              className="w-8 h-8 rounded-full border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 hover:border-[var(--text-muted)] hover:scale-105 active:scale-90 flex items-center justify-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer"
             >
-              {isDark ? <Sun className="w-4 h-4 text-cyan-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+              {isDark ? <Sun className="w-4 h-4 text-cyan-400 transition-transform duration-300" /> : <Moon className="w-4 h-4 text-slate-700 transition-transform duration-300" />}
             </button>
 
             <div className="h-5 w-px mx-1 bg-[var(--border-primary)]" />

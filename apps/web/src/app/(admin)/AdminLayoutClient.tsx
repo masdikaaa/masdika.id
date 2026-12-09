@@ -415,11 +415,11 @@ export default function AdminLayout({
             >
               <button
                 type="button"
-                onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                onClick={(e) => setTheme(isDark ? 'light' : 'dark', e)}
                 aria-label="Toggle Theme"
                 title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
                 className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center transition-all group outline-none cursor-pointer",
+                  "w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-90 group outline-none cursor-pointer",
                   isDark ? "text-zinc-400 hover:text-white hover:bg-white/[0.07]" : "text-slate-500 hover:text-slate-900 hover:bg-white shadow-2xs"
                 )}
               >
@@ -677,7 +677,9 @@ export default function AdminLayout({
 
         {/* Content Area */}
         <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
-          {children}
+          <div key={pathname} className="w-full max-w-full min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
+            {children}
+          </div>
         </div>
 
         {/* Footer */}

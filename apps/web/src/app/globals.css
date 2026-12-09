@@ -1621,24 +1621,25 @@ html.theme-switching *::after {
 }
 
 ::view-transition-group(root) {
-  animation-duration: 0.3s;
-  animation-timing-function: ease-in-out;
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Old page stays fully opaque, new page fades in on top: no grey dip. */
-::view-transition-old(root) {
+/* Disable default crossfade so JS circular clip-path reveal runs smoothly at 60/120fps */
+::view-transition-old(root),
+::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-new(root) {
-  animation: theme-fade-in 0.3s ease-in-out both;
-  mix-blend-mode: normal;
+html[data-theme-transition="to-dark"]::view-transition-old(root),
+html[data-theme-transition="to-light"]::view-transition-new(root) {
+  z-index: 1;
 }
 
-@keyframes theme-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+html[data-theme-transition="to-dark"]::view-transition-new(root),
+html[data-theme-transition="to-light"]::view-transition-old(root) {
+  z-index: 9999;
 }
 
 @media (prefers-reduced-motion: reduce) {
