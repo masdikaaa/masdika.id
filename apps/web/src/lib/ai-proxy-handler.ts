@@ -1,6 +1,6 @@
 import * as crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { Agent as UndiciAgent } from 'undici';
+import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici';
 import { prisma } from './prisma';
 import {
   AI_CORS_HEADERS,
@@ -444,13 +444,13 @@ export async function handleAiProxyRequest(
   req.signal?.addEventListener('abort', onClientAbort);
 
   const fetchUpstreamOnce = () =>
-    fetch(targetUrl, {
+    undiciFetch(targetUrl, {
       method: 'POST',
       headers,
       body: JSON.stringify(forwardBody),
       signal: abortController.signal,
       dispatcher: aiUpstreamDispatcher,
-    } as RequestInit & { dispatcher: UndiciAgent });
+    }) as unknown as Promise<Response>;
 
   let upstreamRes: Response;
   try {
