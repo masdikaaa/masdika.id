@@ -2046,6 +2046,7 @@ aider --model openai/glm-5.3
                     <th className="px-4 py-3.5">Key Prefix</th>
                     <th className="px-4 py-3.5">Model Access</th>
                     <th className="px-4 py-3.5">Monthly Spend / Limit</th>
+                    <th className="px-4 py-3.5">Expires</th>
                     <th className="px-4 py-3.5">Last Used</th>
                     <th className="px-4 py-3.5">Status</th>
                     <th className="px-5 py-3.5 text-right">Actions</th>
@@ -2055,14 +2056,7 @@ aider --model openai/glm-5.3
                   {keys.map((k) => (
                     <tr key={k.id} className={cn(isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50')}>
                       <td className={cn('px-5 py-4 font-bold', isDark ? 'text-white' : 'text-slate-900')}>
-                        <div>{k.name}</div>
-                        {k.expiresAt && (
-                          <div className="mt-1 font-normal">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono bg-amber-500/10 border border-amber-500/20 text-amber-400">
-                              Exp: {new Date(k.expiresAt).toLocaleDateString('id-ID')}
-                            </span>
-                          </div>
-                        )}
+                        {k.name}
                       </td>
                       <td className="px-4 py-4 font-mono text-xs text-cyan-400 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -2118,6 +2112,15 @@ aider --model openai/glm-5.3
                         <span className={isDark ? 'text-zinc-500' : 'text-slate-400'}>
                           / {k.monthlyLimit ? formatRupiah(k.monthlyLimit) : 'Unlimited'}
                         </span>
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        {k.expiresAt ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium tabular-nums bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                            {new Date(k.expiresAt).toLocaleDateString('id-ID')}
+                          </span>
+                        ) : (
+                          <span className={cn('text-xs', isDark ? 'text-zinc-500' : 'text-slate-400')}>Never</span>
+                        )}
                       </td>
                       <td className={cn('px-4 py-4 text-xs', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                         {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString('id-ID') : 'Never'}
