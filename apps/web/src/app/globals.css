@@ -2418,6 +2418,8 @@ svg[data-refresh-spin="true"] {
 }
 
 /* ===== Unified Tactile & Staggered Motion System (Customer & Admin Panels) ===== */
+/* Note: use animation-fill-mode: backwards (never forwards/both) so transform resets to none
+   after entrance and never traps position:fixed modals/dropdowns inside a stacking context. */
 @keyframes panel-route-in {
   from {
     opacity: 0;
@@ -2430,7 +2432,7 @@ svg[data-refresh-spin="true"] {
 }
 
 .panel-motion .panel-page-enter {
-  animation: panel-route-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: panel-route-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes panel-card-in {
@@ -2445,7 +2447,7 @@ svg[data-refresh-spin="true"] {
 }
 
 .panel-motion .panel-page-enter .grid > * {
-  animation: panel-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: panel-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .panel-motion .panel-page-enter .grid > *:nth-child(1) { animation-delay: 20ms; }
@@ -2455,11 +2457,6 @@ svg[data-refresh-spin="true"] {
 .panel-motion .panel-page-enter .grid > *:nth-child(5) { animation-delay: 160ms; }
 .panel-motion .panel-page-enter .grid > *:nth-child(6) { animation-delay: 195ms; }
 .panel-motion .panel-page-enter .grid > *:nth-child(n+7) { animation-delay: 220ms; }
-
-.panel-motion button:not(:disabled),
-.panel-motion [role="button"] {
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-}
 
 .panel-motion button:not(:disabled):active,
 .panel-motion [role="button"]:active {
@@ -2483,28 +2480,11 @@ svg[data-refresh-spin="true"] {
 }
 
 /* ===== Public Frontend Live Tactile & Micro-Interaction Motion ===== */
-.public-motion button:not(:disabled),
-.public-motion [role="button"],
-.public-motion a.inline-flex,
-.public-motion a.flex {
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-}
-
 .public-motion button:not(:disabled):active,
 .public-motion [role="button"]:active,
 .public-motion a.inline-flex:active,
 .public-motion a.flex:active {
   transform: scale(0.965);
-}
-
-.public-motion a svg,
-.public-motion button svg {
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.public-motion a:hover svg,
-.public-motion button:hover svg {
-  transform: scale(1.08);
 }
 
 [data-sonner-toast] {
