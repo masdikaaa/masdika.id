@@ -19,9 +19,9 @@ function getSameDigitFloor(target: number): number {
 
 /**
  * Smoothly interpolates Rupiah balance using requestAnimationFrame.
- * Guarantees 0px horizontal movement by:
- * 1. Keeping identical digit & dot separator count across every frame.
- * 2. Locking exact final width via an invisible inline-grid cell + tabular-nums.
+ * Reserves the exact final formatted width in normal flow while rendering
+ * the animated digits inside an out-of-flow `position: absolute` layer,
+ * guaranteeing 0.00px container/card movement across all fonts & devices.
  */
 export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
   const [displayValue, setDisplayValue] = useState(value);
@@ -44,8 +44,10 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
       currentRef.current = startValue;
       setDisplayValue(startValue);
     } else if (String(startValue).length !== String(endValue).length) {
-      // If digit count changed after a top-up/deduction, clamp start to same digit count so width snaps once cleanly without stretching
-      startValue = endValue > startValue ? getSameDigitFloor(endValue) : Math.min(Math.pow(10, String(endValue).length) - 1, startValue);
+      startValue =
+        endValue > startValue
+          ? getSameDigitFloor(endValue)
+          : Math.min(Math.pow(10, String(endValue).length) - 1, startValue);
       currentRef.current = startValue;
       setDisplayValue(startValue);
     }
@@ -80,14 +82,16 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
   const activeFormatted = formatRupiah(displayValue);
 
   return (
-    <span className={cn("inline-grid items-center tabular-nums", className)}>
-      <span
-        aria-hidden="true"
-        className="invisible col-start-1 row-start-1 select-none pointer-events-none whitespace-nowrap tabular-nums"
-      >
+    <span
+      className={cn("relative inline-block align-middle tabular-nums whitespace-nowrap", className)}
+      style={{ fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum" 1' }}
+    >
+      {/* Static invisible spacer locks exact final pixel width in document flow */}
+      <span aria-hidden="true" className="invisible select-none pointer-events-none whitespace-nowrap">
         {finalFormatted}
       </span>
-      <span className="col-start-1 row-start-1 whitespace-nowrap tabular-nums">
+      {/* Out-of-flow animated digits can never affect container or sibling width */}
+      <span className="absolute inset-0 flex items-center whitespace-nowrap">
         {activeFormatted}
       </span>
     </span>
