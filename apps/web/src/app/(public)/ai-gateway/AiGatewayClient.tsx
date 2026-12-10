@@ -1246,13 +1246,6 @@ export default function AiGatewayClient({
                                   · {m.hasPeakPricing ? "Peak / off-peak" : longPromptTier ? `Any time / ${longPromptTier.label}` : "Any time"}
                                 </span>
                               </div>
-                              {promoLabel && (
-                                <div className="mt-1.5">
-                                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                                    {promoLabel}
-                                  </span>
-                                </div>
-                              )}
                             </div>
                           </div>
                           <div className="h-9 flex items-center gap-1.5 shrink-0">
@@ -1289,6 +1282,13 @@ export default function AiGatewayClient({
                             Context: {m.contextWindow || "128K"}
                           </span>
                         </div>
+                        {promoLabel && (
+                          <div>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                              {promoLabel}
+                            </span>
+                          </div>
+                        )}
                         <div className="flex items-center gap-1 flex-wrap">
                           {getModelCapabilities(m.modelId).map((cap) => (
                             <span
