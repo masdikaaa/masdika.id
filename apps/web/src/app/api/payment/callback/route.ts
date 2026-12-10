@@ -583,12 +583,12 @@ export async function POST(req: NextRequest) {
         console.error('Failed to create admin notification:', notifErr);
       }
     } else {
-      // Failed or Canceled — strictly transition ONLY from PENDING so a PAID invoice can never be reverted to FAILED
+      // Expired or Canceled — strictly transition ONLY from PENDING so a PAID invoice can never be reverted
       const safeReference = typeof reference === 'string' ? reference.slice(0, 255) : invoice.reference;
       const failedUpdate = await prisma.invoice.updateMany({
         where: { id: invoice.id, status: 'PENDING' },
         data: {
-          status: 'FAILED',
+          status: 'EXPIRED',
           reference: safeReference
         }
       });

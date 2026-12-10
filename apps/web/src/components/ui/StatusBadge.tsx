@@ -22,9 +22,17 @@ export function StatusBadge({ status, reference, className }: { status: string; 
           <Clock className="w-3 h-3" /> Pending
         </span>
       );
+    case 'EXPIRED':
+      return (
+        <span
+          title="Payment session timed out before payment was completed"
+          className={cn("inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-500/15 text-zinc-600 dark:text-zinc-300 border border-zinc-500/25 whitespace-nowrap", className)}
+        >
+          <Clock className="w-3 h-3" /> Expired
+        </span>
+      );
     case 'FAILED':
     case 'CANCELED':
-    case 'EXPIRED':
       return (
         <span className={cn("inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 whitespace-nowrap", className)}>
           <XCircle className="w-3 h-3" /> {status}

@@ -304,13 +304,20 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
                     "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border",
                     isPaid
                       ? (isDark ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700")
-                      : (isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-700")
+                      : invoice.status === 'EXPIRED'
+                        ? (isDark ? "bg-zinc-500/15 border-zinc-500/30 text-zinc-300" : "bg-slate-100 border-slate-300 text-slate-600")
+                        : (isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-700")
                   )}>
                     {isPaid ? (
                       <>
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse print:hidden" />
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{invoice.reference === 'PAYG_RUNNING' ? 'PAYG RUNNING' : 'PAID'}</span>
+                      </>
+                    ) : invoice.status === 'EXPIRED' ? (
+                      <>
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>EXPIRED</span>
                       </>
                     ) : (
                       <>
