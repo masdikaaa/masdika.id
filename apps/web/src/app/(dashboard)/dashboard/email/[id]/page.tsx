@@ -1294,31 +1294,37 @@ function EmailServiceDetailContent() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 mt-2 text-xs">
-                    <div className={cn("flex items-center gap-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                      <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Storage:</span>
-                      <span className={cn("font-semibold font-mono", isDark ? "text-zinc-300" : "text-slate-800")}>
-                        {formatBytes(mb.usedBytes || 0)} / {mb.quotaMb || 1024} MB
-                      </span>
-                    </div>
                     {(() => {
-                      const quotaBytes = (mb.quotaMb || 1024) * 1024 * 1024;
+                      const sharedQuotaMb = service.planStorageMb || mb.quotaMb || 500;
+                      const quotaBytes = sharedQuotaMb * 1024 * 1024;
                       const pct = quotaBytes > 0 ? Math.min(100, Math.round(((mb.usedBytes || 0) / quotaBytes) * 1000) / 10) : 0;
                       return (
-                        <div className="flex items-center gap-1.5">
-                          <div className={cn("w-20 h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/10" : "bg-slate-200")}>
-                            <div
-                              className={cn(
-                                "h-full rounded-full transition-all",
-                                pct > 90 ? "bg-rose-500" : pct > 75 ? "bg-amber-400" : "bg-cyan-400"
-                              )}
-                              style={{ width: `${Math.max(2, pct)}%` }}
-                            />
+                        <>
+                          <div className={cn("flex items-center gap-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                            <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>Storage:</span>
+                            <span className={cn("font-semibold font-mono", isDark ? "text-zinc-300" : "text-slate-800")}>
+                              {formatBytes(mb.usedBytes || 0)} / {sharedQuotaMb} MB
+                            </span>
+                            <span className={cn("text-[10px] px-1.5 py-0.5 rounded border", isDark ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
+                              Shared Pool
+                            </span>
                           </div>
-                          <span className={cn("text-[10px] font-mono", pct > 90 ? "text-rose-400 font-bold" : "text-zinc-500")}>
-                            {pct}%
-                          </span>
-                        </div>
+                          <div className="flex items-center gap-1.5">
+                            <div className={cn("w-20 h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/10" : "bg-slate-200")}>
+                              <div
+                                className={cn(
+                                  "h-full rounded-full transition-colors",
+                                  pct > 90 ? "bg-rose-500" : pct > 75 ? "bg-amber-400" : "bg-cyan-400"
+                                )}
+                                style={{ width: `${Math.max(2, pct)}%` }}
+                              />
+                            </div>
+                            <span className={cn("text-[10px] font-mono", pct > 90 ? "text-rose-400 font-bold" : "text-zinc-500")}>
+                              {pct}%
+                            </span>
+                          </div>
+                        </>
                       );
                     })()}
                   </div>

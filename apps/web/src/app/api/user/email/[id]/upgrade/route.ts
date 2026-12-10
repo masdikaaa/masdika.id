@@ -174,6 +174,30 @@ export async function POST(
       },
     });
 
+    // Sync all existing mailboxes under this service to the new shared pool quota
+    const existingMailboxes = await prisma.emailMailbox.findMany({
+      where: { serviceId: emailService.id },
+      select: { id: true, email: true, passwordEnc: true, disableStrictFromCheck: true, discardIncoming: true },
+    });
+    if (existingMailboxes.length > 0) {
+      await prisma.emailMailbox.updateMany({
+        where: { serviceId: emailService.id },
+        data: { quotaMb: targetPlan.limits.storageMb },
+      });
+      const { decryptDeterministic } = await import("@/lib/encryption");
+      const { provisionMailboxOnNode } = await import("@/lib/kumo-mail");
+      for (const mb of existingMailboxes) {
+        const pw = decryptDeterministic(mb.passwordEnc) || mb.passwordEnc;
+        await provisionMailboxOnNode({
+          email: mb.email,
+          password: pw,
+          quotaMb: targetPlan.limits.storageMb,
+          disableStrictFromCheck: mb.disableStrictFromCheck,
+          discardIncoming: mb.discardIncoming,
+        }).catch(() => {});
+      }
+    }
+
     // 7. Audit Log
     await logClientActivity({
       userId: user.id,

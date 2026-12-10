@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { authenticateEmailApiKey, emailApiError, parseEmailServiceId } from "@/lib/email-api";
 import { decryptDeterministic, encryptDeterministic } from "@/lib/encryption";
 import { DEFAULT_SHARED_MAIL_DOMAIN, deleteMailboxOnNode, provisionMailboxOnNode } from "@/lib/kumo-mail";
+import { resolveEmailPlanStorageMb } from "@/lib/email-service-plans";
 
 export const dynamic = "force-dynamic";
 
@@ -86,53 +87,26 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         where: { name: service.planName, service: "EMAIL_SMTP" },
         select: { limits: true },
       });
-      let planStorageMb = service.storageGb * 1024;
-      if (plan?.limits) {
-        try {
-          const parsed = JSON.parse(plan.limits);
-          if (Number(parsed.storageMb) > 0) planStorageMb = Number(parsed.storageMb);
-        } catch {}
-      }
+      const planStorageMb = resolveEmailPlanStorageMb(
+        service.planName,
+        null,
+        service.storageGb,
+        plan?.limits
+      );
+      const quotaMb = planStorageMb;
 
-      const usedQuotaMb = service.mailboxes.reduce((sum, m) => sum + (m.quotaMb || 0), 0);
-      let remainingQuotaMb = Math.max(0, planStorageMb - usedQuotaMb);
-
-      let quotaMb: number;
-      if (remainingQuotaMb >= 50 && service.mailboxes.length === 0) {
-        quotaMb = planStorageMb;
-      } else if (remainingQuotaMb >= Math.max(50, Math.floor(planStorageMb / Math.max(1, service.maxMailboxes)))) {
-        quotaMb = remainingQuotaMb;
-      } else {
-        const newTotalCount = service.mailboxes.length + 1;
-        const equalShareMb = Math.floor(planStorageMb / newTotalCount);
-        if (equalShareMb < 50) {
-          throw Object.assign(
-            new Error(`Total storage quota (${planStorageMb} MB) is insufficient for ${newTotalCount} mailboxes.`),
-            { status: 400 }
-          );
-        }
-        for (const existingMb of service.mailboxes) {
-          if ((existingMb.quotaMb || 0) > equalShareMb) {
-            const existingPass = decryptDeterministic(existingMb.passwordEnc) || existingMb.passwordEnc;
-            await provisionMailboxOnNode({
-              email: existingMb.email,
-              password: existingPass,
-              quotaMb: equalShareMb,
-            });
-            await tx.emailMailbox.update({
-              where: { id: existingMb.id },
-              data: { quotaMb: equalShareMb },
-            });
-          }
-        }
-        const newUsedQuotaMb = service.mailboxes.reduce(
-          (sum, m) => sum + Math.min(m.quotaMb || 0, equalShareMb),
-          0
-        );
-        remainingQuotaMb = Math.max(0, planStorageMb - newUsedQuotaMb);
-        quotaMb = Math.min(equalShareMb, remainingQuotaMb);
-        if (quotaMb < 50) {
-          throw Object.assign(new Error("Total storage quota is fully allocated."), { status: 400 });
+      for (const existingMb of service.mailboxes) {
+        if ((existingMb.quotaMb || 0) !== planStorageMb) {
+          const existingPass = decryptDeterministic(existingMb.passwordEnc) || existingMb.passwordEnc;
+          await provisionMailboxOnNode({
+            email: existingMb.email,
+            password: existingPass,
+            quotaMb: planStorageMb,
+          });
+          await tx.emailMailbox.update({
+            where: { id: existingMb.id },
+            data: { quotaMb: planStorageMb },
+          });
         }
       }
 

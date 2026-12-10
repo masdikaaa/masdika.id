@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
 import { DEFAULT_SHARED_MAIL_DOMAIN, getMailboxUsageFromNode, getSmtpRuntimeConfig, learnSpamOnNode, sendMailViaNode } from '@/lib/kumo-mail';
+import { resolveEmailPlanStorageMb } from '@/lib/email-service-plans';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/get-ip';
 
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       ...(user.role === 'ADMIN' ? {} : { userId: user.id }),
       isSuspended: false,
     },
-    include: { service: { select: { status: true } } },
+    include: { service: { select: { status: true, planName: true, storageGb: true } } },
   });
   if (!mb || mb.service.status !== 'RUNNING') {
     return NextResponse.json({ error: 'Active mailbox not found or service is not running' }, { status: 403 });
@@ -212,11 +213,18 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
         messages.reverse();
       }
 
-      const usageList = await getMailboxUsageFromNode([mb.email]).catch(() => []);
-      const mbUsage = usageList[0] || null;
-      const quotaBytes = (mb.quotaMb || 1024) * 1024 * 1024;
+      const planStorageMb = resolveEmailPlanStorageMb(mb.service.planName, null, mb.service.storageGb);
+      const serviceMailboxes = await prisma.emailMailbox.findMany({
+        where: { serviceId },
+        select: { email: true },
+      });
+      const allEmails = serviceMailboxes.length > 0 ? serviceMailboxes.map((m) => m.email) : [mb.email];
+      const usageList = await getMailboxUsageFromNode(allEmails).catch(() => []);
+      const mbUsage = usageList.find((u) => u.email === mb.email) || null;
+      const totalServiceUsedBytes = usageList.reduce((sum, u) => sum + (u?.usedBytes || 0), 0);
+      const quotaBytes = planStorageMb * 1024 * 1024;
       const usedBytes = mbUsage?.usedBytes || 0;
-      const usagePercent = quotaBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaBytes) * 1000) / 10) : 0;
+      const usagePercent = quotaBytes > 0 ? Math.min(100, Math.round((totalServiceUsedBytes / quotaBytes) * 1000) / 10) : 0;
 
       return NextResponse.json({
         success: true,
@@ -232,8 +240,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
         },
         usage: {
           usedBytes,
+          totalServiceUsedBytes,
           quotaBytes,
-          quotaMb: mb.quotaMb,
+          quotaMb: planStorageMb,
           percent: usagePercent,
           messageCount: mbUsage?.messageCount || total,
           folders: mbUsage?.folders || {},
@@ -309,6 +318,24 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     const allowed = await checkRateLimit('WEBMAIL_SEND', `${user.id}:${clientIp}`, 30, 60);
     if (!allowed) {
       return NextResponse.json({ error: 'Rate limit exceeded. Please wait before sending more emails.' }, { status: 429 });
+    }
+
+    // Enforce shared storage pool quota across all mailboxes in the service
+    const isUnlimited = mb.service.planName === 'MAIL-UNLIMITED' || (user.role === 'ADMIN' && mb.service.hourlyRate === 0);
+    if (!isUnlimited) {
+      const planStorageMb = resolveEmailPlanStorageMb(mb.service.planName, null, mb.service.storageGb);
+      const serviceMailboxes = await prisma.emailMailbox.findMany({
+        where: { serviceId },
+        select: { email: true },
+      });
+      const usageList = await getMailboxUsageFromNode(serviceMailboxes.map((m) => m.email)).catch(() => []);
+      const totalUsedBytes = usageList.reduce((sum, u) => sum + (u?.usedBytes || 0), 0);
+      if (totalUsedBytes >= planStorageMb * 1024 * 1024) {
+        return NextResponse.json(
+          { error: `Shared storage pool quota (${planStorageMb} MB) exceeded. Please delete old emails or upgrade your plan.` },
+          { status: 403 }
+        );
+      }
     }
 
     const cleanHeader = (v: string) => v.replace(/[\r\n]+/g, ' ').trim();

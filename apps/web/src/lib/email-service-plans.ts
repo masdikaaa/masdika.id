@@ -141,3 +141,29 @@ export function formatEmailStorageLabel(
   }
   return `${Number(storageGb) || 1} GB`;
 }
+
+export function resolveEmailPlanStorageMb(
+  planName?: string | null,
+  storageMb?: number | null,
+  storageGb?: number | null,
+  planLimitsJson?: string | null
+): number {
+  if (typeof storageMb === 'number' && storageMb > 0) {
+    return Math.round(storageMb);
+  }
+  if (planLimitsJson) {
+    try {
+      const parsed = JSON.parse(planLimitsJson);
+      if (Number(parsed?.storageMb) > 0) return Math.round(Number(parsed.storageMb));
+    } catch {}
+  }
+  if (planName) {
+    const lower = planName.toLowerCase().trim();
+    const matched = OFFICIAL_EMAIL_SERVICE_PLANS.find(
+      (p) => p.name.toLowerCase() === lower
+    );
+    if (matched?.limits?.storageMb) return matched.limits.storageMb;
+    if (lower.includes('500 mb') || lower.includes('500mb') || lower.includes('nano')) return 500;
+  }
+  return Math.max(50, Math.round((Number(storageGb) || 1) * 1024));
+}
