@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
+import { getOsIconUrl } from "@/lib/vps-os";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
@@ -158,30 +159,13 @@ export default function NatVpsDashboardPage() {
   };
 
   const renderOsIcon = (osTemplate: string) => {
-    const lower = (osTemplate || "").toLowerCase();
-    if (lower.includes("ubuntu")) return <SiUbuntu className="w-5 h-5 text-[#E95420]" />;
-    if (lower.includes("debian")) return <SiDebian className="w-5 h-5 text-[#A81D33]" />;
-    if (lower.includes("alma")) {
+    const iconUrl = getOsIconUrl(osTemplate, isDark);
+    if (iconUrl) {
       return (
         <img
-          referrerPolicy="no-referrer"
-          src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg"
-          alt="AlmaLinux"
-          className="w-5 h-5"
-          loading="lazy"
-          decoding="async"
-        />
-      );
-    }
-    if (lower.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
-    if (lower.includes("arch")) return <SiArchlinux className="w-5 h-5 text-[#1793D1]" />;
-    if (lower.includes("alpine")) {
-      return (
-        <img
-          referrerPolicy="no-referrer"
-          src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg"
-          alt="Alpine Linux"
-          className="w-5 h-5"
+          src={iconUrl}
+          alt={osTemplate || "Linux"}
+          className="w-6 h-6 object-contain"
           loading="lazy"
           decoding="async"
         />
