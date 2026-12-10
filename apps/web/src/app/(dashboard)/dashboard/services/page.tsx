@@ -271,11 +271,11 @@ export default function MyServicesPage() {
                 const colorClass = getServiceColor('VPS');
                 return (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
                     key={`vps-${vps.id}`}
-                    className={cn("group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300", vps.status === 'TERMINATED' && "opacity-75 grayscale-[30%]")}
+                    className={cn("group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300", vps.status === 'TERMINATED' && "opacity-75 grayscale-[30%]")}
                   >
                     <div className="flex justify-between items-start mb-6 relative z-10">
                       <div className="flex gap-3.5 items-center min-w-0">
@@ -387,12 +387,12 @@ export default function MyServicesPage() {
                 const colorClass = "from-cyan-500/20 text-cyan-400 border-cyan-500/30";
                 return (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
                     key={`db-${db.id}`}
                     className={cn(
-                      "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
+                      "group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden",
                       isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       db.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
                     )}
@@ -460,12 +460,12 @@ export default function MyServicesPage() {
                 const colorClass = "from-cyan-500/20 text-cyan-400 border-cyan-500/30";
                 return (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
                     key={`app-${app.id}`}
                     className={cn(
-                      "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
+                      "group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden",
                       isDark ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       app.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
                     )}
@@ -533,12 +533,12 @@ export default function MyServicesPage() {
                 const colorClass = "from-cyan-500/20 text-cyan-400 border-cyan-500/30";
                 return (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
                     key={`email-${emailSvc.id}`}
                     className={cn(
-                      "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
+                      "group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden",
                       isDark ? "bg-[#111116] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       emailSvc.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
                     )}
@@ -614,12 +614,12 @@ export default function MyServicesPage() {
                 const colorClass = getServiceColor(sub.plan.service);
                 return (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
                     key={sub.id}
                     className={cn(
-                      "group border rounded-2xl p-5 sm:p-6 transition-all flex flex-col h-full relative overflow-hidden",
+                      "group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden",
                       isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       sub.status === 'CANCELLED' && "opacity-75 grayscale-[30%]"
                     )}
