@@ -4,7 +4,7 @@ import { useUrlNumber } from "@/lib/useUrlTab";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Calendar, ChevronLeft, ChevronRight, FileText, Newspaper } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, FileText, Newspaper, RefreshCw } from "lucide-react";
 
 import { Pagination } from "@/components/ui/Pagination";
 import { useTheme } from "@/components/ThemeProvider";
@@ -57,7 +57,7 @@ export default function BeritaListPage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-[spin_1.6s_linear_infinite]"></div>
+        <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
       </div>
     );
   }

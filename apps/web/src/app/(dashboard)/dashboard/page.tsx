@@ -25,7 +25,7 @@ import {
   Sparkles,
   Megaphone,
   Calendar,
-  Boxes,
+  Layers,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -567,7 +567,7 @@ export default function DashboardOverview() {
                       : "bg-slate-50 border-slate-200/80 text-cyan-700 group-hover:bg-cyan-50 group-hover:border-cyan-200"
                   )}
                 >
-                  <Boxes className="w-4 h-4" />
+                  <Layers className="w-4 h-4" />
                 </div>
                 <span
                   className={cn(

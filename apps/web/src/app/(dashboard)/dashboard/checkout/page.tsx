@@ -1013,7 +1013,7 @@ export default function CheckoutPage() {
   return (
     <Suspense fallback={
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-10 h-10 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
+        <RefreshCw className="w-10 h-10 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
         <div className={cn("font-semibold text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>Loading console...</div>
       </div>
     }>

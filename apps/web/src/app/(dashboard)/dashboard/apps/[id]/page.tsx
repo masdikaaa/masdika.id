@@ -33,6 +33,7 @@ import {
   EyeOff,
   Layers,
   Loader2,
+  RefreshCw,
   ArrowUpCircle,
 } from "lucide-react";
 import {
@@ -223,7 +224,7 @@ export default function AppDetailPage({
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
+          <RefreshCw className="w-8 h-8 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
           <p className={cn("text-xs font-semibold", isDark ? "text-zinc-400" : "text-slate-500")}>
             Loading application telemetry...
           </p>

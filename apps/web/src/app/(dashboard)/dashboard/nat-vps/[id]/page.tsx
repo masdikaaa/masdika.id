@@ -435,7 +435,7 @@ export default function NatVpsDetailPage() {
   if (loading && !vps) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+        <RefreshCw className="w-8 h-8 animate-[spin_1.6s_linear_infinite] text-cyan-400" />
         <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>Loading NAT VPS console...</p>
       </div>
     );

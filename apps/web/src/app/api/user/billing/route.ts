@@ -14,7 +14,9 @@ export async function GET(req: NextRequest) {
     const userId = auth.userId!;
 
     try {
+      const { healPaygCycleInvoicesForUser } = await import("@/lib/payg-cycle-heal");
       const { reconcileUserPaygInvoices } = await import("@/lib/payg-invoice");
+      await healPaygCycleInvoicesForUser(userId);
       await reconcileUserPaygInvoices(userId);
     } catch (reconcileErr) {
       console.warn("PAYG invoice reconciliation warning:", reconcileErr);

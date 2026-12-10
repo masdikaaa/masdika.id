@@ -777,7 +777,7 @@ export default function VpcDashboardPage() {
           <div className="p-4 sm:p-5">
             {loadingVpcs ? (
               <div className={cn("py-16 text-center", isDark ? "text-zinc-400" : "text-slate-500")}>
-                <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-cyan-400" />
+                <RefreshCw className="w-8 h-8 animate-[spin_1.6s_linear_infinite] mx-auto mb-2 text-cyan-400" />
                 <p className="text-sm">Loading VPCs...</p>
               </div>
             ) : vpcs.length === 0 ? (
@@ -1006,7 +1006,7 @@ export default function VpcDashboardPage() {
         <div className="p-4 sm:p-5">
           {loadingPeerings ? (
             <div className={cn("py-16 text-center", isDark ? "text-zinc-400" : "text-slate-500")}>
-              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-cyan-400" />
+              <RefreshCw className="w-8 h-8 animate-[spin_1.6s_linear_infinite] mx-auto mb-2 text-cyan-400" />
               <p className="text-sm">Loading Peerings...</p>
             </div>
           ) : peerings.length === 0 ? (

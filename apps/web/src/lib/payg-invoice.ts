@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { formatEmailStorageLabel } from '@/lib/email-service-plans';
 
-function generateInvoiceNumber(prefix: string): string {
+export function generateInvoiceNumber(prefix: string): string {
   return `${prefix}-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
@@ -31,7 +31,7 @@ function normalizeInvoiceNumberToPayg(invoiceNumber: string): string {
   return invoiceNumber;
 }
 
-function matchesServiceInvoice(
+export function matchesServiceInvoice(
   inv: { invoiceNumber?: string; type?: string | null; details?: string | null },
   serviceIdField: ServiceIdField,
   serviceId: number,
@@ -366,8 +366,12 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     paidAt: Date;
     extraDetails: Record<string, any>;
   }) => {
-    const matches = existingInvoices.filter((inv) =>
-      matchesServiceInvoice(inv, item.serviceIdField, item.serviceId, item.serviceName)
+    const matches = existingInvoices.filter(
+      (inv) =>
+        (inv.reference === 'PAYG_RUNNING' ||
+          inv.status === 'PAYG_RUNNING' ||
+          (inv.invoiceNumber.startsWith('INV-S3-') && inv.reference !== 'PAYG_COMPLETED')) &&
+        matchesServiceInvoice(inv, item.serviceIdField, item.serviceId, item.serviceName)
     );
 
     if (matches.length === 0) {
@@ -568,64 +572,10 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
     });
   }
 
-  for (const nv of natVpsList) {
-    await reconcileItem({
-      serviceIdField: 'natVpsServiceId',
-      serviceId: nv.id,
-      type: 'NAT_VPS',
-      serviceName: nv.name,
-      accumulatedCost: nv.accumulatedCost || 0,
-      paidAt: nv.lastBilledAt || nv.createdAt,
-      extraDetails: {
-        planName: nv.planName,
-        os: nv.osTemplate,
-        cpuShares: nv.cpuShares,
-        memoryMb: nv.memoryMb,
-        storageGb: nv.storageGb,
-        billingMode: nv.billingMode,
-      },
-    });
-  }
-
-  for (const mailSvc of emailServices) {
-    await reconcileItem({
-      serviceIdField: 'emailServiceId',
-      serviceId: mailSvc.id,
-      type: 'EMAIL_SMTP',
-      serviceName: mailSvc.name,
-      accumulatedCost: mailSvc.accumulatedCost || 0,
-      paidAt: mailSvc.lastBilledAt || mailSvc.createdAt,
-      extraDetails: {
-        planName: mailSvc.planName,
-        storageGb: mailSvc.storageGb,
-        storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
-        maxDomains: mailSvc.maxDomains,
-        maxMailboxes: mailSvc.maxMailboxes,
-        billingMode: mailSvc.billingMode,
-      },
-    });
-  }
-
-  for (const waSvc of whatsappServices) {
-    await reconcileItem({
-      serviceIdField: 'whatsappServiceId',
-      serviceId: waSvc.id,
-      type: 'WHATSAPP_OTP',
-      serviceName: waSvc.name,
-      accumulatedCost: waSvc.accumulatedCost || 0,
-      paidAt: waSvc.lastBilledAt || waSvc.createdAt,
-      extraDetails: {
-        planName: waSvc.planName,
-        maxDevices: waSvc.maxDevices,
-        dailySendLimit: waSvc.dailySendLimit,
-        billingMode: waSvc.billingMode,
-      },
-    });
-  }
-
   for (const ip of reservedIps) {
     const matchedIpInv = existingInvoices.find((inv) => {
       if (inv.type !== 'IP_RESERVATION' || !inv.details) return false;
+      if (inv.reference !== 'PAYG_RUNNING' && inv.status !== 'PAYG_RUNNING') return false;
       try {
         return Number(JSON.parse(inv.details)?.reservedIpId) === ip.id;
       } catch {

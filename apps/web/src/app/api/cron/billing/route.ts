@@ -1010,6 +1010,15 @@ export async function GET(req: Request) {
 
 
 
+    // Rotate monthly PAYG_RUNNING invoices (30-day cycle) for all non-VPS PAYG services
+    try {
+      const { rotateServicePaygCycleInvoices, PAYG_CRON_CYCLE_MS } = await import('@/lib/payg-cycle-heal');
+      const { rotated } = await rotateServicePaygCycleInvoices({ cycleMs: PAYG_CRON_CYCLE_MS, now });
+      generatedInvoices += rotated;
+    } catch (paygCycleErr) {
+      console.error('Non-VPS PAYG cycle rotation error:', paygCycleErr);
+    }
+
     return NextResponse.json({
       success: true,
       processed: {

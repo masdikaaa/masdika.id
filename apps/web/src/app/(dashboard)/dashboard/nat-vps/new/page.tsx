@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Rocket, Server, Loader2, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
+import { ChevronLeft, Rocket, Server, Loader2, RefreshCw, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
@@ -230,7 +230,7 @@ export default function NewNatVpsPage() {
   if (loading) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+        <RefreshCw className="w-8 h-8 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
         <p className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
           Loading NAT VPS configurator...
         </p>

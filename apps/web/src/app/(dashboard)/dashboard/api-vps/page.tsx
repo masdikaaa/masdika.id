@@ -13,6 +13,7 @@ import {
   Server,
   Sparkles,
   Loader2,
+  RefreshCw,
   X,
   Terminal,
   ShieldCheck,
@@ -431,7 +432,7 @@ export default function ApiVpsPage() {
 
         {loading ? (
           <div className="p-10 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
+            <RefreshCw className="w-8 h-8 animate-[spin_1.6s_linear_infinite] text-cyan-400" />
           </div>
         ) : vpsList.length === 0 ? (
           <div className="p-10 text-center space-y-3">
@@ -598,7 +599,7 @@ export default function ApiVpsPage() {
 
         {loading ? (
           <div className="p-10 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
+            <RefreshCw className="w-8 h-8 animate-[spin_1.6s_linear_infinite] text-cyan-400" />
           </div>
         ) : apiKeys.length === 0 ? (
           <div className="p-10 text-center space-y-3">

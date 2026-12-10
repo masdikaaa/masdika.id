@@ -3,7 +3,7 @@
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
 import { useTheme } from "@/components/ThemeProvider";
-import { Wallet, Building2, Store, QrCode, Loader2, ArrowLeft, Check, Plus, ShieldCheck, ChevronLeft, X, Sparkles } from "lucide-react";
+import { Wallet, Building2, Store, QrCode, Loader2, RefreshCw, ArrowLeft, Check, Plus, ShieldCheck, ChevronLeft, X, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
@@ -241,7 +241,7 @@ export default function TopUpPage() {
             <div className="relative z-10">
               {paymentMethods.length === 0 ? (
                 <div className={cn("flex flex-col items-center justify-center py-10 px-4 border rounded-xl", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
-                  <Loader2 className="w-8 h-8 text-cyan-500 animate-spin mb-3" />
+                  <RefreshCw className="w-8 h-8 text-cyan-500 animate-[spin_1.6s_linear_infinite] mb-3" />
                   <p className={cn("text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>Loading payment methods...</p>
                 </div>
               ) : (

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Receipt,
   Loader2,
+  RefreshCw,
   X,
   ArrowRight,
   Zap,
@@ -471,7 +472,7 @@ export default function ElasticIpsPage() {
             isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200'
           )}
         >
-          <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
+          <RefreshCw className="w-8 h-8 animate-[spin_1.6s_linear_infinite] text-cyan-400" />
           <p className={cn('text-sm', isDark ? 'text-zinc-400' : 'text-slate-500')}>
             Loading Elastic Static IPs...
           </p>
