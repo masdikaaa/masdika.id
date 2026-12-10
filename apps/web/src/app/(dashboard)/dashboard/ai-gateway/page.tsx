@@ -95,6 +95,7 @@ interface AiKeyItem {
   id: number;
   name: string;
   keyPrefix: string;
+  fullKey?: string | null;
   monthlyLimit: number | null;
   monthlySpent: number;
   allowedModels?: string[];
@@ -2067,14 +2068,14 @@ aider --model openai/glm-5.3
                           <button
                             type="button"
                             onClick={() => {
-                              const hasFullSecret = revealedKey && revealedKey.startsWith(k.keyPrefix);
-                              handleCopy(
-                                hasFullSecret ? revealedKey : k.keyPrefix,
-                                `api-key-${k.id}`,
-                                hasFullSecret
-                                  ? 'Full API key copied!'
-                                  : 'Key prefix copied (full secret key is only shown once on creation)'
-                              );
+                              const fullSecret =
+                                k.fullKey ||
+                                (revealedKey && revealedKey.startsWith(k.keyPrefix) ? revealedKey : null);
+                              if (!fullSecret) {
+                                toast.error('Legacy key cannot be copied in full. Click Regenerate Key to create a copyable full key.');
+                                return;
+                              }
+                              handleCopy(fullSecret, `api-key-${k.id}`, 'Full API key copied!');
                             }}
                             className={cn(
                               'p-1 rounded transition-colors cursor-pointer shrink-0',

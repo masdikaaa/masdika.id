@@ -1529,6 +1529,7 @@ model AiGatewayKey {
   name          String
   keyHash       String       @unique
   keyPrefix     String
+  keyEncrypted  String?
   monthlyLimit  Int?
   monthlySpent  Int          @default(0)
   spentResetAt  DateTime     @default(now())

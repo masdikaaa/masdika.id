@@ -2,6 +2,7 @@ import * as crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
+import { encryptDeterministic, decryptDeterministic } from '@/lib/encryption';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import { sendAiBalanceTopupEmail, sendAdminNewOrderEmail } from '@/lib/email';
 import {
@@ -63,6 +64,7 @@ export async function GET() {
             id: true,
             name: true,
             keyPrefix: true,
+            keyEncrypted: true,
             monthlyLimit: true,
             monthlySpent: true,
             allowedModels: true,
@@ -336,7 +338,10 @@ export async function GET() {
               )
             : undefined,
         })),
-        keys,
+        keys: keys.map(({ keyEncrypted, ...rest }) => ({
+          ...rest,
+          fullKey: keyEncrypted ? (decryptDeterministic(keyEncrypted) || null) : null,
+        })),
         usageLogs: enrichedUsageLogs,
         tokenUsageTimeline,
         thisMonthByModel: monthByModel.map((g) => ({
@@ -1027,6 +1032,7 @@ export async function POST(req: NextRequest) {
           name: safeName,
           keyHash,
           keyPrefix,
+          keyEncrypted: encryptDeterministic(rawKey),
           monthlyLimit,
           allowedModels,
           expiresAt,
@@ -1047,7 +1053,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      apiKey: created,
+      apiKey: { ...created, fullKey: rawKey },
       rawKey,
     });
   } catch (error: any) {
@@ -1092,6 +1098,7 @@ export async function PATCH(req: NextRequest) {
       allowedModels?: string[];
       keyHash?: string;
       keyPrefix?: string;
+      keyEncrypted?: string;
     } = {};
 
     if (typeof body.isActive === 'boolean') updates.isActive = body.isActive;
@@ -1125,6 +1132,7 @@ export async function PATCH(req: NextRequest) {
       const generated = generateAiGatewayKey();
       updates.keyHash = generated.keyHash;
       updates.keyPrefix = generated.keyPrefix;
+      updates.keyEncrypted = encryptDeterministic(generated.rawKey);
       rawKey = generated.rawKey;
     }
 
@@ -1148,7 +1156,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      key: updatedKey,
+      key: { ...updatedKey, ...(rawKey ? { fullKey: rawKey } : {}) },
       ...(rawKey ? { rawKey } : {}),
     });
   } catch (error) {
