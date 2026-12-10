@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useEffect, useState } from "react";
@@ -26,16 +26,11 @@ import {
   Megaphone,
   Calendar,
   Boxes,
-  Database,
-  Mail,
-  Smartphone,
-  Rocket,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
-import { formatEmailStorageLabel } from "@/lib/email-service-plans";
 import { Pagination } from "@/components/ui/Pagination";
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -60,8 +55,6 @@ const VpcIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-import { getOsIconUrl, formatOsName } from "@/lib/vps-os";
-
 export default function DashboardOverview() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -75,8 +68,6 @@ export default function DashboardOverview() {
   const [beritaList, setBeritaList] = useState<any[]>([]);
   const [bannersList, setBannersList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [vpsPage, setVpsPage] = useUrlNumber("vpsPage", 1);
-  const [appsPage, setAppsPage] = useUrlNumber("appsPage", 1);
   const [beritaPage, setBeritaPage] = useUrlNumber("beritaPage", 1);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
 
@@ -113,7 +104,21 @@ export default function DashboardOverview() {
 
   const totalVps = vpsList.length;
   const runningVps = vpsList.filter((v) => v.liveStatus?.status === "running").length;
-  const totalApps = appsList.length;
+  const allServicesItems = [
+    ...vpsList,
+    ...appsList,
+    ...(Array.isArray(billingData?.natVpsServices) ? billingData.natVpsServices : []),
+    ...(Array.isArray(billingData?.databases) ? billingData.databases : []),
+    ...(Array.isArray(billingData?.appPlatformServices) ? billingData.appPlatformServices : []),
+    ...(Array.isArray(billingData?.emailServices) ? billingData.emailServices : []),
+    ...(Array.isArray(billingData?.objectStorageServices) ? billingData.objectStorageServices : []),
+    ...(Array.isArray(billingData?.whatsappServices) ? billingData.whatsappServices : []),
+    ...(Array.isArray(billingData?.subscriptions) ? billingData.subscriptions : []),
+  ];
+  const totalAllServices = allServicesItems.length;
+  const activeAllServices = allServicesItems.filter(
+    (s: any) => s?.status === "RUNNING" || s?.status === "ACTIVE" || s?.liveStatus?.status === "running"
+  ).length;
   const totalIps = reservedIpsList.length;
   const totalVpc = vpcList.length;
   const unpaidInvoices = billingData.invoices?.filter((i: any) => i.status === "PENDING").length || 0;
@@ -543,10 +548,10 @@ export default function DashboardOverview() {
           </Link>
         </motion.div>
 
-        {/* 2. Managed Apps */}
+        {/* 2. All Services */}
         <motion.div variants={itemVariants}>
           <Link
-            href="/dashboard/apps"
+            href="/dashboard/services"
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
@@ -572,7 +577,7 @@ export default function DashboardOverview() {
                     isDark ? "text-zinc-400 group-hover:text-zinc-200" : "text-slate-600 group-hover:text-slate-900"
                   )}
                 >
-                  Managed Apps
+                  All Services
                 </span>
               </div>
               <ArrowUpRight
@@ -591,21 +596,28 @@ export default function DashboardOverview() {
                     isDark ? "text-white" : "text-slate-900"
                   )}
                 >
-                  {totalApps}
+                  {totalAllServices}
                 </span>
                 <span
                   className={cn(
-                    "text-[10px] font-mono uppercase px-2 py-0.5 rounded-md border",
-                    isDark
-                      ? "bg-white/[0.03] border-white/[0.07] text-zinc-400"
-                      : "bg-slate-50 border-slate-200 text-slate-600"
+                    "inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border",
+                    activeAllServices > 0
+                      ? isDark
+                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      : isDark
+                      ? "bg-white/[0.03] border-white/[0.07] text-zinc-500"
+                      : "bg-slate-100 border-slate-200 text-slate-500"
                   )}
                 >
-                  Apps
+                  <span
+                    className={cn("w-1.5 h-1.5 rounded-full", activeAllServices > 0 ? "bg-emerald-400" : "bg-zinc-500")}
+                  />
+                  {activeAllServices} active
                 </span>
               </div>
               <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                Deployed managed applications
+                Active &amp; past cloud subscriptions
               </p>
             </div>
           </Link>
@@ -1015,747 +1027,6 @@ export default function DashboardOverview() {
         </motion.div>
       </div>
 
-      {/* Active Cloud VPS Section */}
-      {vpsList.length > 0 && (
-        <motion.div
-          variants={itemVariants}
-          className={cn(
-            "border rounded-2xl overflow-hidden",
-            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
-          )}
-        >
-          <div
-            className={cn(
-              "px-3.5 py-2 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-              isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center border shrink-0",
-                  isDark
-                    ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
-                    : "bg-cyan-50 border-cyan-200 text-cyan-700"
-                )}
-              >
-                <Server className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                    Active Cloud VPS Instances
-                  </h2>
-                  <span
-                    className={cn(
-                      "text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md border",
-                      isDark
-                        ? "bg-white/[0.03] border-white/[0.07] text-zinc-400"
-                        : "bg-white border-slate-200 text-slate-600"
-                    )}
-                  >
-                    {vpsList.length}
-                  </span>
-                </div>
-                <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Deployed virtual servers, hardware allocation, and real-time power status.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
-            {vpsList.slice((vpsPage - 1) * 4, vpsPage * 4).map((vps) => {
-              const isRunning = vps.liveStatus?.status === "running";
-              const ipAddr =
-                vps.assignedIps?.[0]?.publicIp ||
-                vps.assignedIps?.[0]?.ipAddress ||
-                (vps.status === "PENDING" ? "Provisioning IP" : "No IP");
-              const osIcon = getOsIconUrl(vps.osTemplate, isDark);
-
-              return (
-                <div
-                  key={vps.id}
-                  className={cn(
-                    "p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 lg:gap-4 transition-colors",
-                    isDark ? "hover:bg-white/[0.015]" : "hover:bg-slate-50/70"
-                  )}
-                >
-                  {/* Top Row on Mobile / Left Side on Desktop: Hostname, OS Icon, IP & Mobile Status Pill */}
-                  <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          "w-10 h-10 rounded-xl border flex items-center justify-center p-2 shrink-0",
-                          isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200/80"
-                        )}
-                      >
-                        {osIcon ? (
-                          <img
-                            referrerPolicy="no-referrer"
-                            src={osIcon}
-                            alt={vps.osTemplate || "OS"}
-                            className="w-full h-full object-contain"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        ) : (
-                          <Terminal className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/dashboard/vps/${vps.id}`}
-                            className={cn(
-                              "text-sm font-bold truncate hover:underline",
-                              isDark ? "text-white hover:text-cyan-400" : "text-slate-900 hover:text-cyan-700"
-                            )}
-                          >
-                            {vps.hostname}
-                          </Link>
-                          <span
-                            className={cn(
-                              "text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0",
-                              isDark
-                                ? "bg-white/[0.03] border-white/[0.07] text-zinc-500"
-                                : "bg-slate-100 border-slate-200 text-slate-500"
-                            )}
-                          >
-                            #{vps.id}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (ipAddr && ipAddr !== "No IP" && ipAddr !== "Provisioning IP") {
-                                navigator.clipboard.writeText(ipAddr);
-                                toast.success("IP address copied");
-                              }
-                            }}
-                            className={cn(
-                              "inline-flex items-center gap-1 text-xs font-mono transition-colors group/ip",
-                              isDark ? "text-zinc-400 hover:text-cyan-400" : "text-slate-500 hover:text-cyan-700"
-                            )}
-                            title="Copy IP Address"
-                          >
-                            {ipAddr}
-                            <Copy className="w-3 h-3 opacity-0 group-hover/ip:opacity-100 transition-opacity" />
-                          </button>
-                          {vps.node && (
-                            <>
-                              <span className={cn("text-xs", isDark ? "text-zinc-700" : "text-slate-300")}>•</span>
-                              <span className={cn("text-[11px] font-medium", isDark ? "text-zinc-500" : "text-slate-500")}>
-                                Node: <strong className={isDark ? "text-zinc-300" : "text-slate-700"}>{vps.node}</strong>
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Status Badge on Mobile (Top-Right aligned) */}
-                    <span
-                      className={cn(
-                        "lg:hidden inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border shrink-0",
-                        isRunning
-                          ? isDark
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : isDark
-                          ? "bg-white/[0.04] text-zinc-400 border-white/[0.08]"
-                          : "bg-slate-100 text-slate-600 border-slate-200"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full",
-                          isRunning ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
-                        )}
-                      />
-                      {vps.liveStatus?.status || "STOPPED"}
-                    </span>
-                  </div>
-
-                  {/* Hardware Specs Strip + Desktop Status & Manage CTA */}
-                  <div className="flex flex-col sm:flex-row lg:items-center justify-between lg:justify-end gap-2.5 sm:gap-3">
-                    {/* Hardware Spec Pills (Equal 3-column grid on mobile, inline flex on sm+) */}
-                    <div className="grid grid-cols-3 sm:flex items-center gap-1.5 w-full sm:w-auto">
-                      {vps.cpuCores && (
-                        <span
-                          className={cn(
-                            "inline-flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-mono font-medium border truncate",
-                            isDark
-                              ? "bg-white/[0.02] border-white/[0.06] text-zinc-300"
-                              : "bg-slate-50 border-slate-200/80 text-slate-700"
-                          )}
-                        >
-                          <Cpu className="w-3 h-3 text-cyan-500 shrink-0" />
-                          <span className="truncate">{vps.cpuCores} vCPU</span>
-                        </span>
-                      )}
-                      {vps.ramGb && (
-                        <span
-                          className={cn(
-                            "inline-flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-mono font-medium border truncate",
-                            isDark
-                              ? "bg-white/[0.02] border-white/[0.06] text-zinc-300"
-                              : "bg-slate-50 border-slate-200/80 text-slate-700"
-                          )}
-                        >
-                          <Activity className="w-3 h-3 text-cyan-500 shrink-0" />
-                          <span className="truncate">{vps.ramGb >= 1 ? `${vps.ramGb} GB` : `${vps.ramGb * 1024} MB`} RAM</span>
-                        </span>
-                      )}
-                      {vps.diskGb && (
-                        <span
-                          className={cn(
-                            "inline-flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-mono font-medium border truncate",
-                            isDark
-                              ? "bg-white/[0.02] border-white/[0.06] text-zinc-300"
-                              : "bg-slate-50 border-slate-200/80 text-slate-700"
-                          )}
-                        >
-                          <HardDrive className="w-3 h-3 text-cyan-500 shrink-0" />
-                          <span className="truncate">{vps.diskGb} GB SSD</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Desktop Status + Manage CTA */}
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                      <span
-                        className={cn(
-                          "hidden lg:inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border shrink-0",
-                          isRunning
-                            ? isDark
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : isDark
-                            ? "bg-white/[0.04] text-zinc-400 border-white/[0.08]"
-                            : "bg-slate-100 text-slate-600 border-slate-200"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "w-1.5 h-1.5 rounded-full",
-                            isRunning ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
-                          )}
-                        />
-                        {vps.liveStatus?.status || "STOPPED"}
-                      </span>
-
-                      <Link
-                        href={`/dashboard/vps/${vps.id}`}
-                        className={cn(
-                          "w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg border text-xs font-semibold transition-all shrink-0",
-                          isDark
-                            ? "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200 hover:text-white"
-                            : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800 shadow-2xs"
-                        )}
-                      >
-                        <span>Manage</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {vpsList.length > 4 && (
-            <div
-              className={cn(
-                "px-3.5 py-2 border-t",
-                isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
-              )}
-            >
-              <Pagination
-                currentPage={vpsPage}
-                totalPages={Math.ceil(vpsList.length / 4)}
-                onPageChange={setVpsPage}
-              />
-            </div>
-          )}
-        </motion.div>
-      )}
-
-      {/* Managed Applications Section */}
-      {appsList.length > 0 && (
-        <motion.div
-          variants={itemVariants}
-          className={cn(
-            "border rounded-2xl overflow-hidden",
-            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
-          )}
-        >
-          <div
-            className={cn(
-              "px-3.5 py-2 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-              isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center border shrink-0",
-                  isDark
-                    ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
-                    : "bg-cyan-50 border-cyan-200 text-cyan-700"
-                )}
-              >
-                <Boxes className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  Managed Applications
-                </h2>
-                <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Your deployed one-click managed applications.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
-            {appsList.slice((appsPage - 1) * 3, appsPage * 3).map((app) => {
-              const isAppActive = app.status === "ACTIVE" || app.status === "RUNNING";
-              const normalizedType = (app.appType || "").toLowerCase();
-              const appIconSrc =
-                normalizedType.includes("9router") || normalizedType.includes("ninerouter")
-                  ? "/images/apps/9router.png"
-                  : normalizedType.includes("hermes")
-                    ? "/images/apps/hermes-agent.png"
-                    : normalizedType.includes("n8n")
-                      ? "/images/apps/n8n.png"
-                      : normalizedType.includes("openclaw")
-                        ? "/images/apps/openclaw.png"
-                        : normalizedType.includes("opencode")
-                          ? "/images/apps/opencode.png"
-                          : null;
-              return (
-                <div
-                  key={app.id}
-                  className={cn(
-                    "p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 transition-colors",
-                    isDark ? "hover:bg-white/[0.015]" : "hover:bg-slate-50/70"
-                  )}
-                >
-                  <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden",
-                          isDark
-                            ? "bg-white/[0.03] border-white/[0.08] text-cyan-400"
-                            : "bg-slate-50 border-slate-200 text-cyan-700"
-                        )}
-                      >
-                        {appIconSrc ? (
-                          <img src={appIconSrc} alt={app.name} className="w-6 h-6 object-contain rounded-md" />
-                        ) : (
-                          <Boxes className="w-5 h-5" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
-                          {app.name}
-                        </h3>
-                        <p className={cn("text-xs font-mono mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                          {app.appType} • {app.planName}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={cn(
-                        "sm:hidden inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border shrink-0",
-                        isAppActive
-                          ? isDark
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : isDark
-                          ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                          : "bg-amber-50 text-amber-700 border-amber-200"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full",
-                          isAppActive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-                        )}
-                      />
-                      {app.status}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 w-full sm:w-auto">
-                    <span
-                      className={cn(
-                        "hidden sm:inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border shrink-0",
-                        isAppActive
-                          ? isDark
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : isDark
-                          ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                          : "bg-amber-50 text-amber-700 border-amber-200"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full",
-                          isAppActive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-                        )}
-                      />
-                      {app.status}
-                    </span>
-
-                    <Link
-                      href={`/dashboard/apps/${app.id}`}
-                      className={cn(
-                        "w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg border text-xs font-semibold transition-all shrink-0",
-                        isDark
-                          ? "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200 hover:text-white"
-                          : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800 shadow-2xs"
-                      )}
-                    >
-                      <span>Manage</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {appsList.length > 3 && (
-            <div
-              className={cn(
-                "px-3.5 py-2 border-t",
-                isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
-              )}
-            >
-              <Pagination
-                currentPage={appsPage}
-                totalPages={Math.ceil(appsList.length / 3)}
-                onPageChange={setAppsPage}
-              />
-            </div>
-          )}
-        </motion.div>
-      )}
-
-      {/* Active NAT VPS Instances Section */}
-      {Array.isArray(billingData?.natVpsServices) && billingData.natVpsServices.length > 0 && (
-        <motion.div
-          variants={itemVariants}
-          className={cn(
-            "border rounded-2xl overflow-hidden",
-            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
-          )}
-        >
-          <div
-            className={cn(
-              "px-3.5 py-2 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-              isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center border shrink-0",
-                  isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
-                )}
-              >
-                <Server className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                    Active NAT VPS Instances
-                  </h2>
-                  <span
-                    className={cn(
-                      "text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md border",
-                      isDark ? "bg-white/[0.03] border-white/[0.07] text-zinc-400" : "bg-white border-slate-200 text-slate-600"
-                    )}
-                  >
-                    {billingData.natVpsServices.length}
-                  </span>
-                </div>
-                <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Lightweight container VPS with dedicated SSH port forwarding and web terminal.
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
-            {billingData.natVpsServices.map((nv: any) => {
-              const isRunning = nv.status === "RUNNING";
-              const osIcon = getOsIconUrl(nv.osTemplate, isDark);
-              return (
-                <div
-                  key={nv.id}
-                  className={cn(
-                    "p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 lg:gap-4 transition-colors",
-                    isDark ? "hover:bg-white/[0.015]" : "hover:bg-slate-50/70"
-                  )}
-                >
-                  <div className="flex items-start sm:items-center justify-between gap-3 min-w-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          "w-10 h-10 rounded-xl border flex items-center justify-center p-2 shrink-0",
-                          isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200/80"
-                        )}
-                      >
-                        {osIcon ? (
-                          <img src={osIcon} alt={nv.osTemplate || "Linux"} className="w-full h-full object-contain" />
-                        ) : (
-                          <Server className="w-5 h-5 text-cyan-400" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
-                            {nv.name}
-                          </h3>
-                          <span
-                            className={cn(
-                              "text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0",
-                              isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-400" : "bg-slate-100 border-slate-200 text-slate-600"
-                            )}
-                          >
-                            #{nv.id}
-                          </span>
-                        </div>
-                        <p className={cn("text-xs font-mono mt-0.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-                          {nv.publicIp ? `${nv.publicIp}:${nv.sshPort}` : `Port ${nv.sshPort}`} • {formatOsName(nv.osTemplate)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                    <span className={cn("px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5", isDark ? "bg-white/[0.02] border-white/[0.07] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
-                      <Cpu className="w-3 h-3 text-cyan-400" /> {nv.cpuShares} vCPU
-                    </span>
-                    <span className={cn("px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5", isDark ? "bg-white/[0.02] border-white/[0.07] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
-                      <Activity className="w-3 h-3 text-cyan-400" /> {nv.memoryMb >= 1024 ? `${(nv.memoryMb / 1024).toFixed(0)} GB` : `${nv.memoryMb} MB`} RAM
-                    </span>
-                    <span className={cn("px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5", isDark ? "bg-white/[0.02] border-white/[0.07] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
-                      <HardDrive className="w-3 h-3 text-cyan-400" /> {nv.storageGb} GB
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border shrink-0",
-                        isRunning
-                          ? isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : isDark ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : "bg-amber-50 text-amber-700 border-amber-200"
-                      )}
-                    >
-                      <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400 animate-pulse" : "bg-amber-400")} />
-                      {nv.status}
-                    </span>
-                    <Link
-                      href={`/dashboard/nat-vps/${nv.id}`}
-                      className={cn(
-                        "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0",
-                        isDark ? "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200 hover:text-white" : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800 shadow-2xs"
-                      )}
-                    >
-                      <span>Manage</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </motion.div>
-      )}
-
-      {/* Other Active Cloud Services Section (Database, App Platform, Email, S3, WhatsApp, Subscriptions) */}
-      {(() => {
-        const otherServices: Array<{
-          key: string;
-          name: string;
-          category: string;
-          detail: string;
-          status: string;
-          href: string;
-          icon: React.ReactNode;
-        }> = [
-          ...(Array.isArray(billingData?.databases) ? billingData.databases : []).map((db: any) => ({
-            key: `db-${db.id}`,
-            name: db.name,
-            category: `Managed ${db.type || "Database"}`,
-            detail: `${db.host || "db.masdika.id"}:${db.port || 3306} • ${db.region || "Sidoarjo"}`,
-            status: db.status,
-            href: `/dashboard/database/${db.id}`,
-            icon: <Database className="w-4 h-4 text-cyan-400" />,
-          })),
-          ...(Array.isArray(billingData?.appPlatformServices) ? billingData.appPlatformServices : []).map((ap: any) => ({
-            key: `ap-${ap.id}`,
-            name: ap.name,
-            category: "App Platform",
-            detail: `${ap.runtime || ap.planName || "Container"} • ${ap.subdomain ? `${ap.subdomain}.app.masdika.id` : ap.planName}`,
-            status: ap.status,
-            href: `/dashboard/app-platform/${ap.id}`,
-            icon: <Rocket className="w-4 h-4 text-cyan-400" />,
-          })),
-          ...(Array.isArray(billingData?.emailServices) ? billingData.emailServices : []).map((em: any) => ({
-            key: `em-${em.id}`,
-            name: em.name,
-            category: "Email & SMTP Relay",
-            detail: `${em.planName} • ${formatEmailStorageLabel(em.planName, em.storageGb)}`,
-            status: em.status,
-            href: `/dashboard/email/${em.id}`,
-            icon: <Mail className="w-4 h-4 text-cyan-400" />,
-          })),
-          ...(Array.isArray(billingData?.objectStorageServices) ? billingData.objectStorageServices : []).map((s3: any) => ({
-            key: `s3-${s3.id}`,
-            name: s3.name,
-            category: "Object Storage (S3)",
-            detail: `${s3.planName} • ${s3.storageGb || 1} GB`,
-            status: s3.status,
-            href: `/dashboard/object-storage/${s3.id}`,
-            icon: <HardDrive className="w-4 h-4 text-cyan-400" />,
-          })),
-          ...(Array.isArray(billingData?.whatsappServices) ? billingData.whatsappServices : []).map((wa: any) => ({
-            key: `wa-${wa.id}`,
-            name: wa.name,
-            category: "WhatsApp Gateway & OTP",
-            detail: `${wa.planName || "WhatsApp OTP"}`,
-            status: wa.status,
-            href: `/dashboard/whatsapp/${wa.id}`,
-            icon: <Smartphone className="w-4 h-4 text-cyan-400" />,
-          })),
-          ...(Array.isArray(billingData?.subscriptions) ? billingData.subscriptions : []).map((sub: any) => ({
-            key: `sub-${sub.id}`,
-            name: sub.plan?.name || "Subscription",
-            category: sub.plan?.service || "Cloud Service",
-            detail: sub.billingCycle || sub.plan?.service || "Active Plan",
-            status: sub.status,
-            href: sub.plan?.service === "CDN" ? "/dashboard/cdn" : "/dashboard/services",
-            icon: <UploadCloud className="w-4 h-4 text-cyan-400" />,
-          })),
-        ];
-        if (otherServices.length === 0) return null;
-        return (
-          <motion.div
-            variants={itemVariants}
-            className={cn(
-              "border rounded-2xl overflow-hidden",
-              isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
-            )}
-          >
-            <div
-              className={cn(
-                "px-3.5 py-2 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-                isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-100 bg-slate-50/50"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center border shrink-0",
-                    isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
-                  )}
-                >
-                  <Boxes className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                      Active Cloud Services
-                    </h2>
-                    <span
-                      className={cn(
-                        "text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md border",
-                        isDark ? "bg-white/[0.03] border-white/[0.07] text-zinc-400" : "bg-white border-slate-200 text-slate-600"
-                      )}
-                    >
-                      {otherServices.length}
-                    </span>
-                  </div>
-                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    Managed databases, email relays, app platform, storage, and gateway services.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className={cn("divide-y", isDark ? "divide-white/[0.06]" : "divide-slate-100")}>
-              {otherServices.map((svc) => {
-                const isActive = svc.status === "RUNNING" || svc.status === "ACTIVE";
-                return (
-                  <div
-                    key={svc.key}
-                    className={cn(
-                      "p-4 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 transition-colors",
-                      isDark ? "hover:bg-white/[0.015]" : "hover:bg-slate-50/70"
-                    )}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
-                          isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200"
-                        )}
-                      >
-                        {svc.icon}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>
-                            {svc.name}
-                          </h3>
-                          <span
-                            className={cn(
-                              "text-[10px] font-semibold px-2 py-0.5 rounded border shrink-0",
-                              isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-300" : "bg-cyan-50 border-cyan-200 text-cyan-700"
-                            )}
-                          >
-                            {svc.category}
-                          </span>
-                        </div>
-                        <p className={cn("text-xs font-mono mt-0.5 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-                          {svc.detail}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-end gap-3 w-full sm:w-auto shrink-0">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border shrink-0",
-                          isActive
-                            ? isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : isDark ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : "bg-amber-50 text-amber-700 border-amber-200"
-                        )}
-                      >
-                        <span className={cn("w-1.5 h-1.5 rounded-full", isActive ? "bg-emerald-400 animate-pulse" : "bg-amber-400")} />
-                        {svc.status}
-                      </span>
-                      <Link
-                        href={svc.href}
-                        className={cn(
-                          "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0",
-                          isDark ? "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-200 hover:text-white" : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800 shadow-2xs"
-                        )}
-                      >
-                        <span>Manage</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        );
-      })()}
     </motion.div>
   );
 }
