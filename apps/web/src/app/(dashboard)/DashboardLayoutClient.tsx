@@ -844,7 +844,7 @@ export default function DashboardLayoutClient({
 
         {/* Scrollable Content */}
         <div className="flex-1 min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden relative">
-          <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0 p-3.5 sm:p-6 lg:p-8 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out box-border">
+          <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0 p-3.5 sm:p-6 lg:px-8 lg:py-8 box-border">
             {children}
           </div>
         </div>

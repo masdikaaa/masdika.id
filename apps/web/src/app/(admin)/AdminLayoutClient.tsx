@@ -687,7 +687,7 @@ export default function AdminLayout({
 
         {/* Content Area */}
         <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
-          <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0 animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
+          <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0">
             {children}
           </div>
         </div>
