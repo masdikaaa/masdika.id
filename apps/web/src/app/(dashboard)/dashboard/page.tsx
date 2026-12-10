@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useEffect, useState } from "react";
@@ -102,8 +102,6 @@ export default function DashboardOverview() {
       .finally(() => setLoading(false));
   }, []);
 
-  const totalVps = vpsList.length;
-  const runningVps = vpsList.filter((v) => v.liveStatus?.status === "running").length;
   const allServicesItems = [
     ...vpsList,
     ...appsList,
@@ -119,6 +117,12 @@ export default function DashboardOverview() {
   const activeAllServices = allServicesItems.filter(
     (s: any) => s?.status === "RUNNING" || s?.status === "ACTIVE" || s?.liveStatus?.status === "running"
   ).length;
+  const totalHourlyBurn = allServicesItems
+    .filter((s: any) => s?.status === "RUNNING" || s?.status === "ACTIVE")
+    .reduce((sum: number, s: any) => sum + Number(s?.hourlyRate || 0), 0);
+  const monthlyCommitment = Number(billingData?.activeMonthlyCommitment || 0);
+  const totalInvoicesCount = billingData.invoices?.length || 0;
+  const paidInvoicesCount = billingData.invoices?.filter((i: any) => i.status === "PAID").length || 0;
   const totalIps = reservedIpsList.length;
   const totalVpc = vpcList.length;
   const unpaidInvoices = billingData.invoices?.filter((i: any) => i.status === "PENDING").length || 0;
@@ -473,10 +477,10 @@ export default function DashboardOverview() {
 
       {/* Architectural Resource & Telemetry Grid (8 Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* 1. Active VPS */}
+        {/* 1. Hourly Burn Rate */}
         <motion.div variants={itemVariants}>
           <Link
-            href="/dashboard/vps"
+            href="/dashboard/billing"
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
@@ -494,7 +498,7 @@ export default function DashboardOverview() {
                       : "bg-slate-50 border-slate-200/80 text-cyan-700 group-hover:bg-cyan-50 group-hover:border-cyan-200"
                   )}
                 >
-                  <Terminal className="w-4 h-4" />
+                  <Activity className="w-4 h-4" />
                 </div>
                 <span
                   className={cn(
@@ -502,7 +506,7 @@ export default function DashboardOverview() {
                     isDark ? "text-zinc-400 group-hover:text-zinc-200" : "text-slate-600 group-hover:text-slate-900"
                   )}
                 >
-                  Cloud VPS
+                  Burn Rate
                 </span>
               </div>
               <ArrowUpRight
@@ -517,32 +521,26 @@ export default function DashboardOverview() {
               <div className="flex items-baseline justify-between gap-2">
                 <span
                   className={cn(
-                    "text-2xl sm:text-3xl font-bold font-mono tracking-tight",
+                    "text-xl sm:text-2xl font-bold font-mono tracking-tight truncate",
                     isDark ? "text-white" : "text-slate-900"
                   )}
                 >
-                  {totalVps}
+                  {formatRupiah(totalHourlyBurn)}
+                  <span className={cn("text-xs font-normal ml-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>/hr</span>
                 </span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border",
-                    runningVps > 0
-                      ? isDark
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                        : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                      : isDark
-                      ? "bg-white/[0.03] border-white/[0.07] text-zinc-500"
-                      : "bg-slate-100 border-slate-200 text-slate-500"
+                    "text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0",
+                    isDark
+                      ? "bg-white/[0.03] border-white/[0.07] text-zinc-400"
+                      : "bg-slate-50 border-slate-200 text-slate-600"
                   )}
                 >
-                  <span
-                    className={cn("w-1.5 h-1.5 rounded-full", runningVps > 0 ? "bg-emerald-400" : "bg-zinc-500")}
-                  />
-                  {runningVps} running
+                  {formatRupiah(monthlyCommitment)}/mo
                 </span>
               </div>
               <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                Deployed virtual machines
+                Active PAYG &amp; monthly run rate
               </p>
             </div>
           </Link>
@@ -691,10 +689,10 @@ export default function DashboardOverview() {
           </Link>
         </motion.div>
 
-        {/* 4. File CDN */}
+        {/* 4. Billing Statements */}
         <motion.div variants={itemVariants}>
           <Link
-            href="/dashboard/cdn"
+            href="/dashboard/billing"
             className={cn(
               "group flex flex-col justify-between p-4 sm:p-5 rounded-2xl border transition-all h-full",
               isDark
@@ -712,7 +710,7 @@ export default function DashboardOverview() {
                       : "bg-slate-50 border-slate-200/80 text-cyan-700 group-hover:bg-cyan-50 group-hover:border-cyan-200"
                   )}
                 >
-                  <UploadCloud className="w-4 h-4" />
+                  <Receipt className="w-4 h-4" />
                 </div>
                 <span
                   className={cn(
@@ -720,7 +718,7 @@ export default function DashboardOverview() {
                     isDark ? "text-zinc-400 group-hover:text-zinc-200" : "text-slate-600 group-hover:text-slate-900"
                   )}
                 >
-                  Object & File CDN
+                  Total Invoices
                 </span>
               </div>
               <ArrowUpRight
@@ -732,30 +730,29 @@ export default function DashboardOverview() {
             </div>
 
             <div>
-              <div className="flex items-baseline justify-between gap-2 mb-2">
-                <div className="flex items-baseline gap-1.5">
-                  <span
-                    className={cn(
-                      "text-2xl font-bold font-mono tracking-tight",
-                      isDark ? "text-white" : "text-slate-900"
-                    )}
-                  >
-                    {usedGb}
-                  </span>
-                  <span className={cn("text-[11px] font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    GB used
-                  </span>
-                </div>
-                <span className={cn("text-[11px] font-mono", isDark ? "text-zinc-500" : "text-slate-400")}>
-                  of {limitGb}
+              <div className="flex items-baseline justify-between gap-2">
+                <span
+                  className={cn(
+                    "text-2xl sm:text-3xl font-bold font-mono tracking-tight",
+                    isDark ? "text-white" : "text-slate-900"
+                  )}
+                >
+                  {totalInvoicesCount}
+                </span>
+                <span
+                  className={cn(
+                    "text-[10px] font-mono uppercase px-2 py-0.5 rounded-md border",
+                    isDark
+                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  )}
+                >
+                  {paidInvoicesCount} paid
                 </span>
               </div>
-              <div className={cn("w-full rounded-full h-1.5 overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-100")}>
-                <div
-                  className="bg-cyan-400 h-1.5 rounded-full transition-all duration-500"
-                  style={{ width: `${cdnPercent}%` }}
-                />
-              </div>
+              <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                Billing &amp; payment history
+              </p>
             </div>
           </Link>
         </motion.div>
