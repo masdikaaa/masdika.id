@@ -10,9 +10,9 @@ interface AnimatedBalanceProps {
 }
 
 /**
- * Smoothly interpolates Rupiah balance using requestAnimationFrame with tabular-nums.
- * On initial mount with positive balance, rolls from ~88% of target so the formatted
- * string keeps identical digit count (zero horizontal width shift or glitch).
+ * Smoothly interpolates Rupiah balance using requestAnimationFrame.
+ * Reserves the exact final formatted width via an invisible inline-grid layer
+ * so the surrounding pill/card never shifts horizontally during counting.
  */
 export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
   const [displayValue, setDisplayValue] = useState(value);
@@ -26,7 +26,6 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
     if (!didInitialRollRef.current) {
       didInitialRollRef.current = true;
       if (endValue > 0) {
-        // Start at 50% of target so digit count stays identical (zero layout shift) while clearly visible
         startValue = Math.floor(endValue * 0.5);
         currentRef.current = startValue;
         setDisplayValue(startValue);
@@ -63,5 +62,20 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
     return () => cancelAnimationFrame(frameId);
   }, [value]);
 
-  return <span className={cn("tabular-nums", className)}>{formatRupiah(displayValue)}</span>;
+  const finalFormatted = formatRupiah(value);
+  const activeFormatted = formatRupiah(displayValue);
+
+  return (
+    <span className={cn("inline-grid items-center tabular-nums", className)}>
+      <span
+        aria-hidden="true"
+        className="invisible col-start-1 row-start-1 select-none pointer-events-none whitespace-nowrap"
+      >
+        {finalFormatted}
+      </span>
+      <span className="col-start-1 row-start-1 whitespace-nowrap">
+        {activeFormatted}
+      </span>
+    </span>
+  );
 }
