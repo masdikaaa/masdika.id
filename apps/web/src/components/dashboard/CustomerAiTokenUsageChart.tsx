@@ -132,7 +132,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
             isDark ? 'bg-black/30 border-cyan-500/20' : 'bg-cyan-50/50 border-cyan-200/80',
           )}
         >
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-400 dark:text-cyan-400">
+          <div className={cn('flex items-center gap-1.5 text-[11px] font-semibold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
             <Zap className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">14-Day Total</span>
           </div>
@@ -144,7 +144,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
           >
             {formatTokenNumber(totals.totalTokens)}
           </div>
-          <div className="text-[10px] text-zinc-500 truncate">
+          <div className={cn('text-[10px] truncate', isDark ? 'text-zinc-500' : 'text-slate-500')}>
             {totals.totalTokens.toLocaleString('id-ID')} tokens
           </div>
         </div>
@@ -153,10 +153,10 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
         <div
           className={cn(
             'p-2.5 sm:p-3 rounded-xl border transition-all',
-            isDark ? 'bg-black/30 border-cyan-500/15' : 'bg-slate-50 border-cyan-100',
+            isDark ? 'bg-black/30 border-cyan-500/15' : 'bg-slate-50 border-slate-200',
           )}
         >
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-400">
+          <div className={cn('flex items-center gap-1.5 text-[11px] font-medium', isDark ? 'text-cyan-400' : 'text-sky-700')}>
             <ArrowDownLeft className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Input Tokens</span>
           </div>
@@ -168,7 +168,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
           >
             {formatTokenNumber(totals.inputTokens)}
           </div>
-          <div className="text-[10px] text-zinc-500 truncate">
+          <div className={cn('text-[10px] truncate', isDark ? 'text-zinc-500' : 'text-slate-500')}>
             {totals.inputTokens.toLocaleString('id-ID')} tokens
           </div>
         </div>
@@ -177,10 +177,10 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
         <div
           className={cn(
             'p-2.5 sm:p-3 rounded-xl border transition-all',
-            isDark ? 'bg-black/30 border-cyan-500/15' : 'bg-slate-50 border-cyan-100',
+            isDark ? 'bg-black/30 border-cyan-500/15' : 'bg-slate-50 border-slate-200',
           )}
         >
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-500">
+          <div className={cn('flex items-center gap-1.5 text-[11px] font-medium', isDark ? 'text-cyan-500' : 'text-teal-700')}>
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Output Tokens</span>
           </div>
@@ -192,7 +192,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
           >
             {formatTokenNumber(totals.outputTokens)}
           </div>
-          <div className="text-[10px] text-zinc-500 truncate">
+          <div className={cn('text-[10px] truncate', isDark ? 'text-zinc-500' : 'text-slate-500')}>
             {totals.outputTokens.toLocaleString('id-ID')} tokens
           </div>
         </div>
@@ -201,10 +201,10 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
         <div
           className={cn(
             'p-2.5 sm:p-3 rounded-xl border transition-all',
-            isDark ? 'bg-black/30 border-cyan-500/15' : 'bg-slate-50 border-cyan-100',
+            isDark ? 'bg-black/30 border-cyan-500/15' : 'bg-slate-50 border-slate-200',
           )}
         >
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
+          <div className={cn('flex items-center gap-1.5 text-[11px] font-medium', isDark ? 'text-cyan-300' : 'text-cyan-800')}>
             <Database className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Cached Tokens</span>
           </div>
@@ -216,7 +216,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
           >
             {formatTokenNumber(totals.cachedTokens)}
           </div>
-          <div className="text-[10px] text-zinc-500 truncate">
+          <div className={cn('text-[10px] truncate', isDark ? 'text-zinc-500' : 'text-slate-500')}>
             {totals.cachedTokens.toLocaleString('id-ID')} tokens
           </div>
         </div>
@@ -237,37 +237,37 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
             <defs>
               {/* Cyan Gradients Only */}
               <linearGradient id="customerCyanTotal" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                <stop offset="5%" stopColor={isDark ? '#06b6d4' : '#0891b2'} stopOpacity={isDark ? 0.35 : 0.28} />
+                <stop offset="95%" stopColor={isDark ? '#06b6d4' : '#0891b2'} stopOpacity={isDark ? 0.0 : 0.02} />
               </linearGradient>
               <linearGradient id="customerCyanInput" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="#22d3ee" stopOpacity={0.0} />
+                <stop offset="5%" stopColor={isDark ? '#22d3ee' : '#0284c7'} stopOpacity={isDark ? 0.28 : 0.24} />
+                <stop offset="95%" stopColor={isDark ? '#22d3ee' : '#0284c7'} stopOpacity={isDark ? 0.0 : 0.02} />
               </linearGradient>
               <linearGradient id="customerCyanOutput" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#0891b2" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="#0891b2" stopOpacity={0.0} />
+                <stop offset="5%" stopColor={isDark ? '#0891b2' : '#0d9488'} stopOpacity={isDark ? 0.28 : 0.24} />
+                <stop offset="95%" stopColor={isDark ? '#0891b2' : '#0d9488'} stopOpacity={isDark ? 0.0 : 0.02} />
               </linearGradient>
               <linearGradient id="customerCyanCache" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#67e8f9" stopOpacity={0.22} />
-                <stop offset="95%" stopColor="#67e8f9" stopOpacity={0.0} />
+                <stop offset="5%" stopColor={isDark ? '#67e8f9' : '#0e7490'} stopOpacity={isDark ? 0.22 : 0.2} />
+                <stop offset="95%" stopColor={isDark ? '#67e8f9' : '#0e7490'} stopOpacity={isDark ? 0.0 : 0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke={isDark ? '#27272a' : '#e2e8f0'}
+              stroke={isDark ? '#27272a' : '#cbd5e1'}
               vertical={false}
             />
             <XAxis
               dataKey="date"
-              stroke={isDark ? '#71717a' : '#94a3b8'}
+              stroke={isDark ? '#71717a' : '#475569'}
               fontSize={10}
               tickLine={false}
               axisLine={false}
               tickMargin={6}
             />
             <YAxis
-              stroke={isDark ? '#71717a' : '#94a3b8'}
+              stroke={isDark ? '#71717a' : '#475569'}
               fontSize={10}
               tickLine={false}
               axisLine={false}
@@ -340,8 +340,8 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
                 return null;
               }}
               cursor={{
-                stroke: '#06b6d4',
-                strokeWidth: 1,
+                stroke: isDark ? '#06b6d4' : '#0891b2',
+                strokeWidth: 1.5,
                 strokeDasharray: '4 4',
                 fill: 'transparent',
               }}
@@ -351,14 +351,14 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
                 type="monotone"
                 dataKey="totalTokens"
                 name="Total Tokens"
-                stroke="#06b6d4"
+                stroke={isDark ? '#06b6d4' : '#0891b2'}
                 strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#customerCyanTotal)"
                 activeDot={{
                   r: 5,
                   fill: isDark ? '#09090b' : '#ffffff',
-                  stroke: '#06b6d4',
+                  stroke: isDark ? '#06b6d4' : '#0891b2',
                   strokeWidth: 2,
                 }}
               />
@@ -368,14 +368,14 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
                   type="monotone"
                   dataKey="inputTokens"
                   name="Input Tokens"
-                  stroke="#22d3ee"
+                  stroke={isDark ? '#22d3ee' : '#0284c7'}
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#customerCyanInput)"
                   activeDot={{
                     r: 4,
                     fill: isDark ? '#09090b' : '#ffffff',
-                    stroke: '#22d3ee',
+                    stroke: isDark ? '#22d3ee' : '#0284c7',
                     strokeWidth: 2,
                   }}
                 />
@@ -383,14 +383,14 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
                   type="monotone"
                   dataKey="outputTokens"
                   name="Output Tokens"
-                  stroke="#0891b2"
+                  stroke={isDark ? '#0891b2' : '#0f766e'}
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#customerCyanOutput)"
                   activeDot={{
                     r: 4,
                     fill: isDark ? '#09090b' : '#ffffff',
-                    stroke: '#0891b2',
+                    stroke: isDark ? '#0891b2' : '#0f766e',
                     strokeWidth: 2,
                   }}
                 />
@@ -398,14 +398,14 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
                   type="monotone"
                   dataKey="cachedTokens"
                   name="Cached Tokens"
-                  stroke="#67e8f9"
-                  strokeWidth={1.5}
+                  stroke={isDark ? '#67e8f9' : '#0e7490'}
+                  strokeWidth={1.75}
                   fillOpacity={1}
                   fill="url(#customerCyanCache)"
                   activeDot={{
                     r: 4,
                     fill: isDark ? '#09090b' : '#ffffff',
-                    stroke: '#67e8f9',
+                    stroke: isDark ? '#67e8f9' : '#0e7490',
                     strokeWidth: 2,
                   }}
                 />
