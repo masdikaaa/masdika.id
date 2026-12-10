@@ -6,6 +6,7 @@ import { Key, Settings, LogOut, Bell, Menu, LayoutDashboard, BarChart3, Database
 import { SiKubernetes, SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { motion, LayoutGroup } from "framer-motion";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { formatRupiah, formatCompactRupiah } from "@/lib/billing";
@@ -306,6 +307,7 @@ export default function DashboardLayoutClient({
             </Link>
         </div>
 
+        <LayoutGroup id="dashboard-sidebar-nav">
         <div className="p-3.5 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
           {Object.entries(
             SIDEBAR_LINKS.reduce((acc, link) => {
@@ -325,11 +327,18 @@ export default function DashboardLayoutClient({
                       href={link.href}
                       onClick={() => setSidebarOpen(false)}
                       className={cn(
-                        "flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all group",
-                        isActive ? "bg-cyan-400 text-slate-950 shadow-2xs font-semibold" : cn("transition-colors", isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
+                        "relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors group",
+                        isActive ? "text-slate-950 font-semibold" : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
                       )}
                     >
-                      <link.icon className={cn("w-4 h-4 shrink-0 transition-transform group-hover:scale-105", 
+                      {isActive && (
+                        <motion.span
+                          layoutId="dashboard-sidebar-active-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-cyan-400 shadow-2xs pointer-events-none"
+                        />
+                      )}
+                      <link.icon className={cn("relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:scale-105", 
                         isActive 
                           ? "text-slate-950" 
                           : (isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-400 group-hover:text-cyan-600")
@@ -337,7 +346,7 @@ export default function DashboardLayoutClient({
                       <span className="relative z-10 truncate">{link.name}</span>
                       {"badge" in link && link.badge && (
                         <span className={cn(
-                          "ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 transition-colors",
+                          "relative z-10 ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 transition-colors",
                           isActive
                             ? "bg-slate-950/20 text-slate-950 font-black"
                             : isDark
@@ -354,6 +363,7 @@ export default function DashboardLayoutClient({
             </div>
           ))}
         </div>
+        </LayoutGroup>
 
         <div className={cn("shrink-0 w-full h-14 flex items-center px-3.5 border-t z-10 mt-auto", isDark ? "border-white/10 bg-[#0c0c0e]" : "border-slate-200 bg-white")}>
           <button

@@ -7,6 +7,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { motion, LayoutGroup } from "framer-motion";
 import { toast } from "sonner";
 
 const SIDEBAR_LINKS = [
@@ -256,6 +257,7 @@ export default function AdminLayout({
             </Link>
         </div>
 
+        <LayoutGroup id="admin-sidebar-nav">
         <div className="p-3.5 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
           {Object.entries(
             SIDEBAR_LINKS.reduce((acc, link) => {
@@ -275,11 +277,18 @@ export default function AdminLayout({
                       href={link.href}
                       onClick={() => setSidebarOpen(false)}
                       className={cn(
-                        "flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all group",
-                        isActive ? "bg-cyan-400 text-slate-950 font-semibold shadow-2xs" : cn("transition-colors", isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
+                        "relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors group",
+                        isActive ? "text-slate-950 font-semibold" : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
                       )}
                     >
-                      <link.icon className={cn("w-4 h-4 shrink-0 transition-transform group-hover:scale-105", isActive ? "text-slate-950" : cn("transition-transform", isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-400 group-hover:text-cyan-600"))} />
+                      {isActive && (
+                        <motion.span
+                          layoutId="admin-sidebar-active-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-cyan-400 shadow-2xs pointer-events-none"
+                        />
+                      )}
+                      <link.icon className={cn("relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:scale-105", isActive ? "text-slate-950" : (isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-400 group-hover:text-cyan-600"))} />
                       <span className="relative z-10 truncate">{link.name}</span>
                     </Link>
                   );
@@ -288,6 +297,7 @@ export default function AdminLayout({
             </div>
           ))}
         </div>
+        </LayoutGroup>
 
         <div className={cn("shrink-0 w-full h-14 flex items-center px-3.5 border-t z-10 mt-auto", isDark ? "bg-[#0c0c0e] border-white/10" : "bg-white border-slate-200")}>
           <button
