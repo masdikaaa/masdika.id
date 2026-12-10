@@ -884,11 +884,7 @@ export default function DashboardOverview() {
                 <div
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center border transition-colors",
-                    unpaidInvoices > 0
-                      ? isDark
-                        ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
-                        : "bg-amber-50 border-amber-200 text-amber-700"
-                      : isDark
+                    isDark
                       ? "bg-white/[0.03] border-white/[0.08] text-cyan-400 group-hover:border-cyan-500/30 group-hover:bg-cyan-500/10"
                       : "bg-slate-50 border-slate-200/80 text-cyan-700 group-hover:bg-cyan-50 group-hover:border-cyan-200"
                   )}
