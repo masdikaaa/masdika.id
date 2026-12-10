@@ -2446,11 +2446,12 @@ svg[data-refresh-spin="true"] {
   }
 }
 
-/* Stagger top-level sections, grids (max 8 cards), and table rows (max 10 rows) cleanly even after async data fetch */
-.panel-motion .panel-page-enter > div > *:nth-child(-n+6),
-.panel-motion .panel-page-enter > .grid > *:nth-child(-n+8),
-.panel-motion .panel-page-enter > div > .grid > *:nth-child(-n+8),
-.panel-motion .panel-page-enter tbody > tr:nth-child(-n+10) {
+/* Stagger top-level sections, grids (max 8 cards), and table rows (max 10 rows) cleanly even after async data fetch.
+   Exclude .animate-spin / [class*="animate-"] so loading spinners never lose their spin animation. */
+.panel-motion .panel-page-enter > div > *:not(.animate-spin):not([class*="animate-"]):nth-child(-n+6),
+.panel-motion .panel-page-enter > .grid > *:not(.animate-spin):not([class*="animate-"]):nth-child(-n+8),
+.panel-motion .panel-page-enter > div > .grid > *:not(.animate-spin):not([class*="animate-"]):nth-child(-n+8),
+.panel-motion .panel-page-enter tbody > tr:not([class*="animate-"]):nth-child(-n+10) {
   animation: panel-card-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
