@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --animate-spin: spin 1.6s linear infinite;
+}
+
 /* ===== Theme Variables ===== */
 :root {
   --background: #f8fafb;

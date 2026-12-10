@@ -24,7 +24,7 @@ export function AdminLoader({ className, size = "md" }: AdminLoaderProps) {
       <RefreshCw
         className={cn(
           sizeClasses[size],
-          "animate-spin",
+          "animate-[spin_1.6s_linear_infinite]",
           isDark ? "text-cyan-500" : "text-cyan-700"
         )}
       />
