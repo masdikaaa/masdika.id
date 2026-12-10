@@ -729,6 +729,14 @@ export async function reconcileUserPaygInvoices(userId: number): Promise<void> {
       isStillActive = dbs.some((d) => matchesServiceInvoice(inv, 'databaseServiceId', d.id, d.name));
     } else if (inv.type === 'OBJECT_STORAGE') {
       isStillActive = s3s.some((s) => matchesServiceInvoice(inv, 'objectStorageServiceId', s.id, s.name));
+    } else if (inv.type === 'APP_PLATFORM') {
+      isStillActive = appPlatforms.some((a: { id: number; name: string }) =>
+        matchesServiceInvoice(inv, 'appPlatformServiceId', a.id, a.name)
+      );
+    } else if (inv.type === 'NAT_VPS') {
+      isStillActive = natVpsList.some((nv: { id: number; name: string }) =>
+        matchesServiceInvoice(inv, 'natVpsServiceId', nv.id, nv.name)
+      );
     } else if (inv.type === 'EMAIL_SMTP') {
       isStillActive = emailServices.some((m: { id: number; name: string }) =>
         matchesServiceInvoice(inv, 'emailServiceId', m.id, m.name)
