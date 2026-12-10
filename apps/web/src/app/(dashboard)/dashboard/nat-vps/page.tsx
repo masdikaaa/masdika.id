@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Copy,
   Check,
+  CheckCircle,
   AlertTriangle,
   ShieldCheck,
   Play,
@@ -409,16 +410,16 @@ export default function NatVpsDashboardPage() {
                       onClick={toggleSelectAll}
                       aria-label="Select all instances"
                       className={cn(
-                        "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border cursor-pointer",
+                        "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border cursor-pointer",
                         filteredServices.length > 0 && selectedIds.length === filteredServices.length
-                          ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                          ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                           : isDark
                           ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                           : "bg-white border-slate-300 hover:border-cyan-500"
                       )}
                     >
                       {filteredServices.length > 0 && selectedIds.length === filteredServices.length && (
-                        <Check className="w-3 h-3 stroke-[3]" />
+                        <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />
                       )}
                     </button>
                   </th>
@@ -444,15 +445,15 @@ export default function NatVpsDashboardPage() {
                           onClick={() => toggleSelect(nv.id)}
                           aria-label={`Select ${nv.name}`}
                           className={cn(
-                            "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border cursor-pointer",
+                            "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border cursor-pointer",
                             isChecked
-                              ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                              ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                               : isDark
                               ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                               : "bg-white border-slate-300 hover:border-cyan-500"
                           )}
                         >
-                          {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                          {isChecked && <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />}
                         </button>
                       </td>
                       <td className="py-4 px-3">
@@ -576,15 +577,15 @@ export default function NatVpsDashboardPage() {
                         onClick={() => toggleSelect(nv.id)}
                         aria-label={`Select ${nv.name}`}
                         className={cn(
-                          "mt-2.5 w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border cursor-pointer",
+                          "mt-2 w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border cursor-pointer",
                           isChecked
-                            ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                            ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                             : isDark
                             ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                             : "bg-white border-slate-300 hover:border-cyan-500"
                         )}
                       >
-                        {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                        {isChecked && <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />}
                       </button>
                       <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                         {renderOsIcon(nv.osTemplate)}

@@ -19,6 +19,7 @@ import {
   Cpu,
   Network,
   Check,
+  CheckCircle,
   Copy,
   Plus,
 } from "lucide-react";
@@ -667,15 +668,15 @@ export default function MyVpsPage() {
                             }
                           }}
                           className={cn(
-                            "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border",
+                            "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border",
                             isSelected
-                              ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                              ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                               : isDark
                               ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                               : "bg-white border-slate-300 hover:border-cyan-500"
                           )}
                         >
-                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          {isSelected && <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />}
                         </button>
 
                         <div
@@ -982,16 +983,16 @@ export default function MyVpsPage() {
                         }
                       }}
                       className={cn(
-                        "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border",
+                        "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border",
                         paginatedList.length > 0 && selectedVps.length === paginatedList.length
-                          ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                          ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                           : isDark
                           ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                           : "bg-white border-slate-300 hover:border-cyan-500"
                       )}
                     >
                       {paginatedList.length > 0 && selectedVps.length === paginatedList.length && (
-                        <Check className="w-3 h-3 stroke-[3]" />
+                        <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />
                       )}
                     </button>
                   </th>
@@ -1056,15 +1057,15 @@ export default function MyVpsPage() {
                               }
                             }}
                             className={cn(
-                              "w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all border",
+                              "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border",
                               isSelected
-                                ? "bg-cyan-400 border-cyan-400 text-slate-950"
+                                ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                                 : isDark
                                 ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                                 : "bg-white border-slate-300 hover:border-cyan-500"
                             )}
                           >
-                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                            {isSelected && <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />}
                           </button>
                         </td>
 
