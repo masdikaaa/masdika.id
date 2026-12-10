@@ -26,9 +26,10 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
     if (!didInitialRollRef.current) {
       didInitialRollRef.current = true;
       if (endValue > 0) {
-        // Same digit count as endValue so width never shifts during initial roll
-        startValue = Math.floor(endValue * 0.88);
+        // Start at 50% of target so digit count stays identical (zero layout shift) while clearly visible
+        startValue = Math.floor(endValue * 0.5);
         currentRef.current = startValue;
+        setDisplayValue(startValue);
       } else {
         currentRef.current = endValue;
         setDisplayValue(endValue);
@@ -38,14 +39,14 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
 
     if (startValue === endValue) return;
 
-    const duration = 480;
+    const duration = 950;
     const startTime = performance.now();
     let frameId: number;
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = 1 - Math.pow(1 - progress, 4);
       const next = Math.round(startValue + (endValue - startValue) * eased);
       currentRef.current = next;
       setDisplayValue(next);
