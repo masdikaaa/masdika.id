@@ -253,10 +253,11 @@ export default function FileCdnListPage() {
   return (
               <motion.div
                 key={svc.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2 }}
                 className={cn(
-                  'rounded-2xl border p-5 transition-all flex flex-col justify-between group shadow-2xs',
+                  'rounded-2xl border p-5 transition-colors flex flex-col justify-between group shadow-2xs',
                   isDark ? 'bg-[#09090b] border-white/[0.08] hover:border-cyan-500/30' : 'bg-white border-slate-200/90 hover:border-slate-300'
                 )}
               >

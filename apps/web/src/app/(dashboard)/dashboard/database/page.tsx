@@ -500,10 +500,11 @@ export default function DatabaseListingPage() {
             return (
               <motion.div
                 key={db.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2 }}
                 className={cn(
-                  "rounded-2xl border p-5 transition-all flex flex-col justify-between group shadow-2xs",
+                  "rounded-2xl border p-5 transition-colors flex flex-col justify-between group shadow-2xs",
                   isProvisioning
                     ? isDark
                       ? "bg-[#09090b] border-amber-500/40 ring-1 ring-amber-500/20"

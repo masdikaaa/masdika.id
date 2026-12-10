@@ -28,6 +28,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { Pagination } from "@/components/ui/Pagination";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import Link from "next/link";
+import { motion, Variants } from "framer-motion";
 
 import { getOsIconUrl, formatOsName } from "@/lib/vps-os";
 
@@ -301,10 +302,24 @@ export default function MyVpsPage() {
   const totalPages = Math.max(1, Math.ceil(filteredList.length / itemsPerPage));
   const paginatedList = filteredList.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+  const containerVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2 } },
+  };
+  const itemVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2 } },
+  };
+
   return (
-    <div className="w-full space-y-5 pb-10">
+    <motion.div
+      className="w-full space-y-5 pb-10"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
       {/* Compact Architectural Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
+      <motion.div variants={itemVariants} className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
@@ -393,7 +408,7 @@ export default function MyVpsPage() {
               )}
               title="Refresh Status"
             >
-              <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin text-cyan-400")} />
+              <RefreshCw className={cn("w-4 h-4", refreshing && "animate-[spin_1.6s_linear_infinite] text-cyan-400")} />
             </button>
           </div>
 
@@ -405,10 +420,11 @@ export default function MyVpsPage() {
             <span>Deploy Instance</span>
           </Link>
         </div>
-      </div>
+      </motion.div>
 
       {vpsList.length === 0 ? (
-        <div
+        <motion.div
+          variants={itemVariants}
           className={cn(
             "border rounded-2xl p-12 text-center",
             isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
@@ -435,9 +451,10 @@ export default function MyVpsPage() {
             <Plus className="w-4 h-4 stroke-[2.5]" />
             Deploy New VPS
           </Link>
-        </div>
+        </motion.div>
       ) : (
-        <div
+        <motion.div
+          variants={itemVariants}
           className={cn(
             "border rounded-2xl overflow-hidden flex flex-col",
             isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
@@ -1407,7 +1424,7 @@ export default function MyVpsPage() {
               <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
             </div>
           )}
-        </div>
+        </motion.div>
       )}
 
       {/* Single Instance Action Confirmation Modal */}
@@ -1441,6 +1458,6 @@ export default function MyVpsPage() {
           isLoading={bulkLoading}
         />
       )}
-    </div>
+    </motion.div>
   );
 }
