@@ -319,17 +319,17 @@ function CheckoutContent() {
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.06 } }
+    visible: { opacity: 1, transition: { duration: 0.2 } }
   };
   const itemVariants = {
-    hidden: { opacity: 0, y: 12 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.35 } }
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2 } }
   };
 
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center">
-        <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
+        <RefreshCw className="w-10 h-10 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
       </div>
     );
   }
@@ -1013,7 +1013,7 @@ export default function CheckoutPage() {
   return (
     <Suspense fallback={
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+        <Loader2 className="w-10 h-10 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
         <div className={cn("font-semibold text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>Loading console...</div>
       </div>
     }>

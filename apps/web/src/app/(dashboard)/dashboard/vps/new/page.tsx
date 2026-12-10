@@ -93,7 +93,7 @@ export default function NewVpsPage() {
     <Suspense
       fallback={
         <div className="min-h-[60vh] w-full flex flex-col items-center justify-center gap-3">
-          <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
+          <RefreshCw className="w-10 h-10 text-cyan-400 animate-[spin_1.6s_linear_infinite]" />
           <p className="text-xs font-medium text-zinc-400">Loading Cloud VPS configurator...</p>
         </div>
       }

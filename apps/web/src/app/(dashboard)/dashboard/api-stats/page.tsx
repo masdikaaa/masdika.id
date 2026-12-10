@@ -39,17 +39,17 @@ export default function ApiStatsPage() {
 
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+    visible: { opacity: 1, transition: { duration: 0.2 } }
   };
   const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2 } }
   };
 
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center">
-        <RefreshCw className="w-12 h-12 text-cyan-500 animate-spin" />
+        <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
       </div>
     );
   }

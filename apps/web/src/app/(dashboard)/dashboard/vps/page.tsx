@@ -274,7 +274,7 @@ export default function MyVpsPage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center">
-        <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
+        <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
       </div>
     );
   }

@@ -33,11 +33,11 @@ export default function BeritaListPage() {
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+    visible: { opacity: 1, transition: { duration: 0.2 } }
   };
   const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2 } }
   };
 
   const getBeritaExcerpt = (content: string) => {
@@ -57,7 +57,7 @@ export default function BeritaListPage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-[spin_1.6s_linear_infinite]"></div>
       </div>
     );
   }
