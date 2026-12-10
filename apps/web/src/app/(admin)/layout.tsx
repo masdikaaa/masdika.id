@@ -25,6 +25,17 @@ export const metadata: Metadata = {
 let cachedProfileImage: { value: string | null; expiresAt: number } | null = null;
 const PROFILE_IMAGE_CACHE_TTL_MS = 15_000;
 
+async function getCachedProfileImage(): Promise<string | null> {
+  const now = Date.now();
+  if (cachedProfileImage && cachedProfileImage.expiresAt > now) {
+    return cachedProfileImage.value;
+  }
+  const profileImageSetting = await prisma.setting.findUnique({ where: { key: 'profileImage' } });
+  const value = profileImageSetting?.value || null;
+  cachedProfileImage = { value, expiresAt: now + PROFILE_IMAGE_CACHE_TTL_MS };
+  return value;
+}
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const auth = await requireAuth({ allowedRoles: ['ADMIN'] });
 
@@ -36,16 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const user = auth.user;
-
-  const now = Date.now();
-  let profileImage: string | null;
-  if (cachedProfileImage && cachedProfileImage.expiresAt > now) {
-    profileImage = cachedProfileImage.value;
-  } else {
-    const profileImageSetting = await prisma.setting.findUnique({ where: { key: 'profileImage' } });
-    profileImage = profileImageSetting?.value || null;
-    cachedProfileImage = { value: profileImage, expiresAt: now + PROFILE_IMAGE_CACHE_TTL_MS };
-  }
+  const profileImage = await getCachedProfileImage();
 
   return (
     <AdminLayoutClient 
