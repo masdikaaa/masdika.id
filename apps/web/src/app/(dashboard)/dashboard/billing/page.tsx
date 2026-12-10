@@ -262,7 +262,7 @@ export default function CustomerBillingPage() {
                   <span className={cn("text-xs font-bold uppercase tracking-widest", isDark ? "text-zinc-400" : "text-slate-500")}>Active Services</span>
                   <span className={cn("text-xs font-bold px-2.5 py-0.5 rounded-full border", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-800 bg-cyan-500/10 border-cyan-500/20")}>{totalActive} Total</span>
                 </div>
-                <div className="flex-1 overflow-y-auto max-h-[300px] custom-scrollbar p-2">
+                <div className="flex-1 overflow-y-auto max-h-[340px] custom-scrollbar p-2.5 space-y-1.5">
                   {unifiedServices.slice((servicesPage - 1) * servicesPerPage, servicesPage * servicesPerPage).map((item) => {
                     const type = item.type;
                     const key = item.key;
@@ -279,7 +279,7 @@ export default function CustomerBillingPage() {
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{s.plan?.name}</span>
                                 {isSuspended && (
                                   <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                    Suspended (Grace Period 3 Hari)
+                                    Suspended (3-Day Grace Period)
                                   </span>
                                 )}
                               </div>
@@ -321,7 +321,7 @@ export default function CustomerBillingPage() {
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{v.hostname}</span>
                                 {isSuspended && (
                                   <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                    Suspended (Grace Period 3 Hari)
+                                    Suspended (3-Day Grace Period)
                                   </span>
                                 )}
                               </div>
@@ -359,12 +359,12 @@ export default function CustomerBillingPage() {
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{db.name}</span>
                                 {isSuspended && (
                                   <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                    Suspended (Grace Period 3 Hari)
+                                    Suspended (3-Day Grace Period)
                                   </span>
                                 )}
                               </div>
                               <div className={cn("text-xs truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
-                                {db.type?.toUpperCase()} • {db.monthlyPrice ? `${formatRupiah(db.monthlyPrice)}/bln` : `${formatRupiah(db.hourlyRate)}/jam (PAYG)`}
+                                {db.type?.toUpperCase()} • {db.monthlyPrice ? `${formatRupiah(db.monthlyPrice)}/mo` : `${formatRupiah(db.hourlyRate)}/jam (PAYG)`}
                               </div>
                             </div>
                           </div>
@@ -391,12 +391,12 @@ export default function CustomerBillingPage() {
                                 <span className={cn("text-sm font-bold truncate", isDark ? "text-white" : "text-slate-900")}>{app.name}</span>
                                 {isSuspended && (
                                   <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                    Suspended (Grace Period 3 Hari)
+                                    Suspended (3-Day Grace Period)
                                   </span>
                                 )}
                               </div>
                               <div className={cn("text-xs truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
-                                {app.appType?.toUpperCase()} • {app.monthlyPrice ? `${formatRupiah(app.monthlyPrice)}/bln` : `${formatRupiah(app.hourlyRate)}/jam (PAYG)`}
+                                {app.appType?.toUpperCase()} • {app.monthlyPrice ? `${formatRupiah(app.monthlyPrice)}/mo` : `${formatRupiah(app.hourlyRate)}/jam (PAYG)`}
                               </div>
                             </div>
                           </div>
@@ -668,47 +668,68 @@ export default function CustomerBillingPage() {
         </motion.div>
         
         <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col justify-between relative group border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-           <div className="relative z-10">
-             <h2 className={cn("text-base sm:text-lg font-bold mb-5 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-               <Wallet className="w-5 h-5 text-cyan-400" /> Account Balance
-             </h2>
-             <div className={cn("p-5 sm:p-6 rounded-xl mb-5 relative overflow-hidden transition-colors border", isDark ? "bg-[#09090b] border-white/[0.08] group-hover:border-white/[0.14]" : "bg-slate-50/80 border-slate-200/90 group-hover:border-slate-300")}>
-               <div className="absolute right-0 bottom-0 opacity-5 pointer-events-none select-none">
-                 <Wallet className="w-24 h-24 -mb-6 -mr-6" />
+           <div className="relative z-10 flex-1 flex flex-col">
+             <div className="flex items-center justify-between gap-2 mb-4">
+               <h2 className={cn("text-base sm:text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                 <Wallet className="w-5 h-5 text-cyan-400" /> Account Balance
+               </h2>
+               {!loading && (
+                 <span className={cn(
+                   "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border",
+                   data.balance <= 0
+                     ? (isDark ? "bg-rose-500/10 border-rose-500/25 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-700")
+                     : runwayHours !== null && runwayHours <= 24
+                       ? (isDark ? "bg-amber-500/10 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-700")
+                       : (isDark ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700")
+                 )}>
+                   <span className={cn(
+                     "w-1.5 h-1.5 rounded-full",
+                     data.balance <= 0 ? "bg-rose-400" : runwayHours !== null && runwayHours <= 24 ? "bg-amber-400" : "bg-emerald-400"
+                   )} />
+                   {data.balance <= 0 ? "Zero Balance" : runwayHours !== null && runwayHours <= 24 ? "Low Balance" : "Healthy"}
+                 </span>
+               )}
+             </div>
+
+             <div className={cn("p-5 sm:p-6 rounded-xl mb-4 relative overflow-hidden transition-colors border", isDark ? "bg-gradient-to-br from-cyan-500/[0.06] via-[#0c0c0f] to-[#09090b] border-white/[0.08] group-hover:border-cyan-500/25" : "bg-gradient-to-br from-cyan-50/70 via-slate-50/80 to-white border-slate-200/90 group-hover:border-cyan-300")}>
+               <div className="absolute right-0 bottom-0 opacity-[0.06] pointer-events-none select-none">
+                 <Wallet className="w-24 h-24 -mb-5 -mr-5 text-cyan-400" />
                </div>
-               <div className={cn("text-xs font-bold uppercase tracking-widest mb-2", isDark ? "text-zinc-500" : "text-slate-500")}>Available Balance</div>
-               <div className={cn("text-3xl font-black text-transparent bg-clip-text break-all leading-tight", isDark ? "bg-gradient-to-r from-cyan-400 to-blue-500" : "bg-gradient-to-r from-cyan-600 to-blue-600")}>
+               <div className={cn("text-[11px] font-bold uppercase tracking-widest mb-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>Available Balance</div>
+               <div className={cn("text-3xl sm:text-4xl font-black font-mono tabular-nums text-transparent bg-clip-text break-all leading-tight", isDark ? "bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-400" : "bg-gradient-to-r from-cyan-600 to-blue-600")}>
                  {loading ? <span className={cn("text-2xl", isDark ? "text-zinc-600" : "text-slate-900")}>Loading...</span> : formatRupiah(data.balance)}
                </div>
              </div>
-              <div className="grid grid-cols-2 gap-3 mb-5">
-                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
-                  <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>Hourly Burn</div>
-                  <div className={cn("text-sm font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
-                    {loading ? '...' : `${formatRupiah(totalHourlyBurn)}/hr`}
-                  </div>
-                  <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                    {paygRunningItems.length} running PAYG
-                  </div>
-                </div>
-                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
-                  <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>Est. Runway</div>
-                  <div className={cn("text-sm font-mono font-bold", runwayHours !== null && runwayHours <= 24 ? "text-amber-400" : "text-cyan-400")}>
-                    {loading ? '...' : runwayLabel}
-                  </div>
-                  <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                    Auto-alert &le; 24h
-                  </div>
-                </div>
-              </div>
-              <p className={cn("text-xs mb-5 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-                Use your balance to pay for new services, monthly renewals, or pay-as-you-go hourly usage. Services with insufficient balance enter a 3-day grace period before termination.
-              </p>
+
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+               <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                 <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-400" : "text-slate-500")}>Hourly Burn</div>
+                 <div className={cn("text-sm sm:text-base font-mono tabular-nums font-bold", isDark ? "text-white" : "text-slate-900")}>
+                   {loading ? '...' : `${formatRupiah(totalHourlyBurn)}/hr`}
+                 </div>
+                 <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                   {paygRunningItems.length} running PAYG
+                 </div>
+               </div>
+               <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                 <div className={cn("text-[10px] font-bold uppercase tracking-wider mb-1", isDark ? "text-zinc-400" : "text-slate-500")}>Est. Runway</div>
+                 <div className={cn("text-sm sm:text-base font-mono tabular-nums font-bold", runwayHours !== null && runwayHours <= 24 ? "text-amber-400" : "text-cyan-400")}>
+                   {loading ? '...' : runwayLabel}
+                 </div>
+                 <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                   Auto-alert &le; 24h
+                 </div>
+               </div>
+             </div>
+
+             <div className={cn("p-3.5 rounded-xl border mb-5 text-xs leading-relaxed", isDark ? "bg-white/[0.015] border-white/[0.06] text-zinc-400" : "bg-slate-50/60 border-slate-200/80 text-slate-600")}>
+               Use your balance for new orders, monthly renewals, or PAYG hourly usage. Services with insufficient balance enter a <span className={cn("font-semibold", isDark ? "text-zinc-200" : "text-slate-800")}>3-day grace period</span> before termination.
+             </div>
            </div>
            
            <Link
              href="/dashboard/topup"
-             className="w-full px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
+             className="w-full h-11 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs mt-auto"
            >
              <Plus className="w-4 h-4" />
              Top Up Balance
