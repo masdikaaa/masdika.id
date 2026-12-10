@@ -117,6 +117,7 @@ export default function DnsDashboardPage() {
     publicIp: "",
   });
   const [loadingZones, setLoadingZones] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [selectedZoneId, setSelectedZoneId] = useState<number | null>(null);
 
   const [records, setRecords] = useState<DnsRecordItem[]>([]);
@@ -258,6 +259,7 @@ export default function DnsDashboardPage() {
       toast.error("An error occurred while loading DNS zones");
     } finally {
       setLoadingZones(false);
+      setInitialLoading(false);
     }
   };
 
@@ -588,6 +590,14 @@ export default function DnsDashboardPage() {
         return "Enter record value";
     }
   };
+
+  if (initialLoading) {
+    return (
+      <div className="min-h-[60vh] w-full flex items-center justify-center">
+        <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
+      </div>
+    );
+  }
 
   return (
     <motion.div
