@@ -127,11 +127,11 @@ export default function DashboardOverview() {
 
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
+    visible: { opacity: 1, transition: { duration: 0.2 } },
   };
   const itemVariants = {
-    hidden: { opacity: 0, y: 12 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.35 } },
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.2 } },
   };
 
   const getBeritaExcerpt = (content: string) => {
@@ -159,7 +159,7 @@ export default function DashboardOverview() {
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center">
-        <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
+        <RefreshCw className="w-12 h-12 text-cyan-500 animate-spin" />
       </div>
     );
   }
@@ -222,7 +222,7 @@ export default function DashboardOverview() {
       </motion.div>
 
       {/* Top Section: Promo Banner & Announcements Feed */}
-      <div className={cn("grid gap-5", activeBanners.length > 0 ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
+      <div className={cn("grid gap-5 items-start", activeBanners.length > 0 ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
         {/* Promo Banner */}
         {activeBanners.length > 0 && (
           <motion.div
@@ -305,7 +305,7 @@ export default function DashboardOverview() {
           variants={itemVariants}
           className={cn(
             "rounded-2xl flex flex-col w-full border overflow-hidden",
-            activeBanners.length > 0 ? "lg:col-span-6 lg:aspect-[2/1] min-h-[320px] lg:min-h-0" : "min-h-[240px]",
+            activeBanners.length > 0 ? "lg:col-span-6" : "",
             isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
           )}
         >
