@@ -1,7 +1,23 @@
 import { cookies } from 'next/headers';
-import { verifySessionToken, getSessionPayload } from './session';
-import { NextResponse } from 'next/server';
+import { getSessionPayload } from './session';
 import { prisma } from './prisma';
+
+const AUTH_CACHE_TTL_MS = 3_000;
+const MAX_AUTH_CACHE_SIZE = 500;
+const authBurstCache = new Map<string, { user: any; expiresAt: number }>();
+
+export function invalidateAuthCache(userId?: number) {
+  if (userId === undefined) {
+    authBurstCache.clear();
+    return;
+  }
+  const prefix = `${userId}:`;
+  for (const key of authBurstCache.keys()) {
+    if (key.startsWith(prefix)) {
+      authBurstCache.delete(key);
+    }
+  }
+}
 
 export async function requireAuth(options?: { allowedRoles?: string[] }) {
   const cookieStore = await cookies();
@@ -18,39 +34,65 @@ export async function requireAuth(options?: { allowedRoles?: string[] }) {
     return { error: 'Unauthorized', status: 401 };
   }
 
-  // Check if session has been revoked/signed out
-  if (payload?.sessionId) {
-    const sessionLog = await prisma.loginLog.findFirst({
-      where: { sessionId: payload.sessionId }
-    });
-    if (sessionLog && sessionLog.isRevoked) {
-      return { error: 'Session has been revoked. Please log in again.', status: 401, isRevoked: true };
+  const bypassCache = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
+  const cacheKey = `${userId}:${payload?.sessionId || ''}:${payload?.impersonatedBy || ''}:${payload?.impersonatorSessionId || ''}`;
+  const now = Date.now();
+
+  let user: any = null;
+  if (!bypassCache) {
+    const cached = authBurstCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      user = cached.user;
     }
   }
 
-  // If this is an admin impersonation session, also verify the impersonating admin and their session are still active
-  if (payload?.impersonatedBy) {
-    const adminUser = await prisma.user.findUnique({
-      where: { id: payload.impersonatedBy },
-      select: { id: true, role: true, isSuspended: true }
-    });
-    if (!adminUser || adminUser.isSuspended || !['ADMIN', 'SUPER_ADMIN'].includes(adminUser.role)) {
-      return { error: 'Impersonation session is no longer valid.', status: 401 };
+  if (!user) {
+    const [sessionLog, dbUser, adminUser, adminLog] = await Promise.all([
+      payload?.sessionId
+        ? prisma.loginLog.findFirst({
+            where: { sessionId: payload.sessionId },
+            select: { isRevoked: true },
+          })
+        : Promise.resolve(null),
+      prisma.user.findUnique({
+        where: { id: userId },
+      }),
+      payload?.impersonatedBy
+        ? prisma.user.findUnique({
+            where: { id: payload.impersonatedBy },
+            select: { id: true, role: true, isSuspended: true },
+          })
+        : Promise.resolve(null),
+      payload?.impersonatedBy && payload?.impersonatorSessionId
+        ? prisma.loginLog.findFirst({
+            where: { sessionId: payload.impersonatorSessionId },
+            select: { isRevoked: true },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    if (sessionLog && sessionLog.isRevoked) {
+      return { error: 'Session has been revoked. Please log in again.', status: 401, isRevoked: true };
     }
-    if (payload.impersonatorSessionId) {
-      const adminLog = await prisma.loginLog.findFirst({
-        where: { sessionId: payload.impersonatorSessionId },
-        select: { isRevoked: true }
-      });
+
+    if (payload?.impersonatedBy) {
+      if (!adminUser || adminUser.isSuspended || !['ADMIN', 'SUPER_ADMIN'].includes(adminUser.role)) {
+        return { error: 'Impersonation session is no longer valid.', status: 401 };
+      }
       if (adminLog?.isRevoked) {
         return { error: 'Impersonator admin session has been revoked.', status: 401, isRevoked: true };
       }
     }
-  }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId }
-  });
+    user = dbUser;
+    if (!bypassCache && user) {
+      if (authBurstCache.size >= MAX_AUTH_CACHE_SIZE) {
+        const firstKey = authBurstCache.keys().next().value;
+        if (firstKey) authBurstCache.delete(firstKey);
+      }
+      authBurstCache.set(cacheKey, { user, expiresAt: now + AUTH_CACHE_TTL_MS });
+    }
+  }
 
   if (!user) {
     return { error: 'Unauthorized', status: 401 };

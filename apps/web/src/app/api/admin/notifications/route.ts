@@ -11,6 +11,23 @@ export async function GET(req: Request) {
 
   try {
     const { searchParams } = new URL(req.url);
+
+    if (searchParams.get('countOnly') === 'true') {
+      const [messagesCount, commentsCount, groupsCount, activeChatsCount, openTicketsCount, withdrawalsCount] =
+        await Promise.all([
+          prisma.message.count({ where: { isRead: false } }),
+          prisma.comment.count({ where: { isVerified: false, isAdmin: false } }),
+          prisma.communityGroup.count({ where: { isPublished: false } }),
+          prisma.chatSession.count({ where: { status: 'ACTIVE' } }),
+          prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'CUSTOMER_REPLY'] }, isReadByAdmin: false } }),
+          prisma.withdrawalRequest.count({ where: { status: 'PENDING' } }),
+        ]);
+      return NextResponse.json({
+        totalNotifications:
+          messagesCount + commentsCount + groupsCount + activeChatsCount + openTicketsCount + withdrawalsCount,
+      });
+    }
+
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 10;
 
     const fetchAll = searchParams.get('all') === 'true';

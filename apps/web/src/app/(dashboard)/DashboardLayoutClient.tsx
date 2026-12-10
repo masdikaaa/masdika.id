@@ -158,6 +158,13 @@ export default function DashboardLayoutClient({
   const { theme, setTheme } = useTheme();
   const isDark = theme === "dark";
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pendingPathname, setPendingPathname] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingPathname(null);
+  }, [pathname]);
+
+  const activePathname = pendingPathname || pathname;
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -320,12 +327,17 @@ export default function DashboardLayoutClient({
               <h3 className={cn("px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>{groupName}</h3>
               <div className="space-y-0.5">
                 {links.map((link) => {
-                  const isActive = pathname === link.href;
+                  const isActive = activePathname === link.href;
                   return (
                     <Link
                       key={link.name}
                       href={link.href}
-                      onClick={() => setSidebarOpen(false)}
+                      prefetch={false}
+                      onMouseEnter={() => router.prefetch(link.href)}
+                      onClick={() => {
+                        if (link.href !== pathname) setPendingPathname(link.href);
+                        setSidebarOpen(false);
+                      }}
                       className={cn(
                         "relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors group",
                         isActive ? "text-slate-950 font-semibold" : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")

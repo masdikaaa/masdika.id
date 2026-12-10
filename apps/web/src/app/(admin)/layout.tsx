@@ -22,27 +22,35 @@ export const metadata: Metadata = {
   }
 };
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const auth = await requireAuth();
+let cachedProfileImage: { value: string | null; expiresAt: number } | null = null;
+const PROFILE_IMAGE_CACHE_TTL_MS = 15_000;
 
-  if (auth.error) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const auth = await requireAuth({ allowedRoles: ['ADMIN'] });
+
+  if (auth.error || !auth.user) {
+    if (auth.status === 403 && !auth.isSuspended) {
+      redirect('/dashboard');
+    }
     redirect('/login');
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: auth.userId },
-  });
+  const user = auth.user;
 
-  if (!user || user.role !== 'ADMIN') {
-    redirect('/dashboard');
+  const now = Date.now();
+  let profileImage: string | null;
+  if (cachedProfileImage && cachedProfileImage.expiresAt > now) {
+    profileImage = cachedProfileImage.value;
+  } else {
+    const profileImageSetting = await prisma.setting.findUnique({ where: { key: 'profileImage' } });
+    profileImage = profileImageSetting?.value || null;
+    cachedProfileImage = { value: profileImage, expiresAt: now + PROFILE_IMAGE_CACHE_TTL_MS };
   }
-
-  const profileImageSetting = await prisma.setting.findUnique({ where: { key: 'profileImage' } });
 
   return (
     <AdminLayoutClient 
       initialName={decryptDeterministic(user.name) || "Admin"}
-      initialImage={profileImageSetting?.value || null}
+      initialImage={profileImage}
     >
       {children}
     </AdminLayoutClient>
