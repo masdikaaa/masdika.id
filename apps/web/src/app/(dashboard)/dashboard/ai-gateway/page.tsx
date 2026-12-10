@@ -3875,6 +3875,8 @@ aider --model openai/glm-5.3
                       ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
                       : 0;
                   const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                  const promoLabel = getModelPromoLabel(m.modelId, badgeText);
+                  const longPromptTier = getModelLongPromptPricing(m.modelId);
                   const isExpanded = expandedModelId === m.id;
                   const sampleInputCost = (1000 * m.inputPricePer1M) / 1_000_000;
                   const sampleCacheCost = (1000 * m.cachePricePer1M) / 1_000_000;
@@ -3934,7 +3936,17 @@ aider --model openai/glm-5.3
                             <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-mono', isDark ? 'bg-zinc-800/80 text-zinc-300' : 'bg-slate-100 text-slate-700')}>
                               {m.contextWindow}
                             </span>
+                            <span className={cn('text-[10px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                              · {m.hasPeakPricing ? (isPeakNow ? 'Peak (now)' : 'Off-peak') : longPromptTier ? `Any time / ${longPromptTier.label}` : 'Any time'}
+                            </span>
                           </div>
+                          {promoLabel && (
+                            <div className="mt-1">
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                {promoLabel}
+                              </span>
+                            </div>
+                          )}
                         </div>
                         <div className="pt-0.5 text-zinc-500 shrink-0">
                           {isExpanded ? <ChevronUp className="w-4 h-4 text-cyan-400" /> : <ChevronDown className="w-4 h-4" />}

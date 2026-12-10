@@ -1197,6 +1197,9 @@ export default function AiGatewayClient({
                         ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
                         : 0;
                     const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                    const promoLabel = getModelPromoLabel(m.modelId, badgeText);
+                    const isPeakNow = isWibPeakTimeNow();
+                    const longPromptTier = getModelLongPromptPricing(m.modelId);
                     const isExpanded = expandedModelId === m.modelId;
                     const exFresh = (1000 / 1_000_000) * m.inputPricePer1M;
                     const exCache = (1000 / 1_000_000) * m.cachePricePer1M;
@@ -1235,11 +1238,21 @@ export default function AiGatewayClient({
                                   </span>
                                 )}
                                 {m.hasPeakPricing && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10 leading-none">
-                                    Off-Peak
+                                  <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-semibold border leading-none", isPeakNow ? "bg-amber-500/15 text-amber-500 border-amber-500/30" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10")}>
+                                    {isPeakNow ? "Peak (now)" : "Off-Peak"}
                                   </span>
                                 )}
+                                <span className="text-[10px] text-[var(--text-muted)]">
+                                  · {m.hasPeakPricing ? "Peak / off-peak" : longPromptTier ? `Any time / ${longPromptTier.label}` : "Any time"}
+                                </span>
                               </div>
+                              {promoLabel && (
+                                <div className="mt-1.5">
+                                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                    {promoLabel}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           </div>
                           <div className="h-9 flex items-center gap-1.5 shrink-0">
