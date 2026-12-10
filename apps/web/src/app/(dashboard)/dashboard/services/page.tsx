@@ -539,7 +539,7 @@ export default function MyServicesPage() {
                     key={`email-${emailSvc.id}`}
                     className={cn(
                       "group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden",
-                      isDark ? "bg-[#111116] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
+                      isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300",
                       emailSvc.status === 'TERMINATED' && "opacity-75 grayscale-[30%]"
                     )}
                   >
@@ -560,26 +560,26 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
                         {getStatusBadge(emailSvc.status === 'RUNNING' ? 'ACTIVE' : emailSvc.status)}
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Tier</span>
                         <span className={cn("text-xs font-bold tracking-wide truncate", isDark ? "text-white" : "text-slate-900")}>
                           {emailSvc.planName}
                         </span>
                       </div>
 
-                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Storage</span>
                         <span className={cn("text-xs font-bold tracking-wide", isDark ? "text-white" : "text-slate-900")}>
                           {emailSvc.storageGb >= 1 ? `${emailSvc.storageGb} GB` : `${Math.round(emailSvc.storageGb * 1024)} MB`}
                         </span>
                       </div>
 
-                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#111116] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
                         <div className="flex flex-col">
                           <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Rate</span>
                           <span className="text-xs text-cyan-400 font-bold mt-1">
