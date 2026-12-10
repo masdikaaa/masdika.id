@@ -518,7 +518,7 @@ export default function DashboardLayoutClient({
             <Link
               href="/dashboard/billing"
               className={cn(
-                "group h-9 sm:h-10 p-1 flex items-center gap-1.5 sm:gap-2 rounded-xl border transition-all duration-200 shrink-0",
+                "group h-9 sm:h-10 p-1 flex items-center gap-1.5 sm:gap-2 rounded-xl border transition-colors duration-200 shrink-0",
                 isDark
                   ? "bg-gradient-to-r from-cyan-500/[0.08] via-cyan-500/[0.03] to-white/[0.01] border-cyan-500/25 hover:border-cyan-400/50 hover:from-cyan-500/[0.14]"
                   : "bg-slate-50/90 hover:bg-white border-slate-200/90 hover:border-cyan-500/40 shadow-2xs"
@@ -540,21 +540,21 @@ export default function DashboardLayoutClient({
                 <span className={cn("text-[9px] font-bold uppercase tracking-wider hidden sm:inline", isDark ? "text-cyan-400/75" : "text-slate-400")}>
                   Credit
                 </span>
-                <span className={cn("text-xs sm:text-[13px] font-bold font-mono tabular-nums tracking-tight whitespace-nowrap sm:mt-0.5", isDark ? "text-white" : "text-slate-900")}>
+                <span className={cn("text-xs sm:text-[13px] font-bold font-sans tabular-nums tracking-tight whitespace-nowrap sm:mt-0.5", isDark ? "text-white" : "text-slate-900")}>
                   {/* Desktop / Tablet: Full Rupiah */}
                   <span className="hidden sm:inline">
                     <AnimatedBalance value={userBalance || 0} />
                   </span>
                   {/* Mobile: Compact when in millions (e.g. Rp 1,5 jt) to prevent header overflow */}
-                  <span className="inline sm:hidden">
-                    {formatCompactRupiah(userBalance || 0)}
+                  <span className="inline sm:hidden tabular-nums">
+                    {(userBalance || 0) >= 1_000_000 ? formatCompactRupiah(userBalance || 0) : <AnimatedBalance value={userBalance || 0} />}
                   </span>
                 </span>
               </div>
 
               <span
                 className={cn(
-                  "h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all shrink-0",
+                  "h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shrink-0",
                   isDark
                     ? "bg-cyan-400 group-hover:bg-cyan-300 text-slate-950 shadow-2xs"
                     : "bg-cyan-500 group-hover:bg-cyan-600 text-white"

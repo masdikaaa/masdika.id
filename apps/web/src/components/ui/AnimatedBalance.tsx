@@ -9,36 +9,50 @@ interface AnimatedBalanceProps {
   className?: string;
 }
 
+function getSameDigitFloor(target: number): number {
+  const intTarget = Math.floor(target);
+  if (intTarget < 10) return 0;
+  const digits = String(intTarget).length;
+  const minSameDigits = Math.pow(10, digits - 1);
+  return Math.max(minSameDigits, Math.floor(intTarget * 0.6));
+}
+
 /**
  * Smoothly interpolates Rupiah balance using requestAnimationFrame.
- * Reserves the exact final formatted width via an invisible inline-grid layer
- * so the surrounding pill/card never shifts horizontally during counting.
+ * Guarantees 0px horizontal movement by:
+ * 1. Keeping identical digit & dot separator count across every frame.
+ * 2. Locking exact final width via an invisible inline-grid cell + tabular-nums.
  */
 export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
   const [displayValue, setDisplayValue] = useState(value);
   const currentRef = useRef(value);
-  const didInitialRollRef = useRef(false);
+  const hasAnimatedPositiveRef = useRef(false);
 
   useEffect(() => {
-    let startValue = currentRef.current;
-    const endValue = value;
+    const endValue = Math.max(0, Math.floor(value));
+    if (endValue === 0) {
+      currentRef.current = 0;
+      setDisplayValue(0);
+      return;
+    }
 
-    if (!didInitialRollRef.current) {
-      didInitialRollRef.current = true;
-      if (endValue > 0) {
-        startValue = Math.floor(endValue * 0.5);
-        currentRef.current = startValue;
-        setDisplayValue(startValue);
-      } else {
-        currentRef.current = endValue;
-        setDisplayValue(endValue);
-        return;
-      }
+    let startValue = currentRef.current;
+
+    if (!hasAnimatedPositiveRef.current || startValue === 0) {
+      hasAnimatedPositiveRef.current = true;
+      startValue = getSameDigitFloor(endValue);
+      currentRef.current = startValue;
+      setDisplayValue(startValue);
+    } else if (String(startValue).length !== String(endValue).length) {
+      // If digit count changed after a top-up/deduction, clamp start to same digit count so width snaps once cleanly without stretching
+      startValue = endValue > startValue ? getSameDigitFloor(endValue) : Math.min(Math.pow(10, String(endValue).length) - 1, startValue);
+      currentRef.current = startValue;
+      setDisplayValue(startValue);
     }
 
     if (startValue === endValue) return;
 
-    const duration = 950;
+    const duration = 900;
     const startTime = performance.now();
     let frameId: number;
 
@@ -69,11 +83,11 @@ export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
     <span className={cn("inline-grid items-center tabular-nums", className)}>
       <span
         aria-hidden="true"
-        className="invisible col-start-1 row-start-1 select-none pointer-events-none whitespace-nowrap"
+        className="invisible col-start-1 row-start-1 select-none pointer-events-none whitespace-nowrap tabular-nums"
       >
         {finalFormatted}
       </span>
-      <span className="col-start-1 row-start-1 whitespace-nowrap">
+      <span className="col-start-1 row-start-1 whitespace-nowrap tabular-nums">
         {activeFormatted}
       </span>
     </span>
