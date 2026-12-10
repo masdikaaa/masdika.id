@@ -54,6 +54,9 @@ import {
   isModelPromo,
   getModelCapabilities,
   modelHasCapability,
+  isWibPeakTimeNow,
+  getModelPromoLabel,
+  getModelLongPromptPricing,
   MODEL_SORT_OPTIONS,
   type AiModelCapability,
 } from '@/lib/ai-gateway-constants';
@@ -4029,12 +4032,31 @@ aider --model openai/glm-5.3
               )}
             </div>
 
+            {/* Helipod-matching Pricing & Peak-Time Notice */}
+            <div className={cn('px-4 sm:px-5 py-3.5 border-b text-[11px] sm:text-xs space-y-1 leading-relaxed', isDark ? 'border-white/[0.06] bg-[#0a0a0c]/60 text-zinc-400' : 'border-slate-100 bg-slate-50/60 text-slate-600')}>
+              <p>
+                Prices are per <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request — it is much cheaper, and it happens automatically.
+              </p>
+              <p>
+                Models marked <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>peak / off-peak</strong> cost more on weekdays 08:00–11:00 and 13:00–17:00 WIB (09–12 and 14–18 Beijing time).{' '}
+                {isPeakNow ? (
+                  <strong className="text-amber-400 font-semibold">It is peak time now.</strong>
+                ) : (
+                  <strong className="text-emerald-400 font-semibold">It is off-peak time now.</strong>
+                )}
+              </p>
+              <p>
+                <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>Context</strong> is the most tokens a request can hold (prompt + answer); <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>max</strong> under input and output is the most the model accepts or writes in one request.
+              </p>
+            </div>
+
             <div className="hidden md:block overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              <table className="w-full min-w-[640px] text-left border-collapse">
+              <table className="w-full min-w-[740px] text-left border-collapse">
                 <thead>
                   <tr className={cn('text-[11px] font-bold uppercase tracking-wider border-b', isDark ? 'text-zinc-400 border-white/[0.08] bg-[#0a0a0c]' : 'text-slate-500 border-slate-200 bg-slate-50')}>
                     <th className="px-5 py-3.5">Model</th>
                     <th className="px-4 py-3.5">Context</th>
+                    <th className="px-4 py-3.5">When</th>
                     <th className="px-4 py-3.5 text-right">Input / 1M</th>
                     <th className="px-4 py-3.5 text-right">Cache / 1M</th>
                     <th className="px-5 py-3.5 text-right">Output / 1M</th>
@@ -4044,7 +4066,7 @@ aider --model openai/glm-5.3
                 <tbody className={cn('divide-y text-xs sm:text-sm', isDark ? 'divide-white/[0.06]' : 'divide-slate-100')}>
                   {filteredModels.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-5 py-12 text-center text-xs space-y-3">
+                      <td colSpan={7} className="px-5 py-12 text-center text-xs space-y-3">
                         <div className="text-zinc-400">
                           No models found matching &quot;<span className="text-cyan-400 font-semibold">{modelSearch}</span>&quot;
                           {providerFilter !== 'ALL' && (
@@ -4088,6 +4110,8 @@ aider --model openai/glm-5.3
                         ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
                         : 0;
                     const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                    const promoLabel = getModelPromoLabel(m.modelId, badgeText);
+                    const longPromptTier = getModelLongPromptPricing(m.modelId);
                     const isExpanded = expandedModelId === m.id;
 
                     const sampleInputCost = (1000 * m.inputPricePer1M) / 1_000_000;
@@ -4159,41 +4183,137 @@ aider --model openai/glm-5.3
                                 </span>
                               ))}
                             </div>
+                            {promoLabel && (
+                              <div className="mt-1.5">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                  {promoLabel}
+                                </span>
+                              </div>
+                            )}
                           </td>
-                          <td className={cn('px-4 py-3.5 font-mono text-xs', isDark ? 'text-zinc-300' : 'text-slate-700')}>
+                          <td className={cn('px-4 py-3.5 font-mono text-xs align-top', isDark ? 'text-zinc-300' : 'text-slate-700')}>
                             {m.contextWindow}
                           </td>
-                          <td className={cn('px-4 py-3.5 font-mono font-bold text-right', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
-                            {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
-                              <span className="text-[11px] font-normal line-through text-zinc-500 block">
-                                {formatRupiah(m.originalInputPricePer1M)}
-                              </span>
+                          <td className="px-4 py-3.5 whitespace-nowrap text-xs align-top">
+                            {m.hasPeakPricing ? (
+                              <div className="space-y-3">
+                                <div className={cn(!isPeakNow ? 'text-emerald-400 font-semibold' : 'text-zinc-400')}>Off-peak</div>
+                                <div className={cn(isPeakNow ? 'text-amber-400 font-semibold' : 'text-zinc-400')}>
+                                  {isPeakNow ? 'Peak (now)' : 'Peak'}
+                                </div>
+                              </div>
+                            ) : longPromptTier ? (
+                              <div className="space-y-3">
+                                <div className={isDark ? 'text-zinc-300' : 'text-slate-700'}>Any time</div>
+                                <div className="text-zinc-400">{longPromptTier.label}</div>
+                              </div>
+                            ) : (
+                              <span className={isDark ? 'text-zinc-300' : 'text-slate-700'}>Any time</span>
                             )}
-                            {formatRupiah(m.inputPricePer1M)}
                           </td>
-                          <td className={cn('px-4 py-3.5 font-mono text-right', isDark ? 'text-zinc-300' : 'text-slate-600')}>
-                            {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
-                              <span className="text-[11px] font-normal line-through text-zinc-500 block">
-                                {formatRupiah(m.originalCachePricePer1M)}
-                              </span>
-                            )}
-                            {formatRupiah(m.cachePricePer1M)}
+                          <td className={cn('px-4 py-3.5 font-mono font-bold text-right align-top', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                            <div className="space-y-2.5">
+                              <div>
+                                {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                  <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(m.originalInputPricePer1M)}
+                                  </span>
+                                )}
+                                {formatRupiah(m.inputPricePer1M)}
+                              </div>
+                              {m.hasPeakPricing && (
+                                <div>
+                                  {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                    <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                      {formatRupiah(m.originalInputPricePer1M * 2)}
+                                    </span>
+                                  )}
+                                  {formatRupiah(m.inputPricePer1M * 2)}
+                                </div>
+                              )}
+                              {longPromptTier && (
+                                <div>
+                                  {longPromptTier.originalInputPricePer1M && (
+                                    <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                      {formatRupiah(longPromptTier.originalInputPricePer1M)}
+                                    </span>
+                                  )}
+                                  {formatRupiah(longPromptTier.inputPricePer1M)}
+                                </div>
+                              )}
+                            </div>
                           </td>
-                          <td className={cn('px-5 py-3.5 font-mono font-bold text-right', isDark ? 'text-white' : 'text-slate-900')}>
-                            {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
-                              <span className="text-[11px] font-normal line-through text-zinc-500 block">
-                                {formatRupiah(m.originalOutputPricePer1M)}
-                              </span>
-                            )}
-                            {formatRupiah(m.outputPricePer1M)}
+                          <td className={cn('px-4 py-3.5 font-mono text-right align-top', isDark ? 'text-zinc-300' : 'text-slate-600')}>
+                            <div className="space-y-2.5">
+                              <div>
+                                {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                  <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(m.originalCachePricePer1M)}
+                                  </span>
+                                )}
+                                {formatRupiah(m.cachePricePer1M)}
+                              </div>
+                              {m.hasPeakPricing && (
+                                <div>
+                                  {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                    <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                      {formatRupiah(m.originalCachePricePer1M * 2)}
+                                    </span>
+                                  )}
+                                  {formatRupiah(m.cachePricePer1M * 2)}
+                                </div>
+                              )}
+                              {longPromptTier && (
+                                <div>
+                                  {longPromptTier.originalCachePricePer1M && (
+                                    <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                      {formatRupiah(longPromptTier.originalCachePricePer1M)}
+                                    </span>
+                                  )}
+                                  {formatRupiah(longPromptTier.cachePricePer1M)}
+                                </div>
+                              )}
+                            </div>
                           </td>
-                          <td className="px-3 py-3.5 text-center text-zinc-500">
+                          <td className={cn('px-5 py-3.5 font-mono font-bold text-right align-top', isDark ? 'text-white' : 'text-slate-900')}>
+                            <div className="space-y-2.5">
+                              <div>
+                                {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                  <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(m.originalOutputPricePer1M)}
+                                  </span>
+                                )}
+                                {formatRupiah(m.outputPricePer1M)}
+                              </div>
+                              {m.hasPeakPricing && (
+                                <div>
+                                  {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                    <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                      {formatRupiah(m.originalOutputPricePer1M * 2)}
+                                    </span>
+                                  )}
+                                  {formatRupiah(m.outputPricePer1M * 2)}
+                                </div>
+                              )}
+                              {longPromptTier && (
+                                <div>
+                                  {longPromptTier.originalOutputPricePer1M && (
+                                    <span className="text-[11px] font-normal line-through text-zinc-500 block">
+                                      {formatRupiah(longPromptTier.originalOutputPricePer1M)}
+                                    </span>
+                                  )}
+                                  {formatRupiah(longPromptTier.outputPricePer1M)}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-3 py-3.5 text-center text-zinc-500 align-top">
                             {isExpanded ? <ChevronUp className="w-4 h-4 text-cyan-400 mx-auto" /> : <ChevronDown className="w-4 h-4 mx-auto" />}
                           </td>
                         </tr>
                         {isExpanded && (
                           <tr className={isDark ? 'bg-[#0a0a0c]' : 'bg-slate-50/80'}>
-                            <td colSpan={6} className="px-5 py-4">
+                            <td colSpan={7} className="px-5 py-4">
                               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                                 <div className="space-y-2.5 text-xs">
                                   <div className="flex items-center gap-3">

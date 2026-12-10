@@ -729,3 +729,77 @@ export function modelHasCapability(modelId: string, cap: 'Vision' | 'Reasoning' 
   if (cap === 'Video') return VIDEO_MODEL_IDS.has(id) || VIDEO_MODEL_IDS.has(cleanId);
   return false;
 }
+
+export function isWibPeakTimeNow(date: Date = new Date()): boolean {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Jakarta',
+      weekday: 'short',
+      hour: 'numeric',
+      hour12: false,
+    }).formatToParts(date);
+    const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
+    const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? -1);
+    const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(weekday);
+    if (!isWeekday) return false;
+    return (hour >= 8 && hour < 11) || (hour >= 13 && hour < 17);
+  } catch {
+    return false;
+  }
+}
+
+export function getModelPromoLabel(modelId: string, discountBadge?: string | null): string | null {
+  const id = modelId.toLowerCase().trim();
+  const cleanId = id.includes('/') ? id.split('/').pop()! : id;
+  if (cleanId === 'hy4') return 'Promo: Hy4 launch: 75% off · until 31 Dec 2026';
+  if (cleanId === 'qwen3.8-27b') return 'Promo: Qwen discount 50% · until 31 May 2027';
+  const textDisc20Ids = new Set([
+    'hy3',
+    'deepseek-v4.1-flash',
+    'deepseek-v4.1-flash-1017',
+    'deepseek-v4-pro',
+    'deepseek/deepseek-v4.1-flash:fast',
+    'deepseek-v4.1-flash:fast',
+    'glm-5.3',
+    'glm-5.2',
+    'glm-5.1',
+    'glm-5.3-flashx',
+    'glm-5.3-flash',
+    'kimi-k3',
+    'minimax-m3',
+  ]);
+  if (textDisc20Ids.has(id) || textDisc20Ids.has(cleanId) || discountBadge === '-20%') {
+    return 'Promo: Text Model Disc 20%';
+  }
+  if (discountBadge) {
+    return `Promo: ${discountBadge}`;
+  }
+  return null;
+}
+
+export interface ModelLongPromptTier {
+  label: string;
+  inputPricePer1M: number;
+  originalInputPricePer1M?: number;
+  cachePricePer1M: number;
+  originalCachePricePer1M?: number;
+  outputPricePer1M: number;
+  originalOutputPricePer1M?: number;
+}
+
+export function getModelLongPromptPricing(modelId: string): ModelLongPromptTier | null {
+  const id = modelId.toLowerCase().trim();
+  const cleanId = id.includes('/') ? id.split('/').pop()! : id;
+  if (cleanId === 'minimax-m3') {
+    return {
+      label: 'Prompt over 512K',
+      inputPricePer1M: 8544,
+      originalInputPricePer1M: 10680,
+      cachePricePer1M: 1709,
+      originalCachePricePer1M: 2136,
+      outputPricePer1M: 34176,
+      originalOutputPricePer1M: 42720,
+    };
+  }
+  return null;
+}

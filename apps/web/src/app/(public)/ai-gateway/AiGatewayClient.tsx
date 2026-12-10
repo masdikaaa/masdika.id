@@ -55,6 +55,9 @@ import {
   isModelPromo,
   getModelCapabilities,
   modelHasCapability,
+  isWibPeakTimeNow,
+  getModelPromoLabel,
+  getModelLongPromptPricing,
   MODEL_SORT_OPTIONS,
   type AiModelCapability,
 } from "@/lib/ai-gateway-constants";
@@ -815,6 +818,24 @@ export default function AiGatewayClient({
               </div>
             )}
 
+            {/* Helipod-matching Pricing & Peak-Time Notice */}
+            <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--border-primary)] bg-[var(--surface-secondary)]/30 text-[11px] sm:text-xs text-[var(--text-secondary)] dark:text-zinc-400 space-y-1 leading-relaxed">
+              <p>
+                Prices are per <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request — it is much cheaper, and it happens automatically.
+              </p>
+              <p>
+                Models marked <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">peak / off-peak</strong> cost more on weekdays 08:00–11:00 and 13:00–17:00 WIB (09–12 and 14–18 Beijing time).{" "}
+                {isWibPeakTimeNow() ? (
+                  <strong className="text-amber-500 dark:text-amber-400 font-semibold">It is peak time now.</strong>
+                ) : (
+                  <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">It is off-peak time now.</strong>
+                )}
+              </p>
+              <p>
+                <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">Context</strong> is the most tokens a request can hold (prompt + answer); <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">max</strong> under input and output is the most the model accepts or writes in one request.
+              </p>
+            </div>
+
             {/* Models Table & Mobile Cards */}
             {modelTypeTab === "chat" ? (
               <>
@@ -826,6 +847,7 @@ export default function AiGatewayClient({
                         <th className="px-5 py-3.5">Model Name</th>
                         <th className="px-4 py-3.5">Model ID</th>
                         <th className="px-4 py-3.5">Context</th>
+                        <th className="px-4 py-3.5">When</th>
                         <th className="px-4 py-3.5 text-right">Input / 1M</th>
                         <th className="px-4 py-3.5 text-right">Cache Read / 1M</th>
                         <th className="px-4 py-3.5 text-right">Output / 1M</th>
@@ -841,6 +863,9 @@ export default function AiGatewayClient({
                             ? Math.round(((m.originalInputPricePer1M - m.inputPricePer1M) / m.originalInputPricePer1M) * 100)
                             : 0;
                         const badgeText = m.discountBadge || (discountPct > 0 ? `-${discountPct}%` : null);
+                        const promoLabel = getModelPromoLabel(m.modelId, badgeText);
+                        const longPromptTier = getModelLongPromptPricing(m.modelId);
+                        const isPeakNow = isWibPeakTimeNow();
                         const isExpanded = expandedModelId === m.modelId;
                         const exFresh = (1000 / 1_000_000) * m.inputPricePer1M;
                         const exCache = (1000 / 1_000_000) * m.cachePricePer1M;
@@ -864,7 +889,7 @@ export default function AiGatewayClient({
                                   : "hover:bg-[var(--surface-secondary)]/40"
                               )}
                             >
-                              <td className="px-5 py-4 whitespace-nowrap">
+                              <td className="px-5 py-4 whitespace-nowrap align-top">
                                 <div className="flex items-center gap-3">
                                   <div className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/20 bg-white flex items-center justify-center shrink-0">
                                     <AiProviderIcon provider={m.provider} modelId={m.modelId} name={m.name} size={18} onLight />
@@ -878,16 +903,23 @@ export default function AiGatewayClient({
                                         </span>
                                       )}
                                       {m.hasPeakPricing && (
-                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10">
-                                          Off-Peak
+                                        <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-semibold border", isPeakNow ? "bg-amber-500/15 text-amber-500 border-amber-500/30" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-white/10")}>
+                                          {isPeakNow ? "Peak (now)" : "Off-Peak"}
                                         </span>
                                       )}
                                     </div>
                                     <div className="text-[11px] text-[var(--text-muted)]">{m.provider}</div>
+                                    {promoLabel && (
+                                      <div className="mt-1">
+                                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                          {promoLabel}
+                                        </span>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-4 whitespace-nowrap">
+                              <td className="px-4 py-4 whitespace-nowrap align-top">
                                 <code className="font-mono text-cyan-600 dark:text-cyan-400 text-xs font-semibold">{m.modelId}</code>
                                 <div className="flex items-center gap-1 flex-wrap mt-1">
                                   {getModelCapabilities(m.modelId).map((cap) => (
@@ -900,34 +932,125 @@ export default function AiGatewayClient({
                                   ))}
                                 </div>
                               </td>
-                              <td className="px-4 py-4 whitespace-nowrap font-mono text-[var(--text-secondary)]">
+                              <td className="px-4 py-4 whitespace-nowrap font-mono text-[var(--text-secondary)] align-top">
                                 {m.contextWindow || "128K"}
                               </td>
-                              <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400">
-                                {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
-                                  <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
-                                    {formatRupiah(m.originalInputPricePer1M)}
-                                  </span>
+                              <td className="px-4 py-4 whitespace-nowrap text-xs align-top">
+                                {m.hasPeakPricing ? (
+                                  <div className="space-y-3">
+                                    <div className={cn(!isPeakNow ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-[var(--text-muted)]")}>
+                                      Off-peak
+                                    </div>
+                                    <div className={cn(isPeakNow ? "text-amber-500 dark:text-amber-400 font-semibold" : "text-[var(--text-muted)]")}>
+                                      {isPeakNow ? "Peak (now)" : "Peak"}
+                                    </div>
+                                  </div>
+                                ) : longPromptTier ? (
+                                  <div className="space-y-3">
+                                    <div className="text-[var(--text-secondary)]">Any time</div>
+                                    <div className="text-[var(--text-muted)]">{longPromptTier.label}</div>
+                                  </div>
+                                ) : (
+                                  <span className="text-[var(--text-secondary)]">Any time</span>
                                 )}
-                                {formatRupiah(m.inputPricePer1M)}
                               </td>
-                              <td className="px-4 py-4 whitespace-nowrap font-mono text-right text-cyan-600 dark:text-cyan-400">
-                                {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
-                                  <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
-                                    {formatRupiah(m.originalCachePricePer1M)}
-                                  </span>
-                                )}
-                                {formatRupiah(m.cachePricePer1M)}
+                              <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400 align-top">
+                                <div className="space-y-2.5">
+                                  <div>
+                                    {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                      <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                        {formatRupiah(m.originalInputPricePer1M)}
+                                      </span>
+                                    )}
+                                    {formatRupiah(m.inputPricePer1M)}
+                                  </div>
+                                  {m.hasPeakPricing && (
+                                    <div>
+                                      {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                        <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                          {formatRupiah(m.originalInputPricePer1M * 2)}
+                                        </span>
+                                      )}
+                                      {formatRupiah(m.inputPricePer1M * 2)}
+                                    </div>
+                                  )}
+                                  {longPromptTier && (
+                                    <div>
+                                      {longPromptTier.originalInputPricePer1M && (
+                                        <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                          {formatRupiah(longPromptTier.originalInputPricePer1M)}
+                                        </span>
+                                      )}
+                                      {formatRupiah(longPromptTier.inputPricePer1M)}
+                                    </div>
+                                  )}
+                                </div>
                               </td>
-                              <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400">
-                                {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
-                                  <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
-                                    {formatRupiah(m.originalOutputPricePer1M)}
-                                  </span>
-                                )}
-                                {formatRupiah(m.outputPricePer1M)}
+                              <td className="px-4 py-4 whitespace-nowrap font-mono text-right text-cyan-600 dark:text-cyan-400 align-top">
+                                <div className="space-y-2.5">
+                                  <div>
+                                    {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                      <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                        {formatRupiah(m.originalCachePricePer1M)}
+                                      </span>
+                                    )}
+                                    {formatRupiah(m.cachePricePer1M)}
+                                  </div>
+                                  {m.hasPeakPricing && (
+                                    <div>
+                                      {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                        <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                          {formatRupiah(m.originalCachePricePer1M * 2)}
+                                        </span>
+                                      )}
+                                      {formatRupiah(m.cachePricePer1M * 2)}
+                                    </div>
+                                  )}
+                                  {longPromptTier && (
+                                    <div>
+                                      {longPromptTier.originalCachePricePer1M && (
+                                        <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                          {formatRupiah(longPromptTier.originalCachePricePer1M)}
+                                        </span>
+                                      )}
+                                      {formatRupiah(longPromptTier.cachePricePer1M)}
+                                    </div>
+                                  )}
+                                </div>
                               </td>
-                              <td className="px-4 py-4 whitespace-nowrap text-right">
+                              <td className="px-4 py-4 whitespace-nowrap font-mono font-bold text-right text-cyan-600 dark:text-cyan-400 align-top">
+                                <div className="space-y-2.5">
+                                  <div>
+                                    {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                      <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                        {formatRupiah(m.originalOutputPricePer1M)}
+                                      </span>
+                                    )}
+                                    {formatRupiah(m.outputPricePer1M)}
+                                  </div>
+                                  {m.hasPeakPricing && (
+                                    <div>
+                                      {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                        <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                          {formatRupiah(m.originalOutputPricePer1M * 2)}
+                                        </span>
+                                      )}
+                                      {formatRupiah(m.outputPricePer1M * 2)}
+                                    </div>
+                                  )}
+                                  {longPromptTier && (
+                                    <div>
+                                      {longPromptTier.originalOutputPricePer1M && (
+                                        <span className="text-[11px] font-normal line-through text-zinc-400 dark:text-zinc-500 block">
+                                          {formatRupiah(longPromptTier.originalOutputPricePer1M)}
+                                        </span>
+                                      )}
+                                      {formatRupiah(longPromptTier.outputPricePer1M)}
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap text-right align-top">
                                 <div className="inline-flex items-center gap-2">
                                   <button
                                     type="button"
@@ -956,7 +1079,7 @@ export default function AiGatewayClient({
                             </tr>
                             {isExpanded && (
                               <tr className="bg-[var(--surface-secondary)]/40">
-                                <td colSpan={7} className="px-5 py-5">
+                                <td colSpan={8} className="px-5 py-5">
                                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                                     {/* Left: Model Specs */}
                                     <div className="lg:col-span-5 space-y-3 text-xs">
