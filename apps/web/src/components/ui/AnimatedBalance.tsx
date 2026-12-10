@@ -10,30 +10,35 @@ interface AnimatedBalanceProps {
 }
 
 /**
- * Smoothly interpolates Rupiah balance changes using requestAnimationFrame
- * with tabular-nums so digits never jitter horizontally.
- * Skips initial mount hydration changes so first paint has zero flicker.
+ * Smoothly interpolates Rupiah balance using requestAnimationFrame with tabular-nums.
+ * On initial mount with positive balance, rolls from ~88% of target so the formatted
+ * string keeps identical digit count (zero horizontal width shift or glitch).
  */
 export function AnimatedBalance({ value, className }: AnimatedBalanceProps) {
   const [displayValue, setDisplayValue] = useState(value);
   const currentRef = useRef(value);
-  const hasHydratedBalanceRef = useRef(value > 0);
+  const didInitialRollRef = useRef(false);
 
   useEffect(() => {
-    const startValue = currentRef.current;
+    let startValue = currentRef.current;
     const endValue = value;
 
-    // On initial mount/hydration from 0 -> fetched balance, snap cleanly without jitter
-    if (!hasHydratedBalanceRef.current) {
-      hasHydratedBalanceRef.current = true;
-      currentRef.current = endValue;
-      setDisplayValue(endValue);
-      return;
+    if (!didInitialRollRef.current) {
+      didInitialRollRef.current = true;
+      if (endValue > 0) {
+        // Same digit count as endValue so width never shifts during initial roll
+        startValue = Math.floor(endValue * 0.88);
+        currentRef.current = startValue;
+      } else {
+        currentRef.current = endValue;
+        setDisplayValue(endValue);
+        return;
+      }
     }
 
     if (startValue === endValue) return;
 
-    const duration = 420;
+    const duration = 480;
     const startTime = performance.now();
     let frameId: number;
 

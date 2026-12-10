@@ -2,6 +2,7 @@
 
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useEffect, useState } from "react";
+import { AnimatedBalance } from "@/components/ui/AnimatedBalance";
 import { motion, Variants } from "framer-motion";
 import {
   Server,
@@ -854,11 +855,11 @@ export default function DashboardOverview() {
               <div className="flex items-baseline justify-between gap-2">
                 <span
                   className={cn(
-                    "text-xl sm:text-2xl font-bold font-mono tracking-tight truncate",
+                    "text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight truncate",
                     isDark ? "text-white" : "text-slate-900"
                   )}
                 >
-                  {formatRupiah(billingData.balance || 0)}
+                  <AnimatedBalance value={billingData.balance || 0} />
                 </span>
               </div>
               <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>

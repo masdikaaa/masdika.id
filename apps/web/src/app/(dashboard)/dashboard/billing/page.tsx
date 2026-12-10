@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { Receipt, Globe, Clock, CheckCircle, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter, AppWindow, Mail } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah, getCycleText } from "@/lib/billing";
+import { AnimatedBalance } from "@/components/ui/AnimatedBalance";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -697,7 +698,7 @@ export default function CustomerBillingPage() {
                </div>
                <div className={cn("text-[11px] font-bold uppercase tracking-widest mb-1.5", isDark ? "text-zinc-400" : "text-slate-500")}>Available Balance</div>
                <div className={cn("text-3xl sm:text-4xl font-black font-mono tabular-nums text-transparent bg-clip-text break-all leading-tight", isDark ? "bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-400" : "bg-gradient-to-r from-cyan-600 to-blue-600")}>
-                 {loading ? <span className={cn("text-2xl", isDark ? "text-zinc-600" : "text-slate-900")}>Loading...</span> : formatRupiah(data.balance)}
+                 {loading ? <span className={cn("text-2xl", isDark ? "text-zinc-600" : "text-slate-900")}>Loading...</span> : <AnimatedBalance value={data.balance} />}
                </div>
              </div>
 
