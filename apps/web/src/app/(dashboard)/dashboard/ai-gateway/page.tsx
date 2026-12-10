@@ -4035,10 +4035,10 @@ aider --model openai/glm-5.3
             {/* Helipod-matching Pricing & Peak-Time Notice */}
             <div className={cn('px-4 sm:px-5 py-3.5 border-b text-[11px] sm:text-xs space-y-1 leading-relaxed', isDark ? 'border-white/[0.06] bg-[#0a0a0c]/60 text-zinc-400' : 'border-slate-100 bg-slate-50/60 text-slate-600')}>
               <p>
-                Prices are per <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request — it is much cheaper, and it happens automatically.
+                Prices are per <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request, so it is much cheaper and happens automatically.
               </p>
               <p>
-                Models marked <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>peak / off-peak</strong> cost more on weekdays 08:00–11:00 and 13:00–17:00 WIB (09–12 and 14–18 Beijing time).{' '}
+                Models marked <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>peak / off-peak</strong> cost more on weekdays 08:00-11:00 and 13:00-17:00 WIB (09-12 and 14-18 Beijing time).{' '}
                 {isPeakNow ? (
                   <strong className="text-amber-400 font-semibold">It is peak time now.</strong>
                 ) : (

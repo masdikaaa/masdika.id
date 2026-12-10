@@ -821,10 +821,10 @@ export default function AiGatewayClient({
             {/* Helipod-matching Pricing & Peak-Time Notice */}
             <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--border-primary)] bg-[var(--surface-secondary)]/30 text-[11px] sm:text-xs text-[var(--text-secondary)] dark:text-zinc-400 space-y-1 leading-relaxed">
               <p>
-                Prices are per <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request — it is much cheaper, and it happens automatically.
+                Prices are per <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request, so it is much cheaper and happens automatically.
               </p>
               <p>
-                Models marked <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">peak / off-peak</strong> cost more on weekdays 08:00–11:00 and 13:00–17:00 WIB (09–12 and 14–18 Beijing time).{" "}
+                Models marked <strong className="text-[var(--text-primary)] dark:text-zinc-200 font-semibold">peak / off-peak</strong> cost more on weekdays 08:00-11:00 and 13:00-17:00 WIB (09-12 and 14-18 Beijing time).{" "}
                 {isWibPeakTimeNow() ? (
                   <strong className="text-amber-500 dark:text-amber-400 font-semibold">It is peak time now.</strong>
                 ) : (
