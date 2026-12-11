@@ -556,12 +556,12 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
         </div>
 
         {/* Header Action Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 w-full lg:w-auto">
           <button
             onClick={() => fetchDatabase(false)}
             disabled={refreshing}
             className={cn(
-              "px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer",
+              "w-full sm:w-auto justify-center px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             )}
             title="Refresh metrics & status"
@@ -584,7 +584,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
                 })}
                 disabled={actionLoading || isProvisioning || isSuspended}
                 className={cn(
-                  "px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                  "w-full sm:w-auto justify-center px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                   isDark ? "bg-white/5 border-white/10 text-zinc-300 hover:text-white" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                 )}
                 title={isInitializing ? "Database engine is initializing..." : isSuspended ? "Database is suspended" : "Restart container"}
@@ -603,7 +603,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
                 })}
                 disabled={actionLoading || isInitializing || isSuspended}
                 className={cn(
-                  "px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                  "w-full sm:w-auto justify-center px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                   isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20" : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
                 )}
                 title={isInitializing ? "Database engine is initializing..." : isSuspended ? "Database is suspended" : "Stop container"}
@@ -624,7 +624,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
               })}
               disabled={actionLoading || isInitializing || isSuspended}
               className={cn(
-                "px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                "w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                 isDark ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25" : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
               )}
               title={isInitializing ? "Database engine is initializing..." : isSuspended ? "Database is suspended" : "Start container"}
@@ -639,7 +639,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
             onClick={() => setScaleModalOpen(true)}
             disabled={isInitializing || isSuspended}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed",
+              "w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed",
               isDark
                 ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/30"
                 : "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200"
@@ -655,7 +655,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
             onClick={() => setImportModalOpen(true)}
             disabled={isInitializing || isSuspended}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed",
+              "w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed",
               isDark
                 ? "bg-white/5 border-white/10 text-zinc-200 hover:text-white hover:bg-white/10"
                 : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
@@ -670,7 +670,10 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
           <button
             onClick={handleDownloadDump}
             disabled={isInitializing || isSuspended}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className={cn(
+              "w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+              db.status !== "RUNNING" && "col-span-2 sm:col-span-1"
+            )}
             title={isInitializing ? "Database engine is still initializing..." : transferUi.exportTitle}
           >
             <Download className="w-3.5 h-3.5" />
@@ -788,14 +791,14 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
 
           {/* Connection Credentials Card */}
           <div className={cn("rounded-2xl border p-5 sm:p-6 transition-all", isDark ? "bg-[#09090b] border-white/[0.08] shadow-2xs" : "bg-white border-slate-200/90 shadow-2xs")}>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-4">
               <div className="flex items-center gap-2">
-                <Database className="w-4 h-4 text-cyan-400" />
-                <h2 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                <h2 className={cn("text-base font-bold whitespace-nowrap", isDark ? "text-white" : "text-slate-900")}>
                   Connection Credentials
                 </h2>
               </div>
-              <span className={cn("text-xs font-medium", isDark ? "text-zinc-500" : "text-slate-400")}>
+              <span className={cn("text-xs font-medium whitespace-nowrap", isDark ? "text-zinc-500" : "text-slate-400")}>
                 Public TCP NodePort
               </span>
             </div>
