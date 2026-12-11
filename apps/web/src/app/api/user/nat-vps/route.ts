@@ -278,6 +278,15 @@ export async function POST(req: NextRequest) {
       console.error('[NAT VPS Provisioning Rollback] K8s error:', k8sErr);
       await deleteNatVpsResources(created.vps).catch(() => {});
       await prisma.$transaction(async (tx) => {
+        await tx.invoice
+          .deleteMany({
+            where: {
+              userId: user.id,
+              type: 'NAT_VPS',
+              details: { contains: `"natVpsServiceId":${created.vps.id}` },
+            },
+          })
+          .catch(() => {});
         await tx.natVpsService.delete({ where: { id: created.vps.id } }).catch(() => {});
         await tx.user.update({
           where: { id: user.id },

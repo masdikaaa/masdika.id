@@ -98,10 +98,10 @@ const DF_SHIM = `#!/bin/sh
 MODE="k"
 for a in "$@"; do
   case "$a" in
-    -h|--human-readable) MODE="h" ;;
-    -m|--megabytes) MODE="m" ;;
-    -k|--kilobytes) MODE="k" ;;
-    -B1) MODE="b" ;;
+    -h|--human-readable|-Ph) MODE="h" ;;
+    -m|--megabytes|-Pm) MODE="m" ;;
+    -k|--kilobytes|-Pk) MODE="k" ;;
+    -B1|-PB1) MODE="b" ;;
   esac
 done
 
