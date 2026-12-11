@@ -80,6 +80,13 @@ export function AiTopModelsRanking({
     return `Rp ${val.toLocaleString('id-ID')}`;
   };
 
+  const formatLatency = (ms: number) => {
+    if (!ms || ms <= 0) return '-';
+    return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms} ms`;
+  };
+
+  const formatTps = (tps?: number) => (tps && tps > 0 ? `${tps.toFixed(1)} tok/s` : '-');
+
   // Reset page when search or sortBy changes
   useEffect(() => {
     setCurrentPage(1);
@@ -418,7 +425,7 @@ export function AiTopModelsRanking({
                   { id: 'tokens', label: 'Tokens', icon: Zap },
                   { id: 'revenue', label: 'Revenue', icon: DollarSign },
                   { id: 'profit', label: 'Profit', icon: TrendingUp },
-                  { id: 'tps', label: 'Speed (TPS)', icon: Gauge },
+                  { id: 'tps', label: 'Speed', icon: Gauge },
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -476,8 +483,7 @@ export function AiTopModelsRanking({
                     <th className="py-3 px-3 w-48">Traffic &amp; Share</th>
                     <th className="py-3 px-3">Token Consumption</th>
                     <th className="py-3 px-3">Financials (Rev / Profit)</th>
-                    <th className="py-3 px-3 w-24 text-right">Avg Latency</th>
-                    <th className="py-3 px-3 w-28 text-right">Speed (TPS)</th>
+                    <th className="py-3 px-3 w-36 text-right whitespace-nowrap">Performance</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -617,27 +623,25 @@ export function AiTopModelsRanking({
                           </div>
                         </td>
 
-                        {/* Avg Latency */}
-                        <td className="py-3.5 px-3 text-right">
-                          <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                            {item.avgLatencyMs} ms
-                          </span>
-                        </td>
-
-                        {/* Avg Tokens Per Second */}
-                        <td className="py-3.5 px-3 text-right">
-                          {item.avgTps && item.avgTps > 0 ? (
-                            <div className="flex flex-col items-end gap-0.5">
-                              <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
-                                {item.avgTps} tok/s
-                              </span>
-                              <span className="text-[10px] font-mono text-zinc-500">
-                                {(item.tpsSamples ?? 0).toLocaleString('id-ID')} samples
+                        {/* Performance: Latency + Speed */}
+                        <td className="py-3.5 px-3">
+                          <div className="flex flex-col items-end gap-1 font-mono text-[11px] whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] text-zinc-500">Latency</span>
+                              <span className={cn('font-bold tabular-nums', isDark ? 'text-white' : 'text-slate-900')}>
+                                {formatLatency(item.avgLatencyMs)}
                               </span>
                             </div>
-                          ) : (
-                            <span className="text-[11px] font-mono text-zinc-500">-</span>
-                          )}
+                            <div
+                              className="flex items-center gap-2"
+                              title={item.tpsSamples ? `Based on ${item.tpsSamples.toLocaleString('en-US')} requests (last 7 days)` : undefined}
+                            >
+                              <span className="text-[10px] text-zinc-500">Speed</span>
+                              <span className="font-bold tabular-nums text-cyan-400">
+                                {formatTps(item.avgTps)}
+                              </span>
+                            </div>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -724,15 +728,15 @@ export function AiTopModelsRanking({
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-zinc-500 block">Avg Latency</span>
-                        <span className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>
-                          {item.avgLatencyMs} ms
+                        <span className="text-[10px] text-zinc-500 block">Latency</span>
+                        <span className={cn('font-bold tabular-nums', isDark ? 'text-white' : 'text-slate-900')}>
+                          {formatLatency(item.avgLatencyMs)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-zinc-500 block">Speed (TPS)</span>
-                        <span className="font-bold text-emerald-400">
-                          {item.avgTps && item.avgTps > 0 ? `${item.avgTps} tok/s` : '-'}
+                        <span className="text-[10px] text-zinc-500 block">Speed</span>
+                        <span className="font-bold tabular-nums text-cyan-400">
+                          {formatTps(item.avgTps)}
                         </span>
                       </div>
                     </div>
