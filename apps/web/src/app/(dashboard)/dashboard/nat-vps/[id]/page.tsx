@@ -297,10 +297,25 @@ export default function NatVpsDetailPage() {
 
   useEffect(() => {
     fetchDetail();
-    const intervalMs = isBuildingState ? 3000 : hasPendingDomains ? 5000 : 10000;
+    const intervalMs = isBuildingState
+      ? 3000
+      : activeTab === "monitoring"
+      ? 4000
+      : hasPendingDomains
+      ? 5000
+      : 10000;
     const timer = setInterval(fetchDetail, intervalMs);
     return () => clearInterval(timer);
-  }, [fetchDetail, isBuildingState, hasPendingDomains]);
+  }, [fetchDetail, isBuildingState, hasPendingDomains, activeTab]);
+
+  // Grab a second sample quickly on the Monitoring tab so RX/TX Kbps delta and chart lines appear right away
+  useEffect(() => {
+    if (activeTab !== "monitoring" || isBuildingState || metricsHistory.length !== 1) return;
+    const quickTimer = setTimeout(() => {
+      fetchDetail();
+    }, 1500);
+    return () => clearTimeout(quickTimer);
+  }, [activeTab, isBuildingState, metricsHistory.length, fetchDetail]);
 
   const copyText = (key: string, value: string, label: string) => {
     navigator.clipboard.writeText(value);

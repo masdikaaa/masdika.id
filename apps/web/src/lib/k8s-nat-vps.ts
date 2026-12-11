@@ -1444,21 +1444,23 @@ export async function getNatVpsMetrics(vps: {
   let rxBytes = 0;
   let txBytes = 0;
   try {
+    const cgroupMemExpr =
+      'if [ -r /sys/fs/cgroup/memory.current ]; then cur=$(cat /sys/fs/cgroup/memory.current); inact=$(awk \'/^inactive_file /{print $2}\' /sys/fs/cgroup/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then cur=$(cat /sys/fs/cgroup/memory/memory.usage_in_bytes); inact=$(awk \'/^total_inactive_file /{print $2}\' /sys/fs/cgroup/memory/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); else echo 0; fi';
     const { stdout } = await execNatVpsCommand(
       vps,
-      `df -B1 /root 2>/dev/null | awk 'NR==2{print $3}'; awk '/eth0|ens|enp/{gsub(/:/," "); print $2, $10}' /proc/net/dev 2>/dev/null | head -n 1; free -m 2>/dev/null | awk 'NR==2{print $3}'`
+      `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; awk 'NR>2 && $1 !~ /^lo:/{gsub(/:/," "); print $2, $10; exit}' /proc/net/dev 2>/dev/null; ${cgroupMemExpr}`
     );
     const lines = stdout.trim().split('\n');
-    const diskBytes = parseInt(lines[0] || '0', 10);
-    if (!isNaN(diskBytes)) diskUsedGb = Number((diskBytes / (1024 * 1024 * 1024)).toFixed(2));
+    const diskKb = parseInt(lines[0] || '0', 10);
+    if (!isNaN(diskKb)) diskUsedGb = Number(((diskKb * 1024) / (1024 * 1024 * 1024)).toFixed(2));
     const netParts = (lines[1] || '').trim().split(/\s+/);
     if (netParts.length >= 2) {
       rxBytes = parseInt(netParts[0] || '0', 10) || 0;
       txBytes = parseInt(netParts[1] || '0', 10) || 0;
     }
-    const execMemMb = parseInt(lines[2] || '0', 10);
-    if (!isNaN(execMemMb) && execMemMb > 0) {
-      memoryUsedMb = Math.min(vps.memoryMb, Math.max(memoryUsedMb, execMemMb));
+    const cgroupMemMb = parseInt(lines[2] || '0', 10);
+    if (memoryUsedMb === 0 && !isNaN(cgroupMemMb) && cgroupMemMb > 0) {
+      memoryUsedMb = Math.min(vps.memoryMb, cgroupMemMb);
     }
   } catch {
     // pod exec optional
