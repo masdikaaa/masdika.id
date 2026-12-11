@@ -99,7 +99,7 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
     publicIp: map.get('nat_vps_public_ip') || '202.10.40.24',
     localIp: map.get('nat_vps_local_ip') || '192.168.79.24',
     namespace: map.get('nat_vps_namespace') || 'nat-vps',
-    storageClass: map.get('nat_vps_storage_class') || undefined,
+    storageClass: map.get('nat_vps_storage_class') || 'nat-vps-xfs',
     maxInstances: parseInt(map.get('nat_vps_max_instances') || '80', 10),
     maxCpu: parseFloat(map.get('nat_vps_max_cpu') || '32.0'),
     maxRamGb: parseFloat(map.get('nat_vps_max_ram_gb') || '31.0'),
