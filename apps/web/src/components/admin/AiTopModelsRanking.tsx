@@ -721,7 +721,7 @@ export function AiTopModelsRanking({
                           {formatTokenNumber(item.totalTokens)}
                         </span>
                       </div>
-                      <div>
+                      <div className="text-right">
                         <span className="text-[10px] text-zinc-500 block">Revenue</span>
                         <span className="font-bold text-cyan-400">
                           {formatRp(item.revenueRp)}
@@ -733,7 +733,7 @@ export function AiTopModelsRanking({
                           {formatLatency(item.avgLatencyMs)}
                         </span>
                       </div>
-                      <div>
+                      <div className="text-right">
                         <span className="text-[10px] text-zinc-500 block">Speed</span>
                         <span className="font-bold tabular-nums text-cyan-400">
                           {formatTps(item.avgTps)}
