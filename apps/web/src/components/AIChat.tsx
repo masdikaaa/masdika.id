@@ -118,6 +118,12 @@ export function AIChat() {
   const [showConfirmEnd, setShowConfirmEnd] = useState(false);
   const [inputWarning, setInputWarning] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const prevMsgSigRef = useRef<{ count: number; lastId: string | null; lastLen: number }>({
+    count: 0,
+    lastId: null,
+    lastLen: 0,
+  });
 
   // Session/registration state
   const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null);
@@ -131,13 +137,13 @@ export function AIChat() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  
+
   // Verification state
   const [requiresVerification, setRequiresVerification] = useState(false);
   const [verificationOtp, setVerificationOtp] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [tempSessionId, setTempSessionId] = useState('');
-  
+
   // New Verification UI state
   const [otpValues, setOtpValues] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -178,7 +184,7 @@ export function AIChat() {
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout;
-    
+
     if (isOpen && isRegistered && sessionInfo?.sessionId) {
       intervalId = setInterval(async () => {
         try {
@@ -193,9 +199,9 @@ export function AIChat() {
                 timestamp: new Date(m.createdAt).getTime(),
                 isAdmin: m.isAdmin
               }));
-              
+
               setMessages(prev => [...prev, ...newMessages]);
-              
+
               // Update last sync time based on the latest message received
               const latestTime = Math.max(...newMessages.map((m: any) => m.timestamp));
               lastSyncTimeRef.current = latestTime;
@@ -206,7 +212,7 @@ export function AIChat() {
         }
       }, 3000);
     }
-    
+
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
@@ -240,12 +246,12 @@ export function AIChat() {
       }
       setOtpValues(newValues);
       setVerificationOtp(newValues.join(''));
-      
+
       const nextFocus = Math.min(index + pastedData.length, 5);
       otpRefs.current[nextFocus]?.focus();
       return;
     }
-    
+
     // Handle single character
     const newValues = [...otpValues];
     newValues[index] = value.replace(/\D/g, '');
@@ -306,7 +312,7 @@ export function AIChat() {
       }
     }
     setMessages([initialGreeting]);
-   
+
   }, []);
 
   // Save to localStorage whenever messages change
@@ -321,7 +327,26 @@ export function AIChat() {
         timestamp: Date.now()
       }));
     }
-    scrollToBottom('smooth');
+    const last = messages[messages.length - 1];
+    const sig = {
+      count: messages.length,
+      lastId: last?.id ?? null,
+      lastLen: last?.content?.length ?? 0,
+    };
+    const prev = prevMsgSigRef.current;
+    const changed =
+      sig.count !== prev.count ||
+      sig.lastId !== prev.lastId ||
+      sig.lastLen !== prev.lastLen;
+    prevMsgSigRef.current = sig;
+
+    if (!changed || messages.length === 0) return;
+
+    const el = messagesContainerRef.current;
+    const isNearBottom = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (prev.count === 0 || isNearBottom) {
+      scrollToBottom(prev.count === 0 ? 'auto' : 'smooth');
+    }
   }, [messages]);
 
   // Scroll to bottom when chat is opened
@@ -418,7 +443,7 @@ export function AIChat() {
       toast.error('Please enter the 6-digit verification code.');
       return;
     }
-    
+
     setIsVerifying(true);
     try {
       const res = await fetch('/api/chat/verify', {
@@ -430,7 +455,7 @@ export function AIChat() {
         }),
       });
       const data = await res.json();
-      
+
       if (!res.ok) {
         toast.error(data.error || 'Verification failed.');
         setIsVerifying(false);
@@ -506,7 +531,7 @@ export function AIChat() {
       localStorage.removeItem(STORAGE_KEY_SESSION);
       localStorage.removeItem(STORAGE_KEY_MESSAGES);
     }
-   
+
   }, [sessionInfo]);
 
   const handleClearChat = () => {
@@ -561,7 +586,7 @@ export function AIChat() {
       audioChunksRef.current = [];
 
       // Stop any playing audio while recording
-      audioCtxRef.current?.suspend().catch(() => {});
+      audioCtxRef.current?.suspend().catch(() => { });
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -572,19 +597,19 @@ export function AIChat() {
       mediaRecorder.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         setIsTranscribing(true);
-        
+
         try {
           const formData = new FormData();
           formData.append('file', audioBlob, 'recording.webm');
           if (sessionInfo?.sessionId) {
             formData.append('sessionId', sessionInfo.sessionId);
           }
-          
+
           const res = await fetch('/api/chat/transcribe', {
             method: 'POST',
             body: formData,
           });
-          
+
           const data = await res.json();
           if (res.ok && data.text) {
             setInputValue(data.text);
@@ -724,7 +749,7 @@ export function AIChat() {
       const contentType = response.headers.get('content-type');
       if (contentType && contentType.includes('application/json')) {
         const jsonResponse = await response.json();
-        
+
         if (jsonResponse.adminOnline) {
           // Remove the placeholder message since the admin will reply via sync
           setMessages(prev => prev.filter(msg => msg.id !== modelMsgId));
@@ -803,11 +828,11 @@ export function AIChat() {
         prev.map(msg =>
           msg.id === modelMsgId
             ? {
-                ...msg,
-                content: isTimeout
-                  ? 'Request timed out (1 hours). The AI server is too busy, please try again shortly.'
-                  : 'Sorry, a network error occurred. Please try again later.',
-              }
+              ...msg,
+              content: isTimeout
+                ? 'Request timed out (1 hours). The AI server is too busy, please try again shortly.'
+                : 'Sorry, a network error occurred. Please try again later.',
+            }
             : msg
         )
       );
@@ -925,7 +950,7 @@ export function AIChat() {
             <AnimatePresence mode="wait">
               {!isRegistered ? (
                 /* Registration Form / Verification Form */
-                <motion.div 
+                <motion.div
                   key="auth-forms"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -934,7 +959,7 @@ export function AIChat() {
                   className="overflow-y-auto p-4 sm:p-5 flex flex-col hide-scrollbar"
                 >
                   <div className="shrink-0">
-                    
+
                     <AnimatePresence mode="wait">
                       {requiresVerification ? (
                         /* Verification Form */
@@ -945,359 +970,364 @@ export function AIChat() {
                           exit={{ opacity: 0, scale: 0.95 }}
                           transition={{ duration: 0.2 }}
                         >
-                      <div className="mb-4">
-                        <div className="flex items-center gap-3 mb-2.5">
-                          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
-                            <Mail size={18} strokeWidth={2} />
-                          </div>
-                          <div>
-                            <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-500 dark:text-cyan-400 block">
-                              Security Check
-                            </span>
-                            <h3 className={cn("font-bold text-base tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-                              Verify Your Email
-                            </h3>
-                          </div>
-                        </div>
-                        <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-                          We sent a 6-digit verification code to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{regEmail}</strong>.
-                        </p>
-                      </div>
-
-                      <div className="space-y-3.5">
-                        <div className="flex justify-between gap-1.5 sm:gap-2">
-                          {otpValues.map((digit, idx) => (
-                            <input
-                              key={idx}
-                              ref={(el) => { otpRefs.current[idx] = el; }}
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={6} // Allow pasting
-                              value={digit}
-                              onChange={(e) => handleOtpChange(idx, e.target.value)}
-                              onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                              className={cn("w-full h-11 border rounded-xl text-center text-base font-bold text-cyan-400 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] border-[var(--border-primary)]" : "bg-slate-50 border-slate-200 text-cyan-600")}
-                            />
-                          ))}
-                        </div>
-
-                        <div className="text-center">
-                          {otpTimeLeft > 0 ? (
-                            <p className="text-[11px] text-zinc-400">
-                              Code expires in <span className="text-cyan-400 font-mono font-semibold">{formatOtpTime(otpTimeLeft)}</span>
-                            </p>
-                          ) : (
-                            <p className="text-[11px] text-red-400">
-                              Verification code expired. Please request a new one.
-                            </p>
-                          )}
-                        </div>
-
-                        <button
-                          onClick={handleVerify}
-                          disabled={isVerifying || verificationOtp.length !== 6}
-                          className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden"
-                        >
-                          <AnimatePresence>
-                            {isVerifying ? (
-                              <motion.div
-                                key="verifying"
-                                initial={{ opacity: 0, y: -20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 20 }}
-                                transition={{ duration: 0.2 }}
-                                className="absolute inset-0 flex items-center justify-center gap-2"
-                              >
-                                <Loader2 size={15} className="animate-spin" />
-                                <span>Verifying...</span>
-                              </motion.div>
-                            ) : (
-                              <motion.div
-                                key="idle"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -20 }}
-                                transition={{ duration: 0.2 }}
-                                className="absolute inset-0 flex items-center justify-center gap-2"
-                              >
-                                <CheckCircle size={15} />
-                                <span>Verify & Start Session</span>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </button>
-
-                        <button
-                          onClick={() => setRequiresVerification(false)}
-                          disabled={isVerifying}
-                          className="w-full py-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
-                        >
-                          Change Email / Go Back
-                        </button>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    /* Registration Form */
-                    <motion.div
-                      key="register"
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <div className={cn("p-3.5 rounded-xl border mb-4", isDark ? "bg-[var(--surface-secondary)]/70 border-[var(--border-primary)]" : "bg-slate-50 border-slate-200/80")}>
-                        <div className="flex items-start gap-3">
-                          <div className={cn("w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5", isDark ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
-                            <Headset size={17} strokeWidth={2} />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className={cn("font-bold text-xs sm:text-sm leading-snug mb-1", isDark ? "text-white" : "text-slate-900")}>
-                              Start a Support or Architecture Chat
-                            </h4>
-                            <p className={cn("text-[11px] leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
-                              Ask about Cloud VPS, 1-Click Apps, DevOps consulting, or connect with an engineer.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        {/* Name */}
-                        <div>
-                          <label className={cn("block text-[11px] font-semibold mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
-                            Full Name
-                          </label>
-                          <div className="relative">
-                            <UserCircle size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-                            <input
-                              type="text"
-                              value={regName}
-                              onChange={(e) => { setRegName(e.target.value); if (regErrors.name) setRegErrors(p => ({...p, name: undefined})); }}
-                              placeholder="e.g. Budi Santoso"
-                              maxLength={100}
-                              className={cn("w-full border rounded-xl py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] text-white placeholder-zinc-500" : "bg-white text-slate-900 placeholder-slate-400", regErrors.name ? 'border-red-500/50' : (isDark ? 'border-[var(--border-primary)]' : 'border-slate-200'))}
-                            />
-                          </div>
-                          {regErrors.name && <p className="text-[11px] text-red-400 mt-1 pl-1">{regErrors.name}</p>}
-                        </div>
-
-                        {/* Email */}
-                        <div>
-                          <label className={cn("block text-[11px] font-semibold mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
-                            Work or Active Email
-                          </label>
-                          <div className="relative">
-                            <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-                            <input
-                              type="email"
-                              value={regEmail}
-                              onChange={(e) => { setRegEmail(e.target.value); if (regErrors.email) setRegErrors(p => ({...p, email: undefined})); }}
-                              placeholder="name@company.com"
-                              maxLength={254}
-                              className={cn("w-full border rounded-xl py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] text-white placeholder-zinc-500" : "bg-white text-slate-900 placeholder-slate-400", regErrors.email ? 'border-red-500/50' : (isDark ? 'border-[var(--border-primary)]' : 'border-slate-200'))}
-                            />
-                          </div>
-                          {regErrors.email && <p className="text-[11px] text-red-400 mt-1 pl-1">{regErrors.email}</p>}
-                        </div>
-
-                        {/* Phone */}
-                        <div>
-                          <label className={cn("block text-[11px] font-semibold mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
-                            WhatsApp Number
-                          </label>
-                          <div className="relative">
-                            <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-                            <input
-                              type="tel"
-                              value={regPhone}
-                              onChange={(e) => { setRegPhone(e.target.value); if (regErrors.phone) setRegErrors(p => ({...p, phone: undefined})); }}
-                              placeholder="0812xxxxxxxx"
-                              maxLength={15}
-                              className={cn("w-full border rounded-xl py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] text-white placeholder-zinc-500" : "bg-white text-slate-900 placeholder-slate-400", regErrors.phone ? 'border-red-500/50' : (isDark ? 'border-[var(--border-primary)]' : 'border-slate-200'))}
-                            />
-                          </div>
-                          {regErrors.phone && <p className="text-[11px] text-red-400 mt-1 pl-1">{regErrors.phone}</p>}
-                        </div>
-
-                        <button
-                          onClick={handleRegister}
-                          disabled={isRegistering}
-                          className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden mt-2 shadow-[0_8px_20px_rgba(34,211,238,0.2)]"
-                        >
-                          <AnimatePresence>
-                            {isRegistering ? (
-                              <motion.div
-                                key="starting"
-                                initial={{ opacity: 0, y: -20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 20 }}
-                                transition={{ duration: 0.2 }}
-                                className="absolute inset-0 flex items-center justify-center gap-2"
-                              >
-                                <Loader2 size={15} className="animate-spin" />
-                                <span>Connecting...</span>
-                              </motion.div>
-                            ) : (
-                              <motion.div
-                                key="idle"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -20 }}
-                                transition={{ duration: 0.2 }}
-                                className="absolute inset-0 flex items-center justify-center gap-2"
-                              >
-                                <Send size={14} />
-                                <span>Start Conversation</span>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                  </AnimatePresence>
-                  
-                  <p className={cn("text-[10px] text-center mt-3.5 pt-3 border-t leading-relaxed", isDark ? "text-zinc-500 border-[var(--border-primary)]" : "text-slate-400 border-slate-100")}>
-                    A copy of the chat transcript will be sent to your email when the session ends.
-                  </p>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div 
-                key="chat-messages"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.3 }}
-                className="flex-1 flex flex-col min-h-0"
-              >
-                {/* Messages Area */}
-                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 hide-scrollbar">
-                  {messages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div className={`flex gap-2 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                        <div className={cn("flex-shrink-0 w-6 h-6 mt-1 rounded-full flex items-center justify-center overflow-hidden border", msg.role === 'user' ? (isDark ? 'bg-[#0f172a] border-cyan-500/20' : 'bg-slate-100 border-slate-200') : (isDark ? 'bg-[#0F3B4A] border-cyan-400' : 'bg-cyan-50 border-cyan-500'))}>
-                          {msg.role === 'user' ? (
-                            <img
-                              referrerPolicy="no-referrer"
-                              src={`/api/avatar?email=${encodeURIComponent(sessionInfo?.email || '')}&name=${encodeURIComponent(sessionInfo?.name || 'U')}`}
-                              alt="User"
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                              decoding="async"
-                              onError={(e) => {
-                                const target = e.currentTarget;
-                                if (!target.src.includes('fallback=1')) {
-                                  target.src = `/api/avatar?fallback=1&email=${encodeURIComponent(sessionInfo?.email || '')}&name=${encodeURIComponent(sessionInfo?.name || 'U')}`;
-                                }
-                              }}
-                            />
-                          ) : msg.isAdmin ? (
-                            <Headset size={12} className="text-cyan-400" strokeWidth={2.5} />
-                          ) : (
-                            <Bot size={12} className="text-cyan-400" strokeWidth={2.5} />
-                          )}
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          {msg.isAdmin && (
-                            <span className="text-[10px] text-cyan-400 font-semibold mb-1 ml-1 tracking-wide uppercase">
-                              Masdika Support
-                            </span>
-                          )}
-                          {msg.role === 'user' ? (
-                            <div className="p-3 rounded-2xl text-sm bg-cyan-600/80 text-white rounded-tr-none break-words min-w-0">
-                              {msg.content}
+                          <div className="mb-4">
+                            <div className="flex items-center gap-3 mb-2.5">
+                              <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
+                                <Mail size={18} strokeWidth={2} />
+                              </div>
+                              <div>
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-500 dark:text-cyan-400 block">
+                                  Security Check
+                                </span>
+                                <h3 className={cn("font-bold text-base tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+                                  Verify Your Email
+                                </h3>
+                              </div>
                             </div>
-                          ) : msg.content ? (
-                            <div
-                              className={cn("p-3 rounded-2xl text-sm rounded-tl-none prose prose-sm max-w-none min-w-0 overflow-x-auto", isDark ? "bg-[var(--surface-secondary)] border border-[var(--border-primary)] text-gray-200 prose-invert" : "bg-slate-100 text-slate-800")}
-                              dangerouslySetInnerHTML={{ __html: parseMarkdown(msg.content) }}
-                            />
-                          ) : (
-                            // Empty placeholder while streaming starts
-                            <div className={cn("p-3 rounded-2xl text-sm rounded-tl-none italic", isDark ? "bg-[var(--surface-secondary)] border border-cyan-500/20 text-gray-500" : "bg-slate-100 text-slate-400")}>
-                              <Loader2 size={14} className="animate-spin text-cyan-400 inline mr-2" />
-                              Typing...
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {isLoading && (
-                    <div className="flex justify-start">
-                      <div className="flex gap-2 max-w-[80%] flex-row">
-                        <div className={cn("flex-shrink-0 w-6 h-6 mt-1 rounded-full flex items-center justify-center border", isDark ? "bg-[#0F3B4A] border-cyan-400" : "bg-cyan-50 border-cyan-500")}>
-                          <Bot size={12} className="text-cyan-400" strokeWidth={2.5} />
-                        </div>
-                        <div className={cn("p-3 rounded-2xl rounded-tl-none text-sm flex items-center gap-2", isDark ? "bg-[var(--surface-secondary)] border border-cyan-500/20 text-gray-200" : "bg-slate-100 text-slate-700")}>
-                          <Loader2 size={14} className="animate-spin text-cyan-400" />
-                          Please Wait...
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
+                            <p className={cn("text-xs leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
+                              We sent a 6-digit verification code to <strong className={isDark ? "text-zinc-200" : "text-slate-700"}>{regEmail}</strong>.
+                            </p>
+                          </div>
 
-                {/* Input Area */}
-                <div className={cn("p-3 border-t backdrop-blur-sm", isDark ? "border-[var(--border-primary)] bg-[var(--surface-secondary)]" : "border-slate-200 bg-white")}>
-                  {inputWarning && (
-                    <div className="flex items-center gap-1.5 mb-2 px-1 text-xs text-cyan-400">
-                      <AlertTriangle size={12} />
-                      <span>{inputWarning}</span>
-                    </div>
-                  )}
-                  <div className="relative flex items-center">
-                    <input
-                      type="text"
-                      value={inputValue}
-                      onChange={(e) => {
-                        const val = e.target.value.substring(0, MAX_INPUT_LENGTH);
-                        setInputValue(val);
-                        if (inputWarning) setInputWarning(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) handleSendMessage();
-                      }}
-                      placeholder="Type a message..."
-                      maxLength={MAX_INPUT_LENGTH}
-                      className={cn("w-full border rounded-full py-2 pl-4 pr-20 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all", isDark ? "bg-[var(--surface)] border-[var(--border-primary)] text-white placeholder-gray-500" : "bg-slate-100 border-slate-200 text-slate-900 placeholder-slate-400")}
-                    />
-                    <div className="absolute right-2 flex items-center gap-1">
-                      <button
-                        onClick={toggleRecording}
-                        disabled={isLoading || isTranscribing}
-                        title={isRecording ? "Stop recording" : "Record voice note"}
-                        className={`p-1.5 rounded-full transition-colors ${
-                          isRecording 
-                            ? 'bg-red-500 text-white animate-pulse' 
-                            : 'text-gray-400 hover:text-cyan-400 hover:bg-white/5'
-                        } disabled:opacity-50 disabled:cursor-not-allowed`}
-                      >
-                        {isTranscribing ? <Loader2 size={14} className="animate-spin" /> : (isRecording ? <MicOff size={14} /> : <Mic size={14} />)}
-                      </button>
-                      <button
-                        onClick={handleSendMessage}
-                        disabled={!inputValue.trim() || isLoading}
-                        aria-label="Send message"
-                        className="p-1.5 bg-gradient-to-tr from-cyan-400 to-cyan-500 rounded-full text-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-transform"
-                      >
-                        <Send size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                  {inputValue.length > MAX_INPUT_LENGTH * 0.8 && (
-                    <p className="text-right text-xs text-gray-500 mt-1 pr-1">
-                      {inputValue.length}/{MAX_INPUT_LENGTH}
+                          <div className="space-y-3.5">
+                            <div className="flex justify-between gap-1.5 sm:gap-2">
+                              {otpValues.map((digit, idx) => (
+                                <input
+                                  key={idx}
+                                  ref={(el) => { otpRefs.current[idx] = el; }}
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={6} // Allow pasting
+                                  value={digit}
+                                  onChange={(e) => handleOtpChange(idx, e.target.value)}
+                                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                                  className={cn("w-full h-11 border rounded-xl text-center text-base font-bold text-cyan-400 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] border-[var(--border-primary)]" : "bg-slate-50 border-slate-200 text-cyan-600")}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="text-center">
+                              {otpTimeLeft > 0 ? (
+                                <p className="text-[11px] text-zinc-400">
+                                  Code expires in <span className="text-cyan-400 font-mono font-semibold">{formatOtpTime(otpTimeLeft)}</span>
+                                </p>
+                              ) : (
+                                <p className="text-[11px] text-red-400">
+                                  Verification code expired. Please request a new one.
+                                </p>
+                              )}
+                            </div>
+
+                            <button
+                              onClick={handleVerify}
+                              disabled={isVerifying || verificationOtp.length !== 6}
+                              className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden"
+                            >
+                              <AnimatePresence>
+                                {isVerifying ? (
+                                  <motion.div
+                                    key="verifying"
+                                    initial={{ opacity: 0, y: -20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 20 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="absolute inset-0 flex items-center justify-center gap-2"
+                                  >
+                                    <Loader2 size={15} className="animate-spin" />
+                                    <span>Verifying...</span>
+                                  </motion.div>
+                                ) : (
+                                  <motion.div
+                                    key="idle"
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -20 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="absolute inset-0 flex items-center justify-center gap-2"
+                                  >
+                                    <CheckCircle size={15} />
+                                    <span>Verify & Start Session</span>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </button>
+
+                            <button
+                              onClick={() => setRequiresVerification(false)}
+                              disabled={isVerifying}
+                              className="w-full py-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+                            >
+                              Change Email / Go Back
+                            </button>
+                          </div>
+                        </motion.div>
+                      ) : (
+                        /* Registration Form */
+                        <motion.div
+                          key="register"
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.95 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <div className={cn("p-3.5 rounded-xl border mb-4", isDark ? "bg-[var(--surface-secondary)]/70 border-[var(--border-primary)]" : "bg-slate-50 border-slate-200/80")}>
+                            <div className="flex items-start gap-3">
+                              <div className={cn("w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5", isDark ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
+                                <Headset size={17} strokeWidth={2} />
+                              </div>
+                              <div className="min-w-0">
+                                <h4 className={cn("font-bold text-xs sm:text-sm leading-snug mb-1", isDark ? "text-white" : "text-slate-900")}>
+                                  Start a Support or Architecture Chat
+                                </h4>
+                                <p className={cn("text-[11px] leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
+                                  Ask about Cloud VPS, 1-Click Apps, DevOps consulting, or connect with an engineer.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {/* Name */}
+                            <div>
+                              <label className={cn("block text-[11px] font-semibold mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
+                                Full Name
+                              </label>
+                              <div className="relative">
+                                <UserCircle size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <input
+                                  type="text"
+                                  value={regName}
+                                  onChange={(e) => { setRegName(e.target.value); if (regErrors.name) setRegErrors(p => ({ ...p, name: undefined })); }}
+                                  placeholder="e.g. Budi Santoso"
+                                  maxLength={100}
+                                  className={cn("w-full border rounded-xl py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] text-white placeholder-zinc-500" : "bg-white text-slate-900 placeholder-slate-400", regErrors.name ? 'border-red-500/50' : (isDark ? 'border-[var(--border-primary)]' : 'border-slate-200'))}
+                                />
+                              </div>
+                              {regErrors.name && <p className="text-[11px] text-red-400 mt-1 pl-1">{regErrors.name}</p>}
+                            </div>
+
+                            {/* Email */}
+                            <div>
+                              <label className={cn("block text-[11px] font-semibold mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
+                                Work or Active Email
+                              </label>
+                              <div className="relative">
+                                <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <input
+                                  type="email"
+                                  value={regEmail}
+                                  onChange={(e) => { setRegEmail(e.target.value); if (regErrors.email) setRegErrors(p => ({ ...p, email: undefined })); }}
+                                  placeholder="name@company.com"
+                                  maxLength={254}
+                                  className={cn("w-full border rounded-xl py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] text-white placeholder-zinc-500" : "bg-white text-slate-900 placeholder-slate-400", regErrors.email ? 'border-red-500/50' : (isDark ? 'border-[var(--border-primary)]' : 'border-slate-200'))}
+                                />
+                              </div>
+                              {regErrors.email && <p className="text-[11px] text-red-400 mt-1 pl-1">{regErrors.email}</p>}
+                            </div>
+
+                            {/* Phone */}
+                            <div>
+                              <label className={cn("block text-[11px] font-semibold mb-1", isDark ? "text-zinc-300" : "text-slate-700")}>
+                                WhatsApp Number
+                              </label>
+                              <div className="relative">
+                                <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <input
+                                  type="tel"
+                                  value={regPhone}
+                                  onChange={(e) => { setRegPhone(e.target.value); if (regErrors.phone) setRegErrors(p => ({ ...p, phone: undefined })); }}
+                                  placeholder="0812xxxxxxxx"
+                                  maxLength={15}
+                                  className={cn("w-full border rounded-xl py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all focus:outline-none", isDark ? "bg-[var(--surface-secondary)] text-white placeholder-zinc-500" : "bg-white text-slate-900 placeholder-slate-400", regErrors.phone ? 'border-red-500/50' : (isDark ? 'border-[var(--border-primary)]' : 'border-slate-200'))}
+                                />
+                              </div>
+                              {regErrors.phone && <p className="text-[11px] text-red-400 mt-1 pl-1">{regErrors.phone}</p>}
+                            </div>
+
+                            <button
+                              onClick={handleRegister}
+                              disabled={isRegistering}
+                              className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden mt-2 shadow-[0_8px_20px_rgba(34,211,238,0.2)]"
+                            >
+                              <AnimatePresence>
+                                {isRegistering ? (
+                                  <motion.div
+                                    key="starting"
+                                    initial={{ opacity: 0, y: -20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 20 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="absolute inset-0 flex items-center justify-center gap-2"
+                                  >
+                                    <Loader2 size={15} className="animate-spin" />
+                                    <span>Connecting...</span>
+                                  </motion.div>
+                                ) : (
+                                  <motion.div
+                                    key="idle"
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -20 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="absolute inset-0 flex items-center justify-center gap-2"
+                                  >
+                                    <Send size={14} />
+                                    <span>Start Conversation</span>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </button>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <p className={cn("text-[10px] text-center mt-3.5 pt-3 border-t leading-relaxed", isDark ? "text-zinc-500 border-[var(--border-primary)]" : "text-slate-400 border-slate-100")}>
+                      A copy of the chat transcript will be sent to your email when the session ends.
                     </p>
-                  )}
-                </div>
-              </motion.div>
-            )}
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="chat-messages"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.3 }}
+                  className="flex-1 flex flex-col min-h-0"
+                >
+                  {/* Messages Area */}
+                  <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 hide-scrollbar">
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div className={`flex gap-2 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                          <div className={cn("flex-shrink-0 w-6 h-6 mt-1 rounded-full flex items-center justify-center overflow-hidden border", msg.role === 'user' ? (isDark ? 'bg-[#0f172a] border-cyan-500/20' : 'bg-slate-100 border-slate-200') : (isDark ? 'bg-[#0F3B4A] border-cyan-400' : 'bg-cyan-50 border-cyan-500'))}>
+                            {msg.role === 'user' ? (
+                              <img
+                                referrerPolicy="no-referrer"
+                                src={`/api/avatar?email=${encodeURIComponent(sessionInfo?.email || '')}&name=${encodeURIComponent(sessionInfo?.name || 'U')}`}
+                                alt="User"
+                                className="w-full h-full object-cover"
+                                loading="lazy"
+                                decoding="async"
+                                onError={(e) => {
+                                  const target = e.currentTarget;
+                                  if (!target.src.includes('fallback=1')) {
+                                    target.src = `/api/avatar?fallback=1&email=${encodeURIComponent(sessionInfo?.email || '')}&name=${encodeURIComponent(sessionInfo?.name || 'U')}`;
+                                  }
+                                }}
+                              />
+                            ) : msg.isAdmin ? (
+                              <Headset size={12} className="text-cyan-400" strokeWidth={2.5} />
+                            ) : (
+                              <Bot size={12} className="text-cyan-400" strokeWidth={2.5} />
+                            )}
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            {msg.isAdmin && (
+                              <span className="text-[10px] text-cyan-400 font-semibold mb-1 ml-1 tracking-wide uppercase">
+                                Masdika Support
+                              </span>
+                            )}
+                            {msg.role === 'user' ? (
+                              <div className="p-3 rounded-2xl text-sm bg-cyan-600 !text-white rounded-tr-none whitespace-pre-wrap break-words min-w-0">
+                                {msg.content}
+                              </div>
+                            ) : msg.content ? (
+                              <div
+                                className={cn("p-3 rounded-2xl text-sm rounded-tl-none prose prose-sm max-w-none min-w-0 overflow-x-auto", isDark ? "bg-[var(--surface-secondary)] border border-[var(--border-primary)] text-gray-200 prose-invert" : "bg-slate-100 text-slate-900 prose-slate [&_p]:text-slate-900 [&_li]:text-slate-900 [&_strong]:text-slate-950")}
+                                dangerouslySetInnerHTML={{ __html: parseMarkdown(msg.content) }}
+                              />
+                            ) : (
+                              // Empty placeholder while streaming starts
+                              <div className={cn("p-3 rounded-2xl text-sm rounded-tl-none italic", isDark ? "bg-[var(--surface-secondary)] border border-cyan-500/20 text-gray-500" : "bg-slate-100 text-slate-400")}>
+                                <Loader2 size={14} className="animate-spin text-cyan-400 inline mr-2" />
+                                Typing...
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {isLoading && (
+                      <div className="flex justify-start">
+                        <div className="flex gap-2 max-w-[80%] flex-row">
+                          <div className={cn("flex-shrink-0 w-6 h-6 mt-1 rounded-full flex items-center justify-center border", isDark ? "bg-[#0F3B4A] border-cyan-400" : "bg-cyan-50 border-cyan-500")}>
+                            <Bot size={12} className="text-cyan-400" strokeWidth={2.5} />
+                          </div>
+                          <div className={cn("p-3 rounded-2xl rounded-tl-none text-sm flex items-center gap-2", isDark ? "bg-[var(--surface-secondary)] border border-cyan-500/20 text-gray-200" : "bg-slate-100 text-slate-700")}>
+                            <Loader2 size={14} className="animate-spin text-cyan-400" />
+                            Please Wait...
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {/* Input Area */}
+                  <div className={cn("p-3 border-t backdrop-blur-sm", isDark ? "border-[var(--border-primary)] bg-[var(--surface-secondary)]" : "border-slate-200 bg-white")}>
+                    {inputWarning && (
+                      <div className="flex items-center gap-1.5 mb-2 px-1 text-xs text-cyan-400">
+                        <AlertTriangle size={12} />
+                        <span>{inputWarning}</span>
+                      </div>
+                    )}
+                    <div className="relative flex items-end">
+                      <textarea
+                        rows={1}
+                        value={inputValue}
+                        style={!inputValue ? { height: 'auto' } : undefined}
+                        onChange={(e) => {
+                          const val = e.target.value.substring(0, MAX_INPUT_LENGTH);
+                          setInputValue(val);
+                          if (inputWarning) setInputWarning(null);
+                          e.target.style.height = 'auto';
+                          e.target.style.height = `${Math.min(e.target.scrollHeight, 112)}px`;
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage();
+                          }
+                        }}
+                        placeholder="Type a message..."
+                        maxLength={MAX_INPUT_LENGTH}
+                        className={cn("w-full border rounded-2xl py-2.5 pl-4 pr-20 text-sm resize-none overflow-y-auto max-h-28 leading-relaxed focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all", isDark ? "bg-[var(--surface)] border-[var(--border-primary)] text-white placeholder-gray-500" : "bg-slate-100 border-slate-200 text-slate-900 placeholder-slate-400")}
+                      />
+                      <div className="absolute right-2 bottom-1.5 flex items-center gap-1">
+                        <button
+                          onClick={toggleRecording}
+                          disabled={isLoading || isTranscribing}
+                          title={isRecording ? "Stop recording" : "Record voice note"}
+                          className={`p-1.5 rounded-full transition-colors ${isRecording
+                            ? 'bg-red-500 text-white animate-pulse'
+                            : 'text-gray-400 hover:text-cyan-400 hover:bg-white/5'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                          {isTranscribing ? <Loader2 size={14} className="animate-spin" /> : (isRecording ? <MicOff size={14} /> : <Mic size={14} />)}
+                        </button>
+                        <button
+                          onClick={handleSendMessage}
+                          disabled={!inputValue.trim() || isLoading}
+                          aria-label="Send message"
+                          className="p-1.5 bg-gradient-to-tr from-cyan-400 to-cyan-500 rounded-full text-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-transform"
+                        >
+                          <Send size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    {inputValue.length > MAX_INPUT_LENGTH * 0.8 && (
+                      <p className="text-right text-xs text-gray-500 mt-1 pr-1">
+                        {inputValue.length}/{MAX_INPUT_LENGTH}
+                      </p>
+                    )}
+                  </div>
+                </motion.div>
+              )}
             </AnimatePresence>
           </motion.div>
         )}
@@ -1391,22 +1421,22 @@ export function AIChat() {
                     reduceMotion
                       ? { rotate: 0, scale: 1, opacity: 1 }
                       : {
-                          rotate: [0, 0, -12, 10, -6, 0],
-                          y: [0, -3, -3, -1, 0, 0],
-                          scale: 1,
-                          opacity: 1,
-                        }
+                        rotate: [0, 0, -12, 10, -6, 0],
+                        y: [0, -3, -3, -1, 0, 0],
+                        scale: 1,
+                        opacity: 1,
+                      }
                   }
                   exit={{ rotate: -90, scale: 0.4, opacity: 0, y: 0, transition: { duration: 0.15 } }}
                   transition={
                     reduceMotion
                       ? { duration: 0.18 }
                       : {
-                          rotate: { duration: 1.1, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut" },
-                          y: { duration: 1.1, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut" },
-                          scale: { duration: 0.18 },
-                          opacity: { duration: 0.18 },
-                        }
+                        rotate: { duration: 1.1, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut" },
+                        y: { duration: 1.1, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut" },
+                        scale: { duration: 0.18 },
+                        opacity: { duration: 0.18 },
+                      }
                   }
                 >
                   <Bot className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" aria-hidden="true" />

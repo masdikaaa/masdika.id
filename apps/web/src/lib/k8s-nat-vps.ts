@@ -411,6 +411,12 @@ install_rshim() {
   fi
   ln -sf "/usr/local/bin/$cmd" "/usr/bin/$cmd" 2>/dev/null || cp -f "/usr/local/bin/$cmd" "/usr/bin/$cmd" 2>/dev/null || true
 }
+cat > /etc/masdika-resources <<RESEOF
+NAT_CPU_SHARES=\${NAT_CPU_SHARES:-1}
+NAT_MEMORY_MB=\${NAT_MEMORY_MB:-512}
+NAT_STORAGE_GB=\${NAT_STORAGE_GB:-10}
+RESEOF
+chmod 644 /etc/masdika-resources 2>/dev/null || true
 install_rshim nproc '${NPROC_SHIM_B64}'
 install_rshim lscpu '${LSCPU_SHIM_B64}'
 install_rshim free '${FREE_SHIM_B64}'

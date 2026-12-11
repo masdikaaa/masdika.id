@@ -48,6 +48,25 @@ renderer.code = function ({ text, lang, escaped }) {
   `;
 };
 
+// Prevent single-tilde (~) in shell prompts like `user@host:~$` from triggering GFM strikethrough;
+// only double-tilde (`~~text~~`) is treated as strikethrough.
+marked.use({
+  tokenizer: {
+    del(src: string) {
+      const match = /^~~(?=\S)([\s\S]*?\S)~~/.exec(src);
+      if (match) {
+        return {
+          type: 'del',
+          raw: match[0],
+          text: match[1],
+          tokens: this.lexer.inlineTokens(match[1]),
+        };
+      }
+      return false;
+    },
+  },
+});
+
 export function parseChatMarkdown(text: string): string {
   if (!text) return '';
   try {

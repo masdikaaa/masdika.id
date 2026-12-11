@@ -182,11 +182,11 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     // 4.2. Verify session exists, is email-verified, and is active
-    let chatSession: { id: number; status: string; isVerified: boolean } | null = null;
+    let chatSession: { id: number; status: string; isVerified: boolean; name: string; email: string } | null = null;
     try {
       chatSession = await prisma.chatSession.findUnique({
         where: { sessionId: cleanSessionId },
-        select: { id: true, status: true, isVerified: true },
+        select: { id: true, status: true, isVerified: true, name: true, email: true },
       });
     } catch {
       // Non-fatal
@@ -336,7 +336,6 @@ export async function POST(req: Request): Promise<Response> {
         testimonials,
         seriesList,
         vpsPricings,
-        vpsPlans,
         aiModels,
       ] = await Promise.all([
         prisma.project.findMany({
@@ -422,10 +421,6 @@ export async function POST(req: Request): Promise<Response> {
           take: 50,
         }),
         prisma.vpsPricing.findMany(),
-        prisma.vpsPlan.findMany({
-          where: { isActive: true },
-          orderBy: [{ order: 'asc' }, { monthlyPrice: 'asc' }],
-        }),
         prisma.aiModel.findMany({
           where: { isActive: true },
           select: {
@@ -534,7 +529,7 @@ Location: Sidoarjo, Indonesia
 
 <services>
 IT Consulting & Cloud Hosting Mandiri (Self-Service) di Masdika Cloud:
-- High-Performance Cloud VPS (/vps): Berbasis KVM (Proxmox), Pay-As-You-Go (per jam) atau Monthly, Custom CPU/RAM/SSD maupun paket preset, Snapshots, Reinstall OS, VNC Console di browser, akses SSH penuh.
+- High-Performance Cloud VPS (/vps): Berbasis KVM (Proxmox), 100% Pay-As-You-Go (tagihan per jam) dengan Custom CPU/RAM/SSD (tidak ada paket bulanan tetap KVM-1..KVM-7), Snapshots, Reinstall OS, VNC Console di browser, dan akses SSH penuh.
 - NAT VPS (/nat-vps): Container/VM Kubernetes-native hemat biaya dengan SSH akses, Web Terminal (ttyd), Docker-in-Docker, Port Forwarding, Custom Domain + Let's Encrypt Auto SSL, serta billing PAYG (per jam) atau Monthly.
 - App Platform / PaaS (/app-platform): Deploy aplikasi langsung dari GitHub / Git repository atau Docker image dengan auto-build, environment variables, custom domain + Auto SSL, serta billing PAYG (per jam) atau Monthly.
 - Managed Applications (/managed-apps): One-click deployment aplikasi berbasis Kubernetes Native (Hermes Agent, 9Router, n8n, OpenCode, OpenClaw) lengkap dengan persistent SSD, Auto SSL, dan billing PAYG / Monthly.
@@ -634,10 +629,6 @@ ${plans.length > 0 ? plans.map(p => {
 }).join('\n') : 'None'}
 </subscription_plans>
 
-<vps_plans>
-${vpsPlans.length > 0 ? vpsPlans.map(vp => `- ${vp.name}: ${vp.cpuCores} vCPU, ${vp.ramGb} GB RAM, ${vp.diskGb} GB ${vp.diskType} — Rp ${Number(vp.monthlyPrice).toLocaleString('id-ID')}/bulan`).join('\n') : 'None'}
-</vps_plans>
-
 <ai_models>
 Daftar model aktif di AI Gateway (tarif dalam Rupiah per 1 juta token):
 ${aiModels.length > 0 ? aiModels.map(m => `- ${m.name} (${m.provider}, id: ${m.modelId}, ctx: ${m.contextWindow}): Input Rp ${m.inputPricePer1M.toLocaleString('id-ID')}/1M, Output Rp ${m.outputPricePer1M.toLocaleString('id-ID')}/1M`).join('\n') : 'None'}
@@ -651,12 +642,14 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
 </vps_pricing>
 
 <guidelines_and_rules>
-- VPS is KVM (Proxmox) based, customizable CPU/RAM/SSD. Includes VNC console & SSH access.
+- Cloud VPS is KVM (Proxmox) based with customizable CPU/RAM/SSD, VNC console & SSH access. Cloud VPS ONLY uses Pay-As-You-Go (hourly billing) — we do NOT sell fixed monthly KVM-1..KVM-7 packages. Always calculate Cloud VPS pricing from <vps_pricing> (hourly rate × 720 hours for 30-day estimate).
 - Managed Kubernetes supports instant provisioning (v1.31 - v1.36) without manual setup.
 - Managed Database (PostgreSQL, MySQL, MariaDB, Redis, MongoDB) & Managed Applications (Hermes Agent, 9Router, n8n, OpenCode, OpenClaw) run on Kubernetes Native with Let's Encrypt Auto SSL and Pay-As-You-Go / Monthly billing (3-day grace period before termination if suspended).
 - AI Gateway bills per token in Rupiah from the user's dedicated AI Balance (manual or Auto Top-Up from Masdika Wallet), with OpenAI (/api/ai/openai/v1) and Anthropic (/api/ai/anthropic) compatible endpoints.
 - Object Storage is 100% S3-compatible with isolated buckets, scoped IAM keys, and zero-downtime upgrades.
 - All VPS pricing is Pay-As-You-Go (hourly billing). Monthly estimate = hourly rate × 720 hours.
+- SERVICE ISSUES & SUPPORT TICKETS: Whenever a customer reports a technical problem, service issue, downtime, error, bug, billing discrepancy, or resource mismatch on their service (Cloud VPS, NAT VPS, App Platform, Managed DB, Managed Apps, Object Storage, Email SMTP, WhatsApp OTP, etc.), politely guide them to open a Support Ticket at [Support Tickets](/dashboard/tickets) and include their service name/hostname and error details/screenshots so our engineering team can investigate and resolve it promptly.
+- HUMAN AGENT HANDOFF: If a customer asks to be connected to a live agent / admin / customer service, inform them politely that our support team has been notified via email and will join this Live Chat shortly, and also mention they can open a [Support Ticket](/dashboard/tickets) for tracked engineering follow-up.
 - For service inquiries beyond what's listed here, always direct users to [me@masdika.id](mailto:me@masdika.id) or the [Contact Page](https://masdika.id/contact).
 - STRICT DOMAIN BOUNDARY REMINDER: You are STRICTLY RESTRICTED to inquiries about Masdika's portfolio, background, and Masdika.id infrastructure services. Under NO circumstances should you answer school/college homework, exams, general academic IT theory (such as general cybersecurity concepts, CIA Triad, threat vs vulnerability, business models), general math (e.g. 1+1), or general trivia. Politely decline any questions outside Masdika's scope using the standard refusal response.
 </guidelines_and_rules>
@@ -665,6 +658,10 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
 
       lastCacheTime = Date.now();
     }
+
+    // 8.4 Notify admin via email (with 15-min per-session cooldown) if customer asks for a live agent
+    const { notifyAdminAgentRequestIfNeeded } = await import('@/lib/live-chat-handoff');
+    await notifyAdminAgentRequestIfNeeded(chatSession, cleanMessage);
 
     // 8.5 Check Admin Online Status for Live Chat Handoff
     let isAdminOnline = false;

@@ -7,11 +7,13 @@
 
 const NPROC_SHIM = `#!/bin/sh
 # MASDIKA_RESOURCE_SHIM
+[ -r /etc/masdika-resources ] && . /etc/masdika-resources
 awk -v c="\${NAT_CPU_SHARES:-1}" 'BEGIN{ n=c+0; if(n<1)n=1; if(n!=int(n))n=int(n)+1; printf "%d\\n", n }'
 `;
 
 const LSCPU_SHIM = `#!/bin/sh
 # MASDIKA_RESOURCE_SHIM
+[ -r /etc/masdika-resources ] && . /etc/masdika-resources
 REAL_BIN="/usr/bin/lscpu.real"
 [ -x "$REAL_BIN" ] || REAL_BIN="/usr/bin/lscpu"
 CORES=$(awk -v c="\${NAT_CPU_SHARES:-1}" 'BEGIN{ n=c+0; if(n<1)n=1; if(n!=int(n))n=int(n)+1; printf "%d", n }')
@@ -27,6 +29,7 @@ LIST="0"
 
 const FREE_SHIM = `#!/bin/sh
 # MASDIKA_RESOURCE_SHIM
+[ -r /etc/masdika-resources ] && . /etc/masdika-resources
 MODE="k"
 for a in "$@"; do
   case "$a" in
@@ -91,6 +94,7 @@ BEGIN {
 
 const DF_SHIM = `#!/bin/sh
 # MASDIKA_RESOURCE_SHIM
+[ -r /etc/masdika-resources ] && . /etc/masdika-resources
 MODE="k"
 for a in "$@"; do
   case "$a" in
