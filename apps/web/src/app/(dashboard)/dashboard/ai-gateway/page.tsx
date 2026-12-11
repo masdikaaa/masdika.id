@@ -43,6 +43,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Select } from '@/components/ui/Select';
 import { Pagination } from '@/components/ui/Pagination';
 import { AdminCheckbox } from '@/components/ui/AdminCheckbox';
+import { HorizontalScrollRow } from '@/components/ai-gateway/HorizontalScrollRow';
 import { AiProviderIcon } from '@/components/ai/AiProviderIcon';
 import { PlainTextArea } from '@/components/ui/PlainTextArea';
 import { CustomerAiTokenUsageChart, type CustomerTokenTimelineEntry } from '@/components/dashboard/CustomerAiTokenUsageChart';
@@ -3762,7 +3763,7 @@ aider --model openai/glm-5.3
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto flex-nowrap scrollbar-none">
+              <HorizontalScrollRow className="flex-1 min-w-0" innerClassName="gap-1.5 flex-nowrap">
                 {providers.map((prov) => (
                   <button
                     key={prov}
@@ -3786,7 +3787,7 @@ aider --model openai/glm-5.3
                     <span>{prov === 'ON_PROMO' ? 'On Promo' : prov}</span>
                   </button>
                 ))}
-              </div>
+              </HorizontalScrollRow>
             </div>
 
             {/* Capability Filter Bar & Sorter matching media_1794902772036_da127c35.jpg */}

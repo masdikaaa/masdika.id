@@ -4,6 +4,7 @@ import { Fragment, useState, useMemo } from "react";
 import Link from "next/link";
 import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
 import { AiProviderIcon } from "@/components/ai/AiProviderIcon";
+import { HorizontalScrollRow } from "@/components/ai-gateway/HorizontalScrollRow";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
@@ -706,7 +707,10 @@ export default function AiGatewayClient({
 
               {/* Center: Provider Horizontal Filter Pills (Chat only) */}
               {modelTypeTab === "chat" && (
-                <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-0.5 w-full xl:w-auto xl:min-w-0 xl:flex-1 max-w-full">
+                <HorizontalScrollRow
+                  className="w-full xl:w-auto xl:min-w-0 xl:flex-1 max-w-full"
+                  innerClassName="gap-1 sm:gap-1.5 py-0.5"
+                >
                   {providers.map((p) => {
                     const isSelected = selectedProvider.toLowerCase() === p.toLowerCase();
                     return (
@@ -730,7 +734,7 @@ export default function AiGatewayClient({
                       </button>
                     );
                   })}
-                </div>
+                </HorizontalScrollRow>
               )}
 
               {/* Right: Search Input */}
