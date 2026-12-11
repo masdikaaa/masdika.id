@@ -1203,6 +1203,8 @@ export async function recordAiUsageAndCharge(params: {
   costRp: number;
   upstreamCostRp: number;
   latencyMs: number;
+  /** Pure token generation duration (first chunk -> last chunk for streaming, total time for non-streaming). Used for TPS. */
+  generationMs?: number;
   statusCode: number;
   heldRp?: number;
 }) {
@@ -1256,6 +1258,7 @@ export async function recordAiUsageAndCharge(params: {
         costRp: params.costRp,
         upstreamCostRp: params.upstreamCostRp,
         latencyMs: params.latencyMs,
+        generationMs: Math.max(0, Math.round(params.generationMs ?? 0)),
         statusCode: params.statusCode,
       },
     });

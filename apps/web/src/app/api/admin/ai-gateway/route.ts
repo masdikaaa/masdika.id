@@ -25,7 +25,7 @@ export async function GET() {
     const config = await getAiGatewayConfig();
 
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
-    const [models, totalKeys, usageStats, recentLogs, rawCustomers, timelineLogs, modelRankingsRaw] = await Promise.all([
+    const [models, totalKeys, usageStats, recentLogs, rawCustomers, timelineLogs, modelRankingsRaw, modelTpsRaw] = await Promise.all([
       prisma.aiModel.findMany({
         orderBy: [{ sortOrder: 'asc' }, { inputPricePer1M: 'asc' }],
       }),
@@ -98,6 +98,18 @@ export async function GET() {
         },
         take: 20,
       }),
+      // TPS (tokens/sec) per model from successful requests with measured generation time (last 7 days)
+      prisma.aiUsageLog.groupBy({
+        by: ['modelId'],
+        where: {
+          statusCode: 200,
+          generationMs: { gte: 100 },
+          outputTokens: { gt: 0 },
+          createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        },
+        _count: { id: true },
+        _sum: { outputTokens: true, generationMs: true },
+      }),
     ]);
 
     const totalRevenueIdr = usageStats._sum.costRp ?? 0;
@@ -139,6 +151,10 @@ export async function GET() {
       }
       return {
         ...log,
+        tps:
+          log.statusCode === 200 && log.generationMs >= 100 && log.outputTokens > 0
+            ? Number(((log.outputTokens / log.generationMs) * 1000).toFixed(1))
+            : null,
         user: log.user ? { ...log.user, name: userName, email: userEmail } : log.user,
       };
     });
@@ -201,6 +217,13 @@ export async function GET() {
     const totalRequestsCount = usageStats._count.id || 1;
     const modelLookup = new Map(models.map((m) => [m.modelId, m]));
     const imageModelLookup = new Map(DEFAULT_AI_IMAGE_MODELS.map((m) => [m.modelId, m]));
+    const tpsLookup = new Map(
+      modelTpsRaw.map((t) => {
+        const out = t._sum.outputTokens || 0;
+        const gen = t._sum.generationMs || 0;
+        return [t.modelId, { avgTps: gen > 0 ? Number(((out / gen) * 1000).toFixed(1)) : 0, samples: t._count.id || 0 }];
+      }),
+    );
 
     const topModelRankings = modelRankingsRaw.slice(0, 20).map((item, index) => {
       const dbModel = modelLookup.get(item.modelId);
@@ -236,6 +259,8 @@ export async function GET() {
         profitRp,
         marginPercent,
         avgLatencyMs,
+        avgTps: tpsLookup.get(item.modelId)?.avgTps ?? 0,
+        tpsSamples: tpsLookup.get(item.modelId)?.samples ?? 0,
       };
     });
 

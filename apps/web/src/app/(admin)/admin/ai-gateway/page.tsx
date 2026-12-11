@@ -1310,7 +1310,7 @@ export default function AdminAiGatewayPage() {
                           {log.modelId}
                         </span>
                         <span className="text-[10px] font-mono text-zinc-500 shrink-0">
-                          {log.latencyMs ?? 0} ms
+                          {log.latencyMs ?? 0} ms{log.tps ? ` • ${log.tps} tok/s` : ''}
                         </span>
                       </div>
                       <div className="text-[11px] font-mono text-zinc-500 truncate">
@@ -1360,12 +1360,13 @@ export default function AdminAiGatewayPage() {
                   <th className="py-2.5 px-3">Charged (Rp)</th>
                   <th className="py-2.5 px-3">Profit (Rp)</th>
                   <th className="py-2.5 px-3">Latency</th>
+                  <th className="py-2.5 px-3">TPS</th>
                 </tr>
               </thead>
               <tbody className={cn("divide-y text-xs", isDark ? "divide-white/[0.05]" : "divide-slate-100")}>
                 {paginatedLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-zinc-500">
+                    <td colSpan={9} className="py-8 text-center text-zinc-500">
                       {filteredLogs.length === 0 ? 'No AI Gateway requests recorded yet.' : 'No matching requests on this page.'}
                     </td>
                   </tr>
@@ -1400,6 +1401,9 @@ export default function AdminAiGatewayPage() {
                           +Rp {(costRp - upstreamRp).toLocaleString('id-ID')}
                         </td>
                         <td className={cn(isDark ? 'py-2.5 px-3 font-mono text-zinc-400' : 'py-2.5 px-3 font-mono text-slate-600')}>{log.latencyMs ?? 0} ms</td>
+                        <td className={cn('py-2.5 px-3 font-mono whitespace-nowrap', log.tps ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : 'text-zinc-500')}>
+                          {log.tps ? `${log.tps} tok/s` : '-'}
+                        </td>
                       </tr>
                     );
                   })

@@ -1558,6 +1558,7 @@ model AiUsageLog {
   costRp         Int           @default(0)
   upstreamCostRp Int           @default(0)
   latencyMs      Int           @default(0)
+  generationMs   Int           @default(0)
   statusCode     Int           @default(200)
   createdAt      DateTime      @default(now())
   user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)

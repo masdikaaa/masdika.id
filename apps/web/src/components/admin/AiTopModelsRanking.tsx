@@ -12,6 +12,7 @@ import {
   Copy,
   Check,
   Cpu,
+  Gauge,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,9 @@ export interface TopModelRankingItem {
   profitRp: number;
   marginPercent: number;
   avgLatencyMs: number;
+  /** Average output tokens per second (last 7 days, successful requests with measured generation time). */
+  avgTps?: number;
+  tpsSamples?: number;
 }
 
 interface AiTopModelsRankingProps {
@@ -52,7 +56,7 @@ export function AiTopModelsRanking({
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const [sortBy, setSortBy] = useState<'requests' | 'tokens' | 'revenue' | 'profit'>('requests');
+  const [sortBy, setSortBy] = useState<'requests' | 'tokens' | 'revenue' | 'profit' | 'tps'>('requests');
   const [search, setSearch] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -102,6 +106,7 @@ export function AiTopModelsRanking({
       if (sortBy === 'tokens') return b.totalTokens - a.totalTokens;
       if (sortBy === 'revenue') return b.revenueRp - a.revenueRp;
       if (sortBy === 'profit') return b.profitRp - a.profitRp;
+      if (sortBy === 'tps') return (b.avgTps ?? 0) - (a.avgTps ?? 0);
       return 0;
     });
 
@@ -413,6 +418,7 @@ export function AiTopModelsRanking({
                   { id: 'tokens', label: 'Tokens', icon: Zap },
                   { id: 'revenue', label: 'Revenue', icon: DollarSign },
                   { id: 'profit', label: 'Profit', icon: TrendingUp },
+                  { id: 'tps', label: 'Speed (TPS)', icon: Gauge },
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -471,6 +477,7 @@ export function AiTopModelsRanking({
                     <th className="py-3 px-3">Token Consumption</th>
                     <th className="py-3 px-3">Financials (Rev / Profit)</th>
                     <th className="py-3 px-3 w-24 text-right">Avg Latency</th>
+                    <th className="py-3 px-3 w-28 text-right">Speed (TPS)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -616,6 +623,22 @@ export function AiTopModelsRanking({
                             {item.avgLatencyMs} ms
                           </span>
                         </td>
+
+                        {/* Avg Tokens Per Second */}
+                        <td className="py-3.5 px-3 text-right">
+                          {item.avgTps && item.avgTps > 0 ? (
+                            <div className="flex flex-col items-end gap-0.5">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
+                                {item.avgTps} tok/s
+                              </span>
+                              <span className="text-[10px] font-mono text-zinc-500">
+                                {(item.tpsSamples ?? 0).toLocaleString('id-ID')} samples
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] font-mono text-zinc-500">-</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -698,6 +721,18 @@ export function AiTopModelsRanking({
                         <span className="text-[10px] text-zinc-500 block">Revenue</span>
                         <span className="font-bold text-cyan-400">
                           {formatRp(item.revenueRp)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-zinc-500 block">Avg Latency</span>
+                        <span className={cn('font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                          {item.avgLatencyMs} ms
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-zinc-500 block">Speed (TPS)</span>
+                        <span className="font-bold text-emerald-400">
+                          {item.avgTps && item.avgTps > 0 ? `${item.avgTps} tok/s` : '-'}
                         </span>
                       </div>
                     </div>

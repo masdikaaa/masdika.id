@@ -600,6 +600,7 @@ export async function handleAiProxyRequest(
       costRp,
       upstreamCostRp,
       latencyMs: Date.now() - startedAt,
+      generationMs: Date.now() - startedAt,
       statusCode: 200,
       heldRp: estimatedHoldRp,
     }).catch((err) => console.error('[AI_GATEWAY_CHARGE]', err));
@@ -664,6 +665,7 @@ export async function handleAiProxyRequest(
     }
 
     const { costRp, upstreamCostRp } = calculateTokenCostRp(usage, model, config.markupPercent);
+    const finishedAt = Date.now();
     await recordAiUsageAndCharge({
       userId: auth.user.id,
       apiKeyId: auth.keyRecord.id,
@@ -675,7 +677,8 @@ export async function handleAiProxyRequest(
       outputTokens: usage.outputTokens,
       costRp,
       upstreamCostRp,
-      latencyMs: (firstChunkAt ?? Date.now()) - startedAt,
+      latencyMs: (firstChunkAt ?? finishedAt) - startedAt,
+      generationMs: firstChunkAt !== null ? finishedAt - firstChunkAt : 0,
       statusCode: 200,
       heldRp: estimatedHoldRp,
     }).catch((err) => console.error('[AI_GATEWAY_STREAM_CHARGE]', err));
