@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { cn } from "@/lib/utils";
 
 import { useState, useRef, useEffect } from 'react';
@@ -334,7 +334,7 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
                 <div className={`flex items-center gap-1.5 sm:gap-2 mb-1 px-1 flex-wrap ${isAdmin ? 'justify-end' : 'justify-start'}`}>
                   {isAdmin && <span className="bg-cyan-500 text-slate-900 text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-wider">Staff</span>}
                   <span className={cn("font-semibold text-xs sm:text-sm", isDark ? "text-zinc-200" : "text-slate-900")}>{msg.user.name}</span>
-                  <span className={cn("text-[10px] sm:text-[11px] font-medium", isDark ? "text-zinc-500" : "text-slate-500")}>{new Date(msg.createdAt).toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span>
+                  <span className={cn("text-[10px] sm:text-[11px] font-medium", isDark ? "text-zinc-500" : "text-slate-500")}>{new Date(msg.createdAt).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span>
                 </div>
                 
                 <div className={cn(

@@ -2127,7 +2127,7 @@ aider --model openai/glm-5.3
                         )}
                       </td>
                       <td className={cn('px-4 py-4 text-xs', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                        {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString('id-ID') : 'Never'}
+                        {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString('en-GB') : 'Never'}
                       </td>
                       <td className="px-4 py-4">
                         <span
@@ -3381,7 +3381,7 @@ aider --model openai/glm-5.3
                               </div>
                             )}
                             <div className={cn('text-[10px] mt-0.5', isDark ? 'text-zinc-500' : 'text-slate-400')}>
-                              {new Date(u.createdAt).toLocaleString('id-ID')}
+                              {new Date(u.createdAt).toLocaleString('en-GB')}
                             </div>
                           </div>
                         </div>
@@ -3569,7 +3569,7 @@ aider --model openai/glm-5.3
                                   {isExpanded ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
                                 </button>
                               </td>
-                              <td className="px-5 py-3 text-right text-zinc-400 whitespace-nowrap">{new Date(u.createdAt).toLocaleString('id-ID')}</td>
+                              <td className="px-5 py-3 text-right text-zinc-400 whitespace-nowrap">{new Date(u.createdAt).toLocaleString('en-GB')}</td>
                             </tr>
                             {isExpanded && (
                               <tr className={isDark ? 'bg-white/[0.015]' : 'bg-slate-50/70'}>

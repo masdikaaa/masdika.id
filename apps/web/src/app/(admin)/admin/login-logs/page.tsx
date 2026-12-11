@@ -417,7 +417,7 @@ export default function LoginLogsPage() {
                     </td>
                     <td className="px-3.5 py-2.5 whitespace-nowrap">
                       <div className={cn("text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>
-                        {new Date(log.createdAt).toLocaleString('id-ID', {
+                        {new Date(log.createdAt).toLocaleString('en-GB', {
                           dateStyle: 'medium',
                           timeStyle: 'short'
                         })}

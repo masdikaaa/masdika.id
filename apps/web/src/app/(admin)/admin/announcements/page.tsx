@@ -213,11 +213,11 @@ export default function AdminAnnouncementsPage() {
   <tbody>
     <tr>
       <td>Tanggal Mulai</td>
-      <td>${structuredData.maintenanceStart ? new Date(structuredData.maintenanceStart).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) : '-'}</td>
+      <td>${structuredData.maintenanceStart ? new Date(structuredData.maintenanceStart).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' }) : '-'}</td>
     </tr>
     <tr>
       <td>Tanggal Selesai</td>
-      <td>${structuredData.maintenanceEnd ? new Date(structuredData.maintenanceEnd).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) : '-'}</td>
+      <td>${structuredData.maintenanceEnd ? new Date(structuredData.maintenanceEnd).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' }) : '-'}</td>
     </tr>
     <tr>
       <td>Dampak Layanan</td>

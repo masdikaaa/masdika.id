@@ -1540,7 +1540,7 @@ export async function sendChatTranscriptEmail(
     month: 'long',
     day: 'numeric',
   });
-  const timeFormatted = sessionDate.toLocaleTimeString('id-ID', {
+  const timeFormatted = sessionDate.toLocaleTimeString('en-GB', {
     timeZone: 'Asia/Jakarta',
     hour: '2-digit',
     minute: '2-digit',
@@ -1563,7 +1563,7 @@ export async function sendChatTranscriptEmail(
       .replace(/>/g, '&gt;')
       .replace(/\n/g, '<br>');
 
-    const msgTime = new Date(msg.createdAt).toLocaleTimeString('id-ID', {
+    const msgTime = new Date(msg.createdAt).toLocaleTimeString('en-GB', {
       timeZone: 'Asia/Jakarta',
       hour: '2-digit',
       minute: '2-digit',

@@ -1718,7 +1718,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <Clock className="w-3.5 h-3.5" />
                         Batas Waktu Top Up:{" "}
                         <span className="font-mono font-bold">
-                          {new Date(vps.terminationDate).toLocaleString('id-ID', {
+                          {new Date(vps.terminationDate).toLocaleString('en-GB', {
                             timeZone: 'Asia/Jakarta',
                             weekday: 'short',
                             day: 'numeric',

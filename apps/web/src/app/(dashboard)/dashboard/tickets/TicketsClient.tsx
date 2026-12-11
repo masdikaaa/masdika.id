@@ -185,7 +185,7 @@ export default function TicketsClient() {
                     <td className="px-3.5 py-2">
                       <div className={cn("flex items-center gap-2 text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
                         <Clock className={cn("w-3.5 h-3.5", isDark ? "text-zinc-500" : "text-slate-400")} />
-                        {new Date(t.updatedAt).toLocaleString('id-ID')}
+                        {new Date(t.updatedAt).toLocaleString('en-GB')}
                       </div>
                     </td>
                     <td className="px-3.5 py-2 text-right">

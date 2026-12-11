@@ -499,7 +499,7 @@ export default function AdminMcpPage() {
 
                           {/* Last Used */}
                           <td className="py-3.5 px-4 text-zinc-500 font-mono text-[11px]">
-                            {item.lastUsed ? new Date(item.lastUsed).toLocaleString("id-ID") : "Never"}
+                            {item.lastUsed ? new Date(item.lastUsed).toLocaleString("en-GB") : "Never"}
                           </td>
 
                           {/* Created */}

@@ -417,7 +417,7 @@ export default function AdminTicketsClient() {
                       <StatusBadge status={t.status} isDark={isDark} />
                     </td>
                     <td className={cn("px-3.5 py-2.5 text-sm whitespace-nowrap", isDark ? "text-zinc-400" : "text-slate-500")}>
-                      {new Date(t.updatedAt).toLocaleString('id-ID')}
+                      {new Date(t.updatedAt).toLocaleString('en-GB')}
                     </td>
                     <td className="px-3.5 py-2.5 text-right">
                       <ChevronRight className={cn("w-4 h-4 text-zinc-600 group-hover:inline-block transition-colors", isDark ? "text-cyan-400" : "text-cyan-700")} />

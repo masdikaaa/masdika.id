@@ -496,7 +496,7 @@ export default function AdminChatHistoryPage() {
                     </td>
                     <td className="px-3.5 py-2 hidden md:table-cell whitespace-nowrap">
                       <div className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>{new Date(s.createdAt).toLocaleDateString('id-ID')}</div>
-                      <div className="text-[10px] text-zinc-600">{new Date(s.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</div>
+                      <div className="text-[10px] text-zinc-600">{new Date(s.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div>
                     </td>
                     <td className="px-3.5 py-2 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1">
@@ -576,7 +576,7 @@ export default function AdminChatHistoryPage() {
                         {getStatusBadge(detailSession.status, detailSession.endedBy)}
                         <div className="flex items-center gap-1 sm:gap-1.5 text-zinc-500">
                           <Clock className="w-3 h-3 flex-shrink-0" />
-                          <span className="text-[9px] sm:text-[10px] font-medium">{new Date(detailSession.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                          <span className="text-[9px] sm:text-[10px] font-medium">{new Date(detailSession.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                         </div>
                       </div>
                     </div>
@@ -629,7 +629,7 @@ export default function AdminChatHistoryPage() {
                           )}
                         </div>
                         <span className="text-[10px] text-zinc-500 mt-1.5 px-1 font-medium">
-                          {new Date(msg.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(msg.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
                       ))}

@@ -628,7 +628,7 @@ export default function AdminAiGatewayPage() {
             </div>
             {config.lastSyncAt && (
               <span className="text-[11px] text-zinc-500">
-                Last Sync: {new Date(config.lastSyncAt).toLocaleString('id-ID')} ({config.lastSyncStatus || 'OK'})
+                Last Sync: {new Date(config.lastSyncAt).toLocaleString('en-GB')} ({config.lastSyncStatus || 'OK'})
               </span>
             )}
           </div>
@@ -1297,7 +1297,7 @@ export default function AdminAiGatewayPage() {
                         </div>
                       </div>
                       <div className="text-[10px] text-zinc-500 shrink-0 text-right font-mono">
-                        {new Date(log.createdAt).toLocaleString('id-ID')}
+                        {new Date(log.createdAt).toLocaleString('en-GB')}
                       </div>
                     </div>
 
@@ -1376,7 +1376,7 @@ export default function AdminAiGatewayPage() {
                     return (
                       <tr key={log.id} className={cn("transition-colors", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80")}>
                         <td className={cn(isDark ? 'py-2.5 px-3 text-zinc-400 whitespace-nowrap' : 'py-2.5 px-3 text-slate-600 whitespace-nowrap')}>
-                          {new Date(log.createdAt).toLocaleString('id-ID')}
+                          {new Date(log.createdAt).toLocaleString('en-GB')}
                         </td>
                         <td className="py-2.5 px-3">
                           <div className={cn(isDark ? 'text-white font-medium' : 'text-slate-900 font-medium')}>{log.user?.name || 'User'}</div>

@@ -701,7 +701,7 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
     // Inject real-time datetime per request (WIB = UTC+7)
     const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+    const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
     const currentDateTimeStr = `CURRENT_DATETIME: ${dateStr}, pukul ${timeStr} WIB (UTC+7)`;
 
     const memoryContext = await buildMemoryContext();

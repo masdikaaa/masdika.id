@@ -300,7 +300,7 @@ export default function AdminInvoicesPage() {
             { id: "all", label: "All Invoices", count: invoices.length },
             { id: "PAID", label: "Paid", count: totalPaidCount },
             { id: "PENDING", label: "Pending", count: totalPendingCount },
-            { id: "FAILED", label: "Failed", count: totalFailedCount },
+            { id: "FAILED", label: "Expired", count: totalFailedCount },
           ].map((tab) => (
             <button
               key={tab.id}

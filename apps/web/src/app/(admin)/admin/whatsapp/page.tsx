@@ -600,7 +600,7 @@ export default function AdminWhatsAppOtpPage() {
                   {log.error && <div className="text-[11px] text-rose-400 mt-1 truncate">{log.error}</div>}
                 </div>
                 <span className="text-[10px] font-mono text-zinc-500 shrink-0">
-                  {new Date(log.createdAt).toLocaleString('id-ID')}
+                  {new Date(log.createdAt).toLocaleString('en-GB')}
                 </span>
               </div>
             ))}

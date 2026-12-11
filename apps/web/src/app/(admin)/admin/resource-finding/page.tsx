@@ -298,7 +298,7 @@ export default function AdminResourceFindingPage() {
       }
 
       const now = new Date();
-      setLastUpdated(now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      setLastUpdated(now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
     } catch (err) {
       console.error(err);
       toast.error("Network error while fetching resource finding metrics");
