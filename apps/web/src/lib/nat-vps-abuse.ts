@@ -1,7 +1,6 @@
 import { prisma } from './prisma';
 import { decryptDeterministic } from './encryption';
 import {
-  execNatVpsCommand,
   inspectNatVpsPod,
   scaleNatVpsDeployment,
   type NatVpsPodUsageSnapshot,
@@ -87,31 +86,6 @@ export async function evaluateNatVpsAbuseStreaks(
 
     const usage = liveUsageMap[svc.subdomain];
     if (!usage) continue;
-
-    // 1. Hard Disk Quota Enforcement (protects ext4 local-path nodes from over-quota writes)
-    if (autoSuspendEnabled && usage.podReady && (svc.storageGb ?? 0) > 0) {
-      try {
-        const { stdout } = await execNatVpsCommand(
-          svc,
-          `u=$(du -sk /usr /etc /var /root /home /opt /srv 2>/dev/null | awk '{s+=$1} END{printf "%.0f", s+0}'); d=$(cat /var/run/docker-sock/dind-disk.kb 2>/dev/null || echo 0); echo $(( \${u:-0} + \${d:-0} ))`
-        );
-        const usedKb = parseInt(stdout.trim(), 10);
-        const quotaGb = Number(svc.storageGb);
-        if (!isNaN(usedKb) && usedKb > 0) {
-          const usedGb = Number((usedKb / 1048576).toFixed(2));
-          if (usedGb > quotaGb * 1.02) {
-            const reason = `Auto-suspended: Disk usage (${usedGb} GB) exceeded allocated storage quota (${quotaGb} GB). Upgrade storage or contact support.`;
-            await suspendNatVpsForAbuse(svc, reason, now);
-            delete streaks[key];
-            autoSuspendedIds.push(svc.id);
-            dirty = true;
-            continue;
-          }
-        }
-      } catch {
-        // Skip disk check if pod exec transiently fails
-      }
-    }
 
     const cpuLimitM = Math.max(250, Math.round((svc.cpuShares || 1) * 1000));
     const cpuPercent = Math.min(100, Number(((usage.cpuMillicores / cpuLimitM) * 100).toFixed(1)));
