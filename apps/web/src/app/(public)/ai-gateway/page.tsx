@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { OG_IMAGE_PATH } from "@/lib/og-image";
 import { prisma } from "@/lib/prisma";
 import { getCachedData } from "@/lib/cache";
-import { DEFAULT_AI_IMAGE_MODELS, DEFAULT_AI_MODELS, ensureAiModelsExist, getAiGatewayConfig } from "@/lib/ai-gateway";
+import { DEFAULT_AI_IMAGE_MODELS, DEFAULT_AI_MODELS, ensureAiModelsExist, formatContextWindowLabel, getAiGatewayConfig } from "@/lib/ai-gateway";
 import AiGatewayClient from "./AiGatewayClient";
 
 export const revalidate = 60;
@@ -71,7 +71,11 @@ export default async function AiGatewayLandingPage() {
           }),
           getAiGatewayConfig().catch(() => ({ enabled: true })),
         ]);
-        models = dbModels && dbModels.length > 0 ? dbModels : (DEFAULT_AI_MODELS as any);
+        const rawModels = dbModels && dbModels.length > 0 ? dbModels : (DEFAULT_AI_MODELS as any);
+        models = rawModels.map((m: any) => ({
+          ...m,
+          contextWindow: formatContextWindowLabel(m.contextWindow),
+        }));
         enabled = config.enabled !== false;
       } catch {
         models = DEFAULT_AI_MODELS as any;

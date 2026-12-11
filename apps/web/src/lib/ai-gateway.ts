@@ -576,7 +576,11 @@ function formatContextTokens(tokens?: number): string | undefined {
   if (!tokens || !Number.isFinite(tokens) || tokens <= 0) return undefined;
   if (tokens >= 1_000_000) {
     const m = tokens / 1_000_000;
-    return Number.isInteger(m) ? `${m}M` : `${Number(m.toFixed(6))}M`;
+    const nearestInt = Math.round(m);
+    if (nearestInt >= 1 && Math.abs(m - nearestInt) <= 0.06 * nearestInt) {
+      return `${nearestInt}M`;
+    }
+    return Number.isInteger(m) ? `${m}M` : `${Number(m.toFixed(1))}M`;
   }
   return `${Math.round(tokens / 1000)}K`;
 }

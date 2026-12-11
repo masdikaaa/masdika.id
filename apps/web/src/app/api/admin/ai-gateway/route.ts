@@ -6,6 +6,7 @@ import {
   DEFAULT_AI_IMAGE_MODELS,
   applyMarkupPrice,
   ensureAiModelsExist,
+  formatContextWindowLabel,
   getAiGatewayConfig,
   invalidateAiGatewayConfigCache,
   invalidateAiKeyAuthCacheForUser,
@@ -246,7 +247,11 @@ export async function GET() {
         modelId: item.modelId,
         name: dbModel?.name || imgModel?.name || item.modelId,
         provider: dbModel?.provider || (imgModel ? 'Image / Diffusion' : 'Custom'),
-        contextWindow: dbModel?.contextWindow || (imgModel ? `${imgModel.tokensPerImage.toLocaleString('id-ID')} tok/img` : '-'),
+        contextWindow: dbModel?.contextWindow
+          ? formatContextWindowLabel(dbModel.contextWindow)
+          : imgModel
+          ? `${imgModel.tokensPerImage.toLocaleString('id-ID')} tok/img`
+          : '-',
         isImageModel: Boolean(imgModel),
         requests,
         requestSharePct,

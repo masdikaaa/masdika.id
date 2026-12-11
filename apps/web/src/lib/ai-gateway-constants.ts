@@ -42,7 +42,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'gpt-oss-20b', name: 'GPT OSS 20B', provider: 'OpenAI', contextWindow: '131K', inputPricePer1M: 1433, cachePricePer1M: 1433, outputPricePer1M: 6141 },
   { modelId: 'qwen-vl-ocr', name: 'Qwen VL OCR', provider: 'Qwen', contextWindow: '38K', inputPricePer1M: 1433, cachePricePer1M: 1433, outputPricePer1M: 3275 },
   { modelId: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 2047, cachePricePer1M: 205, outputPricePer1M: 10235 },
-  { modelId: 'gpt-6-luna', name: 'GPT-6 Luna', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 2047, cachePricePer1M: 205, outputPricePer1M: 10235 },
+  { modelId: 'gpt-6-luna', name: 'GPT-6 Luna', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 2047, cachePricePer1M: 205, outputPricePer1M: 10235 },
   { modelId: 'qwen3.5-flash', name: 'Qwen3.5 Flash', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 2047, cachePricePer1M: 2047, outputPricePer1M: 8188 },
   {
     modelId: 'hy3',
@@ -102,11 +102,11 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'gpt-oss-120b', name: 'GPT OSS 120B', provider: 'OpenAI', contextWindow: '131K', inputPricePer1M: 3071, cachePricePer1M: 3071, outputPricePer1M: 12282 },
   { modelId: 'qwen3-next-80b-a3b-instruct', name: 'Qwen3 Next Instruct', provider: 'Qwen', contextWindow: '131K', inputPricePer1M: 3071, cachePricePer1M: 3071, outputPricePer1M: 24564 },
   { modelId: 'qwen3.8-flash', name: 'Qwen3.8 Flash', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 3071, cachePricePer1M: 3071, outputPricePer1M: 9621 },
-  { modelId: 'gpt-5-6-luna', name: 'GPT-5.6 Luna', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 4094, cachePricePer1M: 409, outputPricePer1M: 24564 },
+  { modelId: 'gpt-5-6-luna', name: 'GPT-5.6 Luna', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 4094, cachePricePer1M: 409, outputPricePer1M: 24564 },
   { modelId: 'gpt-5-4-nano', name: 'GPT-5.4 Nano', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 4094, cachePricePer1M: 409, outputPricePer1M: 25588 },
   { modelId: 'qwen3-vl-plus', name: 'Qwen3 VL Plus', provider: 'Qwen', contextWindow: '256K', inputPricePer1M: 4094, cachePricePer1M: 4094, outputPricePer1M: 32752 },
   { modelId: 'qwen35-122b-a10b', name: 'Qwen3.5 122B A10B', provider: 'Qwen', contextWindow: '262K', inputPricePer1M: 4503, cachePricePer1M: 4503, outputPricePer1M: 45034 },
-  { modelId: 'gemini-3-1-flash-lite', name: 'Gemini 3.1 Flash Lite', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 5118, cachePricePer1M: 512, outputPricePer1M: 30705 },
+  { modelId: 'gemini-3-1-flash-lite', name: 'Gemini 3.1 Flash Lite', provider: 'Google', contextWindow: '1M', inputPricePer1M: 5118, cachePricePer1M: 512, outputPricePer1M: 30705 },
   { modelId: 'gpt-5-mini', name: 'GPT-5 Mini', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 5118, cachePricePer1M: 512, outputPricePer1M: 40940 },
   { modelId: 'qwen3.6-flash', name: 'Qwen3.6 Flash', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 5118, cachePricePer1M: 5118, outputPricePer1M: 30705 },
   {
@@ -122,7 +122,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
     originalOutputPricePer1M: 21360,
     discountBadge: '-20%',
   },
-  { modelId: 'gemini-3-5-flash-lite', name: 'Gemini 3.5 Flash Lite', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 6141, cachePricePer1M: 614, outputPricePer1M: 51175 },
+  { modelId: 'gemini-3-5-flash-lite', name: 'Gemini 3.5 Flash Lite', provider: 'Google', contextWindow: '1M', inputPricePer1M: 6141, cachePricePer1M: 614, outputPricePer1M: 51175 },
   {
     modelId: 'deepseek/deepseek-v4.1-flash:fast',
     name: 'DeepSeek V4.1 Flash Fast Edition',
@@ -152,7 +152,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'qwen3.7-plus', name: 'Qwen3.7 Plus', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 8188, cachePricePer1M: 8188, outputPricePer1M: 32752 },
   { modelId: 'llama-4-maverick', name: 'Llama 4 Maverick', provider: 'Meta', contextWindow: '1M', inputPricePer1M: 10235, cachePricePer1M: 10235, outputPricePer1M: 30705 },
   { modelId: 'meta-llama-3-3-70b-instruct', name: 'Meta Llama 3.3 70B Instruct', provider: 'Meta', contextWindow: '128K', inputPricePer1M: 10235, cachePricePer1M: 10235, outputPricePer1M: 30705 },
-  { modelId: 'gemini-3-flash', name: 'Gemini 3 Flash', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 10235, cachePricePer1M: 1024, outputPricePer1M: 61410 },
+  { modelId: 'gemini-3-flash', name: 'Gemini 3 Flash', provider: 'Google', contextWindow: '1M', inputPricePer1M: 10235, cachePricePer1M: 1024, outputPricePer1M: 61410 },
   {
     modelId: 'qwen3.8-27b',
     name: 'Qwen3.8 27B',
@@ -169,7 +169,7 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'qwen3.6-plus', name: 'Qwen3.6 Plus', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 10235, cachePricePer1M: 10235, outputPricePer1M: 61410 },
   { modelId: 'qwen3.6-27b', name: 'Qwen3.6 27B', provider: 'Qwen', contextWindow: '256K', inputPricePer1M: 12282, cachePricePer1M: 12282, outputPricePer1M: 73692 },
   { modelId: 'gpt-5-4-mini', name: 'GPT-5.4 Mini', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 15353, cachePricePer1M: 1535, outputPricePer1M: 92115 },
-  { modelId: 'gpt-6-1-terra', name: 'GPT-6.1 Terra', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 20470, cachePricePer1M: 1024, outputPricePer1M: 102350 },
+  { modelId: 'gpt-6-1-terra', name: 'GPT-6.1 Terra', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 20470, cachePricePer1M: 1024, outputPricePer1M: 102350 },
   { modelId: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 20470, cachePricePer1M: 2047, outputPricePer1M: 102350 },
   {
     modelId: 'glm-5.3',
@@ -212,10 +212,10 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   },
   { modelId: 'gpt-5', name: 'GPT-5', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 25588, cachePricePer1M: 2559, outputPricePer1M: 204700 },
   { modelId: 'gpt-5-1', name: 'GPT-5.1', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 25588, cachePricePer1M: 2559, outputPricePer1M: 204700 },
-  { modelId: 'gemini-3-6-flash', name: 'Gemini 3.6 Flash', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 153525 },
-  { modelId: 'gemini-3-5-flash', name: 'Gemini 3.5 Flash', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 184230 },
-  { modelId: 'gemini-3-7-flash', name: 'Gemini 3.7 Flash', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 153525 },
-  { modelId: 'gemini-3-8-flash', name: 'Gemini 3.8 Flash', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 153525 },
+  { modelId: 'gemini-3-6-flash', name: 'Gemini 3.6 Flash', provider: 'Google', contextWindow: '1M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 153525 },
+  { modelId: 'gemini-3-5-flash', name: 'Gemini 3.5 Flash', provider: 'Google', contextWindow: '1M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 184230 },
+  { modelId: 'gemini-3-7-flash', name: 'Gemini 3.7 Flash', provider: 'Google', contextWindow: '1M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 153525 },
+  { modelId: 'gemini-3-8-flash', name: 'Gemini 3.8 Flash', provider: 'Google', contextWindow: '1M', inputPricePer1M: 30705, cachePricePer1M: 3071, outputPricePer1M: 153525 },
   {
     modelId: 'deepseek-v4-pro',
     name: 'DeepSeek V4 Pro',
@@ -232,14 +232,14 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'gpt-5-2', name: 'GPT-5.2', provider: 'OpenAI', contextWindow: '400K', inputPricePer1M: 35823, cachePricePer1M: 3582, outputPricePer1M: 286580 },
   { modelId: 'grok-4-6', name: 'Grok 4.6', provider: 'Grok', contextWindow: '500K', inputPricePer1M: 40940, cachePricePer1M: 10235, outputPricePer1M: 122820 },
   { modelId: 'claude-sonnet-5', name: 'Claude Sonnet 5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
-  { modelId: 'gemini-3-1-pro', name: 'Gemini 3.1 Pro', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 245640 },
-  { modelId: 'gpt-5-6-terra', name: 'GPT-5.6 Terra', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 245640 },
+  { modelId: 'gemini-3-1-pro', name: 'Gemini 3.1 Pro', provider: 'Google', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 245640 },
+  { modelId: 'gpt-5-6-terra', name: 'GPT-5.6 Terra', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 245640 },
   { modelId: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
-  { modelId: 'gpt-6-sol', name: 'GPT-6 Sol', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
-  { modelId: 'gpt-6-1-sol', name: 'GPT-6.1 Sol', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 2047, outputPricePer1M: 204700 },
+  { modelId: 'gpt-6-sol', name: 'GPT-6 Sol', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
+  { modelId: 'gpt-6-1-sol', name: 'GPT-6.1 Sol', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 2047, outputPricePer1M: 204700 },
   { modelId: 'qwen3.8-max', name: 'Qwen3.8 Max', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 40940, outputPricePer1M: 122820 },
-  { modelId: 'kimi-k3-1-pro', name: 'Kimi K3.1 Pro', provider: 'Kimi', contextWindow: '1.05M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
-  { modelId: 'gpt-5-4', name: 'GPT-5.4', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 51175, cachePricePer1M: 5118, outputPricePer1M: 307050 },
+  { modelId: 'kimi-k3-1-pro', name: 'Kimi K3.1 Pro', provider: 'Kimi', contextWindow: '1M', inputPricePer1M: 40940, cachePricePer1M: 4094, outputPricePer1M: 204700 },
+  { modelId: 'gpt-5-4', name: 'GPT-5.4', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 51175, cachePricePer1M: 5118, outputPricePer1M: 307050 },
   { modelId: 'grok-4-7', name: 'Grok 4.7', provider: 'Grok', contextWindow: '500K', inputPricePer1M: 51175, cachePricePer1M: 10235, outputPricePer1M: 153525 },
   { modelId: 'qwen3.7-max', name: 'Qwen3.7 Max', provider: 'Qwen', contextWindow: '1M', inputPricePer1M: 51175, cachePricePer1M: 51175, outputPricePer1M: 153525 },
   {
@@ -258,19 +258,19 @@ export const DEFAULT_AI_MODELS: AiModelSeed[] = [
   { modelId: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 61410, cachePricePer1M: 6141, outputPricePer1M: 307050 },
   { modelId: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 61410, cachePricePer1M: 6141, outputPricePer1M: 307050 },
   { modelId: 'claude-opus-5-5', name: 'Claude Opus 5.5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
-  { modelId: 'gemini-4-argon', name: 'Gemini 4 Argon', provider: 'Google', contextWindow: '1.048576M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
-  { modelId: 'gemini-4-carbon', name: 'Gemini 4 Carbon', provider: 'Google', contextWindow: '1.05M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
+  { modelId: 'gemini-4-argon', name: 'Gemini 4 Argon', provider: 'Google', contextWindow: '1M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
+  { modelId: 'gemini-4-carbon', name: 'Gemini 4 Carbon', provider: 'Google', contextWindow: '1M', inputPricePer1M: 81880, cachePricePer1M: 4094, outputPricePer1M: 409400 },
   { modelId: 'claude-opus-4-8', name: 'Claude Opus 4.8', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'claude-opus-4-7', name: 'Claude Opus 4.7', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'claude-opus-4-6', name: 'Claude Opus 4.6', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'claude-opus-4-5', name: 'Claude Opus 4.5', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
   { modelId: 'claude-opus-5', name: 'Claude Opus 5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 511750 },
-  { modelId: 'gpt-5-5', name: 'GPT-5.5', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 614100 },
-  { modelId: 'gpt-5-6-sol', name: 'GPT-5.6 Sol', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 614100 },
+  { modelId: 'gpt-5-5', name: 'GPT-5.5', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 614100 },
+  { modelId: 'gpt-5-6-sol', name: 'GPT-5.6 Sol', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 102350, cachePricePer1M: 10235, outputPricePer1M: 614100 },
   { modelId: 'claude-fable-5-2', name: 'Claude Fable 5.2', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 163760, cachePricePer1M: 4094, outputPricePer1M: 818800 },
   { modelId: 'claude-fable-5', name: 'Claude Fable 5', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 204700, cachePricePer1M: 20470, outputPricePer1M: 1023500 },
   { modelId: 'claude-fable-5-1', name: 'Claude Fable 5.1', provider: 'Anthropic', contextWindow: '1M', inputPricePer1M: 204700, cachePricePer1M: 5118, outputPricePer1M: 1023500 },
-  { modelId: 'gpt-6-astra', name: 'GPT-6 Astra', provider: 'OpenAI', contextWindow: '1.05M', inputPricePer1M: 204700, cachePricePer1M: 20470, outputPricePer1M: 1023500 },
+  { modelId: 'gpt-6-astra', name: 'GPT-6 Astra', provider: 'OpenAI', contextWindow: '1M', inputPricePer1M: 204700, cachePricePer1M: 20470, outputPricePer1M: 1023500 },
   { modelId: 'claude-opus-4-1', name: 'Claude Opus 4.1', provider: 'Anthropic', contextWindow: '200K', inputPricePer1M: 307050, cachePricePer1M: 30705, outputPricePer1M: 1535250 },
 ];
 
@@ -680,6 +680,24 @@ export function parseContextWindowTokens(ctx?: string): number {
   }
   const num = parseInt(s.replace(/[^0-9]/g, ''), 10);
   return isNaN(num) ? 0 : num;
+}
+
+/** Normalize raw MiB-based context strings like "1.048576M" / "1.05M" to clean "1M" labels. */
+export function formatContextWindowLabel(ctx?: string | null): string {
+  if (!ctx) return '128K';
+  const s = ctx.trim();
+  const upper = s.toUpperCase();
+  if (upper.endsWith('M')) {
+    const val = parseFloat(upper.slice(0, -1));
+    if (!isNaN(val) && val > 0) {
+      const nearestInt = Math.round(val);
+      if (nearestInt >= 1 && Math.abs(val - nearestInt) <= 0.06 * nearestInt) {
+        return `${nearestInt}M`;
+      }
+      return `${Number(val.toFixed(1))}M`;
+    }
+  }
+  return s;
 }
 
 export function sortAiModels<T extends AiModelLike>(list: T[], sortBy: string = 'recommended'): T[] {
