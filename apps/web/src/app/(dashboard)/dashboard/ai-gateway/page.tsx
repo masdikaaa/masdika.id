@@ -3762,7 +3762,7 @@ aider --model openai/glm-5.3
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto flex-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto flex-nowrap scrollbar-none">
                 {providers.map((prov) => (
                   <button
                     key={prov}
@@ -3791,7 +3791,7 @@ aider --model openai/glm-5.3
 
             {/* Capability Filter Bar & Sorter matching media_1794902772036_da127c35.jpg */}
             <div className={cn('px-4 sm:px-5 py-2.5 sm:py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3', isDark ? 'border-white/[0.08] bg-[#0c0d12]' : 'border-slate-200 bg-slate-50/60')}>
-              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-nowrap">
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none flex-nowrap">
                 <span className={cn('text-[11px] sm:text-xs font-semibold mr-0.5 sm:mr-1 shrink-0', isDark ? 'text-zinc-400' : 'text-slate-600')}>Capabilities:</span>
                 {(['Vision', 'Reasoning', 'Tools', 'JSON'] as const).map((cap) => {
                   const isSelected = selectedCapability === cap;

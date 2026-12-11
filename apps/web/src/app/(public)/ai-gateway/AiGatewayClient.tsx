@@ -667,7 +667,7 @@ export default function AiGatewayClient({
             {/* Control Bar: Model Type, Provider Pills & Search (Unified Single-Row on Desktop matching Gambar 1) */}
             <div className="p-3 sm:p-3.5 border-b border-[var(--border-primary)] dark:border-white/10 bg-[var(--surface-secondary)]/50 dark:bg-[#0f1117] flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
               {/* Left: Model Type Tabs (Responsive with auto-scroll safeguard) */}
-              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden w-full sm:w-auto shrink-0 pb-0.5 sm:pb-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none w-full sm:w-auto shrink-0 pb-0.5 sm:pb-0">
                 <button
                   onClick={() => {
                     setModelTypeTab("chat");
@@ -706,7 +706,7 @@ export default function AiGatewayClient({
 
               {/* Center: Provider Horizontal Filter Pills (Chat only) */}
               {modelTypeTab === "chat" && (
-                <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5 w-full xl:w-auto max-w-full">
+                <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-0.5 w-full xl:w-auto xl:min-w-0 xl:flex-1 max-w-full">
                   {providers.map((p) => {
                     const isSelected = selectedProvider.toLowerCase() === p.toLowerCase();
                     return (
@@ -764,7 +764,7 @@ export default function AiGatewayClient({
             {/* Capability Filter Bar & Sorter matching media_1794902772036_da127c35.jpg */}
             {modelTypeTab === "chat" && (
               <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-[var(--border-primary)] dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface-secondary)]/50 dark:bg-[#0c0d12]">
-                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-nowrap">
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none flex-nowrap">
                   <span className="text-[11px] sm:text-xs font-semibold mr-0.5 sm:mr-1 shrink-0 text-[var(--text-muted)] dark:text-zinc-400">Capabilities:</span>
                   {(['Vision', 'Reasoning', 'Tools', 'JSON'] as const).map((cap) => {
                     const isSelected = selectedCapability === cap;
