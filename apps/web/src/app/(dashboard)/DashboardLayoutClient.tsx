@@ -633,7 +633,7 @@ export default function DashboardLayoutClient({
                   <span
                     aria-live="polite"
                     className={cn(
-                      "absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center ring-2",
+                      "absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-[9px] font-bold !text-white flex items-center justify-center ring-2",
                       isDark ? "ring-[#0a0a0c]" : "ring-white"
                     )}
                   >
