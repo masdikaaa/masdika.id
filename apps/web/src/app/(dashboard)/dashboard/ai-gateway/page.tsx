@@ -3846,6 +3846,24 @@ aider --model openai/glm-5.3
               </div>
             </div>
 
+            {/* Helipod-matching Pricing & Peak-Time Notice */}
+            <div className={cn('px-4 sm:px-5 py-3.5 border-b text-[11px] sm:text-xs space-y-1 leading-relaxed', isDark ? 'border-white/[0.06] bg-[#0a0a0c]/60 text-zinc-400' : 'border-slate-100 bg-slate-50/60 text-slate-600')}>
+              <p>
+                Prices are per <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request, so it is much cheaper and happens automatically.
+              </p>
+              <p>
+                Models marked <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>peak / off-peak</strong> cost more on weekdays 08:00-11:00 and 13:00-17:00 WIB (09-12 and 14-18 Beijing time).{' '}
+                {isPeakNow ? (
+                  <strong className="text-amber-400 font-semibold">It is peak time now.</strong>
+                ) : (
+                  <strong className="text-emerald-400 font-semibold">It is off-peak time now.</strong>
+                )}
+              </p>
+              <p>
+                <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>Context</strong> is the most tokens a request can hold (prompt + answer); <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>max</strong> under input and output is the most the model accepts or writes in one request.
+              </p>
+            </div>
+
             {/* Mobile Card View (< md) — prevents horizontal overflow & cut-off prices */}
             <div className="md:hidden divide-y divide-white/[0.06]">
               {filteredModels.length === 0 ? (
@@ -3970,25 +3988,127 @@ aider --model openai/glm-5.3
                         </div>
                       )}
 
-                      <div className={cn('grid grid-cols-3 gap-2 pt-2 border-t text-[11px]', isDark ? 'border-white/[0.06]' : 'border-slate-100')}>
-                        <div>
-                          <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Input / 1M</div>
-                          <div className={cn('font-mono font-bold mt-0.5', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
-                            {formatRupiah(m.inputPricePer1M)}
+                      <div className={cn('pt-2 border-t text-[11px] space-y-2', isDark ? 'border-white/[0.06]' : 'border-slate-100')}>
+                        {(m.hasPeakPricing || longPromptTier) && (
+                          <div className={cn('text-[10px] font-semibold', m.hasPeakPricing ? (!isPeakNow ? 'text-emerald-400' : 'text-zinc-400') : (isDark ? 'text-zinc-400' : 'text-slate-500'))}>
+                            {m.hasPeakPricing ? 'Off-peak' : 'Any time'}
+                          </div>
+                        )}
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Input / 1M</div>
+                            {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                              <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block mt-0.5">
+                                {formatRupiah(m.originalInputPricePer1M)}
+                              </span>
+                            )}
+                            <div className={cn('font-mono font-bold mt-0.5', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                              {formatRupiah(m.inputPricePer1M)}
+                            </div>
+                          </div>
+                          <div>
+                            <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Cache / 1M</div>
+                            {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                              <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block mt-0.5">
+                                {formatRupiah(m.originalCachePricePer1M)}
+                              </span>
+                            )}
+                            <div className={cn('font-mono font-semibold mt-0.5', isDark ? 'text-zinc-300' : 'text-slate-600')}>
+                              {formatRupiah(m.cachePricePer1M)}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Output / 1M</div>
+                            {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                              <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block mt-0.5">
+                                {formatRupiah(m.originalOutputPricePer1M)}
+                              </span>
+                            )}
+                            <div className={cn('font-mono font-bold mt-0.5', isDark ? 'text-white' : 'text-slate-900')}>
+                              {formatRupiah(m.outputPricePer1M)}
+                            </div>
                           </div>
                         </div>
-                        <div>
-                          <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Cache / 1M</div>
-                          <div className={cn('font-mono font-semibold mt-0.5', isDark ? 'text-zinc-300' : 'text-slate-600')}>
-                            {formatRupiah(m.cachePricePer1M)}
+
+                        {m.hasPeakPricing && (
+                          <div className={cn('pt-2 border-t space-y-1.5', isDark ? 'border-white/[0.05]' : 'border-slate-100')}>
+                            <div className={cn('text-[10px] font-semibold', isPeakNow ? 'text-amber-400' : 'text-zinc-400')}>
+                              {isPeakNow ? 'Peak (now)' : 'Peak'}
+                            </div>
+                            <div className="grid grid-cols-3 gap-2">
+                              <div>
+                                {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                  <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(m.originalInputPricePer1M * 2)}
+                                  </span>
+                                )}
+                                <div className={cn('font-mono font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                                  {formatRupiah(m.inputPricePer1M * 2)}
+                                </div>
+                              </div>
+                              <div>
+                                {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                  <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(m.originalCachePricePer1M * 2)}
+                                  </span>
+                                )}
+                                <div className={cn('font-mono font-semibold', isDark ? 'text-zinc-300' : 'text-slate-600')}>
+                                  {formatRupiah(m.cachePricePer1M * 2)}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                  <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(m.originalOutputPricePer1M * 2)}
+                                  </span>
+                                )}
+                                <div className={cn('font-mono font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                                  {formatRupiah(m.outputPricePer1M * 2)}
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div className="text-right">
-                          <div className={cn('text-[10px] uppercase tracking-wider', isDark ? 'text-zinc-500' : 'text-slate-400')}>Output / 1M</div>
-                          <div className={cn('font-mono font-bold mt-0.5', isDark ? 'text-white' : 'text-slate-900')}>
-                            {formatRupiah(m.outputPricePer1M)}
+                        )}
+
+                        {longPromptTier && (
+                          <div className={cn('pt-2 border-t space-y-1.5', isDark ? 'border-white/[0.05]' : 'border-slate-100')}>
+                            <div className={cn('text-[10px] font-semibold', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                              {longPromptTier.label}
+                            </div>
+                            <div className="grid grid-cols-3 gap-2">
+                              <div>
+                                {longPromptTier.originalInputPricePer1M && (
+                                  <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(longPromptTier.originalInputPricePer1M)}
+                                  </span>
+                                )}
+                                <div className={cn('font-mono font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                                  {formatRupiah(longPromptTier.inputPricePer1M)}
+                                </div>
+                              </div>
+                              <div>
+                                {longPromptTier.originalCachePricePer1M && (
+                                  <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(longPromptTier.originalCachePricePer1M)}
+                                  </span>
+                                )}
+                                <div className={cn('font-mono font-semibold', isDark ? 'text-zinc-300' : 'text-slate-600')}>
+                                  {formatRupiah(longPromptTier.cachePricePer1M)}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                {longPromptTier.originalOutputPricePer1M && (
+                                  <span className="text-[10px] font-mono font-normal line-through text-zinc-500 block">
+                                    {formatRupiah(longPromptTier.originalOutputPricePer1M)}
+                                  </span>
+                                )}
+                                <div className={cn('font-mono font-bold', isDark ? 'text-white' : 'text-slate-900')}>
+                                  {formatRupiah(longPromptTier.outputPricePer1M)}
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
 
                       {isExpanded && (
@@ -4043,24 +4163,6 @@ aider --model openai/glm-5.3
                   );
                 })
               )}
-            </div>
-
-            {/* Helipod-matching Pricing & Peak-Time Notice */}
-            <div className={cn('px-4 sm:px-5 py-3.5 border-b text-[11px] sm:text-xs space-y-1 leading-relaxed', isDark ? 'border-white/[0.06] bg-[#0a0a0c]/60 text-zinc-400' : 'border-slate-100 bg-slate-50/60 text-slate-600')}>
-              <p>
-                Prices are per <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>1 million tokens</strong>, in Rupiah, excluding PPN. Cached input is the part of your prompt the provider already has from a previous request, so it is much cheaper and happens automatically.
-              </p>
-              <p>
-                Models marked <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>peak / off-peak</strong> cost more on weekdays 08:00-11:00 and 13:00-17:00 WIB (09-12 and 14-18 Beijing time).{' '}
-                {isPeakNow ? (
-                  <strong className="text-amber-400 font-semibold">It is peak time now.</strong>
-                ) : (
-                  <strong className="text-emerald-400 font-semibold">It is off-peak time now.</strong>
-                )}
-              </p>
-              <p>
-                <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>Context</strong> is the most tokens a request can hold (prompt + answer); <strong className={cn('font-semibold', isDark ? 'text-zinc-200' : 'text-slate-900')}>max</strong> under input and output is the most the model accepts or writes in one request.
-              </p>
             </div>
 
             <div className="hidden md:block overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">

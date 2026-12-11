@@ -1300,34 +1300,109 @@ export default function AiGatewayClient({
                           ))}
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
-                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
-                            <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Input / 1M</div>
-                            {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
-                              <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
-                                {formatRupiah(m.originalInputPricePer1M)}
-                              </span>
-                            )}
-                            <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.inputPricePer1M)}</div>
+                        <div className="space-y-2">
+                          {(m.hasPeakPricing || longPromptTier) && (
+                            <div className={cn("text-[10px] font-semibold", m.hasPeakPricing ? (!isPeakNow ? "text-emerald-600 dark:text-emerald-400" : "text-[var(--text-muted)]") : "text-[var(--text-muted)]")}>
+                              {m.hasPeakPricing ? "Off-peak" : "Any time"}
+                            </div>
+                          )}
+                          <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                            <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                              <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Input / 1M</div>
+                              {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                  {formatRupiah(m.originalInputPricePer1M)}
+                                </span>
+                              )}
+                              <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.inputPricePer1M)}</div>
+                            </div>
+                            <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                              <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Cache / 1M</div>
+                              {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                  {formatRupiah(m.originalCachePricePer1M)}
+                                </span>
+                              )}
+                              <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.cachePricePer1M)}</div>
+                            </div>
+                            <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                              <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Output / 1M</div>
+                              {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                  {formatRupiah(m.originalOutputPricePer1M)}
+                                </span>
+                              )}
+                              <div className="font-bold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.outputPricePer1M)}</div>
+                            </div>
                           </div>
-                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
-                            <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Cache / 1M</div>
-                            {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
-                              <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
-                                {formatRupiah(m.originalCachePricePer1M)}
-                              </span>
-                            )}
-                            <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.cachePricePer1M)}</div>
-                          </div>
-                          <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
-                            <div className="text-[10px] text-[var(--text-muted)] font-sans uppercase truncate">Output / 1M</div>
-                            {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
-                              <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
-                                {formatRupiah(m.originalOutputPricePer1M)}
-                              </span>
-                            )}
-                            <div className="font-bold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.outputPricePer1M)}</div>
-                          </div>
+
+                          {m.hasPeakPricing && (
+                            <div className="space-y-1.5">
+                              <div className={cn("text-[10px] font-semibold", isPeakNow ? "text-amber-500 dark:text-amber-400" : "text-[var(--text-muted)]")}>
+                                {isPeakNow ? "Peak (now)" : "Peak"}
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                                <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                                  {m.originalInputPricePer1M && m.originalInputPricePer1M > m.inputPricePer1M && (
+                                    <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                      {formatRupiah(m.originalInputPricePer1M * 2)}
+                                    </span>
+                                  )}
+                                  <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.inputPricePer1M * 2)}</div>
+                                </div>
+                                <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                                  {m.originalCachePricePer1M && m.originalCachePricePer1M > m.cachePricePer1M && (
+                                    <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                      {formatRupiah(m.originalCachePricePer1M * 2)}
+                                    </span>
+                                  )}
+                                  <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.cachePricePer1M * 2)}</div>
+                                </div>
+                                <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                                  {m.originalOutputPricePer1M && m.originalOutputPricePer1M > m.outputPricePer1M && (
+                                    <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                      {formatRupiah(m.originalOutputPricePer1M * 2)}
+                                    </span>
+                                  )}
+                                  <div className="font-bold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(m.outputPricePer1M * 2)}</div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {longPromptTier && (
+                            <div className="space-y-1.5">
+                              <div className="text-[10px] font-semibold text-[var(--text-muted)]">
+                                {longPromptTier.label}
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                                <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                                  {longPromptTier.originalInputPricePer1M && (
+                                    <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                      {formatRupiah(longPromptTier.originalInputPricePer1M)}
+                                    </span>
+                                  )}
+                                  <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(longPromptTier.inputPricePer1M)}</div>
+                                </div>
+                                <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                                  {longPromptTier.originalCachePricePer1M && (
+                                    <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                      {formatRupiah(longPromptTier.originalCachePricePer1M)}
+                                    </span>
+                                  )}
+                                  <div className="font-semibold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(longPromptTier.cachePricePer1M)}</div>
+                                </div>
+                                <div className="p-2 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-primary)] min-w-0 flex flex-col justify-center">
+                                  {longPromptTier.originalOutputPricePer1M && (
+                                    <span className="text-[10px] font-normal line-through text-zinc-400 dark:text-zinc-500 block truncate">
+                                      {formatRupiah(longPromptTier.originalOutputPricePer1M)}
+                                    </span>
+                                  )}
+                                  <div className="font-bold text-cyan-600 dark:text-cyan-400 truncate">{formatRupiah(longPromptTier.outputPricePer1M)}</div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
 
                         {isExpanded && (
