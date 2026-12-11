@@ -1,6 +1,7 @@
 import { prisma } from './prisma';
 import { decryptDeterministic } from './encryption';
 import {
+  execNatVpsCommand,
   inspectNatVpsPod,
   scaleNatVpsDeployment,
   type NatVpsPodUsageSnapshot,
@@ -39,6 +40,7 @@ export async function evaluateNatVpsAbuseStreaks(
     subdomain: string;
     status: string;
     cpuShares: number;
+    storageGb?: number;
     hourlyRate: number;
     k8sNamespace?: string | null;
     user?: { name?: string | null; email?: string | null } | null;
@@ -86,6 +88,31 @@ export async function evaluateNatVpsAbuseStreaks(
     const usage = liveUsageMap[svc.subdomain];
     if (!usage) continue;
 
+    // 1. Hard Disk Quota Enforcement (protects ext4 local-path nodes from over-quota writes)
+    if (autoSuspendEnabled && usage.podReady && (svc.storageGb ?? 0) > 0) {
+      try {
+        const { stdout } = await execNatVpsCommand(
+          svc,
+          `u=$(du -sk /usr /etc /var /root /home /opt /srv 2>/dev/null | awk '{s+=$1} END{printf "%.0f", s+0}'); d=$(cat /var/run/docker-sock/dind-disk.kb 2>/dev/null || echo 0); echo $(( \${u:-0} + \${d:-0} ))`
+        );
+        const usedKb = parseInt(stdout.trim(), 10);
+        const quotaGb = Number(svc.storageGb);
+        if (!isNaN(usedKb) && usedKb > 0) {
+          const usedGb = Number((usedKb / 1048576).toFixed(2));
+          if (usedGb > quotaGb * 1.02) {
+            const reason = `Auto-suspended: Disk usage (${usedGb} GB) exceeded allocated storage quota (${quotaGb} GB). Upgrade storage or contact support.`;
+            await suspendNatVpsForAbuse(svc, reason, now);
+            delete streaks[key];
+            autoSuspendedIds.push(svc.id);
+            dirty = true;
+            continue;
+          }
+        }
+      } catch {
+        // Skip disk check if pod exec transiently fails
+      }
+    }
+
     const cpuLimitM = Math.max(250, Math.round((svc.cpuShares || 1) * 1000));
     const cpuPercent = Math.min(100, Number(((usage.cpuMillicores / cpuLimitM) * 100).toFixed(1)));
 
@@ -121,31 +148,7 @@ export async function evaluateNatVpsAbuseStreaks(
         offender ? ` — Offending application: ${offender}` : ''
       }`;
 
-      await scaleNatVpsDeployment(svc, 0).catch(() => {});
-      const termDate = new Date(now + 3 * 24 * 60 * 60 * 1000);
-      await prisma.natVpsService.update({
-        where: { id: svc.id },
-        data: {
-          status: 'SUSPENDED',
-          suspendReason: reason,
-          terminationDate: termDate,
-        },
-      });
-
-      const customerEmail = svc.user?.email ? decryptDeterministic(svc.user.email) || svc.user.email : '';
-      const customerName = svc.user?.name ? decryptDeterministic(svc.user.name) || svc.user.name : 'Customer';
-      if (customerEmail) {
-        const { sendVpsSuspendedGracePeriodEmail, sendAdminServiceSuspendedEmail } = await import('./email');
-        await sendVpsSuspendedGracePeriodEmail({
-          email: customerEmail,
-          userName: customerName,
-          vpsHostname: svc.name,
-          terminationDate: termDate,
-          hourlyRate: svc.hourlyRate,
-          reason,
-        }).catch(() => {});
-        await sendAdminServiceSuspendedEmail(customerName, customerEmail, svc.name, 'NAT VPS').catch(() => {});
-      }
+      await suspendNatVpsForAbuse(svc, reason, now);
 
       delete streaks[key];
       autoSuspendedIds.push(svc.id);
@@ -171,4 +174,43 @@ export async function evaluateNatVpsAbuseStreaks(
   }
 
   return { streaks, autoSuspendEnabled, autoSuspendedIds };
+}
+
+async function suspendNatVpsForAbuse(
+  svc: {
+    id: number;
+    name: string;
+    subdomain: string;
+    hourlyRate: number;
+    k8sNamespace?: string | null;
+    user?: { name?: string | null; email?: string | null } | null;
+  },
+  reason: string,
+  now: number
+) {
+  await scaleNatVpsDeployment(svc, 0).catch(() => {});
+  const termDate = new Date(now + 3 * 24 * 60 * 60 * 1000);
+  await prisma.natVpsService.update({
+    where: { id: svc.id },
+    data: {
+      status: 'SUSPENDED',
+      suspendReason: reason,
+      terminationDate: termDate,
+    },
+  });
+
+  const customerEmail = svc.user?.email ? decryptDeterministic(svc.user.email) || svc.user.email : '';
+  const customerName = svc.user?.name ? decryptDeterministic(svc.user.name) || svc.user.name : 'Customer';
+  if (customerEmail) {
+    const { sendVpsSuspendedGracePeriodEmail, sendAdminServiceSuspendedEmail } = await import('./email');
+    await sendVpsSuspendedGracePeriodEmail({
+      email: customerEmail,
+      userName: customerName,
+      vpsHostname: svc.name,
+      terminationDate: termDate,
+      hourlyRate: svc.hourlyRate,
+      reason,
+    }).catch(() => {});
+    await sendAdminServiceSuspendedEmail(customerName, customerEmail, svc.name, 'NAT VPS').catch(() => {});
+  }
 }
