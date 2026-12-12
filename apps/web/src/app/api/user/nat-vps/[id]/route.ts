@@ -201,6 +201,12 @@ export async function POST(
         );
       }
       if (action === 'start') {
+        if (vps.status === 'PROVISIONING') {
+          return NextResponse.json(
+            { error: 'Container is currently building or reinstalling. Please wait until it finishes.' },
+            { status: 409 }
+          );
+        }
         await scaleNatVpsDeployment(vps, 1);
         await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } });
         await recordNatVpsLog({ natVpsId: vps.id, action: 'START', actor: actorRole, detail: 'Container started (1 replica).' });

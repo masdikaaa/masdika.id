@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 const PodInteractiveTerminal = dynamic(
   () => import("@/components/app-platform/PodInteractiveTerminal"),
@@ -59,17 +59,29 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 type TabId = "overview" | "monitoring" | "domains" | "ports" | "security" | "logs" | "terminal";
+const VALID_TABS: readonly TabId[] = ["overview", "monitoring", "domains", "ports", "security", "logs", "terminal"];
 
 export default function NatVpsDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const vpsId = params?.id as string;
 
+  const requestedTab = searchParams?.get("tab") as TabId | null;
+  const initialTab: TabId = requestedTab && VALID_TABS.includes(requestedTab) ? requestedTab : "overview";
+
   const [loading, setLoading] = useState(true);
   const [vps, setVps] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+
+  useEffect(() => {
+    const nextTab = searchParams?.get("tab") as TabId | null;
+    if (nextTab && VALID_TABS.includes(nextTab)) {
+      setActiveTab(nextTab);
+    }
+  }, [searchParams]);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -549,7 +561,8 @@ export default function NatVpsDetailPage() {
                     },
                   })
                 }
-                disabled={!!actionLoading || (isProvisioning && !isBootError)}
+                disabled={!!actionLoading || isProvisioning}
+                title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                 className={cn(
                   "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap",
                   isRunning
@@ -583,7 +596,8 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowUpgradeModal(true)}
-                disabled={!!actionLoading || (isProvisioning && !isBootError)}
+                disabled={!!actionLoading || isProvisioning}
+                title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                 className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 <ArrowUpCircle className="w-3.5 h-3.5" />
@@ -592,7 +606,8 @@ export default function NatVpsDetailPage() {
 
               <button
                 onClick={() => setShowReinstallModal(true)}
-                disabled={!!actionLoading || (isProvisioning && !isBootError)}
+                disabled={!!actionLoading || isProvisioning}
+                title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                 className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
               >
                 <RefreshCw className="w-3.5 h-3.5" />

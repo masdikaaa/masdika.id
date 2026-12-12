@@ -525,9 +525,10 @@ export default function NatVpsDashboardPage() {
                           {!isSuspended && (
                             <button
                               onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
-                              disabled={!!busyAction}
+                              disabled={!!busyAction || isProvisioning}
+                              title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                               className={cn(
-                                "px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                                "px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                                 isRunning
                                   ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
                                   : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
@@ -538,7 +539,7 @@ export default function NatVpsDashboardPage() {
                             </button>
                           )}
                           <Link
-                            href={`/dashboard/nat-vps/${nv.id}`}
+                            href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
                             className="px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
                           >
                             <Terminal className="w-3.5 h-3.5" />
@@ -654,9 +655,10 @@ export default function NatVpsDashboardPage() {
                     {!isSuspended && (
                       <button
                         onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
-                        disabled={!!busyAction}
+                        disabled={!!busyAction || isProvisioning}
+                        title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                         className={cn(
-                          "px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                          "px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                           isRunning
                             ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
                             : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
@@ -667,7 +669,7 @@ export default function NatVpsDashboardPage() {
                       </button>
                     )}
                     <Link
-                      href={`/dashboard/nat-vps/${nv.id}`}
+                      href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
                       className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <Terminal className="w-3.5 h-3.5" />
