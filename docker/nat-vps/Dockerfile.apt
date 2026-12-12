@@ -1,0 +1,9 @@
+ARG BASE_IMAGE=ubuntu:24.04
+FROM ${BASE_IMAGE}
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -qq -o Acquire::Languages=none && \
+    apt-get install -y -qq --no-install-recommends \
+      -o Acquire::Languages=none \
+      -o Dpkg::Options::="--force-unsafe-io" \
+      openssh-server sudo curl ca-certificates iproute2 procps nano && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /etc/ssh/ssh_host_*

@@ -7,6 +7,8 @@ on:
       - main
     paths-ignore:
       - 'k8s/**'
+      - 'docker/nat-vps/**'
+      - '.github/workflows/nat-vps-images.yml'
       - 'README.md'
       - 'design.md'
       - 'CLAUDE.md'

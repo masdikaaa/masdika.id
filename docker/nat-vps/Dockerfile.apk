@@ -1,0 +1,4 @@
+ARG BASE_IMAGE=alpine:3.21
+FROM ${BASE_IMAGE}
+RUN apk add --no-cache -q openssh bash curl sudo shadow procps iproute2 nano && \
+    rm -rf /etc/ssh/ssh_host_*

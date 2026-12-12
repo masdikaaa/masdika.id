@@ -1,0 +1,6 @@
+ARG BASE_IMAGE=almalinux:9
+FROM ${BASE_IMAGE}
+RUN dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs \
+      openssh-server passwd shadow-utils sudo curl iproute procps-ng nano && \
+    dnf clean all -q && \
+    rm -rf /var/cache/dnf/* /etc/ssh/ssh_host_*
