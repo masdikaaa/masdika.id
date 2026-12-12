@@ -170,6 +170,15 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     badge: 'LTS',
   },
   {
+    id: 'ubuntu-22.04',
+    label: 'Ubuntu 22.04.5 LTS',
+    family: 'ubuntu',
+    version: '22.04.5',
+    image: 'andikaferdialvianto/nat-vps:ubuntu-22.04',
+    packageManager: 'apt',
+    badge: 'LTS',
+  },
+  {
     id: 'ubuntu-25.10',
     label: 'Ubuntu 25.10',
     family: 'ubuntu',
