@@ -11,7 +11,7 @@ import {
   NAT_VPS_PLANS,
 } from '@/lib/nat-vps-plans';
 import {
-  allocateNatVpsNodePort,
+  allocateNatVpsNodePortTx,
   applyNatVpsDomainIngress,
   applyNatVpsPortForwardService,
   applyNatVpsResources,
@@ -24,9 +24,13 @@ import {
   generateNatVpsPassword,
   generateNatVpsSshKeyPair,
   getNatVpsClusterConfig,
+  getNatVpsLiveClusterCapacity,
   getNatVpsMetrics,
   getNatVpsPodStatus,
+  getNatVpsUsedK8sNodePorts,
+  NAT_VPS_GLOBAL_LOCK_KEY,
   parseAndValidateSshPublicKey,
+  releaseNatVpsNodePortReservation,
   scaleNatVpsDeployment,
   syncNatVpsPasswordAuth,
   syncNatVpsSshKeys,
@@ -347,37 +351,60 @@ export async function POST(
       const deltaCpu = Math.max(0, plan.cpuShares - vps.cpuShares);
       const deltaRam = Math.max(0, plan.memoryMb - vps.memoryMb);
       const deltaDisk = Math.max(0, targetStorageGb - vps.storageGb);
-      const cap = await checkNatVpsCapacity(deltaCpu, deltaRam, deltaDisk);
+      const liveCapScale = cfgScale.autoCapacity
+        ? await getNatVpsLiveClusterCapacity().catch(() => null)
+        : null;
+      const cap = await checkNatVpsCapacity(deltaCpu, deltaRam, deltaDisk, {
+        clusterConfig: cfgScale,
+        liveCapacity: liveCapScale,
+        instanceSlotsRequested: 0,
+      });
       if (!cap.available) {
         return NextResponse.json({ error: cap.reason || 'Cluster capacity full for upgrade.' }, { status: 503 });
       }
 
-      await prisma.$transaction(async (tx) => {
-        const [txUser, txCommitment] = await Promise.all([
-          tx.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
-          getUserServicesCommitment(vps.userId, tx),
-        ]);
-        const txBal = txUser?.balance ?? 0;
-        const txNewCommitment = Math.max(0, txCommitment.totalMonthly - vps.monthlyPrice + monthlyPrice);
-        if (txBal < txNewCommitment) {
-          throw new Error(`INSUFFICIENT_COMMITMENT:${txNewCommitment}`);
-        }
-        await tx.natVpsService.update({
-          where: { id: vps.id },
-          data: {
-            planName: plan.code,
-            cpuShares: plan.cpuShares,
-            memoryMb: plan.memoryMb,
-            storageGb: targetStorageGb,
-            bandwidthMbps,
-            maxPortForwards: plan.maxPortForwards,
-            maxDomains: plan.maxDomains,
-            monthlyPrice,
-            hourlyRate,
-            status: vps.status === 'STOPPED' ? 'STOPPED' : 'PROVISIONING',
-          },
-        });
-      });
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${NAT_VPS_GLOBAL_LOCK_KEY})`;
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${vps.userId})`;
+
+          const txCap = await checkNatVpsCapacity(deltaCpu, deltaRam, deltaDisk, {
+            tx,
+            clusterConfig: cfgScale,
+            liveCapacity: liveCapScale,
+            instanceSlotsRequested: 0,
+          });
+          if (!txCap.available) {
+            throw new Error(`CLUSTER_CAPACITY_FULL:${txCap.reason || 'Cluster capacity full for upgrade.'}`);
+          }
+
+          const [txUser, txCommitment] = await Promise.all([
+            tx.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
+            getUserServicesCommitment(vps.userId, tx),
+          ]);
+          const txBal = txUser?.balance ?? 0;
+          const txNewCommitment = Math.max(0, txCommitment.totalMonthly - vps.monthlyPrice + monthlyPrice);
+          if (txBal < txNewCommitment) {
+            throw new Error(`INSUFFICIENT_COMMITMENT:${txNewCommitment}`);
+          }
+          await tx.natVpsService.update({
+            where: { id: vps.id },
+            data: {
+              planName: plan.code,
+              cpuShares: plan.cpuShares,
+              memoryMb: plan.memoryMb,
+              storageGb: targetStorageGb,
+              bandwidthMbps,
+              maxPortForwards: plan.maxPortForwards,
+              maxDomains: plan.maxDomains,
+              monthlyPrice,
+              hourlyRate,
+              status: vps.status === 'STOPPED' ? 'STOPPED' : 'PROVISIONING',
+            },
+          });
+        },
+        { maxWait: 20000, timeout: 20000 }
+      );
 
       try {
         const sshKeys = await getSshKeyStrings();
@@ -437,13 +464,6 @@ export async function POST(
       if (vps.status === 'SUSPENDED') {
         return NextResponse.json({ error: 'Cannot modify port forwards while suspended.' }, { status: 403 });
       }
-      const maxPortForwards = Math.max(20, Number(vps.maxPortForwards || 20));
-      if (vps.portForwards.length >= maxPortForwards) {
-        return NextResponse.json(
-          { error: `Port forward quota reached (${maxPortForwards} max for your plan).` },
-          { status: 400 }
-        );
-      }
       const internalPort = parseInt(String(body.internalPort || ''), 10);
       const protocol = String(body.protocol || 'TCP').toUpperCase() === 'UDP' ? 'UDP' : 'TCP';
       const label = String(body.label || `Port ${internalPort}`).trim().slice(0, 40);
@@ -454,24 +474,60 @@ export async function POST(
           { status: 400 }
         );
       }
-      if (vps.portForwards.some((p) => p.internalPort === internalPort)) {
-        return NextResponse.json({ error: `Internal port ${internalPort} is already forwarded.` }, { status: 409 });
-      }
 
-      const publicPort = await allocateNatVpsNodePort();
-      const pf = await prisma.natVpsPortForward.create({
-        data: { natVpsId: vps.id, label, protocol, publicPort, internalPort },
-      });
+      const k8sUsedPorts = await getNatVpsUsedK8sNodePorts();
+      let allocatedPublicPort: number | null = null;
+      let txResult: { pf: any; txVps: any };
 
       try {
-        const svcName = await applyNatVpsPortForwardService(vps, pf);
+        txResult = await prisma.$transaction(
+          async (tx) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${NAT_VPS_GLOBAL_LOCK_KEY})`;
+
+            const txVps = await tx.natVpsService.findUnique({
+              where: { id: vps.id },
+              include: { portForwards: { orderBy: { createdAt: 'asc' } } },
+            });
+            if (!txVps || txVps.status === 'TERMINATED') {
+              throw new Error('NOT_FOUND');
+            }
+            if (txVps.status === 'SUSPENDED') {
+              throw new Error('SERVICE_SUSPENDED');
+            }
+
+            const maxPortForwards = Math.max(20, Number(txVps.maxPortForwards || 20));
+            if (txVps.portForwards.length >= maxPortForwards) {
+              throw new Error(`PORT_QUOTA_REACHED:${maxPortForwards}`);
+            }
+            if (txVps.portForwards.some((p) => p.internalPort === internalPort)) {
+              throw new Error(`INTERNAL_PORT_EXISTS:${internalPort}`);
+            }
+
+            const publicPort = await allocateNatVpsNodePortTx(tx, { k8sUsedPorts });
+            allocatedPublicPort = publicPort;
+
+            const pf = await tx.natVpsPortForward.create({
+              data: { natVpsId: txVps.id, label, protocol, publicPort, internalPort },
+            });
+            return { pf, txVps };
+          },
+          { maxWait: 20000, timeout: 20000 }
+        );
+      } catch (txErr) {
+        if (allocatedPublicPort !== null) releaseNatVpsNodePortReservation(allocatedPublicPort);
+        throw txErr;
+      }
+
+      try {
+        const svcName = await applyNatVpsPortForwardService(txResult.txVps, txResult.pf);
         const updatedPf = await prisma.natVpsPortForward.update({
-          where: { id: pf.id },
+          where: { id: txResult.pf.id },
           data: { k8sService: svcName },
         });
         return NextResponse.json({ success: true, data: updatedPf });
       } catch (err: any) {
-        await prisma.natVpsPortForward.delete({ where: { id: pf.id } }).catch(() => {});
+        releaseNatVpsNodePortReservation(txResult.pf.publicPort);
+        await prisma.natVpsPortForward.deleteMany({ where: { id: txResult.pf.id } }).catch(() => {});
         return NextResponse.json({ error: err?.message || 'Failed to apply port forward service.' }, { status: 500 });
       }
     }
@@ -483,7 +539,8 @@ export async function POST(
       if (pf.k8sService) {
         await deleteNatVpsPortForwardService(vps, pf.k8sService).catch(() => {});
       }
-      await prisma.natVpsPortForward.delete({ where: { id: pf.id } });
+      releaseNatVpsNodePortReservation(pf.publicPort);
+      await prisma.natVpsPortForward.deleteMany({ where: { id: pf.id } });
       return NextResponse.json({ success: true, message: 'Port forward removed.' });
     }
 
@@ -772,6 +829,35 @@ export async function POST(
 
     return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
   } catch (error: any) {
+    if (error?.message === 'NOT_FOUND') {
+      return NextResponse.json({ error: 'NAT VPS not found.' }, { status: 404 });
+    }
+    if (error?.message === 'SERVICE_SUSPENDED') {
+      return NextResponse.json({ error: 'Cannot modify port forwards while suspended.' }, { status: 403 });
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('PORT_QUOTA_REACHED:')) {
+      const limit = Number(error.message.split(':')[1] || 20);
+      return NextResponse.json(
+        { error: `Port forward quota reached (${limit} max for your plan).` },
+        { status: 400 }
+      );
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('INTERNAL_PORT_EXISTS:')) {
+      const p = error.message.split(':')[1] || '';
+      return NextResponse.json({ error: `Internal port ${p} is already forwarded.` }, { status: 409 });
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('CLUSTER_CAPACITY_FULL:')) {
+      return NextResponse.json(
+        { error: error.message.slice('CLUSTER_CAPACITY_FULL:'.length) || 'Cluster capacity full for upgrade.' },
+        { status: 503 }
+      );
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('NO_AVAILABLE_PORT:')) {
+      return NextResponse.json(
+        { error: error.message.slice('NO_AVAILABLE_PORT:'.length) || 'No available NodePorts remaining.' },
+        { status: 503 }
+      );
+    }
     if (typeof error?.message === 'string' && error.message.startsWith('INSUFFICIENT_COMMITMENT:')) {
       const reqBal = Number(error.message.split(':')[1] || 0);
       return NextResponse.json(

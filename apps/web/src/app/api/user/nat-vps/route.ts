@@ -15,14 +15,17 @@ import {
   NAT_VPS_PLANS,
 } from '@/lib/nat-vps-plans';
 import {
-  allocateNatVpsNodePort,
-  applyNatVpsDomainIngress,
+  allocateNatVpsNodePortTx,
   applyNatVpsResources,
   checkNatVpsCapacity,
   deleteNatVpsResources,
   generateNatVpsPassword,
   getNatVpsClusterConfig,
+  getNatVpsLiveClusterCapacity,
   getNatVpsPodStatus,
+  getNatVpsUsedK8sNodePorts,
+  NAT_VPS_GLOBAL_LOCK_KEY,
+  releaseNatVpsNodePortReservation,
 } from '@/lib/k8s-nat-vps';
 
 export const dynamic = 'force-dynamic';
@@ -156,8 +159,13 @@ export async function POST(req: NextRequest) {
     }
     const pricing = calculateNatVpsPrice(plan.code, finalStorageGb, requestedBandwidthMbps);
 
-    // 1. Pre-flight capacity check BEFORE creating any DB record
-    const capacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb);
+    const liveCap = cfg.autoCapacity ? await getNatVpsLiveClusterCapacity().catch(() => null) : null;
+
+    // 1. Pre-flight capacity check BEFORE entering the lock / creating any DB record
+    const capacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb, {
+      clusterConfig: cfg,
+      liveCapacity: liveCap,
+    });
     if (!capacity.available) {
       return NextResponse.json(
         { error: capacity.reason || 'NAT VPS cluster capacity is currently full.' },
@@ -184,85 +192,122 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const sshPort = await allocateNatVpsNodePort();
-    const uniqueSuffix = crypto.randomBytes(2).toString('hex');
-    const subdomain = `${hostnameSlug}-${uniqueSuffix}`.slice(0, 32);
+    // Pre-fetch K8s NodePorts before acquiring PostgreSQL advisory locks (fast + non-blocking)
+    const k8sUsedPorts = await getNatVpsUsedK8sNodePorts();
     const plainPassword = generateNatVpsPassword(16);
     const encryptedPassword = encryptDeterministic(plainPassword);
 
-    // 3. Atomic DB transaction (lock balance against race-condition commitment bypass + create NatVpsService + uniform invoice)
-    const created = await prisma.$transaction(async (tx) => {
-      const txCommitment = await getUserServicesCommitment(user.id, tx);
-      const txRequiredBalance = txCommitment.totalMonthly + pricing.monthlyPrice;
-      const updated = await tx.user.updateMany({
-        where: { id: user.id, balance: { gte: txRequiredBalance } },
-        data: { balance: { decrement: upfrontAmount } },
-      });
-      if (updated.count !== 1) {
-        throw new Error('INSUFFICIENT_BALANCE');
-      }
+    // 3. Atomic DB transaction serialized across all replicas via PostgreSQL advisory lock:
+    // enforces cluster capacity, balance/commitment, unique NodePort & subdomain, and invoice creation.
+    let allocatedSshPort: number | null = null;
+    let created: { vps: any };
+    try {
+      created = await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${NAT_VPS_GLOBAL_LOCK_KEY})`;
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
 
-      const terminationDate =
-        billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+          const txCapacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb, {
+            tx,
+            clusterConfig: cfg,
+            liveCapacity: liveCap,
+          });
+          if (!txCapacity.available) {
+            throw new Error(
+              `CLUSTER_CAPACITY_FULL:${txCapacity.reason || 'NAT VPS cluster capacity is currently full.'}`
+            );
+          }
 
-      const vps = await tx.natVpsService.create({
-        data: {
-          userId: user.id,
-          name: safeName,
-          hostname: subdomain,
-          subdomain,
-          osTemplate: osTemplate.id,
-          planName: plan.code,
-          region: 'Sidoarjo',
-          host: cfg.publicIp,
-          publicIp: cfg.publicIp,
-          localIp: cfg.localIp,
-          sshPort,
-          rootPassword: encryptedPassword,
-          cpuShares: plan.cpuShares,
-          memoryMb: plan.memoryMb,
-          storageGb: finalStorageGb,
-          storageType: 'HDD',
-          bandwidthMbps: pricing.bandwidthMbps,
-          maxPortForwards: plan.maxPortForwards,
-          maxDomains: plan.maxDomains,
-          billingMode,
-          monthlyPrice: pricing.monthlyPrice,
-          hourlyRate: pricing.hourlyRate,
-          accumulatedCost: billingMode === 'PAYG' ? upfrontAmount : 0,
-          lastBilledAt: new Date(),
-          status: 'PROVISIONING',
-          terminationDate,
-          k8sNamespace: cfg.namespace,
-          k8sDeployment: `nat-${subdomain}`,
-          k8sService: `nat-ssh-${subdomain}`,
-          k8sPvc: `nat-pvc-${subdomain}`,
+          const txCommitment = await getUserServicesCommitment(user.id, tx);
+          const txRequiredBalance = txCommitment.totalMonthly + pricing.monthlyPrice;
+          const updated = await tx.user.updateMany({
+            where: { id: user.id, balance: { gte: txRequiredBalance } },
+            data: { balance: { decrement: upfrontAmount } },
+          });
+          if (updated.count !== 1) {
+            throw new Error('INSUFFICIENT_BALANCE');
+          }
+
+          const sshPort = await allocateNatVpsNodePortTx(tx, { k8sUsedPorts });
+          allocatedSshPort = sshPort;
+
+          let subdomain = `${hostnameSlug}-${crypto.randomBytes(2).toString('hex')}`.slice(0, 32);
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const existingSub = await tx.natVpsService.findUnique({
+              where: { subdomain },
+              select: { id: true },
+            });
+            if (!existingSub) break;
+            subdomain = `${hostnameSlug}-${crypto.randomBytes(3).toString('hex')}`.slice(0, 32);
+          }
+
+          const terminationDate =
+            billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+
+          const vps = await tx.natVpsService.create({
+            data: {
+              userId: user.id,
+              name: safeName,
+              hostname: subdomain,
+              subdomain,
+              osTemplate: osTemplate.id,
+              planName: plan.code,
+              region: 'Sidoarjo',
+              host: cfg.publicIp,
+              publicIp: cfg.publicIp,
+              localIp: cfg.localIp,
+              sshPort,
+              rootPassword: encryptedPassword,
+              cpuShares: plan.cpuShares,
+              memoryMb: plan.memoryMb,
+              storageGb: finalStorageGb,
+              storageType: 'HDD',
+              bandwidthMbps: pricing.bandwidthMbps,
+              maxPortForwards: plan.maxPortForwards,
+              maxDomains: plan.maxDomains,
+              billingMode,
+              monthlyPrice: pricing.monthlyPrice,
+              hourlyRate: pricing.hourlyRate,
+              accumulatedCost: billingMode === 'PAYG' ? upfrontAmount : 0,
+              lastBilledAt: new Date(),
+              status: 'PROVISIONING',
+              terminationDate,
+              k8sNamespace: cfg.namespace,
+              k8sDeployment: `nat-${subdomain}`,
+              k8sService: `nat-ssh-${subdomain}`,
+              k8sPvc: `nat-pvc-${subdomain}`,
+            },
+          });
+
+          await createServiceOrderInvoice(tx, {
+            userId: user.id,
+            serviceIdField: 'natVpsServiceId',
+            serviceId: vps.id,
+            type: 'NAT_VPS',
+            amount: upfrontAmount,
+            billingMode,
+            serviceName: safeName,
+            extraDetails: {
+              planName: plan.code,
+              osTemplate: osTemplate.label,
+              cpuShares: plan.cpuShares,
+              memoryMb: plan.memoryMb,
+              storageGb: finalStorageGb,
+              storageType: 'HDD',
+              bandwidthMbps: pricing.bandwidthMbps,
+              sshPort,
+              billingMode,
+            },
+          });
+
+          return { vps };
         },
-      });
-
-      await createServiceOrderInvoice(tx, {
-        userId: user.id,
-        serviceIdField: 'natVpsServiceId',
-        serviceId: vps.id,
-        type: 'NAT_VPS',
-        amount: upfrontAmount,
-        billingMode,
-        serviceName: safeName,
-        extraDetails: {
-          planName: plan.code,
-          osTemplate: osTemplate.label,
-          cpuShares: plan.cpuShares,
-          memoryMb: plan.memoryMb,
-          storageGb: finalStorageGb,
-          storageType: 'HDD',
-          bandwidthMbps: pricing.bandwidthMbps,
-          sshPort,
-          billingMode,
-        },
-      });
-
-      return { vps };
-    });
+        { maxWait: 20000, timeout: 20000 }
+      );
+    } catch (txErr) {
+      if (allocatedSshPort !== null) releaseNatVpsNodePortReservation(allocatedSshPort);
+      throw txErr;
+    }
 
     // 4. Provision on Kubernetes with full rollback on failure
     try {
@@ -276,6 +321,7 @@ export async function POST(req: NextRequest) {
       });
     } catch (k8sErr: any) {
       console.error('[NAT VPS Provisioning Rollback] K8s error:', k8sErr);
+      releaseNatVpsNodePortReservation(created.vps.sshPort);
       await deleteNatVpsResources(created.vps).catch(() => {});
       await prisma.$transaction(async (tx) => {
         await tx.invoice
@@ -334,6 +380,18 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     if (error?.message === 'INSUFFICIENT_BALANCE') {
       return NextResponse.json({ error: 'Insufficient account balance.' }, { status: 402 });
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('CLUSTER_CAPACITY_FULL:')) {
+      return NextResponse.json(
+        { error: error.message.slice('CLUSTER_CAPACITY_FULL:'.length) || 'NAT VPS cluster capacity is currently full.' },
+        { status: 503 }
+      );
+    }
+    if (typeof error?.message === 'string' && error.message.startsWith('NO_AVAILABLE_PORT:')) {
+      return NextResponse.json(
+        { error: error.message.slice('NO_AVAILABLE_PORT:'.length) || 'No available NodePorts remaining.' },
+        { status: 503 }
+      );
     }
     console.error('[NAT VPS POST] Error:', error);
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });

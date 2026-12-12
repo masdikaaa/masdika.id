@@ -207,81 +207,141 @@ export async function testNatVpsClusterConnection(overrideConfig?: Partial<NatVp
   }
 }
 
+export const NAT_VPS_GLOBAL_LOCK_KEY = 79002401;
+
 // Atomic queue + 120s reservation map so concurrent orders/port-forwards never collide on 30000..32767
 let natPortQueue: Promise<any> = Promise.resolve();
 const reservedNatPorts = new Map<number, number>();
+let k8sUsedPortsCache: { ports: Set<number>; expiresAt: number } | null = null;
+let k8sUsedPortsInFlight: Promise<Set<number>> | null = null;
+
+export function releaseNatVpsNodePortReservation(port: number) {
+  reservedNatPorts.delete(port);
+}
+
+/**
+ * Fetches all live NodePorts used on the NAT VPS K8s cluster with a short 5s TTL +
+ * in-flight deduplication so burst orders never overload the K8s API server.
+ * Call BEFORE entering a PostgreSQL pg_advisory_xact_lock transaction.
+ */
+export async function getNatVpsUsedK8sNodePorts(forceRefresh = false): Promise<Set<number>> {
+  const now = Date.now();
+  if (!forceRefresh && k8sUsedPortsCache && now < k8sUsedPortsCache.expiresAt) {
+    return new Set(k8sUsedPortsCache.ports);
+  }
+  if (!forceRefresh && k8sUsedPortsInFlight) {
+    return new Set(await k8sUsedPortsInFlight);
+  }
+
+  const fetchPromise = (async () => {
+    const ports = new Set<number>();
+    try {
+      const { coreApi } = await getNatVpsK8sClients();
+      const svcList: any = await (coreApi as any).listServiceForAllNamespaces();
+      const items = svcList?.items || svcList?.body?.items || [];
+      for (const svc of items) {
+        for (const p of svc?.spec?.ports || []) {
+          if (typeof p?.nodePort === 'number') {
+            ports.add(p.nodePort);
+          }
+        }
+      }
+      k8sUsedPortsCache = { ports, expiresAt: Date.now() + 5_000 };
+    } catch {
+      // Cluster might not be reachable in local dev; DB checks still protect
+    } finally {
+      k8sUsedPortsInFlight = null;
+    }
+    return ports;
+  })();
+
+  if (!forceRefresh) {
+    k8sUsedPortsInFlight = fetchPromise;
+  }
+  return new Set(await fetchPromise);
+}
+
+/**
+ * Allocates a free NodePort inside an already-locked Prisma transaction (`tx`).
+ * Zero external K8s HTTP calls happen inside the lock — pass `k8sUsedPorts` from
+ * `getNatVpsUsedK8sNodePorts()` fetched before starting the transaction.
+ */
+export async function allocateNatVpsNodePortTx(
+  tx: any = prisma,
+  options: {
+    min?: number;
+    max?: number;
+    k8sUsedPorts?: Iterable<number>;
+  } = {}
+): Promise<number> {
+  const min = options.min ?? NAT_VPS_NODEPORT_MIN;
+  const max = options.max ?? NAT_VPS_NODEPORT_MAX;
+  const now = Date.now();
+
+  for (const [p, exp] of reservedNatPorts.entries()) {
+    if (exp < now) reservedNatPorts.delete(p);
+  }
+
+  const usedPorts = new Set<number>(reservedNatPorts.keys());
+  if (options.k8sUsedPorts) {
+    for (const p of options.k8sUsedPorts) usedPorts.add(p);
+  }
+
+  // Note: NatVpsService.sshPort has a DB @unique constraint across ALL rows (even TERMINATED),
+  // so we must check all rows (no status filter) to guarantee P2002 never happens.
+  const [natSsh, natPf, appPlats, apps, dbs] = await Promise.all([
+    tx.natVpsService.findMany({
+      select: { sshPort: true },
+    }),
+    tx.natVpsPortForward.findMany({
+      select: { publicPort: true },
+    }),
+    tx.appPlatformService.findMany({
+      where: { status: { not: 'TERMINATED' } },
+      select: { port: true },
+    }),
+    tx.appService.findMany({
+      where: { status: { not: 'TERMINATED' } },
+      select: { port: true },
+    }),
+    tx.databaseService.findMany({
+      where: { status: { not: 'TERMINATED' } },
+      select: { port: true },
+    }),
+  ]);
+
+  for (const row of natSsh) if (row.sshPort) usedPorts.add(row.sshPort);
+  for (const row of natPf) if (row.publicPort) usedPorts.add(row.publicPort);
+  for (const row of appPlats) if (row.port) usedPorts.add(row.port);
+  for (const row of apps) if (row.port) usedPorts.add(row.port);
+  for (const row of dbs) if (row.port) usedPorts.add(row.port);
+
+  const available: number[] = [];
+  for (let port = min; port <= max; port++) {
+    if (!usedPorts.has(port)) available.push(port);
+  }
+
+  if (available.length === 0) {
+    throw new Error(`NO_AVAILABLE_PORT:No available NodePort remaining in range ${min}-${max}`);
+  }
+
+  const chosen = available[crypto.randomInt(0, available.length)];
+  reservedNatPorts.set(chosen, now + 120_000);
+  if (k8sUsedPortsCache) {
+    k8sUsedPortsCache.ports.add(chosen);
+  }
+  return chosen;
+}
 
 export async function allocateNatVpsNodePort(
   min = NAT_VPS_NODEPORT_MIN,
   max = NAT_VPS_NODEPORT_MAX
 ): Promise<number> {
+  const k8sUsedPorts = await getNatVpsUsedK8sNodePorts();
   return new Promise<number>((resolve, reject) => {
     natPortQueue = natPortQueue
-      .then(async () => {
-        const now = Date.now();
-        for (const [p, exp] of reservedNatPorts.entries()) {
-          if (exp < now) reservedNatPorts.delete(p);
-        }
-
-        const usedPorts = new Set<number>(reservedNatPorts.keys());
-
-        const [natSsh, natPf, appPlats, apps, dbs] = await Promise.all([
-          prisma.natVpsService.findMany({
-            where: { status: { not: 'TERMINATED' } },
-            select: { sshPort: true },
-          }),
-          prisma.natVpsPortForward.findMany({
-            select: { publicPort: true },
-          }),
-          prisma.appPlatformService.findMany({
-            where: { status: { not: 'TERMINATED' } },
-            select: { port: true },
-          }),
-          prisma.appService.findMany({
-            where: { status: { not: 'TERMINATED' } },
-            select: { port: true },
-          }),
-          prisma.databaseService.findMany({
-            where: { status: { not: 'TERMINATED' } },
-            select: { port: true },
-          }),
-        ]);
-
-        for (const row of natSsh) if (row.sshPort) usedPorts.add(row.sshPort);
-        for (const row of natPf) if (row.publicPort) usedPorts.add(row.publicPort);
-        for (const row of appPlats) if (row.port) usedPorts.add(row.port);
-        for (const row of apps) if (row.port) usedPorts.add(row.port);
-        for (const row of dbs) if (row.port) usedPorts.add(row.port);
-
-        // Also inspect live Services in the NAT VPS Kubernetes cluster so no orphan NodePort collides
-        try {
-          const { coreApi } = await getNatVpsK8sClients();
-          const svcList: any = await (coreApi as any).listServiceForAllNamespaces();
-          const items = svcList?.items || svcList?.body?.items || [];
-          for (const svc of items) {
-            for (const p of svc?.spec?.ports || []) {
-              if (typeof p?.nodePort === 'number') {
-                usedPorts.add(p.nodePort);
-              }
-            }
-          }
-        } catch {
-          // Cluster might not be reachable in local dev; DB checks still protect
-        }
-
-        const available: number[] = [];
-        for (let port = min; port <= max; port++) {
-          if (!usedPorts.has(port)) available.push(port);
-        }
-
-        if (available.length === 0) {
-          throw new Error(`No available NodePort remaining in range ${min}-${max}`);
-        }
-
-        const chosen = available[crypto.randomInt(0, available.length)];
-        reservedNatPorts.set(chosen, now + 120_000);
-        resolve(chosen);
-      })
+      .then(() => allocateNatVpsNodePortTx(prisma, { min, max, k8sUsedPorts }))
+      .then(resolve)
       .catch(reject);
   });
 }
@@ -289,35 +349,48 @@ export async function allocateNatVpsNodePort(
 export async function checkNatVpsCapacity(
   requestedCpu = 0,
   requestedRamMb = 0,
-  requestedDiskGb = 0
+  requestedDiskGb = 0,
+  options: {
+    tx?: any;
+    clusterConfig?: NatVpsClusterConfig;
+    liveCapacity?: NatVpsLiveCapacity | null;
+    instanceSlotsRequested?: number;
+  } = {}
 ) {
-  const cfg = await getNatVpsClusterConfig();
-  const liveCap = cfg.autoCapacity ? await getNatVpsLiveClusterCapacity().catch(() => null) : null;
+  const db = options.tx ?? prisma;
+  const cfg = options.clusterConfig ?? (await getNatVpsClusterConfig());
+  const liveCap =
+    options.liveCapacity !== undefined
+      ? options.liveCapacity
+      : cfg.autoCapacity
+      ? await getNatVpsLiveClusterCapacity().catch(() => null)
+      : null;
   const effectiveMaxInstances = liveCap?.maxInstances ?? cfg.maxInstances;
   const effectiveMaxCpu = liveCap?.maxCpu ?? cfg.maxCpu;
   const effectiveMaxRamGb = liveCap?.maxRamGb ?? cfg.maxRamGb;
   const effectiveMaxDiskGb = liveCap?.maxDiskGb ?? cfg.maxDiskGb;
+  const instanceSlotsRequested = options.instanceSlotsRequested ?? 1;
 
-  const activeServices = await prisma.natVpsService.findMany({
+  const activeServices = await db.natVpsService.findMany({
     where: { status: { notIn: ['TERMINATED'] } },
     select: { cpuShares: true, memoryMb: true, storageGb: true, sshPort: true },
   });
 
   const activeInstances = activeServices.length;
-  const allocatedCpu = activeServices.reduce((s, r) => s + Number(r.cpuShares || 0), 0);
-  const allocatedRamMb = activeServices.reduce((s, r) => s + Number(r.memoryMb || 0), 0);
-  const allocatedDiskGb = activeServices.reduce((s, r) => s + Number(r.storageGb || 0), 0);
+  const allocatedCpu = activeServices.reduce((s: number, r: any) => s + Number(r.cpuShares || 0), 0);
+  const allocatedRamMb = activeServices.reduce((s: number, r: any) => s + Number(r.memoryMb || 0), 0);
+  const allocatedDiskGb = activeServices.reduce((s: number, r: any) => s + Number(r.storageGb || 0), 0);
 
-  const pfCount = await prisma.natVpsPortForward.count();
+  const pfCount = await db.natVpsPortForward.count();
   const totalNodePorts = NAT_VPS_NODEPORT_MAX - NAT_VPS_NODEPORT_MIN + 1;
   const usedPorts = activeInstances + pfCount;
 
   const maxRamMb = effectiveMaxRamGb * 1024;
-  const hasInstanceSlot = activeInstances + 1 <= effectiveMaxInstances;
+  const hasInstanceSlot = activeInstances + instanceSlotsRequested <= effectiveMaxInstances;
   const hasCpu = allocatedCpu + requestedCpu <= effectiveMaxCpu;
   const hasRam = allocatedRamMb + requestedRamMb <= maxRamMb;
   const hasDisk = allocatedDiskGb + requestedDiskGb <= effectiveMaxDiskGb;
-  const hasPorts = usedPorts + 1 <= totalNodePorts;
+  const hasPorts = instanceSlotsRequested === 0 ? true : usedPorts + instanceSlotsRequested <= totalNodePorts;
 
   const available = hasInstanceSlot && hasCpu && hasRam && hasDisk && hasPorts;
   let reason = '';
@@ -506,11 +579,22 @@ async function ensureNamespaceAndNetworkPolicy(coreApi: k8s.CoreV1Api, netApi: k
     },
   };
 
+  let existingPolicy: any = null;
   try {
-    await (netApi as any).readNamespacedNetworkPolicy({ name: policyName, namespace });
-    await (netApi as any).replaceNamespacedNetworkPolicy({ name: policyName, namespace, body: policyBody });
+    existingPolicy = await (netApi as any).readNamespacedNetworkPolicy({ name: policyName, namespace });
   } catch {
+    existingPolicy = null;
+  }
+
+  if (!existingPolicy) {
     await (netApi as any).createNamespacedNetworkPolicy({ namespace, body: policyBody }).catch(() => {});
+  } else {
+    const existingEgress = existingPolicy?.spec?.egress || existingPolicy?.body?.spec?.egress;
+    if (JSON.stringify(existingEgress) !== JSON.stringify(policyBody.spec?.egress)) {
+      await (netApi as any)
+        .replaceNamespacedNetworkPolicy({ name: policyName, namespace, body: policyBody })
+        .catch(() => {});
+    }
   }
 }
 

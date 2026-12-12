@@ -53,8 +53,11 @@ vi.mock('../prisma', () => ({
 }));
 
 import {
+  allocateNatVpsNodePortTx,
+  checkNatVpsCapacity,
   generateNatVpsSshKeyPair,
   parseAndValidateSshPublicKey,
+  releaseNatVpsNodePortReservation,
   syncNatVpsPasswordAuth,
   syncNatVpsSshKeys,
 } from '../k8s-nat-vps';
@@ -116,5 +119,90 @@ describe('NAT VPS SSH Key & Password Auth Sync', () => {
       if (alg === 'rsa') expect(kp.publicKey.startsWith('ssh-rsa ')).toBe(true);
       if (alg === 'ecdsa') expect(kp.publicKey.startsWith('ecdsa-sha2-nistp256 ')).toBe(true);
     }
+  });
+});
+
+describe('NAT VPS Concurrency-Safe NodePort & Capacity Allocation', () => {
+  it('allocates distinct NodePorts across sequential locked tx calls and respects all DB + K8s used ports', async () => {
+    const natVpsFindMany = vi.fn(async () => [{ sshPort: 31000 }]);
+    const mockTx = {
+      natVpsService: { findMany: natVpsFindMany },
+      natVpsPortForward: { findMany: vi.fn(async () => [{ publicPort: 31001 }]) },
+      appPlatformService: { findMany: vi.fn(async () => [{ port: 31002 }]) },
+      appService: { findMany: vi.fn(async () => []) },
+      databaseService: { findMany: vi.fn(async () => []) },
+    };
+
+    const chosen = await allocateNatVpsNodePortTx(mockTx, {
+      min: 31000,
+      max: 31004,
+      k8sUsedPorts: new Set([31003]),
+    });
+    expect(chosen).toBe(31004);
+    // Verifies natVpsService query checks ALL rows (incl. TERMINATED) to avoid P2002 on unique sshPort
+    expect(natVpsFindMany).toHaveBeenCalledWith({ select: { sshPort: true } });
+
+    // Exhausted now because 31004 is reserved
+    await expect(
+      allocateNatVpsNodePortTx(mockTx, {
+        min: 31000,
+        max: 31004,
+        k8sUsedPorts: new Set([31003]),
+      })
+    ).rejects.toThrow('NO_AVAILABLE_PORT:');
+
+    // Releasing frees 31004 for re-allocation cleanly
+    releaseNatVpsNodePortReservation(31004);
+    const reused = await allocateNatVpsNodePortTx(mockTx, {
+      min: 31000,
+      max: 31004,
+      k8sUsedPorts: new Set([31003]),
+    });
+    expect(reused).toBe(31004);
+    releaseNatVpsNodePortReservation(31004);
+  });
+
+  it('checks cluster capacity using tx client and supports zero instance slot delta for upgrades', async () => {
+    const mockTx = {
+      natVpsService: {
+        findMany: vi.fn(async () => [
+          { cpuShares: 2, memoryMb: 2048, storageGb: 20, sshPort: 30001 },
+          { cpuShares: 2, memoryMb: 2048, storageGb: 20, sshPort: 30002 },
+        ]),
+      },
+      natVpsPortForward: { count: vi.fn(async () => 0) },
+    };
+    const cfg = {
+      authMode: 'TOKEN' as const,
+      apiServer: 'https://127.0.0.1:6443',
+      skipTlsVerify: true,
+      publicDomain: 'nat.masdika.id',
+      publicIp: '202.10.40.24',
+      localIp: '192.168.79.24',
+      namespace: 'nat-vps',
+      storageClass: 'nat-vps-xfs',
+      autoCapacity: false,
+      maxInstances: 2,
+      maxCpu: 8,
+      maxRamGb: 8,
+      maxDiskGb: 100,
+      maxBandwidthMbps: 300,
+    };
+
+    const fullNewOrder = await checkNatVpsCapacity(1, 512, 10, {
+      tx: mockTx,
+      clusterConfig: cfg,
+      liveCapacity: null,
+    });
+    expect(fullNewOrder.available).toBe(false);
+    expect(fullNewOrder.reason).toContain('Maximum NAT VPS container limit reached');
+
+    const upgradeAllowed = await checkNatVpsCapacity(1, 1024, 10, {
+      tx: mockTx,
+      clusterConfig: cfg,
+      liveCapacity: null,
+      instanceSlotsRequested: 0,
+    });
+    expect(upgradeAllowed.available).toBe(true);
   });
 });
