@@ -335,10 +335,10 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
     tpl.packageManager === 'apk'
       ? 'apk add --no-cache -q openssh bash curl sudo shadow procps iproute2 nano'
       : tpl.packageManager === 'dnf'
-      ? 'dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs openssh-server passwd shadow-utils sudo curl iproute procps-ng nano && dnf clean all -q'
+      ? 'dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs --setopt=fastestmirror=True openssh-server passwd shadow-utils sudo curl iproute procps-ng nano && dnf clean all -q'
       : tpl.packageManager === 'pacman'
       ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano && rm -rf /var/cache/pacman/pkg/*'
-      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq -o Acquire::Languages=none && apt-get install -y -qq --no-install-recommends -o Acquire::Languages=none openssh-server sudo curl ca-certificates iproute2 procps nano && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb';
+      : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq -o Acquire::Languages=none && apt-get install -y -qq --no-install-recommends -o Acquire::Languages=none -o Dpkg::Options::="--force-unsafe-io" openssh-server sudo curl ca-certificates iproute2 procps nano && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb';
 
   return `#!/bin/sh
 set -e
@@ -585,15 +585,15 @@ export async function applyNatVpsResources(
   const memLimMi = Math.max(256, vps.memoryMb);
 
   // Split purchased CPU & RAM budget strictly across vps + dind so total Pod limits match the plan (never 2x!)
-  const vpsCpuReqM = Math.max(80, Math.round(cpuReqM * 0.4));
+  const vpsCpuReqM = Math.max(100, Math.round(cpuReqM * 0.55));
   const dindCpuReqM = Math.max(20, cpuReqM - vpsCpuReqM);
-  const vpsCpuLimM = Math.max(200, Math.round(cpuLimM * 0.35));
+  const vpsCpuLimM = Math.max(250, Math.round(cpuLimM * 0.55));
   const dindCpuLimM = Math.max(200, cpuLimM - vpsCpuLimM);
 
-  const vpsMemReqMi = Math.max(96, Math.round(memReqMi * 0.4));
+  const vpsMemReqMi = Math.max(128, Math.round(memReqMi * 0.55));
   const dindMemReqMi = Math.max(64, memReqMi - vpsMemReqMi);
-  const vpsMemLimMi = Math.max(192, Math.round(memLimMi * 0.35));
-  const dindMemLimMi = Math.max(192, memLimMi - vpsMemLimMi);
+  const vpsMemLimMi = Math.max(192, Math.round(memLimMi * 0.55));
+  const dindMemLimMi = Math.max(128, memLimMi - vpsMemLimMi);
 
   const dindEntrypoint = [
     '(',
