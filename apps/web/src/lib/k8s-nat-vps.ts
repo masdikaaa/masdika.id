@@ -584,16 +584,12 @@ export async function applyNatVpsResources(
   const memReqMi = Math.max(128, Math.round(vps.memoryMb * 0.5));
   const memLimMi = Math.max(256, vps.memoryMb);
 
-  // Split purchased CPU & RAM budget strictly across vps + dind so total Pod limits match the plan (never 2x!)
-  const vpsCpuReqM = Math.max(100, Math.round(cpuReqM * 0.55));
+  // Pod-level resources (K8s 1.34+ PodLevelResources) lets vps & dind share 100% of the purchased CPU & RAM pool
+  // while strictly capping combined pod usage at cpuLimM / memLimMi at the pod cgroup slice.
+  const vpsCpuReqM = Math.max(80, Math.round(cpuReqM * 0.6));
   const dindCpuReqM = Math.max(20, cpuReqM - vpsCpuReqM);
-  const vpsCpuLimM = Math.max(250, Math.round(cpuLimM * 0.55));
-  const dindCpuLimM = Math.max(200, cpuLimM - vpsCpuLimM);
-
-  const vpsMemReqMi = Math.max(128, Math.round(memReqMi * 0.55));
-  const dindMemReqMi = Math.max(64, memReqMi - vpsMemReqMi);
-  const vpsMemLimMi = Math.max(192, Math.round(memLimMi * 0.55));
-  const dindMemLimMi = Math.max(128, memLimMi - vpsMemLimMi);
+  const vpsMemReqMi = Math.max(96, Math.round(memReqMi * 0.6));
+  const dindMemReqMi = Math.max(32, memReqMi - vpsMemReqMi);
 
   const dindEntrypoint = [
     '(',
@@ -725,6 +721,10 @@ export async function applyNatVpsResources(
         spec: {
           hostname: vps.hostname.replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 63) || vps.subdomain,
           ...(initContainers.length > 0 ? { initContainers } : {}),
+          resources: {
+            requests: { cpu: `${cpuReqM}m`, memory: `${memReqMi}Mi` },
+            limits: { cpu: `${cpuLimM}m`, memory: `${memLimMi}Mi` },
+          },
           volumes: [
             {
               name: 'vps-storage',
@@ -759,7 +759,6 @@ export async function applyNatVpsResources(
               ports: [{ name: 'ssh', containerPort: 22, protocol: 'TCP' }],
               resources: {
                 requests: { cpu: `${vpsCpuReqM}m`, memory: `${vpsMemReqMi}Mi` },
-                limits: { cpu: `${vpsCpuLimM}m`, memory: `${vpsMemLimMi}Mi` },
               },
               volumeMounts: [
                 { name: 'vps-storage', mountPath: '/usr', subPath: 'usr' },
@@ -791,7 +790,6 @@ export async function applyNatVpsResources(
               command: ['sh', '-c', dindEntrypoint],
               resources: {
                 requests: { cpu: `${dindCpuReqM}m`, memory: `${dindMemReqMi}Mi` },
-                limits: { cpu: `${dindCpuLimM}m`, memory: `${dindMemLimMi}Mi` },
               },
               volumeMounts: [
                 { name: 'docker-run', mountPath: '/var/run/docker-sock' },
