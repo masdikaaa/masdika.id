@@ -6,6 +6,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { syncTicketToElastic } from '@/lib/sync-elasticsearch';
 import { uploadTicketAttachmentToRustFS } from '@/lib/rustfs';
+import { isValidAdminTicketStatus } from '@/lib/ticket-status';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -47,6 +48,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const formData = await req.formData();
     const message = formData.get('message') as string;
     const action = formData.get('action') as string; // 'close' or 'reply'
+    const requestedReplyStatus = String(formData.get('statusAfterReply') || formData.get('status') || '')
+      .trim()
+      .toUpperCase();
 
     if (!message && action !== 'close') {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -149,10 +153,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
 
-    // Determine new status
+    // Determine new status (WHMCS-style: admin can choose target status on reply, default ANSWERED)
     let newStatus = 'OPEN';
     if (user.role === 'ADMIN') {
-      newStatus = 'ANSWERED';
+      newStatus = isValidAdminTicketStatus(requestedReplyStatus) ? requestedReplyStatus : 'ANSWERED';
     } else {
       newStatus = 'CUSTOMER_REPLY';
     }

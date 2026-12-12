@@ -13,6 +13,7 @@ import DOMPurify from 'isomorphic-dompurify';
 import 'react-quill-new/dist/quill.snow.css';
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
+import { getTicketStatusBadgeClasses, getTicketStatusLabel } from "@/lib/ticket-status";
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
@@ -26,11 +27,11 @@ function StatusBadge({ status }: { status: string }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
-  if (status === 'OPEN') return <span className={cn("px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase shadow-sm border", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/30" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>OPEN</span>;
-  if (status === 'ANSWERED') return <span className={cn("px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase shadow-sm border", isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>ANSWERED</span>;
-  if (status === 'CUSTOMER_REPLY') return <span className={cn("px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase shadow-sm border", isDark ? "bg-orange-500/10 text-orange-400 border-orange-500/30" : "bg-orange-50 text-orange-700 border-orange-200")}>CUSTOMER REPLY</span>;
-  if (status === 'MERGED') return <span className={cn("px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase shadow-sm border", isDark ? "bg-purple-500/10 text-purple-400 border-purple-500/30" : "bg-purple-50 text-purple-700 border-purple-200")}>MERGED</span>;
-  return <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase shadow-sm", isDark ? "bg-zinc-500/10 border-zinc-500/30 text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700")}>CLOSED</span>;
+  return (
+    <span className={cn("px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase shadow-sm border", getTicketStatusBadgeClasses(status, isDark))}>
+      {getTicketStatusLabel(status)}
+    </span>
+  );
 }
 
 function linkifyHtml(html: string) {

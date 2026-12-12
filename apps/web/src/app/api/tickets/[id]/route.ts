@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth-middleware';
 
 import { decryptDeterministic } from '@/lib/encryption';
 import { syncTicketToElastic } from '@/lib/sync-elasticsearch';
+import { getTicketStatusLabel, isValidAdminTicketStatus } from '@/lib/ticket-status';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -88,7 +89,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const ticketId = resolvedParams.id.toUpperCase();
     
     const body = await req.json();
-    const { action } = body;
+    const { action, status: requestedStatus } = body;
 
     const ticket = await prisma.supportTicket.findUnique({
       where: { ticketId }
@@ -97,15 +98,47 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!ticket) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     if (user.role !== 'ADMIN' && ticket.userId !== user.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-    let dataToUpdate: any = {};
+    const dataToUpdate: any = {};
+    let statusTimelineMessage: string | null = null;
 
     if (action === 'MARK_READ') {
       if (user.role === 'USER') dataToUpdate.isReadByUser = true;
       else if (user.role === 'ADMIN') dataToUpdate.isReadByAdmin = true;
     } else if (action === 'CLOSE') {
+      if (ticket.status === 'MERGED') {
+        return NextResponse.json({ error: 'Merged tickets cannot change status.' }, { status: 400 });
+      }
       dataToUpdate.status = 'CLOSED';
+      if (ticket.status !== 'CLOSED') {
+        statusTimelineMessage = `System: Ticket closed by ${user.role === 'ADMIN' ? 'staff' : 'customer'}.`;
+      }
     } else if (action === 'REOPEN') {
+      if (ticket.status === 'MERGED') {
+        return NextResponse.json({ error: 'Merged tickets cannot be reopened.' }, { status: 400 });
+      }
       dataToUpdate.status = 'OPEN';
+      if (ticket.status !== 'OPEN') {
+        statusTimelineMessage = `System: Ticket reopened by ${user.role === 'ADMIN' ? 'staff' : 'customer'}.`;
+      }
+    } else if (action === 'SET_STATUS' || requestedStatus !== undefined) {
+      if (user.role !== 'ADMIN') {
+        return NextResponse.json({ error: 'Only administrators can set custom ticket statuses.' }, { status: 403 });
+      }
+      if (ticket.status === 'MERGED') {
+        return NextResponse.json({ error: 'Merged tickets cannot change status.' }, { status: 400 });
+      }
+      const normalized = typeof requestedStatus === 'string' ? requestedStatus.trim().toUpperCase() : '';
+      if (!isValidAdminTicketStatus(normalized)) {
+        return NextResponse.json(
+          { error: 'Invalid ticket status. Allowed: OPEN, ANSWERED, CUSTOMER_REPLY, ON_HOLD, IN_PROGRESS, CLOSED.' },
+          { status: 400 }
+        );
+      }
+      dataToUpdate.status = normalized;
+      dataToUpdate.isReadByAdmin = true;
+      if (normalized !== ticket.status) {
+        statusTimelineMessage = `System: Ticket status changed to ${getTicketStatusLabel(normalized)} by staff.`;
+      }
     } else {
       return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
     }
@@ -114,6 +147,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       where: { ticketId },
       data: dataToUpdate
     });
+
+    if (statusTimelineMessage) {
+      await prisma.ticketMessage.create({
+        data: {
+          ticketId: ticket.id,
+          userId: user.id,
+          message: statusTimelineMessage,
+          isSystem: true,
+        },
+      }).catch(() => {});
+    }
 
     syncTicketToElastic(updated.id).catch(err => console.debug("ES patchTicket:", err));
 

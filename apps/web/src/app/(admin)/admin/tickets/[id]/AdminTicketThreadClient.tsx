@@ -14,6 +14,13 @@ import DOMPurify from 'isomorphic-dompurify';
 import 'react-quill-new/dist/quill.snow.css';
 import { toast } from 'sonner';
 import { AdminLoader } from '@/components/admin/AdminLoader';
+import { Select } from '@/components/ui/Select';
+import {
+  ADMIN_REPLY_STATUS_OPTIONS,
+  ADMIN_SETTABLE_TICKET_STATUSES,
+  getTicketStatusBadgeClasses,
+  getTicketStatusLabel,
+} from '@/lib/ticket-status';
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
@@ -56,11 +63,11 @@ const renderMessageWithLinks = (text: string) => {
 function StatusBadge({ status }: { status: string }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  if (status === 'OPEN') return <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase", isDark ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>OPEN</span>;
-  if (status === 'ANSWERED') return <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase", isDark ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>ANSWERED</span>;
-  if (status === 'CUSTOMER_REPLY') return <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase", isDark ? "bg-orange-500/20 text-orange-300 border-orange-500/30" : "bg-orange-50 text-orange-700 border-orange-200")}>CUSTOMER REPLY</span>;
-  if (status === 'MERGED') return <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase", isDark ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>MERGED</span>;
-  return <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase", isDark ? "bg-zinc-500/20 border-zinc-500/30 text-zinc-300" : "bg-slate-100 border-slate-200 text-slate-700")}>CLOSED</span>;
+  return (
+    <span className={cn("border px-2.5 py-1 rounded-md text-xs font-bold tracking-wider uppercase", getTicketStatusBadgeClasses(status, isDark))}>
+      {getTicketStatusLabel(status)}
+    </span>
+  );
 }
 
 export default function AdminTicketThreadClient({ ticketId }: { ticketId: string }) {
@@ -73,6 +80,8 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
 
   const [message, setMessage] = useState('');
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [replyStatus, setReplyStatus] = useState<string>('ANSWERED');
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -135,6 +144,7 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
       const formData = new FormData();
       if (action === 'reply') {
         formData.append('message', message);
+        formData.append('statusAfterReply', replyStatus);
       }
       formData.append('action', action);
       attachments.forEach(file => formData.append('attachments', file));
@@ -170,6 +180,33 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
       toast.error('Action failed');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (nextStatus: string) => {
+    if (!ticket || nextStatus === ticket.status) return;
+    setIsUpdatingStatus(true);
+    try {
+      const res = await fetch(`/api/tickets/${ticketId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'SET_STATUS', status: nextStatus }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to update ticket status');
+      }
+      toast.success(`Ticket status updated to ${getTicketStatusLabel(nextStatus)}`);
+      mutate();
+      globalMutate(
+        (key: any) => typeof key === 'string' && key.includes('/api/admin/notifications'),
+        undefined,
+        { revalidate: true }
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update ticket status');
+    } finally {
+      setIsUpdatingStatus(false);
     }
   };
 
@@ -258,18 +295,31 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
           </div>
           
           <div className={cn("flex flex-wrap items-center gap-2 w-full xl:w-auto pt-3 xl:pt-0 border-t xl:border-t-0", isDark ? "border-white/5" : "border-slate-100")}>
+            {ticket.status !== 'MERGED' && (
+              <div className="min-w-[165px]">
+                <Select
+                  value={ticket.status}
+                  onChange={handleStatusChange}
+                  disabled={isUpdatingStatus || isSubmitting}
+                  options={ADMIN_SETTABLE_TICKET_STATUSES.map((st) => ({
+                    value: st,
+                    label: getTicketStatusLabel(st),
+                  }))}
+                />
+              </div>
+            )}
             {!isClosed && (
               <>
                 <button
                   onClick={() => setShowMergeModal(true)}
-                  className={cn("flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 border whitespace-nowrap", isDark ? "bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/20 hover:border-cyan-500/30 text-cyan-400" : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 hover:border-cyan-300 text-cyan-700")}
+                  className={cn("flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 border whitespace-nowrap cursor-pointer", isDark ? "bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/20 hover:border-cyan-500/30 text-cyan-400" : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 hover:border-cyan-300 text-cyan-700")}
                 >
                   <GitMerge className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Merge
                 </button>
                 <button
-                  onClick={() => handleAction('close')}
-                  disabled={isSubmitting}
-                  className={cn("flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 border whitespace-nowrap", isDark ? "bg-zinc-500/10 hover:bg-zinc-500/20 border-zinc-500/20 hover:border-zinc-500/30 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700")}
+                  onClick={() => handleStatusChange('CLOSED')}
+                  disabled={isUpdatingStatus || isSubmitting}
+                  className={cn("flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 border whitespace-nowrap cursor-pointer disabled:opacity-50", isDark ? "bg-zinc-500/10 hover:bg-zinc-500/20 border-zinc-500/20 hover:border-zinc-500/30 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700")}
                 >
                   <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Close
                 </button>
@@ -277,7 +327,7 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
             )}
             <button
               onClick={() => setShowDeleteModal(true)}
-              className={cn("flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 border whitespace-nowrap", isDark ? "bg-red-500/10 hover:bg-red-500/20 border-red-500/20 hover:border-red-500/30 text-red-400" : "bg-red-50 hover:bg-red-100 border-red-200 hover:border-red-300 text-red-700")}
+              className={cn("flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 sm:gap-2 border whitespace-nowrap cursor-pointer", isDark ? "bg-red-500/10 hover:bg-red-500/20 border-red-500/20 hover:border-red-500/30 text-red-400" : "bg-red-50 hover:bg-red-100 border-red-200 hover:border-red-300 text-red-700")}
             >
               <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Delete
             </button>
@@ -622,7 +672,7 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
                   </div>
                 )}
                 
-                <div className="px-3 pb-2.5 pt-1 flex justify-between items-center rounded-b-2xl sm:rounded-b-3xl mt-1">
+                <div className="px-3 pb-2.5 pt-1 flex flex-wrap justify-between items-center gap-2 rounded-b-2xl sm:rounded-b-3xl mt-1">
                   <input
                     type="file"
                     multiple
@@ -639,14 +689,33 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
                     <span className="hidden sm:inline">Attach Files</span>
                   </button>
                   
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || ((!message || message === '<p><br></p>') && attachments.length === 0)}
-                    className="transition-all px-4 py-2 sm:px-5 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2 shrink-0 group mr-1 sm:mr-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
-                  >
-                    <span className="hidden sm:inline">{isSubmitting ? 'Sending...' : 'Send Message'}</span>
-                    <Send className={`w-4 h-4 ${isSubmitting ? 'animate-pulse' : 'group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform'}`} />
-                  </button>
+                  <div className="flex items-center gap-2 ml-auto mr-1 sm:mr-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className={cn("hidden md:inline text-[11px] font-semibold whitespace-nowrap", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        Set Status:
+                      </span>
+                      <div className="w-32 sm:w-36">
+                        <Select
+                          direction="up"
+                          value={replyStatus}
+                          onChange={(val) => setReplyStatus(String(val))}
+                          disabled={isSubmitting}
+                          options={ADMIN_REPLY_STATUS_OPTIONS.map((st) => ({
+                            value: st,
+                            label: getTicketStatusLabel(st),
+                          }))}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || ((!message || message === '<p><br></p>') && attachments.length === 0)}
+                      className="transition-all px-4 py-2 sm:px-5 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2 shrink-0 group bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer"
+                    >
+                      <span className="hidden sm:inline">{isSubmitting ? 'Sending...' : 'Send Message'}</span>
+                      <Send className={`w-4 h-4 ${isSubmitting ? 'animate-pulse' : 'group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform'}`} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </form>

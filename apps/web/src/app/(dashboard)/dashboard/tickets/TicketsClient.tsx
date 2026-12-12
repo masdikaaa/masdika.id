@@ -10,6 +10,7 @@ import { Plus, MessageSquare, AlertCircle, ChevronRight, Activity, X, Paperclip,
 import { motion, AnimatePresence } from 'framer-motion';
 import { Pagination } from '@/components/ui/Pagination';
 import { toast } from 'sonner';
+import { getTicketStatusBadgeClasses, getTicketStatusLabel } from '@/lib/ticket-status';
 
 const fetcher = async (url: string) => {
   const res = await fetch(url);
@@ -20,11 +21,11 @@ const fetcher = async (url: string) => {
 function StatusBadge({ status }: { status: string }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  if (status === 'OPEN') return <span className={cn("border px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>Open</span>;
-  if (status === 'ANSWERED') return <span className={cn("border px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest", isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>Answered</span>;
-  if (status === 'CUSTOMER_REPLY') return <span className={cn("border px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest", isDark ? "bg-orange-500/10 text-orange-400 border-orange-500/20" : "bg-orange-50 text-orange-700 border-orange-200")}>Your Reply</span>;
-  if (status === 'MERGED') return <span className={cn("border px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest", isDark ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : "bg-purple-50 text-purple-700 border-purple-200")}>Merged</span>;
-  return <span className={cn("border px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest", isDark ? "bg-zinc-500/10 border-zinc-500/20 text-zinc-400" : "bg-slate-100 border-slate-200 text-slate-700")}>Closed</span>;
+  return (
+    <span className={cn("border px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest", getTicketStatusBadgeClasses(status, isDark))}>
+      {getTicketStatusLabel(status, true)}
+    </span>
+  );
 }
 
 export default function TicketsClient() {
