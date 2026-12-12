@@ -269,6 +269,35 @@ button, a {
   background: transparent;
 }
 
+@layer base {
+  button:focus,
+  button:focus-visible,
+  a:focus,
+  a:focus-visible,
+  select:focus,
+  select:focus-visible,
+  summary:focus,
+  summary:focus-visible,
+  [role="button"]:focus,
+  [role="button"]:focus-visible,
+  [tabindex]:focus,
+  [tabindex]:focus-visible,
+  input:focus,
+  input:focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  .recharts-wrapper:focus,
+  .recharts-surface:focus {
+    outline: none;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 /* Glassmorphism Utilities */
 @layer utilities {
   .glass {
@@ -301,12 +330,6 @@ button, a {
   .text-outline-cyan {
     color: transparent;
     -webkit-text-stroke: 1.5px rgba(0, 210, 255, 0.5);
-  }
-
-  /* Form styling */
-  input:focus,
-  textarea:focus {
-    outline: none;
   }
 
   /* Hide native browser password reveal icon */
