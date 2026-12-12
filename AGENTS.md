@@ -244,3 +244,22 @@ Sebelum menandai pembuatan layanan baru selesai, pastikan checklist ini terpenuh
 - [ ] Semua email notifikasi terkirim simetris.
 - [ ] `npx tsc --noEmit` lulus tanpa error.
 - [ ] Seluruh unit test vitest lulus.
+
+---
+
+## 10. Standar Menambah / Update OS Template NAT VPS
+
+Setiap kali menambah atau memperbarui OS template NAT VPS (`apps/web/src/lib/nat-vps-plans.ts`):
+
+1. **Wajib Pakai Pre-Built Image di Docker Hub (`andikaferdialvianto/nat-vps:<os-id>`):**
+   * **JANGAN** pakai base image mentah (`ubuntu:xx`, `debian:xx`, `almalinux:xx`, dll.) langsung di `NAT_VPS_OS_TEMPLATES`, karena install `openssh-server` saat boot di pod kecil (`512 MB` RAM) memakan waktu 3–5+ menit.
+   * Daftarkan OS baru ke matrix `.github/workflows/nat-vps-images.yml` dengan `dockerfile` yang sesuai (`docker/nat-vps/Dockerfile.apt` / `Dockerfile.dnf` / `Dockerfile.apk` / `Dockerfile.pacman`).
+   * Image wajib sudah berisi `openssh`/`openssh-server`, `sudo`, `curl`, `ca-certificates` (apt), `iproute2`/`iproute`, `procps`/`procps-ng`, `nano`, `shadow`/`shadow-utils` (`chpasswd`), serta **menghapus `/etc/ssh/ssh_host_*`** agar tiap VM membuat SSH host key unik saat boot pertama.
+2. **Urutan Deploy Wajib (Anti `ImagePullBackOff`):**
+   * Commit & push perubahan `.github/workflows/nat-vps-images.yml` (dan Dockerfile jika ada) terlebih dahulu, lalu tunggu workflow **Build NAT VPS OS Images** selesai meng-upload `andikaferdialvianto/nat-vps:<os-id>` ke Docker Hub.
+   * Baru ubah/tambahkan entry di `NAT_VPS_OS_TEMPLATES` pada `apps/web/src/lib/nat-vps-plans.ts` (`image: 'andikaferdialvianto/nat-vps:<os-id>'`).
+   * *(Disarankan)* Jalankan `k3s crictl pull andikaferdialvianto/nat-vps:<os-id>` di node cluster NAT VPS (`192.168.79.24`) agar order pertama langsung boot dari cache lokal (< 1 menit).
+3. **Standar Resource & Isolasi (`apps/web/src/lib/k8s-nat-vps.ts`):**
+   * Pastikan container OS baru mendukung POSIX `/bin/sh`, `awk`, `base64`, `du` untuk `nat-vps-resource-shims.ts` (`nproc`, `lscpu`, `free`, `df`, `systemctl`).
+   * Seluruh limit CPU & RAM memakai **Pod-level `spec.resources`** (`PodLevelResources` k3s) agar container `vps` & `dind` berbagi 100% kuota paket tanpa terpotong masing-masing.
+   * PVC baru wajib memakai `StorageClass: nat-vps-xfs` (XFS `prjquota` untuk hard limit disk kernel `No space left on device` tanpa suspend).
