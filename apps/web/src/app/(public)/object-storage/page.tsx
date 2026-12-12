@@ -8,7 +8,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'S3-Compatible Object Storage - Masdika',
+    absolute: 'S3-Compatible Object Storage',
   },
   description: 'Scalable S3-compatible object storage backed by enterprise SSD arrays in Indonesia. Isolated buckets, IAM access keys, presigned URLs, and zero-downtime upgrades.',
   keywords: [
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     canonical: 'https://www.masdika.id/object-storage',
   },
   openGraph: {
-    title: 'S3-Compatible Object Storage - Masdika',
+    title: 'S3-Compatible Object Storage',
     description: 'Scalable S3-compatible object storage backed by enterprise SSD arrays in Indonesia. Isolated buckets, IAM access keys, presigned URLs, and zero-downtime upgrades.',
     url: 'https://www.masdika.id/object-storage',
     siteName: 'Masdika',
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'S3-Compatible Object Storage - Masdika',
+    title: 'S3-Compatible Object Storage',
     description: 'Scalable S3-compatible object storage backed by enterprise SSD arrays in Indonesia. Isolated buckets, IAM access keys, presigned URLs, and zero-downtime upgrades.',
     images: [OG_IMAGE_PATH],
   },
