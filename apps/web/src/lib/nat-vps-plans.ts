@@ -161,20 +161,20 @@ export const NAT_VPS_PLANS: NatVpsPlan[] = [
 
 export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   {
-    id: 'ubuntu-24.04',
-    label: 'Ubuntu 24.04.5 LTS',
-    family: 'ubuntu',
-    version: '24.04.5',
-    image: 'andikaferdialvianto/nat-vps:ubuntu-24.04',
-    packageManager: 'apt',
-    badge: 'LTS',
-  },
-  {
     id: 'ubuntu-22.04',
     label: 'Ubuntu 22.04.5 LTS',
     family: 'ubuntu',
     version: '22.04.5',
     image: 'andikaferdialvianto/nat-vps:ubuntu-22.04',
+    packageManager: 'apt',
+    badge: 'LTS',
+  },
+  {
+    id: 'ubuntu-24.04',
+    label: 'Ubuntu 24.04.5 LTS',
+    family: 'ubuntu',
+    version: '24.04.5',
+    image: 'andikaferdialvianto/nat-vps:ubuntu-24.04',
     packageManager: 'apt',
     badge: 'LTS',
   },
