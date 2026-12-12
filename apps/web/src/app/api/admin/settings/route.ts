@@ -9,6 +9,7 @@ import { getUploadsDir } from '@/lib/file-utils';
 import { invalidateRustFSCache } from '@/lib/rustfs';
 import { invalidateCustomerRustFSCache } from '@/lib/customer-rustfs';
 import { invalidateK8sClusterConfigCache, validateSafeKubeConfig } from '@/lib/k8s-database';
+import { getNatVpsLiveClusterCapacity } from '@/lib/k8s-nat-vps';
 import { invalidatePublicSettingsCache } from '@/lib/settings';
 import { invalidatePowerDnsCache } from '@/lib/powerdns';
 import { invalidateWaGatewayCache } from '@/lib/wa-gateway';
@@ -118,11 +119,13 @@ export async function GET() {
     settingsObj['nat_vps_public_domain'] = settingsObj['nat_vps_public_domain'] || process.env.NAT_VPS_PUBLIC_DOMAIN || 'nat.masdika.id';
     settingsObj['nat_vps_public_ip'] = settingsObj['nat_vps_public_ip'] || process.env.NAT_VPS_PUBLIC_IP || '202.10.40.24';
     settingsObj['nat_vps_local_ip'] = settingsObj['nat_vps_local_ip'] || process.env.NAT_VPS_LOCAL_IP || '192.168.79.24';
+    settingsObj['nat_vps_auto_capacity'] = settingsObj['nat_vps_auto_capacity'] ?? 'true';
     settingsObj['nat_vps_max_instances'] = settingsObj['nat_vps_max_instances'] || '80';
     settingsObj['nat_vps_max_cpu'] = settingsObj['nat_vps_max_cpu'] || '32.0';
     settingsObj['nat_vps_max_ram_gb'] = settingsObj['nat_vps_max_ram_gb'] || '31';
     settingsObj['nat_vps_max_disk_gb'] = settingsObj['nat_vps_max_disk_gb'] || '145';
     settingsObj['nat_vps_max_bandwidth_mbps'] = settingsObj['nat_vps_max_bandwidth_mbps'] || '300';
+    const natVpsLiveCapacity = await getNatVpsLiveClusterCapacity().catch(() => null);
 
     // PowerDNS Authoritative & Resolver Settings
     const hasPowerDnsApiKey = Boolean(settingsObj['powerdns_api_key'] || process.env.POWERDNS_API_KEY);
@@ -156,7 +159,8 @@ export async function GET() {
         name: decryptDeterministic(user?.name) || '',
         email: decryptDeterministic(user?.email) || '',
       },
-      settings: settingsObj
+      settings: settingsObj,
+      natVpsLiveCapacity,
     });
   } catch (error) {
     console.error('Error fetching settings:', error);

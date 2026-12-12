@@ -103,6 +103,15 @@ export default function SettingsPage() {
   // NAT VPS (K8s) State
   const [testingNatVpsK3s, setTestingNatVpsK3s] = useState(false);
   const [natVpsK3sTestResult, setNatVpsK3sTestResult] = useState<{ success: boolean; message: string; latencyMs?: number; nodes?: string[] } | null>(null);
+  const [natVpsLiveCapacity, setNatVpsLiveCapacity] = useState<{
+    maxInstances: number;
+    maxCpu: number;
+    maxRamGb: number;
+    maxDiskGb: number;
+    rawCpu: number;
+    rawRamGb: number;
+    rawDiskGb: number;
+  } | null>(null);
 
   // PowerDNS State
   const [testingPowerDns, setTestingPowerDns] = useState(false);
@@ -230,10 +239,6 @@ export default function SettingsPage() {
     nat_vps_public_domain: "nat.masdika.id",
     nat_vps_public_ip: "202.10.40.24",
     nat_vps_local_ip: "192.168.79.24",
-    nat_vps_max_instances: "80",
-    nat_vps_max_cpu: "32.0",
-    nat_vps_max_ram_gb: "31",
-    nat_vps_max_disk_gb: "145",
     nat_vps_max_bandwidth_mbps: "300",
 
     // PowerDNS Authoritative & Resolver Settings
@@ -375,10 +380,6 @@ export default function SettingsPage() {
             nat_vps_public_domain: data.settings?.nat_vps_public_domain || "nat.masdika.id",
             nat_vps_public_ip: data.settings?.nat_vps_public_ip || "202.10.40.24",
             nat_vps_local_ip: data.settings?.nat_vps_local_ip || "192.168.79.24",
-            nat_vps_max_instances: data.settings?.nat_vps_max_instances || "80",
-            nat_vps_max_cpu: data.settings?.nat_vps_max_cpu || "32.0",
-            nat_vps_max_ram_gb: data.settings?.nat_vps_max_ram_gb || "31",
-            nat_vps_max_disk_gb: data.settings?.nat_vps_max_disk_gb || "145",
             nat_vps_max_bandwidth_mbps: data.settings?.nat_vps_max_bandwidth_mbps || "300",
 
             powerdns_enabled: data.settings?.powerdns_enabled !== "false",
@@ -400,6 +401,9 @@ export default function SettingsPage() {
             wa_gateway_url: data.settings?.wa_gateway_url || "http://192.168.79.23:30880",
             wa_gateway_secret: data.settings?.wa_gateway_secret || "",
           });
+          if (data.natVpsLiveCapacity) {
+            setNatVpsLiveCapacity(data.natVpsLiveCapacity);
+          }
           if (data.settings?.profileImage) {
             setProfilePreview(data.settings?.profileImage);
           }
@@ -718,6 +722,9 @@ export default function SettingsPage() {
       if (data.success) {
         toast.success(data.message, { id: toastId });
         setNatVpsK3sTestResult({ success: true, message: data.message, latencyMs: data.latencyMs, nodes: data.nodes });
+        if (data.detectedCapacity) {
+          setNatVpsLiveCapacity(data.detectedCapacity);
+        }
       } else {
         toast.error(data.message || "Connection failed", { id: toastId });
         setNatVpsK3sTestResult({ success: false, message: data.message || "Failed to connect to NAT VPS cluster", latencyMs: data.latencyMs });
@@ -3245,26 +3252,38 @@ export default function SettingsPage() {
                     </div>
 
                     <div className={cn("pt-4 border-t", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                      <h3 className={cn("text-sm font-bold uppercase tracking-wider mb-3 flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                        <Database className="w-4 h-4" /> 3. Pre-Flight Capacity Limits
-                      </h3>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="space-y-2">
-                          <label className={labelClass}>Max Instances</label>
-                          <input type="number" name="nat_vps_max_instances" value={formData.nat_vps_max_instances} onChange={handleChange} className={inputClass} />
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 className={cn("text-sm font-bold uppercase tracking-wider flex items-center gap-2", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                          <Database className="w-4 h-4" /> 3. Dynamic Cluster Capacity &amp; Bandwidth
+                        </h3>
+                        <span className={cn("text-[11px] font-semibold px-2.5 py-0.5 rounded-full border", isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
+                          Auto-Synced from Live Node
+                        </span>
+                      </div>
+                      <p className={cn("text-xs mb-3", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        CPU, RAM, HDD storage, and instance capacity are automatically read from your Kubernetes cluster and expand dynamically whenever you upgrade host resources (while keeping safe host headroom and auto-growing XFS quota pool).
+                      </p>
+                      {natVpsLiveCapacity && (
+                        <div className={cn("grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 p-3 rounded-xl border text-xs", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Max Instances</div>
+                            <div className={cn("font-mono font-bold text-sm mt-0.5", isDark ? "text-white" : "text-slate-900")}>{natVpsLiveCapacity.maxInstances}</div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Allocatable vCPU</div>
+                            <div className={cn("font-mono font-bold text-sm mt-0.5", isDark ? "text-white" : "text-slate-900")}>{natVpsLiveCapacity.maxCpu} cores</div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Allocatable RAM</div>
+                            <div className={cn("font-mono font-bold text-sm mt-0.5", isDark ? "text-white" : "text-slate-900")}>{natVpsLiveCapacity.maxRamGb} GB <span className="text-[10px] font-normal text-zinc-500">/ {natVpsLiveCapacity.rawRamGb} GB</span></div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-zinc-500">Allocatable Disk</div>
+                            <div className={cn("font-mono font-bold text-sm mt-0.5", isDark ? "text-white" : "text-slate-900")}>{natVpsLiveCapacity.maxDiskGb} GB <span className="text-[10px] font-normal text-zinc-500">/ {natVpsLiveCapacity.rawDiskGb} GB</span></div>
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                          <label className={labelClass}>Max vCPU Cores</label>
-                          <input type="number" step="0.5" name="nat_vps_max_cpu" value={formData.nat_vps_max_cpu} onChange={handleChange} className={inputClass} />
-                        </div>
-                        <div className="space-y-2">
-                          <label className={labelClass}>Max RAM (GB)</label>
-                          <input type="number" name="nat_vps_max_ram_gb" value={formData.nat_vps_max_ram_gb} onChange={handleChange} className={inputClass} />
-                        </div>
-                        <div className="space-y-2">
-                          <label className={labelClass}>Max HDD Storage (GB)</label>
-                          <input type="number" name="nat_vps_max_disk_gb" value={formData.nat_vps_max_disk_gb} onChange={handleChange} className={inputClass} />
-                        </div>
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <label className={labelClass}>Max Bandwidth Limit (Mbps)</label>
                           <input type="number" step={50} min={100} name="nat_vps_max_bandwidth_mbps" value={formData.nat_vps_max_bandwidth_mbps} onChange={handleChange} className={inputClass} />

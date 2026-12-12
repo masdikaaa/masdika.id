@@ -28,6 +28,7 @@ export interface NatVpsClusterConfig {
   localIp: string;
   namespace: string;
   storageClass?: string;
+  autoCapacity: boolean;
   maxInstances: number;
   maxCpu: number;
   maxRamGb: number;
@@ -57,6 +58,7 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
     'nat_vps_local_ip',
     'nat_vps_namespace',
     'nat_vps_storage_class',
+    'nat_vps_auto_capacity',
     'nat_vps_max_instances',
     'nat_vps_max_cpu',
     'nat_vps_max_ram_gb',
@@ -100,6 +102,7 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
     localIp: map.get('nat_vps_local_ip') || '192.168.79.24',
     namespace: map.get('nat_vps_namespace') || 'nat-vps',
     storageClass: map.get('nat_vps_storage_class') || 'nat-vps-xfs',
+    autoCapacity: map.get('nat_vps_auto_capacity') !== 'false',
     maxInstances: parseInt(map.get('nat_vps_max_instances') || '80', 10),
     maxCpu: parseFloat(map.get('nat_vps_max_cpu') || '32.0'),
     maxRamGb: parseFloat(map.get('nat_vps_max_ram_gb') || '31.0'),
@@ -173,10 +176,12 @@ export async function testNatVpsClusterConnection(overrideConfig?: Partial<NatVp
       const core = fallback.makeApiClient(k8s.CoreV1Api);
       const nodeRes = await core.listNode();
       const items = (nodeRes as any).items || (nodeRes as any).body?.items || [];
+      const detectedCapacity = computeAllocatableCapacityFromNodes(items);
       return {
         success: true,
         latencyMs: Date.now() - startTime,
         nodes: items.map((n: any) => n.metadata?.name || 'unknown'),
+        detectedCapacity,
         message: `Connected to NAT VPS Kubernetes cluster (${Date.now() - startTime}ms). Found ${items.length} node(s).`,
       };
     }
@@ -185,10 +190,12 @@ export async function testNatVpsClusterConnection(overrideConfig?: Partial<NatVp
     const nodeRes = await core.listNode();
     const items = (nodeRes as any).items || (nodeRes as any).body?.items || [];
     const latencyMs = Date.now() - startTime;
+    const detectedCapacity = computeAllocatableCapacityFromNodes(items);
     return {
       success: true,
       latencyMs,
       nodes: items.map((n: any) => n.metadata?.name || 'unknown'),
+      detectedCapacity,
       message: `Connected to NAT VPS Kubernetes cluster (${latencyMs}ms). Found ${items.length} node(s).`,
     };
   } catch (error: any) {
@@ -285,6 +292,12 @@ export async function checkNatVpsCapacity(
   requestedDiskGb = 0
 ) {
   const cfg = await getNatVpsClusterConfig();
+  const liveCap = cfg.autoCapacity ? await getNatVpsLiveClusterCapacity().catch(() => null) : null;
+  const effectiveMaxInstances = liveCap?.maxInstances ?? cfg.maxInstances;
+  const effectiveMaxCpu = liveCap?.maxCpu ?? cfg.maxCpu;
+  const effectiveMaxRamGb = liveCap?.maxRamGb ?? cfg.maxRamGb;
+  const effectiveMaxDiskGb = liveCap?.maxDiskGb ?? cfg.maxDiskGb;
+
   const activeServices = await prisma.natVpsService.findMany({
     where: { status: { notIn: ['TERMINATED'] } },
     select: { cpuShares: true, memoryMb: true, storageGb: true, sshPort: true },
@@ -299,11 +312,11 @@ export async function checkNatVpsCapacity(
   const totalNodePorts = NAT_VPS_NODEPORT_MAX - NAT_VPS_NODEPORT_MIN + 1;
   const usedPorts = activeInstances + pfCount;
 
-  const maxRamMb = cfg.maxRamGb * 1024;
-  const hasInstanceSlot = activeInstances + 1 <= cfg.maxInstances;
-  const hasCpu = allocatedCpu + requestedCpu <= cfg.maxCpu;
+  const maxRamMb = effectiveMaxRamGb * 1024;
+  const hasInstanceSlot = activeInstances + 1 <= effectiveMaxInstances;
+  const hasCpu = allocatedCpu + requestedCpu <= effectiveMaxCpu;
   const hasRam = allocatedRamMb + requestedRamMb <= maxRamMb;
-  const hasDisk = allocatedDiskGb + requestedDiskGb <= cfg.maxDiskGb;
+  const hasDisk = allocatedDiskGb + requestedDiskGb <= effectiveMaxDiskGb;
   const hasPorts = usedPorts + 1 <= totalNodePorts;
 
   const available = hasInstanceSlot && hasCpu && hasRam && hasDisk && hasPorts;
@@ -317,14 +330,15 @@ export async function checkNatVpsCapacity(
   return {
     available,
     reason,
+    autoCapacity: cfg.autoCapacity,
     activeInstances,
-    maxInstances: cfg.maxInstances,
+    maxInstances: effectiveMaxInstances,
     allocatedCpu,
-    maxCpu: cfg.maxCpu,
+    maxCpu: effectiveMaxCpu,
     allocatedRamMb,
     maxRamMb,
     allocatedDiskGb,
-    maxDiskGb: cfg.maxDiskGb,
+    maxDiskGb: effectiveMaxDiskGb,
     availablePorts: Math.max(0, totalNodePorts - usedPorts),
   };
 }
@@ -1502,7 +1516,84 @@ function parseK8sMemoryMb(memRaw: string): number {
   if (memRaw.endsWith('Ki')) return Math.round(parseInt(memRaw, 10) / 1024) || 0;
   if (memRaw.endsWith('Mi')) return parseInt(memRaw, 10) || 0;
   if (memRaw.endsWith('Gi')) return Math.round(parseInt(memRaw, 10) * 1024) || 0;
-  return 0;
+  if (memRaw.endsWith('Ti')) return Math.round(parseInt(memRaw, 10) * 1024 * 1024) || 0;
+  const bytes = parseInt(memRaw, 10);
+  return !isNaN(bytes) && bytes > 0 ? Math.round(bytes / (1024 * 1024)) : 0;
+}
+
+function parseK8sStorageGb(raw: string): number {
+  const s = raw.trim();
+  if (s.endsWith('Ti')) return Math.round(parseFloat(s) * 1024) || 0;
+  if (s.endsWith('Gi')) return Math.round(parseFloat(s)) || 0;
+  if (s.endsWith('Mi')) return Math.round(parseFloat(s) / 1024) || 0;
+  if (s.endsWith('Ki')) return Math.round(parseFloat(s) / (1024 * 1024)) || 0;
+  if (s.endsWith('T')) return Math.round((parseFloat(s) * 1e12) / 1024 ** 3) || 0;
+  if (s.endsWith('G')) return Math.round((parseFloat(s) * 1e9) / 1024 ** 3) || 0;
+  if (s.endsWith('M')) return Math.round((parseFloat(s) * 1e6) / 1024 ** 3) || 0;
+  if (s.endsWith('K')) return Math.round((parseFloat(s) * 1e3) / 1024 ** 3) || 0;
+  const bytes = parseFloat(s);
+  return !isNaN(bytes) && bytes > 0 ? bytes / 1024 ** 3 : 0;
+}
+
+export interface NatVpsLiveCapacity {
+  maxInstances: number;
+  maxCpu: number;
+  maxRamGb: number;
+  maxDiskGb: number;
+  rawCpu: number;
+  rawRamGb: number;
+  rawDiskGb: number;
+}
+
+function computeAllocatableCapacityFromNodes(items: any[]): NatVpsLiveCapacity | null {
+  if (!Array.isArray(items) || items.length === 0) return null;
+  let totalCpuM = 0;
+  let totalMemMb = 0;
+  let totalDiskGb = 0;
+  let totalPods = 0;
+
+  for (const node of items) {
+    const alloc = node?.status?.allocatable;
+    if (!alloc) continue;
+    totalCpuM += parseK8sCpuMillicores(String(alloc.cpu || '0'));
+    totalMemMb += parseK8sMemoryMb(String(alloc.memory || '0'));
+    totalDiskGb += parseK8sStorageGb(String(alloc['ephemeral-storage'] || '0'));
+    totalPods += parseInt(String(alloc.pods || '0'), 10) || 0;
+  }
+
+  if (totalCpuM <= 0 || totalMemMb <= 0) return null;
+  const rawCpu = Number((totalCpuM / 1000).toFixed(1));
+  const rawRamGb = Number((totalMemMb / 1024).toFixed(1));
+  const rawDiskGb = Math.round(totalDiskGb);
+
+  // Reserve modest host headroom (3 GB RAM + 30 GB disk for OS/k3s/images, matching auto-grow XFS pool)
+  return {
+    maxInstances: Math.max(20, totalPods > 15 ? totalPods - 15 : 80),
+    maxCpu: Math.max(1, Math.floor(rawCpu)),
+    maxRamGb: Math.max(1, Math.floor(rawRamGb - 3)),
+    maxDiskGb: Math.max(10, Math.floor(totalDiskGb - 30)),
+    rawCpu,
+    rawRamGb,
+    rawDiskGb,
+  };
+}
+
+let liveClusterCapCache: { data: NatVpsLiveCapacity; expiresAt: number } | null = null;
+
+export async function getNatVpsLiveClusterCapacity(forceRefresh = false): Promise<NatVpsLiveCapacity | null> {
+  if (!forceRefresh && liveClusterCapCache && Date.now() < liveClusterCapCache.expiresAt) {
+    return liveClusterCapCache.data;
+  }
+  const { coreApi } = await getNatVpsKubeConfig().then((kc) => ({
+    coreApi: kc.makeApiClient(k8s.CoreV1Api),
+  }));
+  const nodeRes = await coreApi.listNode();
+  const items = (nodeRes as any).items || (nodeRes as any).body?.items || [];
+  const cap = computeAllocatableCapacityFromNodes(items);
+  if (cap) {
+    liveClusterCapCache = { data: cap, expiresAt: Date.now() + 60_000 };
+  }
+  return cap;
 }
 
 export interface NatVpsPodUsageSnapshot {
