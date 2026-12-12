@@ -18,6 +18,9 @@ jobs:
       max-parallel: 6
       matrix:
         include:
+          - id: ubuntu-22.04
+            base: ubuntu:22.04
+            dockerfile: Dockerfile.apt
           - id: ubuntu-24.04
             base: ubuntu:24.04
             dockerfile: Dockerfile.apt
