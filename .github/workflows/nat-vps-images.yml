@@ -13,6 +13,7 @@ jobs:
   build-os-images:
     name: Build ${{ matrix.id }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -88,8 +89,11 @@ jobs:
 
       - name: Build and verify image
         run: |
+          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1 || true
+          sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1 || true
           IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/nat-vps:${{ matrix.id }}"
           docker build \
+            --network=host \
             -f "docker/nat-vps/${{ matrix.dockerfile }}" \
             --build-arg "BASE_IMAGE=${{ matrix.base }}" \
             -t "$IMAGE" \
