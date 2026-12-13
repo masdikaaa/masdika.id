@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Play,
   Square,
+  RotateCw,
   Settings,
   Activity,
 } from "lucide-react";
@@ -122,9 +123,61 @@ export default function NatVpsDashboardPage() {
     }
   };
 
-  const handlePowerAction = async (id: number, action: "start" | "stop") => {
+  type PowerAction = "start" | "stop" | "restart";
+
+  const POWER_ACTION_META: Record<
+    PowerAction,
+    {
+      loadingVerb: string;
+      pastVerb: string;
+      title: string;
+      bulkTitle: (count: number) => string;
+      message: (name: string) => string;
+      bulkMessage: (count: number) => string;
+      variant: "success" | "warning";
+      confirmText: string;
+      bulkConfirmText: string;
+    }
+  > = {
+    start: {
+      loadingVerb: "Starting",
+      pastVerb: "started",
+      title: "Start NAT VPS",
+      bulkTitle: (n) => `Start ${n} NAT VPS Instance(s)`,
+      message: (name) => `Start container "${name}" and bring SSH & forwarded services back online?`,
+      bulkMessage: (n) => `Start ${n} selected container(s) and bring SSH & forwarded services back online?`,
+      variant: "success",
+      confirmText: "Start",
+      bulkConfirmText: "Start All",
+    },
+    stop: {
+      loadingVerb: "Stopping",
+      pastVerb: "stopped",
+      title: "Stop NAT VPS",
+      bulkTitle: (n) => `Stop ${n} NAT VPS Instance(s)`,
+      message: (name) => `Stop container "${name}"? Active SSH sessions and services will be paused until you start it again.`,
+      bulkMessage: (n) => `Stop ${n} selected container(s)? Active SSH sessions and forwarded services will be paused until started again.`,
+      variant: "warning",
+      confirmText: "Stop",
+      bulkConfirmText: "Stop All",
+    },
+    restart: {
+      loadingVerb: "Restarting",
+      pastVerb: "restarted",
+      title: "Restart NAT VPS",
+      bulkTitle: (n) => `Restart ${n} NAT VPS Instance(s)`,
+      message: (name) => `Restart container "${name}"? Your persistent storage, installed packages, and ports remain intact, and SSH will briefly reconnect.`,
+      bulkMessage: (n) => `Restart ${n} selected running container(s)? Persistent storage, packages, and ports remain intact while SSH briefly reconnects.`,
+      variant: "warning",
+      confirmText: "Restart",
+      bulkConfirmText: "Restart All",
+    },
+  };
+
+  const handlePowerAction = async (id: number, action: PowerAction) => {
+    const meta = POWER_ACTION_META[action];
     setBusyAction(`${id}-${action}`);
-    const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} NAT VPS #${id}...`);
+    const toastId = toast.loading(`${meta.loadingVerb} NAT VPS #${id}...`);
     try {
       const res = await fetch(`/api/user/nat-vps/${id}`, {
         method: "POST",
@@ -136,7 +189,7 @@ export default function NatVpsDashboardPage() {
         toast.error(json.error || `Failed to ${action}`, { id: toastId });
         return;
       }
-      toast.success(json.message || `Instance ${action}ed`, { id: toastId });
+      toast.success(json.message || `Instance ${meta.pastVerb}`, { id: toastId });
       await fetchList();
     } catch {
       toast.error(`Failed to ${action} instance`, { id: toastId });
@@ -145,26 +198,25 @@ export default function NatVpsDashboardPage() {
     }
   };
 
-  const requestPowerConfirm = (nv: { id: number; name: string }, action: "start" | "stop") => {
+  const requestPowerConfirm = (nv: { id: number; name: string }, action: PowerAction) => {
+    const meta = POWER_ACTION_META[action];
     setConfirmModal({
       open: true,
-      title: action === "stop" ? "Stop NAT VPS" : "Start NAT VPS",
-      message:
-        action === "stop"
-          ? `Stop container "${nv.name}"? Active SSH sessions and services will be paused until you start it again.`
-          : `Start container "${nv.name}" and bring SSH & forwarded services back online?`,
-      variant: action === "stop" ? "warning" : "success",
-      confirmText: action === "stop" ? "Stop" : "Start",
+      title: meta.title,
+      message: meta.message(nv.name),
+      variant: meta.variant,
+      confirmText: meta.confirmText,
       onConfirm: async () => {
         await handlePowerAction(nv.id, action);
       },
     });
   };
 
-  const handleBulkAction = async (action: "start" | "stop", eligibleIds: number[]) => {
+  const handleBulkAction = async (action: PowerAction, eligibleIds: number[]) => {
     if (eligibleIds.length === 0) return;
+    const meta = POWER_ACTION_META[action];
     setBusyAction(`bulk-${action}`);
-    const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} ${eligibleIds.length} instance(s)...`);
+    const toastId = toast.loading(`${meta.loadingVerb} ${eligibleIds.length} instance(s)...`);
     try {
       await Promise.all(
         eligibleIds.map((id) =>
@@ -185,26 +237,26 @@ export default function NatVpsDashboardPage() {
     }
   };
 
-  const requestBulkPowerConfirm = (action: "start" | "stop") => {
+  const requestBulkPowerConfirm = (action: PowerAction) => {
     const eligibleIds = selectedIds.filter((id) => {
       const svc = services.find((s) => s.id === id);
       if (!svc) return false;
       const busyTransitional = svc.status === "PROVISIONING" || (svc.status === "RUNNING" && svc.podReady === false);
-      return !busyTransitional && svc.status !== "SUSPENDED";
+      if (busyTransitional || svc.status === "SUSPENDED") return false;
+      if (action === "restart") return svc.status === "RUNNING" && svc.podReady !== false;
+      return true;
     });
     if (eligibleIds.length === 0) {
-      toast.info("No eligible instances to update right now.");
+      toast.info(action === "restart" ? "Select at least one online instance to restart." : "No eligible instances to update right now.");
       return;
     }
+    const meta = POWER_ACTION_META[action];
     setConfirmModal({
       open: true,
-      title: action === "stop" ? `Stop ${eligibleIds.length} NAT VPS Instance(s)` : `Start ${eligibleIds.length} NAT VPS Instance(s)`,
-      message:
-        action === "stop"
-          ? `Stop ${eligibleIds.length} selected container(s)? Active SSH sessions and forwarded services will be paused until started again.`
-          : `Start ${eligibleIds.length} selected container(s) and bring SSH & forwarded services back online?`,
-      variant: action === "stop" ? "warning" : "success",
-      confirmText: action === "stop" ? "Stop All" : "Start All",
+      title: meta.bulkTitle(eligibleIds.length),
+      message: meta.bulkMessage(eligibleIds.length),
+      variant: meta.variant,
+      confirmText: meta.bulkConfirmText,
       onConfirm: async () => {
         await handleBulkAction(action, eligibleIds);
       },
@@ -443,6 +495,16 @@ export default function NatVpsDashboardPage() {
                   >
                     Stop
                   </button>
+                  <button
+                    onClick={() => requestBulkPowerConfirm("restart")}
+                    disabled={!!busyAction}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer disabled:opacity-50",
+                      isDark ? "border-white/[0.12] bg-white/[0.05] text-zinc-200 hover:bg-white/[0.1]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                    )}
+                  >
+                    Restart
+                  </button>
                 </div>
               )}
               <span className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -587,29 +649,46 @@ export default function NatVpsDashboardPage() {
                         </span>
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                           {!isSuspended && (
-                            <button
-                              onClick={() => requestPowerConfirm(nv, isRunning ? "stop" : "start")}
-                              disabled={!!busyAction || isProvisioning}
-                              title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
-                              className={cn(
-                                "px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                                isRunning
-                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
-                                  : isProvisioning
-                                  ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
-                                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
-                              )}
-                            >
-                              {isRunning ? <Square className="w-3 h-3" /> : isProvisioning ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
-                              <span>{isRunning ? "Stop" : isProvisioning ? transitionBtnLabel : "Start"}</span>
-                            </button>
+                            <>
+                              <button
+                                onClick={() => requestPowerConfirm(nv, isRunning ? "stop" : "start")}
+                                disabled={!!busyAction || isProvisioning}
+                                title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
+                                className={cn(
+                                  "px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors",
+                                  isRunning
+                                    ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                                    : isProvisioning
+                                    ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
+                                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                                )}
+                              >
+                                {isRunning ? <Square className="w-3 h-3" /> : isProvisioning ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
+                                <span>{isRunning ? "Stop" : isProvisioning ? transitionBtnLabel : "Start"}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => requestPowerConfirm(nv, "restart")}
+                                disabled={!!busyAction || !isRunning}
+                                title={!isRunning ? (isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : "Container must be online") : "Restart Container"}
+                                className={cn(
+                                  "px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors",
+                                  isDark
+                                    ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]"
+                                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                                )}
+                              >
+                                <RotateCw className={cn("w-3 h-3", transitionStage === "RESTARTING" && isProvisioning ? "animate-spin" : "")} />
+                                <span>Restart</span>
+                              </button>
+                            </>
                           )}
                           {canConsole ? (
                             <Link
                               href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
-                              className="px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
+                              className="px-2.5 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                             >
                               <Terminal className="w-3.5 h-3.5" />
                               <span>Console</span>
@@ -619,7 +698,7 @@ export default function NatVpsDashboardPage() {
                               type="button"
                               disabled
                               title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : "Container must be online"}
-                              className="px-3 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/5 text-cyan-400/50 text-xs font-bold inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
+                              className="px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/5 text-cyan-400/50 text-xs font-bold inline-flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed"
                             >
                               <Terminal className="w-3.5 h-3.5" />
                               <span>Console</span>
@@ -627,7 +706,7 @@ export default function NatVpsDashboardPage() {
                           )}
                           <Link
                             href={`/dashboard/nat-vps/${nv.id}`}
-                            className={cn("px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5", isDark ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-white" : "border-slate-200 bg-white text-slate-700")}
+                            className={cn("px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors", isDark ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
                           >
                             <Settings className="w-3.5 h-3.5" />
                             <span>Manage</span>
@@ -745,50 +824,67 @@ export default function NatVpsDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className={cn("grid gap-2 w-full", !isSuspended ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2")}>
                     {!isSuspended && (
-                      <button
-                        onClick={() => requestPowerConfirm(nv, isRunning ? "stop" : "start")}
-                        disabled={!!busyAction || isProvisioning}
-                        title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
-                        className={cn(
-                          "px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                          isRunning
-                            ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
-                            : isProvisioning
-                            ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
-                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                        )}
-                      >
-                        {isRunning ? <Square className="w-3.5 h-3.5" /> : isProvisioning ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-                        <span>{isRunning ? "Stop" : isProvisioning ? transitionBtnLabel : "Start"}</span>
-                      </button>
+                      <>
+                        <button
+                          onClick={() => requestPowerConfirm(nv, isRunning ? "stop" : "start")}
+                          disabled={!!busyAction || isProvisioning}
+                          title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
+                          className={cn(
+                            "w-full h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors",
+                            isRunning
+                              ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                              : isProvisioning
+                              ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
+                              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                          )}
+                        >
+                          {isRunning ? <Square className="w-3.5 h-3.5 shrink-0" /> : isProvisioning ? <RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin" /> : <Play className="w-3.5 h-3.5 shrink-0" />}
+                          <span className="truncate">{isRunning ? "Stop" : isProvisioning ? transitionBtnLabel : "Start"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => requestPowerConfirm(nv, "restart")}
+                          disabled={!!busyAction || !isRunning}
+                          title={!isRunning ? (isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : "Container must be online") : "Restart Container"}
+                          className={cn(
+                            "w-full h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors",
+                            isDark
+                              ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          )}
+                        >
+                          <RotateCw className={cn("w-3.5 h-3.5 shrink-0", transitionStage === "RESTARTING" && isProvisioning ? "animate-spin" : "")} />
+                          <span className="truncate">Restart</span>
+                        </button>
+                      </>
                     )}
                     {canConsole ? (
                       <Link
                         href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
-                        className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
+                        className="w-full h-10 px-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <Terminal className="w-3.5 h-3.5" />
-                        <span>Console</span>
+                        <Terminal className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Console</span>
                       </Link>
                     ) : (
                       <button
                         type="button"
                         disabled
                         title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : "Container must be online"}
-                        className="px-3.5 py-2 rounded-xl border border-cyan-500/20 bg-cyan-500/5 text-cyan-400/50 text-xs font-bold inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
+                        className="w-full h-10 px-3 rounded-xl border border-cyan-500/20 bg-cyan-500/5 text-cyan-400/50 text-xs font-bold inline-flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed"
                       >
-                        <Terminal className="w-3.5 h-3.5" />
-                        <span>Console</span>
+                        <Terminal className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Console</span>
                       </button>
                     )}
                     <Link
                       href={`/dashboard/nat-vps/${nv.id}`}
-                      className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5", isDark ? "border-white/[0.1] bg-white/[0.04] text-white" : "border-slate-200 bg-white text-slate-700")}
+                      className={cn("w-full h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors", isDark ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
                     >
-                      <Settings className="w-3.5 h-3.5" />
-                      <span>Manage</span>
+                      <Settings className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Manage</span>
                     </Link>
                   </div>
                 </div>
