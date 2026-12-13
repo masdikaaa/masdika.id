@@ -129,6 +129,7 @@ export function getOsIconUrl(name?: string | null, isDark: boolean = false): str
   }
   if (lower.includes("alpine")) return "https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg";
   if (lower.includes("fedora")) return "https://cdn.simpleicons.org/fedora/3b82f6";
+  if (lower.includes("mint")) return "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linuxmint/linuxmint-original.svg";
   if (lower.includes("windows")) {
     return "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg";
   }

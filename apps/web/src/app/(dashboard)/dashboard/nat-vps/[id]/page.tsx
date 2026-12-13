@@ -41,7 +41,7 @@ import {
   Download,
   Sparkles,
 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiCentos, SiFedora } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import {
   AreaChart,
@@ -454,7 +454,26 @@ export default function NatVpsDetailPage() {
       );
     }
     if (lower.includes("rocky")) return <SiRockylinux className="w-6 h-6 text-[#10B981]" />;
-    if (lower.includes("centos")) return <SiCentos className="w-6 h-6 text-[#932279]" />;
+    if (lower.includes("centos")) {
+      return (
+        <img
+          referrerPolicy="no-referrer"
+          src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/centos/centos-original.svg"
+          alt="CentOS"
+          className="w-6 h-6"
+        />
+      );
+    }
+    if (lower.includes("mint")) {
+      return (
+        <img
+          referrerPolicy="no-referrer"
+          src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linuxmint/linuxmint-original.svg"
+          alt="Linux Mint"
+          className="w-6 h-6"
+        />
+      );
+    }
     if (lower.includes("fedora")) return <SiFedora className="w-6 h-6 text-[#3B82F6]" />;
     if (lower.includes("arch")) return <SiArchlinux className="w-6 h-6 text-[#1793D1]" />;
     if (lower.includes("alpine")) {
@@ -2038,7 +2057,12 @@ export default function NatVpsDetailPage() {
                     return <img referrerPolicy="no-referrer" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg" alt="AlmaLinux" className="w-5 h-5" />;
                   }
                   if (family.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
-                  if (family.includes("centos")) return <SiCentos className="w-5 h-5 text-[#932279]" />;
+                  if (family.includes("centos")) {
+                    return <img referrerPolicy="no-referrer" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/centos/centos-original.svg" alt="CentOS" className="w-5 h-5" />;
+                  }
+                  if (family.includes("mint")) {
+                    return <img referrerPolicy="no-referrer" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linuxmint/linuxmint-original.svg" alt="Linux Mint" className="w-5 h-5" />;
+                  }
                   if (family.includes("fedora")) return <SiFedora className="w-5 h-5 text-[#3B82F6]" />;
                   if (family.includes("arch")) return <SiArchlinux className="w-5 h-5 text-[#1793D1]" />;
                   if (family.includes("alpine")) {
@@ -2065,6 +2089,7 @@ export default function NatVpsDetailPage() {
                           rockylinux: "Rocky Linux",
                           centos: "CentOS Stream",
                           fedora: "Fedora",
+                          linuxmint: "Linux Mint",
                           alpine: "Alpine Linux",
                           archlinux: "Arch Linux",
                         } as Record<string, string>)[family] || family}

@@ -64,6 +64,12 @@ jobs:
           - id: fedora-45
             base: fedora:45
             dockerfile: Dockerfile.dnf
+          - id: linuxmint-22.3
+            base: linuxmintd/mint22.3-amd64:latest
+            dockerfile: Dockerfile.apt
+          - id: linuxmint-23
+            base: linuxmintd/mint23-amd64:latest
+            dockerfile: Dockerfile.apt
           - id: alpine-3.20
             base: alpine:3.20
             dockerfile: Dockerfile.apk
