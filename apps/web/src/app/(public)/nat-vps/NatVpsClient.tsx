@@ -30,7 +30,7 @@ import { FaqSection } from "@/components/ui/FaqSection";
 import { GlowCtaCard } from "@/components/ui/GlowCtaCard";
 import { EnterpriseInfraSection } from "@/components/infra/EnterpriseInfraSection";
 import { AntiDdosWorkflowSection } from "@/components/infra/AntiDdosWorkflowSection";
-import { NAT_VPS_PLANS, NAT_VPS_OS_TEMPLATES, type NatVpsPlan } from "@/lib/nat-vps-plans";
+import { NAT_VPS_PLANS, getActiveNatVpsOsTemplates, type NatVpsPlan } from "@/lib/nat-vps-plans";
 import { formatRupiah } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
@@ -51,38 +51,73 @@ const NAT_VPS_TERMINAL_STATS = [
   { value: "Live PTY", label: "WEB TERMINAL" },
 ];
 
-const SUPPORTED_OS_CARDS = [
-  {
+const OS_FAMILY_DISPLAY_META: Record<string, { name: string; icon: string }> = {
+  ubuntu: {
     name: "Ubuntu",
-    versions: "24.04.5 / 25.10 / 26.04.1",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/ubuntu/ubuntu-original.svg",
   },
-  {
+  debian: {
     name: "Debian",
-    versions: "12.15 / 13.8 / 14",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/debian/debian-original.svg",
   },
-  {
+  almalinux: {
     name: "AlmaLinux",
-    versions: "9.9 / 10.3",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg",
   },
-  {
+  rockylinux: {
     name: "Rocky Linux",
-    versions: "9.9 / 10.3",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rockylinux/rockylinux-original.svg",
   },
-  {
+  centos: {
+    name: "CentOS Stream",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/centos/centos-original.svg",
+  },
+  fedora: {
+    name: "Fedora",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/fedora/fedora-original.svg",
+  },
+  linuxmint: {
+    name: "Linux Mint",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linuxmint/linuxmint-original.svg",
+  },
+  alpine: {
     name: "Alpine Linux",
-    versions: "3.20.10 / 3.21.10",
     icon: "https://cdn.simpleicons.org/alpinelinux/0D597F",
   },
-  {
+  archlinux: {
     name: "Arch Linux",
-    versions: "Rolling / Base-Devel",
     icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/archlinux/archlinux-original.svg",
   },
-];
+};
+
+function formatOsCardVersion(ver: string): string {
+  if (ver === "rolling") return "Rolling";
+  if (ver === "base-devel") return "Base-Devel";
+  return ver.replace(/-testing$/i, "");
+}
+
+const ACTIVE_OS_TEMPLATES = getActiveNatVpsOsTemplates();
+
+const SUPPORTED_OS_CARDS = Object.entries(
+  ACTIVE_OS_TEMPLATES.reduce<Record<string, string[]>>((acc, tpl) => {
+    if (!acc[tpl.family]) acc[tpl.family] = [];
+    acc[tpl.family].push(formatOsCardVersion(tpl.version));
+    return acc;
+  }, {})
+).map(([family, versions]) => {
+  const meta = OS_FAMILY_DISPLAY_META[family] || {
+    name: family,
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg",
+  };
+  return {
+    name: meta.name,
+    icon: meta.icon,
+    versions: versions.join(" / "),
+  };
+});
+
+// Duplicate once for seamless 50% horizontal marquee loop
+const SUPPORTED_OS_MARQUEE = [...SUPPORTED_OS_CARDS, ...SUPPORTED_OS_CARDS];
 
 const NAT_VPS_FAQS = [
   {
@@ -306,23 +341,35 @@ export default function NatVpsClient() {
               OPERATING SYSTEMS
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
-              {NAT_VPS_OS_TEMPLATES.length} Ready-to-Boot Linux Templates
+              {ACTIVE_OS_TEMPLATES.length} Ready-to-Boot Linux Templates
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {SUPPORTED_OS_CARDS.map((os) => (
-              <div
-                key={os.name}
-                className="p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 hover:border-cyan-500/40 transition-colors"
-              >
-                <img referrerPolicy="no-referrer" src={os.icon} alt={os.name} className="w-9 h-9 object-contain" />
-                <div>
-                  <div className="text-sm font-bold text-[var(--text-primary)]">{os.name}</div>
-                  <div className="text-[11px] text-[var(--text-secondary)] font-mono mt-0.5">{os.versions}</div>
+          <div className="relative w-full overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+            <div
+              className="flex w-max animate-marquee-half hover:[animation-play-state:paused]"
+              style={{ animationDuration: "32s" }}
+            >
+              {SUPPORTED_OS_MARQUEE.map((os, idx) => (
+                <div
+                  key={`${os.name}-${idx}`}
+                  className="mr-4 w-[195px] sm:w-[215px] shrink-0 p-4 sm:p-5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 hover:border-cyan-500/40 transition-colors"
+                >
+                  <img
+                    referrerPolicy="no-referrer"
+                    src={os.icon}
+                    alt={os.name}
+                    className="w-9 h-9 object-contain"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="w-full min-w-0">
+                    <div className="text-sm font-bold text-[var(--text-primary)] truncate">{os.name}</div>
+                    <div className="text-[11px] text-[var(--text-secondary)] font-mono mt-0.5 truncate">{os.versions}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
 
