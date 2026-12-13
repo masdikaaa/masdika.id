@@ -16,12 +16,15 @@ vi.mock('@/lib/email', () => ({
 
 import {
   wantsHumanAgent,
+  detectComplaintOrIssue,
+  classifyLiveChatEscalation,
   notifyAdminAgentRequestIfNeeded,
+  notifyAdminIfAiEscalated,
   escapeHtmlForEmail,
 } from '../live-chat-handoff';
 import { parseChatMarkdown } from '../render-chat-markdown';
 
-describe('Live Chat agent handoff & markdown safety', () => {
+describe('Live Chat agent handoff, complaint alerting & markdown safety', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -37,18 +40,35 @@ describe('Live Chat agent handoff & markdown safety', () => {
     expect(wantsHumanAgent('kenapa AI Agent membalas lambat?')).toBe(false);
   });
 
-  it('sends admin email once and enforces 15-min cooldown per session with HTML escaping', async () => {
+  it('detects customer complaints, spec mismatches, disk full, and access errors automatically', () => {
+    expect(
+      detectComplaintOrIssue(
+        'tolong cek vps hilirydev-42dc spek nya turun ke 512 mb ram dan disk penuh 100%, sudah 2 kali kejadian'
+      )
+    ).toBe(true);
+    expect(detectComplaintOrIssue('saya mau komplain, nat vps tidak bisa ssh login dari tadi')).toBe(true);
+    expect(detectComplaintOrIssue('saldo kepotong tapi topup belum masuk ke dashboard')).toBe(true);
+    expect(classifyLiveChatEscalation('vps saya down error 502 nih')).toBe('COMPLAINT');
+
+    // Normal pre-sales questions should NOT spam admin email
+    expect(detectComplaintOrIssue('berapa harga Cloud VPS 2 core RAM 4 GB?')).toBe(false);
+    expect(classifyLiveChatEscalation('cara install Hermes Agent di managed apps')).toBeNull();
+  });
+
+  it('sends admin email once on complaint or agent request and enforces 15-min cooldown per session', async () => {
     mockPrisma.setting.findUnique.mockResolvedValueOnce(null);
     mockPrisma.setting.upsert.mockResolvedValueOnce({});
 
     const sentFirst = await notifyAdminAgentRequestIfNeeded(
-      { id: 42, name: '<script>alert(1)</script>', email: 'cust@example.com' },
-      'tolong sambungkan ke admin <img src=x onerror=alert(1)>'
+      { id: 42, name: '<script>alert(1)</script>', email: 'cust@example.com', phone: '08123456789' },
+      'komplain vps hilirydev-42dc down <img src=x onerror=alert(1)>'
     );
     expect(sentFirst).toBe(true);
     expect(mockSendAdminNotificationEmail).toHaveBeenCalledTimes(1);
     const [title, body, link] = mockSendAdminNotificationEmail.mock.calls[0];
+    expect(title).toContain('Komplain');
     expect(title).toContain('&lt;script&gt;');
+    expect(body).toContain('08123456789');
     expect(body).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(link).toBe('/admin/live-chat');
 
@@ -62,6 +82,19 @@ describe('Live Chat agent handoff & markdown safety', () => {
       'halo admin sambungkan sekarang'
     );
     expect(sentSecond).toBe(false);
+    expect(mockSendAdminNotificationEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('triggers safety-net notification when AI response promises admin email handoff', async () => {
+    mockPrisma.setting.findUnique.mockResolvedValueOnce(null);
+    mockPrisma.setting.upsert.mockResolvedValueOnce({});
+
+    const sent = await notifyAdminIfAiEscalated(
+      { id: 99, name: 'Arief Hiliry', email: 'arief@example.com', phone: '081294040103' },
+      'sepertinya ada kendala di akun saya',
+      'Tim support sudah diberi tahu lewat email dan akan bergabung di Live Chat.'
+    );
+    expect(sent).toBe(true);
     expect(mockSendAdminNotificationEmail).toHaveBeenCalledTimes(1);
   });
 

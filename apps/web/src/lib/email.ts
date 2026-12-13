@@ -1832,34 +1832,60 @@ export async function sendAdminNotificationEmail(title: string, message: string,
       return;
   }
 
-  const adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
-  if (!adminUser || !adminUser.email) return;
+  const adminUsers = await prisma.user.findMany({
+    where: { role: 'ADMIN' },
+    select: { email: true, name: true },
+    orderBy: { id: 'asc' },
+  });
 
-  const adminEmail = decryptDeterministic(adminUser.email);
-  const adminName = adminUser.name ? decryptDeterministic(adminUser.name) : 'Admin';
+  const recipients: Array<{ email: string; name: string }> = [];
+  const seenEmails = new Set<string>();
+
+  for (const adminUser of adminUsers) {
+    if (!adminUser.email) continue;
+    const decEmail = decryptDeterministic(adminUser.email);
+    const resolvedEmail = (decEmail && decEmail.includes('@'))
+      ? decEmail.trim()
+      : (adminUser.email.includes('@') ? adminUser.email.trim() : '');
+    if (!resolvedEmail) continue;
+
+    const lower = resolvedEmail.toLowerCase();
+    if (seenEmails.has(lower)) continue;
+    seenEmails.add(lower);
+
+    const decName = adminUser.name ? decryptDeterministic(adminUser.name) : '';
+    const resolvedName = (decName && !decName.startsWith('enc:')) ? decName : 'Admin';
+    recipients.push({ email: resolvedEmail, name: resolvedName });
+  }
+
+  if (recipients.length === 0) return;
 
   const transporter = getTransporter();
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
   const location = await getLocationSetting();
-  
-  const content = `
-    <h2 style="color: #ffffff; margin-top: 0; font-size: 24px;">New Admin Notification</h2>
-    <p>Hi ${adminName},</p>
-    <p><strong>${title}</strong></p>
-    <div style="background-color: #1e293b; padding: 20px; border-radius: 8px; margin: 20px 0;">
-      <p style="white-space: pre-wrap; margin: 0; color: #e2e8f0;">${message}</p>
-    </div>
-    <div style="text-align: center; margin-top: 30px;">
-      <a href="${baseUrl}${detailLink}" style="background-color: #06b6d4; color: #020617; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">View Details</a>
-    </div>
-  `;
 
-  await transporter.sendMail({
-    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
-    to: adminEmail,
-    subject: `Admin Notification: ${title}`,
-    html: getBaseHtml(content, location),
-  });
+  await Promise.allSettled(
+    recipients.map(async (recipient) => {
+      const content = `
+        <h2 style="color: #ffffff; margin-top: 0; font-size: 24px;">New Admin Notification</h2>
+        <p>Hi ${recipient.name},</p>
+        <p><strong>${title}</strong></p>
+        <div style="background-color: #1e293b; padding: 20px; border-radius: 8px; margin: 20px 0;">
+          <p style="white-space: pre-wrap; margin: 0; color: #e2e8f0;">${message}</p>
+        </div>
+        <div style="text-align: center; margin-top: 30px;">
+          <a href="${baseUrl}${detailLink}" style="background-color: #06b6d4; color: #020617; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">View Details</a>
+        </div>
+      `;
+
+      await transporter.sendMail({
+        from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+        to: recipient.email,
+        subject: `Admin Notification: ${title}`,
+        html: getBaseHtml(content, location),
+      });
+    })
+  );
 }
 
 export async function sendPasswordChangeOtpEmail(toEmail: string, userName: string, otp: string) {

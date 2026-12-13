@@ -182,11 +182,11 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     // 4.2. Verify session exists, is email-verified, and is active
-    let chatSession: { id: number; status: string; isVerified: boolean; name: string; email: string } | null = null;
+    let chatSession: { id: number; status: string; isVerified: boolean; name: string; email: string; phone: string } | null = null;
     try {
       chatSession = await prisma.chatSession.findUnique({
         where: { sessionId: cleanSessionId },
-        select: { id: true, status: true, isVerified: true, name: true, email: true },
+        select: { id: true, status: true, isVerified: true, name: true, email: true, phone: true },
       });
     } catch {
       // Non-fatal
@@ -659,8 +659,8 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
       lastCacheTime = Date.now();
     }
 
-    // 8.4 Notify admin via email (with 15-min per-session cooldown) if customer asks for a live agent
-    const { notifyAdminAgentRequestIfNeeded } = await import('@/lib/live-chat-handoff');
+    // 8.4 Notify admin via email (with 15-min per-session cooldown) on complaint or human agent request
+    const { notifyAdminAgentRequestIfNeeded, notifyAdminIfAiEscalated } = await import('@/lib/live-chat-handoff');
     await notifyAdminAgentRequestIfNeeded(chatSession, cleanMessage);
 
     // 8.5 Check Admin Online Status for Live Chat Handoff
@@ -805,7 +805,7 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
           } catch (err) {
             console.error('Stream processing error:', err);
           } finally {
-            // Log bot response to DB
+            // Log bot response to DB & ensure admin email notification if AI escalated to support
             if (chatSession && accumulatedOutput.trim()) {
               prisma.chatMessage.create({
                 data: {
@@ -815,6 +815,10 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
                   isOutputBlocked: outputBlocked,
                 },
               }).catch(err => console.error('Failed to log bot response:', err));
+
+              notifyAdminIfAiEscalated(chatSession, cleanMessage, accumulatedOutput).catch(err =>
+                console.error('Failed AI escalation email check:', err)
+              );
             }
             controller.enqueue(encoder.encode('data: [DONE]\n\n'));
             controller.close();
