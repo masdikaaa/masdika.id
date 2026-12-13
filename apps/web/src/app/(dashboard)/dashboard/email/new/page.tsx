@@ -22,6 +22,8 @@ import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
+import { ServiceTermsCheckbox } from "@/components/checkout/ServiceTermsCheckbox";
 
 interface EmailClusterCapacity {
   available: boolean;
@@ -47,6 +49,8 @@ function NewEmailServiceContent() {
   const [accountBalance, setAccountBalance] = useState(0);
   const [activeCommitment, setActiveCommitment] = useState(0);
   const [capacity, setCapacity] = useState<EmailClusterCapacity | null>(null);
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -98,7 +102,9 @@ function NewEmailServiceContent() {
     capacity && (!capacity.available || (selectedPlan && capacity.freeGb < selectedRequiredGb))
   );
   const newServiceEstimate = selectedPlan ? selectedPlan.monthlyPrice : 0;
-  const totalRequiredBalance = activeCommitment + newServiceEstimate;
+  const newServiceHourly = selectedPlan ? (selectedPlan.hourlyRate || Math.max(1, Math.ceil(newServiceEstimate / 720))) : 0;
+  const effectiveServiceEstimate = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : newServiceEstimate;
+  const totalRequiredBalance = activeCommitment + effectiveServiceEstimate;
   const shortfall = Math.max(0, totalRequiredBalance - accountBalance);
   const hasInsufficientBalance = shortfall > 0;
 
@@ -107,6 +113,10 @@ function NewEmailServiceContent() {
     if (!selectedPlanId || !enabled) return;
     if (!name.trim()) {
       toast.error("Please enter a service name.");
+      return;
+    }
+    if (!termsAccepted) {
+      toast.error("Please agree to the Terms of Service and Privacy Policy.");
       return;
     }
 
@@ -120,6 +130,7 @@ function NewEmailServiceContent() {
           name: name.trim(),
           planId: selectedPlanId,
           billingMode: "PAYG",
+          voucherCode: appliedVoucher?.code || undefined,
         }),
       });
       const json = await res.json();
@@ -409,6 +420,16 @@ function NewEmailServiceContent() {
               </div>
 
               <div className={cn("pt-3 border-t space-y-2", isDark ? "border-white/[0.08]" : "border-slate-100")}>
+                <ServiceVoucherInput
+                  serviceType="EMAIL_SMTP"
+                  planName={selectedPlan?.name}
+                  baseMonthlyPrice={newServiceEstimate}
+                  baseHourlyRate={newServiceHourly}
+                  appliedVoucher={appliedVoucher}
+                  onApply={setAppliedVoucher}
+                  onRemove={() => setAppliedVoucher(null)}
+                />
+
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between">
                     <span className={isDark ? "text-zinc-400" : "text-slate-600"}>Account Balance:</span>
@@ -424,6 +445,12 @@ function NewEmailServiceContent() {
                     <span>New Mail Estimate:</span>
                     <span className={cn("font-mono font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>{formatRupiah(newServiceEstimate)}/mo</span>
                   </div>
+                  {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                    <div className="flex justify-between text-[11px] text-emerald-400 font-semibold">
+                      <span>Promo Discount ({appliedVoucher.code}):</span>
+                      <span className="font-mono">- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                    </div>
+                  )}
                   <div className={cn("flex justify-between text-xs pt-1.5 border-t font-semibold", isDark ? "border-white/[0.06]" : "border-slate-200")}>
                     <span className={isDark ? "text-zinc-300" : "text-slate-700"}>Total Required Balance:</span>
                     <span className={cn("font-mono font-bold", hasInsufficientBalance ? "text-rose-400" : "text-cyan-400")}>{formatRupiah(totalRequiredBalance)}</span>
@@ -462,9 +489,11 @@ function NewEmailServiceContent() {
               </div>
             )}
 
+            <ServiceTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
             <button
               type="submit"
-              disabled={submitting || !selectedPlanId || !enabled || hasInsufficientBalance || isSelectedPlanFull}
+              disabled={submitting || !termsAccepted || !selectedPlanId || !enabled || hasInsufficientBalance || isSelectedPlanFull}
               className="w-full py-3 rounded-xl font-bold text-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               <Rocket className="w-4 h-4" />

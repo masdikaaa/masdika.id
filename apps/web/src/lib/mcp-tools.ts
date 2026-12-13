@@ -278,11 +278,16 @@ export async function executeMcpTool(
           return { content: [{ type: "text", text: `Voucher '${code}' has reached its maximum usage limit.` }], isError: true };
         }
 
+        const discountText =
+          voucher.discountType === "FIXED"
+            ? `Rp ${Number(voucher.discountAmount || 0).toLocaleString("id-ID")}`
+            : `${voucher.discountPercent}%`;
+
         return {
           content: [
             {
               type: "text",
-              text: `### Voucher '${voucher.code}' is Valid!\n- **Discount:** ${voucher.discountPercent}%\n- **Description:** ${voucher.description || "Promotional discount"}\n- **Usage:** ${voucher.currentUses}/${voucher.maxUses || "Unlimited"}`,
+              text: `### Voucher '${voucher.code}' is Valid!\n- **Discount:** ${discountText}\n- **Description:** ${voucher.description || "Promotional discount"}\n- **Usage:** ${voucher.currentUses}/${voucher.maxUses || "Unlimited"}`,
             },
           ],
         };

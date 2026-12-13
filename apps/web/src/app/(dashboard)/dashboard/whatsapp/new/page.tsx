@@ -9,6 +9,8 @@ import { useTheme } from "@/components/ThemeProvider";
 import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
+import { ServiceTermsCheckbox } from "@/components/checkout/ServiceTermsCheckbox";
 
 export default function NewWhatsAppGatewayPage() {
   const { theme } = useTheme();
@@ -24,6 +26,8 @@ export default function NewWhatsAppGatewayPage() {
   const [accountBalance, setAccountBalance] = useState<number>(0);
   const [activeCommitment, setActiveCommitment] = useState<number>(0);
   const [gatewayReady, setGatewayReady] = useState<boolean>(true);
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
 
   useEffect(() => {
     fetch("/api/user/whatsapp", { cache: "no-store" })
@@ -39,13 +43,18 @@ export default function NewWhatsAppGatewayPage() {
   }, []);
 
   const activePlan = WA_GATEWAY_PLANS.find((p) => p.id === selectedPlanId) || WA_GATEWAY_PLANS[0];
-  const totalRequiredBalance = activeCommitment + activePlan.monthlyPrice;
+  const effectiveMonthly = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : activePlan.monthlyPrice;
+  const effectiveHourly = appliedVoucher ? appliedVoucher.discountedHourlyRate : activePlan.hourlyRate;
+  const totalRequiredBalance = activeCommitment + effectiveMonthly;
   const hasSufficientBalance = accountBalance >= totalRequiredBalance;
 
   const handleOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) {
       return toast.error("Please enter a service name (at least 2 characters).");
+    }
+    if (!termsAccepted) {
+      return toast.error("Please agree to the Terms of Service and Privacy Policy.");
     }
     setSubmitting(true);
     try {
@@ -56,6 +65,7 @@ export default function NewWhatsAppGatewayPage() {
           name: name.trim(),
           planId: selectedPlanId,
           billingMode,
+          voucherCode: appliedVoucher?.code || undefined,
         }),
       });
       const json = await res.json();
@@ -268,14 +278,31 @@ export default function NewWhatsAppGatewayPage() {
             <div className={cn("pt-4 border-t space-y-1", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs text-zinc-400">Estimated Cost</span>
-                <span className="text-xl font-black font-mono text-cyan-400">
-                  {formatRupiah(activePlan.monthlyPrice)}/month
-                </span>
+                <div className="text-right">
+                  {appliedVoucher && effectiveMonthly !== activePlan.monthlyPrice && (
+                    <div className="text-[11px] font-mono line-through text-zinc-500">
+                      {formatRupiah(activePlan.monthlyPrice)}/month
+                    </div>
+                  )}
+                  <span className="text-xl font-black font-mono text-cyan-400">
+                    {formatRupiah(effectiveMonthly)}/month
+                  </span>
+                </div>
               </div>
               <div className="text-[11px] font-mono text-zinc-500">
-                Billed hourly ~{formatRupiah(activePlan.hourlyRate)}/hr (PAYG)
+                Billed hourly ~{formatRupiah(effectiveHourly)}/hr (PAYG)
               </div>
             </div>
+
+            <ServiceVoucherInput
+              serviceType="WHATSAPP_OTP"
+              planName={activePlan.id}
+              baseMonthlyPrice={activePlan.monthlyPrice}
+              baseHourlyRate={activePlan.hourlyRate}
+              appliedVoucher={appliedVoucher}
+              onApply={setAppliedVoucher}
+              onRemove={() => setAppliedVoucher(null)}
+            />
 
             {/* Commitment Breakdown matching Managed App */}
             <div className={cn("p-3.5 rounded-xl border space-y-2 text-xs", isDark ? "bg-[#0a0a0c] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
@@ -297,6 +324,12 @@ export default function NewWhatsAppGatewayPage() {
                   {formatRupiah(activePlan.monthlyPrice)}/mo
                 </span>
               </div>
+              {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                <div className="flex justify-between text-emerald-400 font-semibold">
+                  <span>Promo Discount ({appliedVoucher.code}):</span>
+                  <span className="font-mono">- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                </div>
+              )}
               <div className={cn("pt-2 border-t flex justify-between font-bold", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                 <span className={isDark ? "text-white" : "text-slate-900"}>Total Required Balance:</span>
                 <span className="font-mono text-cyan-400">{formatRupiah(totalRequiredBalance)}</span>
@@ -313,9 +346,11 @@ export default function NewWhatsAppGatewayPage() {
               </div>
             )}
 
+            <ServiceTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
             <button
               type="submit"
-              disabled={submitting || !gatewayReady || !hasSufficientBalance}
+              disabled={submitting || !termsAccepted || !gatewayReady || !hasSufficientBalance}
               className="w-full py-3 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}

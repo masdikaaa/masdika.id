@@ -53,6 +53,8 @@ import {
   SiWordpress,
 } from "react-icons/si";
 import { toast } from "sonner";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
+import { ServiceTermsCheckbox } from "@/components/checkout/ServiceTermsCheckbox";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { Select } from "@/components/ui/Select";
 import {
@@ -464,6 +466,8 @@ export default function NewAppPlatformPage() {
 
   // Form State
   const [name, setName] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [sourceType, setSourceType] = useState<"GIT" | "IMAGE">("GIT");
   const [dockerImage, setDockerImage] = useState("");
   const [showRegistryAuth, setShowRegistryAuth] = useState(false);
@@ -920,7 +924,9 @@ export default function NewAppPlatformPage() {
   const currentCost = selectedPlan.monthlyPrice;
   const currentHourlyRate =
     selectedPlan.hourlyRate || Math.max(1, Math.ceil(currentCost / 720));
-  const totalRequiredBalance = activeCommitment + currentCost;
+  const effectiveMonthlyCost = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : currentCost;
+  const effectiveHourlyRate = appliedVoucher ? appliedVoucher.discountedHourlyRate : currentHourlyRate;
+  const totalRequiredBalance = activeCommitment + effectiveMonthlyCost;
   const isBalanceInsufficient =
     !loadingBalance && userBalance < totalRequiredBalance;
   const shortfall = Math.max(0, totalRequiredBalance - userBalance);
@@ -944,6 +950,10 @@ export default function NewAppPlatformPage() {
 
     if (!name.trim()) {
       toast.error("Please enter an application name");
+      return;
+    }
+    if (!termsAccepted) {
+      toast.error("Please agree to the Terms of Service and Privacy Policy.");
       return;
     }
     if (sourceType === "IMAGE") {
@@ -1019,6 +1029,7 @@ export default function NewAppPlatformPage() {
           subdomain: subdomain.trim().toLowerCase(),
           planCode: selectedPlan.planCode,
           billingMode: "PAYG",
+          voucherCode: appliedVoucher?.code || undefined,
           healthCheckPath: healthCheckPath.trim() || null,
           persistentVolumePath: persistentVolumePath.trim() || null,
           persistentVolumeGb: Number(persistentVolumeGb) || 0,
@@ -2654,9 +2665,16 @@ export default function NewAppPlatformPage() {
                   >
                     Estimated Cost
                   </span>
-                  <span className="text-xl sm:text-2xl font-black text-cyan-400 font-mono tracking-tight">
-                    {formatRupiah(currentCost)}/month
-                  </span>
+                  <div className="text-right">
+                    {appliedVoucher && effectiveMonthlyCost !== currentCost && (
+                      <div className={cn("text-xs font-mono line-through", isDark ? "text-zinc-500" : "text-slate-400")}>
+                        {formatRupiah(currentCost)}/month
+                      </div>
+                    )}
+                    <span className="text-xl sm:text-2xl font-black text-cyan-400 font-mono tracking-tight">
+                      {formatRupiah(effectiveMonthlyCost)}/month
+                    </span>
+                  </div>
                 </div>
                 <div
                   className={cn(
@@ -2664,9 +2682,19 @@ export default function NewAppPlatformPage() {
                     isDark ? "text-zinc-500" : "text-slate-400"
                   )}
                 >
-                  Billed hourly · ~{formatRupiah(currentHourlyRate)}/hr (PAYG)
+                  Billed hourly · ~{formatRupiah(effectiveHourlyRate)}/hr (PAYG)
                 </div>
               </div>
+
+              <ServiceVoucherInput
+                serviceType="APP_PLATFORM"
+                planName={selectedPlan.planCode}
+                baseMonthlyPrice={currentCost}
+                baseHourlyRate={currentHourlyRate}
+                appliedVoucher={appliedVoucher}
+                onApply={setAppliedVoucher}
+                onRemove={() => setAppliedVoucher(null)}
+              />
 
               {/* Balance check & Commitment Breakdown (Exact match of Managed App) */}
               <div
@@ -2733,6 +2761,13 @@ export default function NewAppPlatformPage() {
                       {formatRupiah(currentCost)}/mo
                     </span>
                   </div>
+
+                  {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                    <div className="flex items-center justify-between text-[11px] text-emerald-400 font-semibold">
+                      <span>Promo Discount ({appliedVoucher.code}):</span>
+                      <span className="font-mono">- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                    </div>
+                  )}
 
                   <div
                     className={cn(
@@ -2883,11 +2918,14 @@ export default function NewAppPlatformPage() {
                 </div>
               )}
 
+              <ServiceTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
               {/* Deploy Button (Matching Gambar 2 / Managed App Rocket Style) */}
               <button
                 type="submit"
                 disabled={
                   loading ||
+                  !termsAccepted ||
                   isBalanceInsufficient ||
                   isClusterFull ||
                   isPlanExceedsCapacity ||

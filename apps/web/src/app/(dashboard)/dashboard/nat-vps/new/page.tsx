@@ -10,6 +10,8 @@ import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
+import { ServiceTermsCheckbox } from "@/components/checkout/ServiceTermsCheckbox";
 
 interface NatVpsPlan {
   code: string;
@@ -171,6 +173,9 @@ export default function NewNatVpsPage() {
     loadConfig();
   }, []);
 
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
   const selectedPlan = plans.find((p) => p.code === selectedPlanCode) || plans[0];
   const selectedOs = osTemplates.find((o) => o.id === selectedOsId) || osTemplates[0];
   const baseStorage = selectedPlan?.storageGb || 10;
@@ -182,7 +187,9 @@ export default function NewNatVpsPage() {
   const extraBandwidthCost = extraBandwidthSteps * EXTRA_BW_PRICE_PER_50MBPS_MO;
   const totalMonthly = (selectedPlan?.monthlyPrice || 10000) + extraStorageCost + extraBandwidthCost;
   const estimatedHourly = Math.max(14, Math.ceil(totalMonthly / 720));
-  const totalRequiredBalance = servicesCommitment + totalMonthly;
+  const effectiveMonthlyTotal = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : totalMonthly;
+  const effectiveHourlyRate = appliedVoucher ? appliedVoucher.discountedHourlyRate : estimatedHourly;
+  const totalRequiredBalance = servicesCommitment + effectiveMonthlyTotal;
   const hasSufficientBalance = userBalance >= totalRequiredBalance;
 
   const remainingCpu = capacity ? Math.max(0, Number(capacity.maxCpu) - Number(capacity.allocatedCpu)) : Infinity;
@@ -213,6 +220,10 @@ export default function NewNatVpsPage() {
       toast.error("Please enter an instance hostname");
       return;
     }
+    if (!termsAccepted) {
+      toast.error("Please agree to the Terms of Service and Privacy Policy.");
+      return;
+    }
     if (!hasSufficientBalance) {
       toast.error("Insufficient balance for monthly commitment. Please top up first.");
       return;
@@ -231,6 +242,7 @@ export default function NewNatVpsPage() {
           storageGb: effectiveStorageGb,
           bandwidthMbps: effectiveBandwidth,
           billingMode: "PAYG",
+          voucherCode: appliedVoucher?.code || undefined,
         }),
       });
       const json = await res.json();
@@ -604,14 +616,29 @@ export default function NewNatVpsPage() {
             <div className="flex items-baseline justify-between pb-4 border-b border-white/[0.08]">
               <span className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Total</span>
               <div className="text-right">
+                {appliedVoucher && effectiveMonthlyTotal !== totalMonthly && (
+                  <div className={cn("text-xs line-through opacity-70", isDark ? "text-zinc-500" : "text-slate-400")}>
+                    {formatRupiah(totalMonthly)}/month
+                  </div>
+                )}
                 <div className="text-xl font-extrabold text-cyan-400">
-                  {formatRupiah(totalMonthly)}/month
+                  {formatRupiah(effectiveMonthlyTotal)}/month
                 </div>
                 <div className="text-[11px] text-zinc-500">
-                  ~{formatRupiah(estimatedHourly)} / hr (PAYG)
+                  ~{formatRupiah(effectiveHourlyRate)} / hr (PAYG)
                 </div>
               </div>
             </div>
+
+            <ServiceVoucherInput
+              serviceType="NAT_VPS"
+              planName={selectedPlan?.code}
+              baseMonthlyPrice={totalMonthly}
+              baseHourlyRate={estimatedHourly}
+              appliedVoucher={appliedVoucher}
+              onApply={setAppliedVoucher}
+              onRemove={() => setAppliedVoucher(null)}
+            />
 
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
@@ -630,6 +657,12 @@ export default function NewNatVpsPage() {
                   {formatRupiah(totalMonthly)}/mo
                 </span>
               </div>
+              {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                <div className="flex items-center justify-between text-emerald-400 font-semibold">
+                  <span>Promo Discount ({appliedVoucher.code}):</span>
+                  <span>- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                </div>
+              )}
               <div className="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
                 <span className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>Total Required Balance:</span>
                 <span className="font-bold text-cyan-400">{formatRupiah(totalRequiredBalance)}</span>
@@ -667,10 +700,12 @@ export default function NewNatVpsPage() {
               </div>
             )}
 
+            <ServiceTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
             <button
               type="button"
               onClick={handleDeploy}
-              disabled={submitting || !serviceEnabled || !hasSufficientBalance || !canDeployCapacity}
+              disabled={submitting || !termsAccepted || !serviceEnabled || !hasSufficientBalance || !canDeployCapacity}
               className="w-full h-11 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}

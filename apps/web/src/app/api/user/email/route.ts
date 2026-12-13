@@ -11,6 +11,12 @@ import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
 import { decryptDeterministic } from '@/lib/encryption';
 import { isServiceEnabled } from '@/lib/service-availability';
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from '@/lib/vouchers';
 
 export async function GET() {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -122,6 +128,7 @@ export async function POST(req: NextRequest) {
     }
 
     const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const planId = Number(body.planId);
     if (!Number.isFinite(planId)) {
       return NextResponse.json({ error: 'Valid planId is required.' }, { status: 400 });
@@ -171,10 +178,29 @@ export async function POST(req: NextRequest) {
     const terminationDate =
       billingMode === 'MONTHLY' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
 
-    const created = await prisma.$transaction(async (tx) => {
+    const createdOutcome = await prisma.$transaction(async (tx) => {
       // Lock in deterministic order: global email pool lock first, then per-user balance lock
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(99887766)`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+
+      let redeemedVoucher: RedeemedVoucherResult | null = null;
+      let effectiveMonthly = monthlyPrice;
+      let effectiveHourly = hourlyRate;
+      let effectiveUpfront = upfrontCost;
+
+      if (cleanVoucherCode) {
+        redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+          code: cleanVoucherCode,
+          userId: user.id,
+          serviceType: 'EMAIL_SMTP',
+          planName: plan.name,
+          baseMonthlyPrice: monthlyPrice,
+          baseHourlyRate: hourlyRate,
+        });
+        effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+        effectiveHourly = redeemedVoucher.discountedHourlyRate;
+        effectiveUpfront = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
+      }
 
       // Re-verify global cluster storage pool atomically inside transaction to prevent oversell races
       const [poolSetting, allocAgg] = await Promise.all([
@@ -194,14 +220,16 @@ export async function POST(req: NextRequest) {
       await assertSufficientCommitmentBalance({
         userId: user.id,
         userBalance: dbUserBal?.balance || 0,
-        newServiceMonthly: monthlyPrice,
+        newServiceMonthly: effectiveMonthly,
         serviceName: `Email & SMTP (${plan.name})`,
         tx,
       });
 
       const dec = await tx.user.updateMany({
-        where: { id: user.id, balance: { gte: upfrontCost } },
-        data: { balance: { decrement: upfrontCost } },
+        where: { id: user.id, balance: { gte: effectiveUpfront } },
+        data: {
+          ...(effectiveUpfront > 0 ? { balance: { decrement: effectiveUpfront } } : {}),
+        },
       });
       if (dec.count === 0) {
         throw new Error('INSUFFICIENT_BALANCE');
@@ -217,9 +245,9 @@ export async function POST(req: NextRequest) {
           maxMailboxes,
           dailySendLimit,
           billingMode,
-          monthlyPrice,
-          hourlyRate,
-          accumulatedCost: billingMode === 'PAYG' ? hourlyRate : 0,
+          monthlyPrice: effectiveMonthly,
+          hourlyRate: effectiveHourly,
+          accumulatedCost: billingMode === 'PAYG' ? effectiveHourly : 0,
           lastBilledAt: new Date(),
           status: 'RUNNING',
           terminationDate,
@@ -232,7 +260,7 @@ export async function POST(req: NextRequest) {
         serviceIdField: 'emailServiceId',
         serviceId: svc.id,
         type: 'EMAIL_SMTP',
-        amount: upfrontCost,
+        amount: effectiveUpfront,
         billingMode,
         serviceName: svc.name,
         extraDetails: {
@@ -242,11 +270,15 @@ export async function POST(req: NextRequest) {
           maxDomains: svc.maxDomains,
           maxMailboxes: svc.maxMailboxes,
           billingMode,
+          ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
         },
       });
 
-      return svc;
+      return { svc, effectiveUpfront };
     });
+
+    const created = createdOutcome.svc;
+    const finalUpfrontCost = createdOutcome.effectiveUpfront;
 
     // Ensure default shared domain (masdikacloud.my.id) is provisioned and ready
     await ensureSharedDefaultMailDomain(created.id, user.id).catch(console.error);
@@ -262,7 +294,7 @@ export async function POST(req: NextRequest) {
           type: 'SUBSCRIPTION',
           planName: created.planName,
           serviceName: `Email & SMTP Relay - ${created.name}`,
-          amount: upfrontCost,
+          amount: finalUpfrontCost,
           invoiceNumber: `EMAIL-${created.id}`,
           billingMode: created.billingMode,
         }).catch(console.error);
@@ -272,7 +304,7 @@ export async function POST(req: NextRequest) {
           type: 'SUBSCRIPTION',
           planName: created.planName,
           serviceName: `Email & SMTP Relay - ${created.name}`,
-          amount: upfrontCost,
+          amount: finalUpfrontCost,
           paymentMethod: 'Account Balance',
           invoiceNumber: `EMAIL-${created.id}`,
         }).catch(console.error);
@@ -281,6 +313,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (err: any) {
+    if (err instanceof VoucherValidationError) {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
+    }
     if (err?.message === 'CLUSTER_CAPACITY_FULL') {
       return NextResponse.json({ error: 'Mail server capacity is full. Please try a smaller plan or contact support.' }, { status: 503 });
     }

@@ -16,6 +16,7 @@ import { EnterpriseInfraSidebarCard, IntelCpuBadge, NetworkInfraBadge, IntelLogo
 import { VPS_APPS, APP_CATEGORIES, AppCategory, VpsAppDefinition, getAppById, getAppByName, matchTemplateForApp } from "@/lib/vps-apps";
 import { VpsAppInstallationMonitor } from "@/components/VpsAppInstallationMonitor";
 import { Pagination } from "@/components/ui/Pagination";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
 
 const getOsIcon = (name: string, isDark: boolean = false) => {
   const lowerName = name.toLowerCase();
@@ -237,6 +238,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
   const [sshKey, setSshKey] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
 
   // Global Saved SSH Keys
   interface SavedSshKey {
@@ -657,7 +659,10 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
     return calculateHourlyPrice() * 730;
   };
 
-  const newVpsMonthly = Math.round(calculateHourlyPrice() * 730);
+  const baseVpsHourly = calculateHourlyPrice();
+  const baseVpsMonthly = Math.round(baseVpsHourly * 730);
+  const effectiveVpsHourly = appliedVoucher ? appliedVoucher.discountedHourlyRate : baseVpsHourly;
+  const newVpsMonthly = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : baseVpsMonthly;
   const totalRequiredBalance = (activeCommitment.totalMonthly || 0) + newVpsMonthly;
   const isBalanceInsufficient = balance < totalRequiredBalance;
 
@@ -861,6 +866,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
           firewallRules: processedFirewallRules,
           targetNode: selectedNode,
           paymentMethodCode: "BALANCE",
+          voucherCode: appliedVoucher?.code || undefined,
           appId: is1ClickApp ? selectedAppId : undefined,
           appVersion: is1ClickApp ? (selectedAppVersion || undefined) : undefined,
           appConfig: is1ClickApp ? appConfig : undefined
@@ -2793,13 +2799,29 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                 <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-400")}>Billed hourly (PAYG)</div>
               </div>
               <div className="text-right">
+                {appliedVoucher && effectiveVpsHourly !== baseVpsHourly && (
+                  <div className={cn("text-[11px] font-mono line-through opacity-75", isDark ? "text-zinc-500" : "text-slate-400")}>
+                    Rp {baseVpsHourly.toLocaleString('id-ID')}/hr
+                  </div>
+                )}
                 <div className="text-cyan-400 font-bold font-mono text-lg sm:text-xl leading-tight">
-                  Rp {calculateHourlyPrice().toLocaleString('id-ID')}<span className="text-xs font-normal opacity-80">/hr</span>
+                  Rp {effectiveVpsHourly.toLocaleString('id-ID')}<span className="text-xs font-normal opacity-80">/hr</span>
                 </div>
                 <div className={cn("text-[11px] font-mono mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  ≈ Rp {calculateMonthlyPrice().toLocaleString('id-ID')}/mo
+                  ≈ Rp {newVpsMonthly.toLocaleString('id-ID')}/mo
                 </div>
               </div>
+            </div>
+
+            <div className="mb-5">
+              <ServiceVoucherInput
+                serviceType="CLOUD_VPS"
+                baseMonthlyPrice={baseVpsMonthly}
+                baseHourlyRate={baseVpsHourly}
+                appliedVoucher={appliedVoucher}
+                onApply={setAppliedVoucher}
+                onRemove={() => setAppliedVoucher(null)}
+              />
             </div>
 
             {/* Balance check & Commitment Breakdown (Exact match of Database & Managed App Checkout) */}
@@ -2819,8 +2841,14 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                 )}
                 <div className={cn("flex items-center justify-between text-[11px]", isDark ? "text-zinc-400" : "text-slate-600")}>
                   <span>Estimated New VPS:</span>
-                  <span className={cn("font-mono font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>{formatRupiah(newVpsMonthly)}/mo</span>
+                  <span className={cn("font-mono font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>{formatRupiah(baseVpsMonthly)}/mo</span>
                 </div>
+                {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                  <div className="flex items-center justify-between text-[11px] text-emerald-400 font-semibold">
+                    <span>Promo Discount ({appliedVoucher.code}):</span>
+                    <span className="font-mono">- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                  </div>
+                )}
                 <div className={cn("flex items-center justify-between text-xs pt-1.5 border-t font-semibold", isDark ? "border-white/[0.06]" : "border-slate-200")}>
                   <span className={isDark ? "text-zinc-300" : "text-slate-700"}>Total Required Balance:</span>
                   <span className={cn("font-mono font-bold", !isBalanceInsufficient ? (isDark ? "text-cyan-400" : "text-cyan-600") : (isDark ? "text-red-400" : "text-red-600"))}>

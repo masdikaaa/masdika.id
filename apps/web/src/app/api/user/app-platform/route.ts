@@ -18,6 +18,12 @@ import { logClientActivity } from "@/lib/activity-log";
 import { isServiceEnabled } from "@/lib/service-availability";
 import { createServiceOrderInvoice } from "@/lib/payg-invoice";
 import { decryptDeterministic, encryptDeterministic } from "@/lib/encryption";
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from "@/lib/vouchers";
 import crypto from "crypto";
 
 export async function GET(req: NextRequest) {
@@ -131,7 +137,9 @@ export async function POST(req: NextRequest) {
       planCode = "1C1G",
       billingMode = "PAYG",
       appPort = 3000,
+      voucherCode,
     } = body;
+    const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "PAYG";
     if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
@@ -311,6 +319,23 @@ export async function POST(req: NextRequest) {
       const txOutcome = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
 
+        let redeemedVoucher: RedeemedVoucherResult | null = null;
+        let effectiveMonthly = monthlyPrice;
+        let effectiveHourly = hourlyRate;
+
+        if (cleanVoucherCode) {
+          redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+            code: cleanVoucherCode,
+            userId: user.id,
+            serviceType: "APP_PLATFORM",
+            planName: resolvedPlanCode,
+            baseMonthlyPrice: monthlyPrice,
+            baseHourlyRate: hourlyRate,
+          });
+          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+          effectiveHourly = redeemedVoucher.discountedHourlyRate;
+        }
+
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
           select: { id: true, balance: true, isSuspended: true, suspendReason: true },
@@ -322,7 +347,7 @@ export async function POST(req: NextRequest) {
         await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
-          newServiceMonthly: monthlyPrice,
+          newServiceMonthly: effectiveMonthly,
           serviceName: `App Platform (${cleanName} - ${planName})`,
           tx,
         });
@@ -338,10 +363,10 @@ export async function POST(req: NextRequest) {
         resolvedSubdomain = candidate;
 
         // Deduct upfront balance if Monthly billing
-        if (normalizedBillingMode === "MONTHLY") {
+        if (normalizedBillingMode === "MONTHLY" && effectiveMonthly > 0) {
           const deducted = await tx.user.updateMany({
-            where: { id: user.id, balance: { gte: monthlyPrice } },
-            data: { balance: { decrement: monthlyPrice } },
+            where: { id: user.id, balance: { gte: effectiveMonthly } },
+            data: { balance: { decrement: effectiveMonthly } },
           });
           if (deducted.count === 0) throw new Error("INSUFFICIENT_BALANCE");
         }
@@ -373,9 +398,9 @@ export async function POST(req: NextRequest) {
             memoryMb,
             storageGb,
             billingMode: normalizedBillingMode,
-            monthlyPrice,
-            hourlyRate,
-            accumulatedCost: normalizedBillingMode === "MONTHLY" ? monthlyPrice : 0,
+            monthlyPrice: effectiveMonthly,
+            hourlyRate: effectiveHourly,
+            accumulatedCost: normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0,
             status: "PROVISIONING",
             lastBuildStatus: "QUEUED",
             webhookSecret,
@@ -401,7 +426,7 @@ export async function POST(req: NextRequest) {
           serviceIdField: "appPlatformServiceId",
           serviceId: created.id,
           type: "APP_PLATFORM",
-          amount: normalizedBillingMode === "MONTHLY" ? monthlyPrice : 0,
+          amount: normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0,
           billingMode: normalizedBillingMode,
           serviceName: cleanName,
           extraDetails: {
@@ -413,6 +438,7 @@ export async function POST(req: NextRequest) {
             memoryMb,
             storageGb,
             billingMode: normalizedBillingMode,
+            ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
           },
         });
 
@@ -422,6 +448,9 @@ export async function POST(req: NextRequest) {
       appRecord = txOutcome.created;
     } catch (txErr: any) {
       releaseReservedAppPlatformPort(port);
+      if (txErr instanceof VoucherValidationError) {
+        return NextResponse.json({ error: txErr.message, code: txErr.code }, { status: txErr.status });
+      }
       const msg = txErr?.message || "Order transaction failed.";
       if (msg === "USER_NOT_FOUND") return NextResponse.json({ error: "User account not found." }, { status: 401 });
       if (msg.startsWith("ACCOUNT_SUSPENDED:")) return NextResponse.json({ error: msg.slice("ACCOUNT_SUSPENDED:".length) }, { status: 403 });

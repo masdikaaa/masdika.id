@@ -663,7 +663,11 @@ model PaymentMethod {
 model Voucher {
   id              Int            @id @default(autoincrement())
   code            String         @unique
-  discountPercent Int
+  discountType    String         @default("PERCENTAGE") // "PERCENTAGE" | "FIXED"
+  discountPercent Int            @default(0)
+  discountAmount  Int            @default(0)
+  appliesTo       String         @default("SERVICE")    // "SERVICE" | "ALL"
+  targetScopes    String?        // JSON: null/empty = All Services; [{ service: string, plans: string[] }]
   maxUses         Int            @default(0)
   currentUses     Int            @default(0)
   validUntil      DateTime?

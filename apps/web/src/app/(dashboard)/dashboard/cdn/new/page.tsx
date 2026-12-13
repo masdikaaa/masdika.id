@@ -20,6 +20,8 @@ import {
   Check,
   Settings2,
 } from 'lucide-react';
+import { ServiceVoucherInput, type AppliedServiceVoucher } from '@/components/checkout/ServiceVoucherInput';
+import { ServiceTermsCheckbox } from '@/components/checkout/ServiceTermsCheckbox';
 
 interface StorageClusterCapacity {
   available: boolean;
@@ -61,6 +63,8 @@ export default function NewFileCdnPage() {
   const [userBalance, setUserBalance] = useState(0);
   const [activeCommitment, setActiveCommitment] = useState(0);
   const [loadingBalance, setLoadingBalance] = useState(true);
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   useEffect(() => {
     const loadPlans = async () => {
@@ -126,7 +130,8 @@ export default function NewFileCdnPage() {
   const hourlyEstimate = selectedPlan
     ? Number(selectedPlan.hourlyPrice || Math.max(1, Math.ceil(monthlyEstimate / 730)))
     : 0;
-  const totalRequiredBalance = activeCommitment + monthlyEstimate;
+  const effectiveMonthlyEstimate = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : monthlyEstimate;
+  const totalRequiredBalance = activeCommitment + effectiveMonthlyEstimate;
   const isBalanceInsufficient = !loadingBalance && userBalance < totalRequiredBalance;
   const shortfall = Math.max(0, totalRequiredBalance - userBalance);
 
@@ -144,6 +149,10 @@ export default function NewFileCdnPage() {
       toast.error('Please enter a service name');
       return;
     }
+    if (!termsAccepted) {
+      toast.error('Please agree to the Terms of Service and Privacy Policy.');
+      return;
+    }
     if (isBalanceInsufficient) {
       toast.error(`Insufficient account balance. You need at least ${formatRupiah(totalRequiredBalance)} to deploy.`);
       return;
@@ -158,6 +167,7 @@ export default function NewFileCdnPage() {
           planId: selectedPlan.id,
           paymentMethodCode: 'BALANCE',
           serviceName: serviceName.trim(),
+          voucherCode: appliedVoucher?.code || undefined,
         }),
       });
       const data = await res.json();
@@ -478,6 +488,12 @@ export default function NewFileCdnPage() {
                       {formatRupiah(monthlyEstimate)}/mo
                     </span>
                   </div>
+                  {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                    <div className="flex items-center justify-between text-[11px] text-emerald-400 font-semibold">
+                      <span>Promo Discount ({appliedVoucher.code}):</span>
+                      <span className="font-mono">- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                    </div>
+                  )}
                   <div className={cn('flex items-center justify-between text-xs pt-1.5 border-t font-semibold', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
                     <span className={isDark ? 'text-zinc-300' : 'text-slate-700'}>Total Required Balance:</span>
                     <span className={cn('font-mono font-bold', !isBalanceInsufficient ? (isDark ? 'text-cyan-400' : 'text-cyan-600') : (isDark ? 'text-red-400' : 'text-red-600'))}>
@@ -487,6 +503,16 @@ export default function NewFileCdnPage() {
                 </div>
               </div>
             </div>
+
+            <ServiceVoucherInput
+              serviceType="CDN"
+              planName={selectedPlan?.name}
+              baseMonthlyPrice={monthlyEstimate}
+              baseHourlyRate={hourlyEstimate}
+              appliedVoucher={appliedVoucher}
+              onApply={setAppliedVoucher}
+              onRemove={() => setAppliedVoucher(null)}
+            />
 
             {isBalanceInsufficient && (
               <div
@@ -539,9 +565,11 @@ export default function NewFileCdnPage() {
               </div>
             )}
 
+            <ServiceTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
             <button
               type="submit"
-              disabled={deploying || !enabled || !selectedPlan || !selectedPlanHasCapacity || !serviceName.trim() || isBalanceInsufficient}
+              disabled={deploying || !termsAccepted || !enabled || !selectedPlan || !selectedPlanHasCapacity || !serviceName.trim() || isBalanceInsufficient}
               className="w-full py-3 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {deploying ? (

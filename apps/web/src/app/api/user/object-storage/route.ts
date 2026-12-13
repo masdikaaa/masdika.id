@@ -21,6 +21,13 @@ import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/e
 import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
 import { ensureObjectStoragePlansExist } from '@/lib/object-storage-plans-server';
 import { isServiceEnabled } from '@/lib/service-availability';
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  releaseRedeemedVoucherTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from '@/lib/vouchers';
 
 function buildObjectStoragePlans(ratePerGbMonthly: number) {
   const sizes = [1, 5, 10, 25, 50, 100];
@@ -149,6 +156,7 @@ export async function POST(req: NextRequest) {
     const billingMode = typeof body.billingMode === 'string' && body.billingMode.toUpperCase() === 'MONTHLY'
       ? 'MONTHLY'
       : 'PAYG';
+    const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
 
     const isObjEnabled = await isServiceEnabled('object_storage_enabled');
     if (!isObjEnabled && user.role !== 'ADMIN') {
@@ -201,9 +209,30 @@ export async function POST(req: NextRequest) {
     const planName = matchedPlan ? matchedPlan.name : `S3 ${storageGb >= 1000 ? `${storageGb / 1000} TB` : `${storageGb} GB`}`;
 
     let serviceRecord: any;
+    let effectiveUpfrontCharge = upfrontCharge;
+    let redeemedVoucherId: number | null = null;
     try {
-      serviceRecord = await prisma.$transaction(async (tx) => {
+      const txOutcome = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+
+        let redeemedVoucher: RedeemedVoucherResult | null = null;
+        let effectiveMonthly = monthlyPrice;
+        let effectiveHourly = hourlyRate;
+        let txUpfront = upfrontCharge;
+
+        if (cleanVoucherCode) {
+          redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+            code: cleanVoucherCode,
+            userId: user.id,
+            serviceType: 'OBJECT_STORAGE',
+            planName,
+            baseMonthlyPrice: monthlyPrice,
+            baseHourlyRate: hourlyRate,
+          });
+          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+          effectiveHourly = redeemedVoucher.discountedHourlyRate;
+          txUpfront = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
+        }
 
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
@@ -217,14 +246,16 @@ export async function POST(req: NextRequest) {
         const commitmentCheck = await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
-          newServiceMonthly: monthlyPrice,
+          newServiceMonthly: effectiveMonthly,
           serviceName: `${planName} (${cleanName})`,
           tx,
         });
 
         const deduct = await tx.user.updateMany({
           where: { id: user.id, balance: { gte: commitmentCheck.requiredBalance } },
-          data: { balance: { decrement: upfrontCharge } },
+          data: {
+            ...(txUpfront > 0 ? { balance: { decrement: txUpfront } } : {}),
+          },
         });
         if (deduct.count === 0) {
           throw new Error(
@@ -241,9 +272,9 @@ export async function POST(req: NextRequest) {
             memoryMb: 1024,
             storageGb,
             billingMode,
-            monthlyPrice,
-            hourlyRate,
-            accumulatedCost: upfrontCharge,
+            monthlyPrice: effectiveMonthly,
+            hourlyRate: effectiveHourly,
+            accumulatedCost: txUpfront,
             lastBilledAt: new Date(),
             status: 'PROVISIONING',
             node: 'customer-rustfs',
@@ -256,19 +287,26 @@ export async function POST(req: NextRequest) {
           serviceIdField: 'objectStorageServiceId',
           serviceId: created.id,
           type: 'OBJECT_STORAGE',
-          amount: upfrontCharge,
+          amount: txUpfront,
           billingMode,
           serviceName: cleanName,
           extraDetails: {
             planName: matchedPlan?.name || `${storageGb} GB`,
             storageGb,
             billingMode,
+            ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
           },
         });
 
-        return created;
+        return { created, txUpfront, voucherId: redeemedVoucher?.voucherId || null };
       });
+      serviceRecord = txOutcome.created;
+      effectiveUpfrontCharge = txOutcome.txUpfront;
+      redeemedVoucherId = txOutcome.voucherId;
     } catch (txErr: any) {
+      if (txErr instanceof VoucherValidationError) {
+        return NextResponse.json({ error: txErr.message, code: txErr.code }, { status: txErr.status });
+      }
       const msg = txErr?.message || 'Insufficient balance';
       if (msg === 'USER_NOT_FOUND') return NextResponse.json({ error: 'User not found' }, { status: 401 });
       if (msg.startsWith('ACCOUNT_SUSPENDED:')) {
@@ -346,7 +384,7 @@ export async function POST(req: NextRequest) {
               type: 'SUBSCRIPTION',
               planName,
               serviceName: `Object Storage: ${cleanName}`,
-              amount: upfrontCharge,
+              amount: effectiveUpfrontCharge,
               invoiceNumber: `S3-${serviceRecord.id}`,
             }).catch(() => {});
             await sendAdminNewOrderEmail({
@@ -355,7 +393,7 @@ export async function POST(req: NextRequest) {
               type: 'SUBSCRIPTION',
               planName,
               serviceName: `Object Storage: ${cleanName}`,
-              amount: upfrontCharge,
+              amount: effectiveUpfrontCharge,
               paymentMethod: billingMode,
               invoiceNumber: `S3-${serviceRecord.id}`,
             }).catch(() => {});
@@ -382,10 +420,18 @@ export async function POST(req: NextRequest) {
       if (bucketCreated) await deleteCustomerBucketCompletely(defaultBucketName).catch(() => {});
 
       await prisma.$transaction(async (tx) => {
-        await tx.user.update({
-          where: { id: user.id },
-          data: { balance: { increment: upfrontCharge } },
-        });
+        if (redeemedVoucherId) {
+          await releaseRedeemedVoucherTx(tx, user.id, redeemedVoucherId);
+        }
+        await tx.invoice.deleteMany({
+          where: { userId: user.id, type: 'OBJECT_STORAGE', details: { contains: `"objectStorageServiceId":${serviceRecord.id}` } },
+        }).catch(() => {});
+        if (effectiveUpfrontCharge > 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: effectiveUpfrontCharge } },
+          });
+        }
         await tx.objectStorageService.delete({ where: { id: serviceRecord.id } }).catch(() => {});
       });
 

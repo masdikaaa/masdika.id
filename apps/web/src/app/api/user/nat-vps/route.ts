@@ -12,6 +12,13 @@ import {
 } from '@/lib/email';
 import { isServiceEnabled } from '@/lib/service-availability';
 import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  releaseRedeemedVoucherTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from '@/lib/vouchers';
+import {
   calculateNatVpsPrice,
   getNatVpsBandwidthOptions,
   getActiveNatVpsOsTemplates,
@@ -153,6 +160,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Selected OS template is deprecated and unavailable for new orders.' }, { status: 400 });
     }
     const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const requestedStorageGb = body.storageGb !== undefined ? Number(body.storageGb) : 0;
     if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0 || requestedStorageGb > 2000) {
       return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
@@ -214,14 +222,33 @@ export async function POST(req: NextRequest) {
     const encryptedPassword = encryptDeterministic(plainPassword);
 
     // 3. Atomic DB transaction serialized across all replicas via PostgreSQL advisory lock:
-    // enforces cluster capacity, balance/commitment, unique NodePort & subdomain, and invoice creation.
+    // enforces cluster capacity, balance/commitment, voucher atomicity, unique NodePort & subdomain, and invoice creation.
     let allocatedSshPort: number | null = null;
-    let created: { vps: any };
+    let created: { vps: any; upfrontAmount: number; voucherId: number | null };
     try {
       created = await prisma.$transaction(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${NAT_VPS_GLOBAL_LOCK_KEY})`;
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
+
+          let redeemedVoucher: RedeemedVoucherResult | null = null;
+          let effectiveMonthly = pricing.monthlyPrice;
+          let effectiveHourly = pricing.hourlyRate;
+          let txUpfrontAmount = upfrontAmount;
+
+          if (cleanVoucherCode) {
+            redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+              code: cleanVoucherCode,
+              userId: user.id,
+              serviceType: 'NAT_VPS',
+              planName: plan.code,
+              baseMonthlyPrice: pricing.monthlyPrice,
+              baseHourlyRate: pricing.hourlyRate,
+            });
+            effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+            effectiveHourly = redeemedVoucher.discountedHourlyRate;
+            txUpfrontAmount = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
+          }
 
           const txCapacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb, {
             tx,
@@ -235,10 +262,12 @@ export async function POST(req: NextRequest) {
           }
 
           const txCommitment = await getUserServicesCommitment(user.id, tx);
-          const txRequiredBalance = txCommitment.totalMonthly + pricing.monthlyPrice;
+          const txRequiredBalance = txCommitment.totalMonthly + effectiveMonthly;
           const updated = await tx.user.updateMany({
             where: { id: user.id, balance: { gte: txRequiredBalance } },
-            data: { balance: { decrement: upfrontAmount } },
+            data: {
+              ...(txUpfrontAmount > 0 ? { balance: { decrement: txUpfrontAmount } } : {}),
+            },
           });
           if (updated.count !== 1) {
             throw new Error('INSUFFICIENT_BALANCE');
@@ -282,9 +311,9 @@ export async function POST(req: NextRequest) {
               maxPortForwards: plan.maxPortForwards,
               maxDomains: plan.maxDomains,
               billingMode,
-              monthlyPrice: pricing.monthlyPrice,
-              hourlyRate: pricing.hourlyRate,
-              accumulatedCost: billingMode === 'PAYG' ? upfrontAmount : 0,
+              monthlyPrice: effectiveMonthly,
+              hourlyRate: effectiveHourly,
+              accumulatedCost: billingMode === 'PAYG' ? txUpfrontAmount : 0,
               lastBilledAt: new Date(),
               status: 'PROVISIONING',
               terminationDate,
@@ -300,7 +329,7 @@ export async function POST(req: NextRequest) {
             serviceIdField: 'natVpsServiceId',
             serviceId: vps.id,
             type: 'NAT_VPS',
-            amount: upfrontAmount,
+            amount: txUpfrontAmount,
             billingMode,
             serviceName: safeName,
             extraDetails: {
@@ -313,10 +342,11 @@ export async function POST(req: NextRequest) {
               bandwidthMbps: pricing.bandwidthMbps,
               sshPort,
               billingMode,
+              ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
             },
           });
 
-          return { vps };
+          return { vps, upfrontAmount: txUpfrontAmount, voucherId: redeemedVoucher?.voucherId || null };
         },
         { maxWait: 20000, timeout: 20000 }
       );
@@ -340,6 +370,9 @@ export async function POST(req: NextRequest) {
       releaseNatVpsNodePortReservation(created.vps.sshPort);
       await deleteNatVpsResources(created.vps).catch(() => {});
       await prisma.$transaction(async (tx) => {
+        if (created.voucherId) {
+          await releaseRedeemedVoucherTx(tx, user.id, created.voucherId);
+        }
         await tx.invoice
           .deleteMany({
             where: {
@@ -350,10 +383,12 @@ export async function POST(req: NextRequest) {
           })
           .catch(() => {});
         await tx.natVpsService.delete({ where: { id: created.vps.id } }).catch(() => {});
-        await tx.user.update({
-          where: { id: user.id },
-          data: { balance: { increment: upfrontAmount } },
-        });
+        if (created.upfrontAmount > 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: created.upfrontAmount } },
+          });
+        }
       });
       return NextResponse.json(
         { error: `Failed to provision NAT VPS container on cluster: ${k8sErr?.message || 'Cluster error'}` },
@@ -369,7 +404,7 @@ export async function POST(req: NextRequest) {
       invoiceNumber: `NAT-VPS-${created.vps.id}`,
       planName: `${plan.name} (${plan.cpuShares} vCPU / ${plan.memoryMb} MB / ${finalStorageGb} GB HDD)`,
       serviceName: `NAT VPS - ${safeName}`,
-      amount: upfrontAmount,
+      amount: created.upfrontAmount,
       billingMode,
     }).catch(() => {});
 
@@ -394,7 +429,7 @@ export async function POST(req: NextRequest) {
       type: 'SUBSCRIPTION',
       planName: plan.code,
       serviceName: 'NAT_VPS',
-      amount: upfrontAmount,
+      amount: created.upfrontAmount,
       paymentMethod: 'Account Balance',
       invoiceNumber: `NAT-VPS-${created.vps.id}`,
     }).catch(() => {});
@@ -409,6 +444,9 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: any) {
+    if (error instanceof VoucherValidationError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
     if (error?.message === 'INSUFFICIENT_BALANCE') {
       return NextResponse.json({ error: 'Insufficient account balance.' }, { status: 402 });
     }

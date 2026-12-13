@@ -5,6 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
 import { isServiceEnabled } from "@/lib/service-availability";
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from "@/lib/vouchers";
 import { Address6 } from "ip-address";
 
 const CANONICAL_IPV4_REGEX = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -87,6 +93,7 @@ export async function POST(req: NextRequest) {
     // Specific IP addresses cannot be hand-picked by the client.
     const body = await req.json().catch(() => ({}));
     const version = Number(body?.version) === 6 ? 6 : 4;
+    const cleanVoucherCode = normalizeVoucherCode(body?.voucherCode);
 
     // Get IP pricing (fail closed if unconfigured)
     const pricingItems = await prisma.vpsPricing.findMany();
@@ -112,6 +119,24 @@ export async function POST(req: NextRequest) {
     try {
       const result = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+
+        let redeemedVoucher: RedeemedVoucherResult | null = null;
+        let effectiveMonthly = newIpMonthly;
+        let effectiveHourly = ipPricePerHour;
+
+        if (cleanVoucherCode) {
+          redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+            code: cleanVoucherCode,
+            userId: user.id,
+            serviceType: "RESERVED_IP",
+            planName: version === 6 ? "IPv6" : "IPv4",
+            baseMonthlyPrice: newIpMonthly,
+            baseHourlyRate: ipPricePerHour,
+          });
+          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+          effectiveHourly = redeemedVoucher.discountedHourlyRate;
+        }
+
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
           select: { balance: true },
@@ -120,7 +145,7 @@ export async function POST(req: NextRequest) {
           const commitmentCheck = await assertSufficientCommitmentBalance({
             userId: user.id,
             userBalance: freshUser?.balance || 0,
-            newServiceMonthly: newIpMonthly,
+            newServiceMonthly: effectiveMonthly,
             serviceName: `Elastic IPv${version}`,
             tx,
           });
@@ -222,7 +247,9 @@ export async function POST(req: NextRequest) {
         // Enforce full 730h balance requirement atomically while charging 1st hour upfront
         const updateResult = await tx.user.updateMany({
           where: { id: user.id, balance: { gte: requiredBalance } },
-          data: { balance: { decrement: ipPricePerHour } },
+          data: {
+            ...(effectiveHourly > 0 ? { balance: { decrement: effectiveHourly } } : {}),
+          },
         });
         if (updateResult.count === 0) throw new Error(`COMMITMENT_ERROR:A minimum balance of Rp ${requiredBalance.toLocaleString("id-ID")} is required.`);
 
@@ -231,8 +258,8 @@ export async function POST(req: NextRequest) {
             userId: user.id,
             ipPoolId: allocatedPoolId,
             ipAddress: allocatedIp,
-            hourlyRate: ipPricePerHour,
-            accumulatedCost: ipPricePerHour,
+            hourlyRate: effectiveHourly,
+            accumulatedCost: effectiveHourly,
           },
         });
 
@@ -245,7 +272,7 @@ export async function POST(req: NextRequest) {
           data: {
             invoiceNumber,
             userId: user.id,
-            amount: ipPricePerHour,
+            amount: effectiveHourly,
             status: "PAID",
             paymentMethod: "Account Balance",
             merchantOrderId: invoiceNumber,
@@ -256,6 +283,7 @@ export async function POST(req: NextRequest) {
               reservedIpId: reservedIp.id,
               ipAddress: allocatedIp,
               billingMode: "PAYG",
+              ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
             }),
           },
         });
@@ -265,6 +293,9 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({ success: true, ip: result });
     } catch (e: any) {
+      if (e instanceof VoucherValidationError) {
+        return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
+      }
       if (e.message?.startsWith("COMMITMENT_ERROR:")) {
         return NextResponse.json({ error: e.message.slice("COMMITMENT_ERROR:".length) }, { status: 400 });
       }

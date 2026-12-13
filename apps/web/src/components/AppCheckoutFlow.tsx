@@ -30,6 +30,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
+import { ServiceTermsCheckbox } from "@/components/checkout/ServiceTermsCheckbox";
 
 interface UserProfile {
   id: number;
@@ -52,6 +54,8 @@ export default function AppCheckoutFlow() {
   const [appName, setAppName] = useState(`${MANAGED_APPS_CATALOG[0].name} Instance`);
   const [customSubdomain, setCustomSubdomain] = useState("");
   const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "PAYG">("MONTHLY");
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [userBalance, setUserBalance] = useState<number>(0);
   const [activeCommitment, setActiveCommitment] = useState<number>(0);
@@ -152,7 +156,8 @@ export default function AppCheckoutFlow() {
 
   const currentCost = selectedPlan.monthlyPrice;
   const currentHourlyRate = selectedPlan.hourlyPrice || Math.max(1, Math.ceil(currentCost / 730));
-  const totalRequiredBalance = activeCommitment + currentCost;
+  const effectiveCost = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : currentCost;
+  const totalRequiredBalance = activeCommitment + effectiveCost;
   const isBalanceInsufficient = !loadingBalance && userBalance < totalRequiredBalance;
   const shortfall = Math.max(0, totalRequiredBalance - userBalance);
 
@@ -182,6 +187,11 @@ export default function AppCheckoutFlow() {
       return;
     }
 
+    if (!termsAccepted) {
+      toast.error("Please agree to the Terms of Service and Privacy Policy.");
+      return;
+    }
+
     if (isBalanceInsufficient) {
       toast.error(
         `Insufficient account balance. You need at least ${formatRupiah(totalRequiredBalance)} to deploy this application.`
@@ -202,6 +212,7 @@ export default function AppCheckoutFlow() {
           planCode: selectedPlan.planCode,
           billingMode: billingCycle,
           customSubdomain: customSubdomain.trim() || undefined,
+          voucherCode: appliedVoucher?.code || undefined,
         }),
       });
 
@@ -642,6 +653,12 @@ export default function AppCheckoutFlow() {
                   <span>New App Estimate:</span>
                   <span className={cn("font-mono font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>{formatRupiah(currentCost)}/mo</span>
                 </div>
+                {appliedVoucher && appliedVoucher.discountMonthly > 0 && (
+                  <div className="flex items-center justify-between text-[11px] text-emerald-400 font-semibold">
+                    <span>Promo Discount ({appliedVoucher.code}):</span>
+                    <span className="font-mono">- {formatRupiah(appliedVoucher.discountMonthly)}/mo</span>
+                  </div>
+                )}
                 <div className={cn("flex items-center justify-between text-xs pt-1.5 border-t font-semibold", isDark ? "border-white/[0.06]" : "border-slate-200")}>
                   <span className={isDark ? "text-zinc-300" : "text-slate-700"}>Total Required Balance:</span>
                   <span className={cn("font-mono font-bold", !isBalanceInsufficient ? (isDark ? "text-cyan-400" : "text-cyan-600") : (isDark ? "text-red-400" : "text-red-600"))}>
@@ -650,6 +667,22 @@ export default function AppCheckoutFlow() {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="mb-4">
+            <ServiceVoucherInput
+              serviceType="APP"
+              planName={selectedPlan.planCode}
+              baseMonthlyPrice={currentCost}
+              baseHourlyRate={currentHourlyRate}
+              appliedVoucher={appliedVoucher}
+              onApply={setAppliedVoucher}
+              onRemove={() => setAppliedVoucher(null)}
+            />
+          </div>
+
+          <div className="mb-4">
+            <ServiceTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
           </div>
 
           {/* Insufficient Balance Alert (Matching user request with high-contrast text in light and dark mode) */}
@@ -708,7 +741,7 @@ export default function AppCheckoutFlow() {
           <button
             type="button"
             onClick={handleDeploy}
-            disabled={deploying || isBalanceInsufficient || isClusterFull || isPlanExceedsCapacity}
+            disabled={deploying || !termsAccepted || isBalanceInsufficient || isClusterFull || isPlanExceedsCapacity}
             className={cn(
               "w-full py-3.5 px-5 rounded-xl font-bold text-sm text-slate-950 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
               "bg-cyan-400 hover:bg-cyan-300 shadow-cyan-400/25"

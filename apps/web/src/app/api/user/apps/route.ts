@@ -19,6 +19,13 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/get-ip";
 import { logClientActivity } from "@/lib/activity-log";
 import { isServiceEnabled } from "@/lib/service-availability";
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  releaseRedeemedVoucherTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from "@/lib/vouchers";
 import crypto from "crypto";
 
 export async function GET(req: NextRequest) {
@@ -113,7 +120,9 @@ export async function POST(req: NextRequest) {
       planCode = "1C2G",
       billingMode = "MONTHLY",
       customSubdomain,
+      voucherCode,
     } = body;
+    const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "MONTHLY";
     if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
@@ -182,9 +191,27 @@ export async function POST(req: NextRequest) {
     // 8. Serialize commitment check & record creation per user to eliminate TOCTOU parallel deploy race conditions
     let appRecord: any;
     let subdomain = "";
+    let redeemedVoucherId: number | null = null;
     try {
       const txOutcome = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+
+        let redeemedVoucher: RedeemedVoucherResult | null = null;
+        let effectiveMonthly = monthlyPrice;
+        let effectiveHourly = hourlyRate;
+
+        if (cleanVoucherCode) {
+          redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+            code: cleanVoucherCode,
+            userId: user.id,
+            serviceType: "APP",
+            planName: planCodeFinal,
+            baseMonthlyPrice: monthlyPrice,
+            baseHourlyRate: hourlyRate,
+          });
+          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+          effectiveHourly = redeemedVoucher.discountedHourlyRate;
+        }
 
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
@@ -200,7 +227,7 @@ export async function POST(req: NextRequest) {
         await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
-          newServiceMonthly: monthlyPrice,
+          newServiceMonthly: effectiveMonthly,
           serviceName: `Managed App (${catalogItem.name} - ${planCodeFinal})`,
           tx,
         });
@@ -253,8 +280,8 @@ export async function POST(req: NextRequest) {
             memoryMb,
             storageGb,
             billingMode: normalizedBillingMode,
-            monthlyPrice,
-            hourlyRate,
+            monthlyPrice: effectiveMonthly,
+            hourlyRate: effectiveHourly,
             status: "PROVISIONING",
           },
         });
@@ -265,7 +292,7 @@ export async function POST(req: NextRequest) {
           serviceIdField: 'appServiceId',
           serviceId: created.id,
           type: 'MANAGED_APP',
-          amount: normalizedBillingMode === 'MONTHLY' ? monthlyPrice : 0,
+          amount: normalizedBillingMode === 'MONTHLY' ? effectiveMonthly : 0,
           billingMode: normalizedBillingMode,
           serviceName: cleanName,
           extraDetails: {
@@ -276,15 +303,20 @@ export async function POST(req: NextRequest) {
             memoryMb,
             storageGb,
             billingMode: normalizedBillingMode,
+            ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
           },
         });
 
-        return { created, resolvedSubdomain };
+        return { created, resolvedSubdomain, voucherId: redeemedVoucher?.voucherId || null };
       });
       appRecord = txOutcome.created;
       subdomain = txOutcome.resolvedSubdomain;
+      redeemedVoucherId = txOutcome.voucherId;
     } catch (txErr: any) {
       releaseReservedAppPort(port);
+      if (txErr instanceof VoucherValidationError) {
+        return NextResponse.json({ error: txErr.message, code: txErr.code }, { status: txErr.status });
+      }
       const msg = txErr?.message || "Insufficient account balance";
       if (msg === "USER_NOT_FOUND") {
         return NextResponse.json({ error: "User account not found" }, { status: 401 });
@@ -317,8 +349,8 @@ export async function POST(req: NextRequest) {
         memoryMb,
         storageGb,
         billingMode: appRecord.billingMode,
-        monthlyPrice,
-        hourlyRate,
+        monthlyPrice: appRecord.monthlyPrice,
+        hourlyRate: appRecord.hourlyRate,
         accumulatedCost: 0,
         status: "PROVISIONING",
       });
@@ -372,12 +404,20 @@ export async function POST(req: NextRequest) {
       });
     } catch (k8sErr: any) {
       console.error("Kubernetes deployment error, rolling back record:", k8sErr);
-      // Clean rollback: release in-memory reserved port and delete failed app record
+      // Clean rollback: release in-memory reserved port, delete failed app record, and release any redeemed voucher
       releaseReservedAppPort(port);
-      await prisma.appService.delete({
-        where: { id: appRecord.id },
+      await prisma.$transaction(async (tx) => {
+        if (redeemedVoucherId) {
+          await releaseRedeemedVoucherTx(tx, user.id, redeemedVoucherId);
+        }
+        await tx.invoice.deleteMany({
+          where: { userId: user.id, type: 'MANAGED_APP', details: { contains: `"appServiceId":${appRecord.id}` } },
+        }).catch(() => {});
+        await tx.appService.delete({
+          where: { id: appRecord.id },
+        }).catch(() => {});
       }).catch((delErr) => {
-        console.error("Failed to delete orphaned app record on rollback:", delErr);
+        console.error("Failed to rollback orphaned app record:", delErr);
       });
 
       return NextResponse.json({

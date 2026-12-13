@@ -9,6 +9,12 @@ import { getBandwidthOptions, bandwidthHourlyCost, BASE_BANDWIDTH_MBPS } from "@
 import { JobQueueService } from "@/lib/job-queue";
 import { getAppById, matchTemplateForApp, sanitizeAppConfig } from "@/lib/vps-apps";
 import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from "@/lib/vouchers";
 
 // Security: Hostname validation regex (RFC 1123)
 const HOSTNAME_REGEX = /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
@@ -24,7 +30,7 @@ export async function POST(req: NextRequest) {
       hostname, username, rootPassword, password, sshKey, templateId, billingMode, planId, 
       cpuCores, ramGb, diskGb, diskType, backupGb, bandwidthMbps, ipv4Count = 1, ipv6Count = 0, paymentMethodCode,
       useIpv4, useIpv6, isKubernetes, kubernetesVersion, action, kubernetesClusterId, billingCycle = 1, reservedIpId, firewallRules, vpcId, privateIpAddress, targetNode,
-      appId, appVersion, appConfig
+      appId, appVersion, appConfig, voucherCode
     } = await req.json();
 
     if (isKubernetes) {
@@ -347,6 +353,7 @@ export async function POST(req: NextRequest) {
       // Security: Enforce accumulated active services commitment + 1 month new VPS estimation atomically inside transaction
       const newVpsMonthly = Math.round(hourlyRate * 730);
       let requiredBalance = newVpsMonthly;
+      const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
       vpsData.cpuCores = safeCpu;
       vpsData.ramGb = safeRam;
@@ -377,10 +384,32 @@ export async function POST(req: NextRequest) {
 
       let vpsService: any;
       let k3sClusterId: number | undefined = undefined;
+      let finalHourlyRate = hourlyRate;
       try {
         const txResult = await prisma.$transaction(async (tx) => {
           // Serialize concurrent VPS orders per user so commitment checks cannot race
           await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+
+          let redeemedVoucher: RedeemedVoucherResult | null = null;
+          let effectiveMonthly = newVpsMonthly;
+          let effectiveHourly = hourlyRate;
+
+          if (cleanVoucherCode) {
+            redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+              code: cleanVoucherCode,
+              userId,
+              serviceType: "CLOUD_VPS",
+              planName: null,
+              baseMonthlyPrice: newVpsMonthly,
+              baseHourlyRate: hourlyRate,
+            });
+            effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+            effectiveHourly = redeemedVoucher.discountedHourlyRate;
+          }
+
+          vpsData.hourlyRate = effectiveHourly;
+          vpsData.stoppedRate = effectiveHourly;
+          vpsData.accumulatedCost = effectiveHourly;
 
           const freshUser = await tx.user.findUnique({
             where: { id: userId },
@@ -390,7 +419,7 @@ export async function POST(req: NextRequest) {
           const commitmentCheck = await assertSufficientCommitmentBalance({
             userId,
             userBalance: freshUser?.balance || 0,
-            newServiceMonthly: newVpsMonthly,
+            newServiceMonthly: effectiveMonthly,
             serviceName: `Cloud VPS (${hostname})`,
             tx,
           });
@@ -424,7 +453,9 @@ export async function POST(req: NextRequest) {
           // SECURITY: Enforce full 730h minimum balance requirement atomically inside transaction
           const updateResult = await tx.user.updateMany({
             where: { id: userId, balance: { gte: requiredBalance } },
-            data: { balance: { decrement: vpsData.hourlyRate } }
+            data: {
+              ...(effectiveHourly > 0 ? { balance: { decrement: effectiveHourly } } : {})
+            }
           });
 
           if (updateResult.count === 0) {
@@ -438,21 +469,40 @@ export async function POST(req: NextRequest) {
               invoiceNumber,
               userId,
               vpsServiceId: createdVps.id,
-              amount: vpsData.hourlyRate,
+              amount: effectiveHourly,
               status: "PAID",
               merchantOrderId: invoiceNumber,
               type: "VPS",
               paymentMethod: "Account Balance",
               paidAt: new Date(),
-              reference: "PAYG_RUNNING"
+              reference: "PAYG_RUNNING",
+              ...(redeemedVoucher
+                ? {
+                    details: JSON.stringify({
+                      vpsServiceId: createdVps.id,
+                      hostname,
+                      voucherCode: redeemedVoucher.voucherCode,
+                      discountType: redeemedVoucher.discountType,
+                      discountLabel: redeemedVoucher.discountLabel,
+                      originalHourlyRate: hourlyRate,
+                      discountedHourlyRate: effectiveHourly,
+                      originalMonthlyPrice: newVpsMonthly,
+                      discountedMonthlyPrice: effectiveMonthly,
+                    }),
+                  }
+                : {}),
             }
           });
 
-          return { vpsService: createdVps, k3sClusterId: txClusterId };
+          return { vpsService: createdVps, k3sClusterId: txClusterId, effectiveHourly };
         });
         vpsService = txResult.vpsService;
         k3sClusterId = txResult.k3sClusterId;
+        finalHourlyRate = txResult.effectiveHourly;
       } catch (txError: any) {
+        if (txError instanceof VoucherValidationError) {
+          return NextResponse.json({ error: txError.message, code: txError.code }, { status: txError.status });
+        }
         if (txError?.message?.startsWith("Insufficient account balance")) {
           return NextResponse.json({ error: txError.message }, { status: 400 });
         }
@@ -470,7 +520,7 @@ export async function POST(req: NextRequest) {
         vpsId: vpsService.id, 
         options: { ipv4Count, ipv6Count, reservedIpId, firewallRules, vpcId },
         userId,
-        hourlyRate: vpsData.hourlyRate,
+        hourlyRate: finalHourlyRate,
         k3sClusterId,
         action
       });

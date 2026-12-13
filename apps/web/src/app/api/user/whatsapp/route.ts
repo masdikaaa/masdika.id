@@ -6,6 +6,12 @@ import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
 import { WA_GATEWAY_PLANS, getWaDailyUsedCount, getWaGatewayRuntimeConfig, getWaPlanByIdOrName } from '@/lib/wa-gateway';
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from '@/lib/vouchers';
 
 export async function GET() {
   const authResult = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
@@ -75,6 +81,7 @@ export async function POST(req: NextRequest) {
 
     const plan = getWaPlanByIdOrName(body.planId || body.planName);
     const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const monthlyPrice = plan.monthlyPrice;
     const hourlyRate = plan.hourlyRate;
     const upfrontCost = billingMode === 'MONTHLY' ? monthlyPrice : hourlyRate;
@@ -84,18 +91,39 @@ export async function POST(req: NextRequest) {
     const created = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
 
+      let redeemedVoucher: RedeemedVoucherResult | null = null;
+      let effectiveMonthly = monthlyPrice;
+      let effectiveHourly = hourlyRate;
+      let effectiveUpfront = upfrontCost;
+
+      if (cleanVoucherCode) {
+        redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+          code: cleanVoucherCode,
+          userId: user.id,
+          serviceType: 'WHATSAPP_OTP',
+          planName: plan.id,
+          baseMonthlyPrice: monthlyPrice,
+          baseHourlyRate: hourlyRate,
+        });
+        effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+        effectiveHourly = redeemedVoucher.discountedHourlyRate;
+        effectiveUpfront = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
+      }
+
       const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
       await assertSufficientCommitmentBalance({
         userId: user.id,
         userBalance: dbUserBal?.balance || 0,
-        newServiceMonthly: monthlyPrice,
+        newServiceMonthly: effectiveMonthly,
         serviceName: `WhatsApp OTP Gateway (${plan.name})`,
         tx,
       });
 
       const dec = await tx.user.updateMany({
-        where: { id: user.id, balance: { gte: upfrontCost } },
-        data: { balance: { decrement: upfrontCost } },
+        where: { id: user.id, balance: { gte: effectiveUpfront } },
+        data: {
+          ...(effectiveUpfront > 0 ? { balance: { decrement: effectiveUpfront } } : {}),
+        },
       });
       if (dec.count === 0) {
         throw new Error('INSUFFICIENT_BALANCE');
@@ -109,9 +137,9 @@ export async function POST(req: NextRequest) {
           maxDevices: plan.maxDevices,
           dailySendLimit: plan.dailySendLimit,
           billingMode,
-          monthlyPrice,
-          hourlyRate,
-          accumulatedCost: billingMode === 'PAYG' ? hourlyRate : 0,
+          monthlyPrice: effectiveMonthly,
+          hourlyRate: effectiveHourly,
+          accumulatedCost: billingMode === 'PAYG' ? effectiveHourly : 0,
           lastBilledAt: new Date(),
           status: 'RUNNING',
           terminationDate,
@@ -124,7 +152,7 @@ export async function POST(req: NextRequest) {
         serviceIdField: 'whatsappServiceId',
         serviceId: svc.id,
         type: 'WHATSAPP_OTP',
-        amount: upfrontCost,
+        amount: effectiveUpfront,
         billingMode,
         serviceName: svc.name,
         extraDetails: {
@@ -132,6 +160,7 @@ export async function POST(req: NextRequest) {
           maxDevices: svc.maxDevices,
           dailySendLimit: svc.dailySendLimit,
           billingMode,
+          ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
         },
       });
 
@@ -141,10 +170,11 @@ export async function POST(req: NextRequest) {
         select: { invoiceNumber: true },
       });
 
-      return { svc, invoiceNumber: latestInvoice?.invoiceNumber || `INV-PAYG-${svc.id}` };
+      return { svc, effectiveUpfront, invoiceNumber: latestInvoice?.invoiceNumber || `INV-PAYG-${svc.id}` };
     });
 
     const createdService = created.svc;
+    const finalUpfrontCost = created.effectiveUpfront;
 
     try {
       const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });
@@ -158,7 +188,7 @@ export async function POST(req: NextRequest) {
             type: 'SUBSCRIPTION',
             planName: createdService.planName,
             serviceName: `WhatsApp OTP Gateway - ${createdService.name}`,
-            amount: upfrontCost,
+            amount: finalUpfrontCost,
             invoiceNumber: created.invoiceNumber,
             billingMode: createdService.billingMode,
           }),
@@ -168,7 +198,7 @@ export async function POST(req: NextRequest) {
             type: 'SUBSCRIPTION',
             planName: createdService.planName,
             serviceName: `WhatsApp OTP Gateway - ${createdService.name}`,
-            amount: upfrontCost,
+            amount: finalUpfrontCost,
             paymentMethod: 'Account Balance',
             invoiceNumber: created.invoiceNumber,
           }),
@@ -180,6 +210,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: createdService }, { status: 201 });
   } catch (err: any) {
+    if (err instanceof VoucherValidationError) {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
+    }
     if (err?.message === 'INSUFFICIENT_BALANCE' || err?.status === 402) {
       return NextResponse.json({ error: err?.message || 'Insufficient balance for this order.' }, { status: 402 });
     }

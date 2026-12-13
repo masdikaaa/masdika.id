@@ -20,6 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import VpsCheckoutFlow from "@/components/VpsCheckoutFlow";
 import DatabaseCheckoutFlow from "@/components/DatabaseCheckoutFlow";
 import AppCheckoutFlow from "@/components/AppCheckoutFlow";
+import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
 import { EnterpriseInfraBanner, EnterpriseInfraSidebarCard } from "@/components/EnterpriseInfraBadges";
 
 function Pager({
@@ -125,7 +126,8 @@ function CheckoutContent() {
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string | null>("BALANCE");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isTermsAccepted, setIsTermsAccepted] = useState(true);
+  const [isTermsAccepted, setIsTermsAccepted] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -223,7 +225,9 @@ function CheckoutContent() {
       return;
     }
 
-    const newServiceMonthly = Math.max(total, (selectedPlan?.hourlyPrice || 0) * 730, selectedPlan?.price || 0);
+    const newServiceMonthly = appliedVoucher
+      ? appliedVoucher.discountedMonthlyPrice
+      : Math.max(total, (selectedPlan?.hourlyPrice || 0) * 730, selectedPlan?.price || 0);
     const totalRequiredBalance = activeCommitment + newServiceMonthly;
     if (selectedPaymentMethod === "BALANCE" && balance < totalRequiredBalance) {
       toast.error(`Insufficient account balance. This deployment requires a balance of at least ${formatRupiah(totalRequiredBalance)} to cover your active services commitment plus this service.`);
@@ -242,7 +246,8 @@ function CheckoutContent() {
         body: JSON.stringify({
           planId: selectedPlanId,
           paymentMethodCode: selectedPaymentMethod,
-          upgradeSubscriptionId: upgradeId ? parseInt(upgradeId) : undefined
+          upgradeSubscriptionId: upgradeId ? parseInt(upgradeId) : undefined,
+          voucherCode: appliedVoucher?.code || undefined,
         })
       });
 
@@ -917,9 +922,23 @@ function CheckoutContent() {
                   </span>
                 </div>
 
+                <div className="mb-5">
+                  <ServiceVoucherInput
+                    serviceType="CDN"
+                    planName={selectedPlan?.name}
+                    baseMonthlyPrice={selectedPlan?.price || Math.max(0, (selectedPlan?.hourlyPrice || 0) * 730)}
+                    baseHourlyRate={selectedPlan?.hourlyPrice || 0}
+                    appliedVoucher={appliedVoucher}
+                    onApply={setAppliedVoucher}
+                    onRemove={() => setAppliedVoucher(null)}
+                  />
+                </div>
+
                 {/* Balance check & Commitment Breakdown */}
                 {selectedPaymentMethod === "BALANCE" && (() => {
-                  const newServiceMonthly = Math.max(total, (selectedPlan?.hourlyPrice || 0) * 730, selectedPlan?.price || 0);
+                  const newServiceMonthly = appliedVoucher
+                    ? appliedVoucher.discountedMonthlyPrice
+                    : Math.max(total, (selectedPlan?.hourlyPrice || 0) * 730, selectedPlan?.price || 0);
                   const totalRequiredBalance = activeCommitment + newServiceMonthly;
                   const isBalanceInsufficient = balance < totalRequiredBalance;
                   return (

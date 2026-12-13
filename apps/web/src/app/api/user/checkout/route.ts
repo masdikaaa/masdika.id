@@ -5,6 +5,12 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { decryptDeterministic } from "@/lib/encryption";
 import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
 import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from "@/lib/vouchers";
+import {
   sendCustomerInvoiceEmail,
   sendCustomerPaymentSuccessEmail,
   sendAdminNewOrderEmail,
@@ -30,7 +36,8 @@ export async function POST(req: NextRequest) {
     const rawName = auth.user!.name || '';
     const decryptedName = decryptDeterministic(rawName);
     const userName = decryptedName || rawName || 'Customer';
-    const { planId, paymentMethodCode, upgradeSubscriptionId, serviceName } = await req.json();
+    const { planId, paymentMethodCode, upgradeSubscriptionId, serviceName, voucherCode } = await req.json();
+    const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
     if (!planId || !paymentMethodCode) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -153,25 +160,54 @@ export async function POST(req: NextRequest) {
 
     const merchantOrderId = generateOrderId();
     let createdSubscriptionId: number | null = null;
+    let finalChargedTotal = totalAmount;
 
     try {
       await prisma.$transaction(async (tx) => {
         if (isBalancePayment) {
           // Serialize concurrent checkouts per user so commitment checks cannot race
           await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+        }
+
+        let redeemedVoucher: RedeemedVoucherResult | null = null;
+        let effectiveMonthly = plan.price || 0;
+        let effectiveHourly = plan.hourlyPrice || 0;
+        let effectiveRequiredBalance = requiredBalance;
+        let effectiveTotalAmount = totalAmount;
+
+        if (cleanVoucherCode) {
+          redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+            code: cleanVoucherCode,
+            userId,
+            serviceType: 'CDN',
+            planName: plan.name,
+            baseMonthlyPrice: plan.price || Math.max(0, effectiveHourly * 730),
+            baseHourlyRate: effectiveHourly,
+          });
+          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+          effectiveHourly = redeemedVoucher.discountedHourlyRate;
+          const discountedFinalPrice = Math.max(0, effectiveHourly - credit) + lateFee;
+          const discountedFee = discountedFinalPrice > 0 ? (paymentMethod.fee || 0) : 0;
+          effectiveTotalAmount = discountedFinalPrice + discountedFee;
+        }
+        finalChargedTotal = effectiveTotalAmount;
+
+        if (isBalancePayment) {
           const freshUser = await tx.user.findUnique({
             where: { id: userId },
             select: { balance: true }
           });
 
+          const commitmentMonthly = Math.max(effectiveTotalAmount, effectiveHourly * 730, effectiveMonthly);
           const commitmentCheck = await assertSufficientCommitmentBalance({
             userId,
             userBalance: freshUser?.balance || 0,
-            newServiceMonthly,
+            newServiceMonthly: commitmentMonthly,
             serviceName: `${plan.name} (${plan.service || 'Plan'})`,
             tx,
           });
-          requiredBalance = commitmentCheck.requiredBalance;
+          effectiveRequiredBalance = commitmentCheck.requiredBalance;
+          requiredBalance = effectiveRequiredBalance;
         }
 
         if (initialStatus === 'ACTIVE' && currentSub) {
@@ -197,9 +233,9 @@ export async function POST(req: NextRequest) {
         // Enforce 730h requiredBalance atomically inside transaction even when credit reduces totalAmount to 0!
         if (isBalancePayment) {
           const updateResult = await tx.user.updateMany({
-            where: { id: userId, balance: { gte: requiredBalance } },
+            where: { id: userId, balance: { gte: effectiveRequiredBalance } },
             data: {
-              ...(totalAmount > 0 ? { balance: { decrement: totalAmount } } : {})
+              ...(effectiveTotalAmount > 0 ? { balance: { decrement: effectiveTotalAmount } } : {})
             }
           });
 
@@ -216,8 +252,8 @@ export async function POST(req: NextRequest) {
             cycle: 'HOURLY',
             status: initialStatus,
             expiresAt,
-            lockedPrice: plan.price,
-            lockedHourlyPrice: plan.hourlyPrice
+            lockedPrice: effectiveMonthly,
+            lockedHourlyPrice: effectiveHourly
           }
         });
         createdSubscriptionId = subscription.id;
@@ -250,7 +286,7 @@ export async function POST(req: NextRequest) {
             invoiceNumber: merchantOrderId,
             userId,
             subscriptionId: subscription.id,
-            amount: totalAmount,
+            amount: effectiveTotalAmount,
             status: initialStatus === 'ACTIVE' ? 'PAID' : 'PENDING',
             paymentMethod: paymentMethod.name,
             merchantOrderId: merchantOrderId,
@@ -262,6 +298,7 @@ export async function POST(req: NextRequest) {
               description: plan.description,
               billingCycle: 'HOURLY',
               ...(upgradeSubscriptionId ? { upgradeFromId: upgradeSubscriptionId } : {}),
+              ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
             }),
           }
         });
@@ -292,6 +329,9 @@ export async function POST(req: NextRequest) {
         }
       });
     } catch (txError: any) {
+      if (txError instanceof VoucherValidationError) {
+        return NextResponse.json({ error: txError.message, code: txError.code }, { status: txError.status });
+      }
       if (txError?.message?.startsWith("Insufficient account balance")) {
         return NextResponse.json({ error: txError.message }, { status: 400 });
       }
@@ -312,7 +352,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (isBalancePayment && totalAmount > 0) {
+    if (isBalancePayment && finalChargedTotal > 0) {
       // Balance payment = immediate activation, send success emails
       sendCustomerPaymentSuccessEmail({
         toEmail: userEmail,
@@ -320,7 +360,7 @@ export async function POST(req: NextRequest) {
         type: 'SUBSCRIPTION',
         planName: plan.name,
         serviceName: plan.service,
-        amount: totalAmount,
+        amount: finalChargedTotal,
         invoiceNumber: merchantOrderId,
         expiresAt,
       }).catch(e => console.error('Email error:', e));
@@ -331,7 +371,7 @@ export async function POST(req: NextRequest) {
         type: 'SUBSCRIPTION',
         planName: plan.name,
         serviceName: plan.service,
-        amount: totalAmount,
+        amount: finalChargedTotal,
         paymentMethod: 'Account Balance',
         invoiceNumber: merchantOrderId,
       }).catch(e => console.error('Email error:', e));
@@ -339,7 +379,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, paymentUrl: null, subscriptionId: createdSubscriptionId });
     }
 
-    if (totalAmount <= 0) {
+    if (finalChargedTotal <= 0) {
       return NextResponse.json({ success: true, paymentUrl: null, subscriptionId: createdSubscriptionId });
     }
 

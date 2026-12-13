@@ -3,14 +3,13 @@
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
 import { useTheme } from "@/components/ThemeProvider";
-import { Wallet, Building2, Store, QrCode, Loader2, RefreshCw, ArrowLeft, Check, Plus, ShieldCheck, ChevronLeft, X, Sparkles } from "lucide-react";
+import { Wallet, Building2, Store, QrCode, Loader2, RefreshCw, ArrowLeft, Check, Plus, ShieldCheck, ChevronLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Pagination } from "@/components/ui/Pagination";
-import RewardCelebrationModal from "@/components/ui/RewardCelebrationModal";
 
 export default function TopUpPage() {
   const { theme } = useTheme();
@@ -20,11 +19,6 @@ export default function TopUpPage() {
   const [taxRate, setTaxRate] = useState<number>(0);
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  
-  const [voucherCode, setVoucherCode] = useState("");
-  const [appliedVoucher, setAppliedVoucher] = useState<{code: string, description?: string, discountPercent: number} | null>(null);
-  const [isCheckingVoucher, setIsCheckingVoucher] = useState(false);
-  const [showVoucherCelebration, setShowVoucherCelebration] = useState(false);
 
   // Pagination State
   const [page, setPage] = useUrlNumber("page", 1);
@@ -61,8 +55,7 @@ export default function TopUpPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           amount: topUpAmount,
-          paymentMethodCode: selectedMethod,
-          voucherCode: appliedVoucher ? appliedVoucher.code : undefined
+          paymentMethodCode: selectedMethod
         })
       });
 
@@ -81,37 +74,9 @@ export default function TopUpPage() {
     }
   };
 
-  const handleCheckVoucher = async () => {
-    if (!voucherCode) return;
-    setIsCheckingVoucher(true);
-    try {
-      const res = await fetch("/api/user/vouchers/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: voucherCode })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setAppliedVoucher(data.data);
-        setShowVoucherCelebration(true);
-        toast.success(`Voucher applied! ${data.data.discountPercent}% discount`);
-      } else {
-        toast.error(data.error || "Invalid voucher");
-        setAppliedVoucher(null);
-      }
-    } catch (err) {
-      toast.error("Failed to check voucher");
-      setAppliedVoucher(null);
-    } finally {
-      setIsCheckingVoucher(false);
-    }
-  };
-
   const selectedPmData = paymentMethods.find(p => p.code === selectedMethod);
   const fee = selectedPmData ? (selectedPmData.fee || 0) : 0;
-  
-  const discountAmount = appliedVoucher ? Math.floor(topUpAmount * (appliedVoucher.discountPercent / 100)) : 0;
-  const paymentSubtotal = Math.max(0, topUpAmount - discountAmount);
+  const paymentSubtotal = topUpAmount;
   
   const taxAmount = Math.floor(paymentSubtotal * (taxRate / 100));
   const total = paymentSubtotal + taxAmount + fee;
@@ -333,13 +298,6 @@ export default function TopUpPage() {
                 </div>
               )}
 
-              {discountAmount > 0 && (
-                <div className="flex justify-between items-center text-xs px-2 mt-2 text-green-400">
-                  <div className="font-bold uppercase tracking-widest">Discount ({appliedVoucher?.discountPercent}%)</div>
-                  <div className="font-black">- {formatRupiah(discountAmount)}</div>
-                </div>
-              )}
-
               {fee > 0 && (
                 <div className="flex justify-between items-center text-xs px-2 mt-2">
                   <div className={cn("font-bold uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-500")}>Payment Fee</div>
@@ -363,40 +321,9 @@ export default function TopUpPage() {
                 </div>
               </div>
 
-              {/* Voucher Code Input */}
-              <div className="mt-4">
-                <div className={cn("text-[10px] font-black uppercase tracking-widest mb-2", isDark ? "text-zinc-500" : "text-slate-500")}>Voucher Code (Optional)</div>
-                {appliedVoucher?.description && (
-                  <p className={cn("text-xs leading-relaxed mb-3 p-3 rounded-xl border", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-800 bg-cyan-500/10 border-cyan-500/20")}>
-                    {appliedVoucher.description}
-                  </p>
-                )}
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={voucherCode}
-                    onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. DISCOUNT10"
-                    disabled={appliedVoucher !== null || isCheckingVoucher}
-                    className={cn("flex-1 min-w-0 border rounded-xl px-3.5 py-2 text-xs sm:text-xs focus:outline-none disabled:opacity-50", isDark ? "bg-[#09090b] border-white/[0.08] text-white focus:border-cyan-500/50" : "bg-slate-50/80 border-slate-200/90 text-slate-900 focus:border-cyan-500")}
-                  />
-                  {appliedVoucher ? (
-                    <button
-                      onClick={() => { setAppliedVoucher(null); setVoucherCode(""); }}
-                      className={cn("px-3.5 py-2.5 rounded-xl border font-semibold transition-all text-xs sm:text-xs", isDark ? "bg-red-500/10 hover:bg-red-500/20 text-red-500 border-red-500/20" : "bg-red-50 hover:bg-red-100 text-red-600 border-red-200")}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handleCheckVoucher}
-                      disabled={!voucherCode || isCheckingVoucher}
-                      className="px-3.5 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-xs flex items-center justify-center min-w-[76px] bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
-                    >
-                      {isCheckingVoucher ? <Loader2 className="w-4 h-4 animate-spin" /> : "Apply"}
-                    </button>
-                  )}
-                </div>
+              {/* Top-Up Bonus Info (Service Vouchers apply during service deployment) */}
+              <div className={cn("mt-4 rounded-xl p-3 border text-[11px] leading-relaxed", isDark ? "bg-cyan-500/5 border-cyan-500/20 text-zinc-300" : "bg-cyan-50 border-cyan-200 text-slate-700")}>
+                Eligible <strong className={isDark ? "text-cyan-400" : "text-cyan-700"}>Top-Up Bonuses</strong> are automatically credited after payment succeeds. Service discount voucher codes can be applied directly when deploying a service.
               </div>
             </div>
 
@@ -429,15 +356,6 @@ export default function TopUpPage() {
         </motion.div>
 
       </div>
-
-      <RewardCelebrationModal
-        open={showVoucherCelebration}
-        onClose={() => setShowVoucherCelebration(false)}
-        mode="voucher"
-        discountPercent={appliedVoucher?.discountPercent || 0}
-        voucherCode={appliedVoucher?.code || ""}
-        subtitle={appliedVoucher?.description || undefined}
-      />
     </motion.div>
   );
 }

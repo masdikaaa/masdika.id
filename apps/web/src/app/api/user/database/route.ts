@@ -20,6 +20,13 @@ import { sendDatabaseProvisionedEmail } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/get-ip";
 import { isServiceEnabled } from "@/lib/service-availability";
+import {
+  normalizeVoucherCode,
+  redeemVoucherAtomicallyTx,
+  releaseRedeemedVoucherTx,
+  VoucherValidationError,
+  type RedeemedVoucherResult,
+} from "@/lib/vouchers";
 import crypto from "crypto";
 
 export async function GET(req: NextRequest) {
@@ -87,7 +94,9 @@ export async function POST(req: NextRequest) {
       customDbName,
       customUsername,
       customPassword,
+      voucherCode,
     } = body;
+    const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "PAYG";
     if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
@@ -258,6 +267,25 @@ export async function POST(req: NextRequest) {
       dbRecord = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
 
+        let redeemedVoucher: RedeemedVoucherResult | null = null;
+        let effectiveMonthly = newDbMonthly;
+        let effectiveHourly = hourlyRate;
+        let effectiveUpfrontCharge = upfrontCharge;
+
+        if (cleanVoucherCode) {
+          redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
+            code: cleanVoucherCode,
+            userId: user.id,
+            serviceType: "DATABASE",
+            planName: effectivePlanName,
+            baseMonthlyPrice: newDbMonthly,
+            baseHourlyRate: hourlyRate,
+          });
+          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
+          effectiveHourly = redeemedVoucher.discountedHourlyRate;
+          effectiveUpfrontCharge = normalizedBillingMode === "MONTHLY" ? effectiveMonthly : effectiveHourly;
+        }
+
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
           select: { id: true, balance: true, isSuspended: true, suspendReason: true },
@@ -272,7 +300,7 @@ export async function POST(req: NextRequest) {
         const commitmentCheck = await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
-          newServiceMonthly: newDbMonthly,
+          newServiceMonthly: effectiveMonthly,
           serviceName: `${effectivePlanName} (${cleanName})`,
           tx,
         });
@@ -283,7 +311,7 @@ export async function POST(req: NextRequest) {
             balance: { gte: commitmentCheck.requiredBalance },
           },
           data: {
-            balance: { decrement: upfrontCharge },
+            ...(effectiveUpfrontCharge > 0 ? { balance: { decrement: effectiveUpfrontCharge } } : {}),
           },
         });
 
@@ -312,9 +340,9 @@ export async function POST(req: NextRequest) {
             memoryMb,
             storageGb,
             billingMode: normalizedBillingMode,
-            monthlyPrice,
-            hourlyRate,
-            accumulatedCost: upfrontCharge,
+            monthlyPrice: effectiveMonthly,
+            hourlyRate: effectiveHourly,
+            accumulatedCost: effectiveUpfrontCharge,
             status: "PROVISIONING",
             k8sNamespace: "managed-db",
             lastBilledAt: new Date(),
@@ -327,7 +355,7 @@ export async function POST(req: NextRequest) {
           serviceIdField: 'databaseServiceId',
           serviceId: createdDb.id,
           type: 'MANAGED_DATABASE',
-          amount: upfrontCharge,
+          amount: effectiveUpfrontCharge,
           billingMode: normalizedBillingMode,
           serviceName: cleanName,
           extraDetails: {
@@ -338,6 +366,7 @@ export async function POST(req: NextRequest) {
             memoryMb,
             storageGb,
             billingMode: normalizedBillingMode,
+            ...(redeemedVoucher ? { voucherCode: redeemedVoucher.voucherCode, discountLabel: redeemedVoucher.discountLabel } : {}),
           },
         });
 
@@ -345,6 +374,9 @@ export async function POST(req: NextRequest) {
       });
     } catch (txErr: any) {
       releaseReservedDbPort(port);
+      if (txErr instanceof VoucherValidationError) {
+        return NextResponse.json({ error: txErr.message, code: txErr.code }, { status: txErr.status });
+      }
       const msg = txErr?.message || "Insufficient balance";
       if (msg === "USER_NOT_FOUND") {
         return NextResponse.json({ error: "User account not found" }, { status: 401 });
