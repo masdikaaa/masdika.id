@@ -62,13 +62,13 @@ export default function PodInteractiveTerminal({
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const isDarkRef = useRef(isDark);
-  isDarkRef.current = isDark;
   const [status, setStatus] = useState<"idle" | "connecting" | "connected" | "disconnected" | "error">("idle");
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [reconnectTick, setReconnectTick] = useState(0);
 
   // Hot-swap terminal theme on Dark/Light mode switch WITHOUT tearing down WebSocket or losing PTY session
   useEffect(() => {
+    isDarkRef.current = isDark;
     if (termRef.current) {
       termRef.current.options.theme = getTerminalTheme(isDark);
     }
