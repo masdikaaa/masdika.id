@@ -123,6 +123,10 @@ export default function PodInteractiveTerminal({
       try {
         const el = containerRef.current;
         if (!el || el.clientWidth === 0 || el.clientHeight === 0) return;
+        const targetFontSize = el.clientWidth < 480 ? 11 : el.clientWidth < 768 ? 12 : 13;
+        if (term.options.fontSize !== targetFontSize) {
+          term.options.fontSize = targetFontSize;
+        }
         fitAddon.fit();
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
@@ -219,16 +223,17 @@ export default function PodInteractiveTerminal({
   }
 
   return (
-    <div className={cn("flex flex-col transition-colors", isDark ? "bg-[#090d16]" : "bg-white")}>
+    <div className={cn("flex flex-col min-w-0 transition-colors", isDark ? "bg-[#090d16]" : "bg-white")}>
       <div className={cn(
-        "flex items-center justify-between px-4 py-2 border-b text-[11px] font-mono transition-colors",
+        "flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b text-[11px] font-mono transition-colors",
         isDark ? "border-white/[0.08] bg-[#0b101b]" : "border-slate-200 bg-slate-50/90"
       )}>
-        <div className={cn("flex items-center gap-2", isDark ? "text-zinc-400" : "text-slate-600")}>
+        <div className={cn("flex items-center gap-2 min-w-0 flex-1", isDark ? "text-zinc-400" : "text-slate-600")}>
           <TerminalIcon className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
           <span
+            title={status === "connected" ? statusMsg || "Live PTY" : statusMsg || undefined}
             className={cn(
-              "inline-flex items-center gap-1.5 font-semibold",
+              "inline-flex items-center gap-1.5 font-semibold min-w-0 max-w-full",
               status === "connected"
                 ? isDark ? "text-emerald-400" : "text-emerald-600"
                 : status === "connecting"
@@ -240,7 +245,7 @@ export default function PodInteractiveTerminal({
           >
             <span
               className={cn(
-                "w-1.5 h-1.5 rounded-full",
+                "w-1.5 h-1.5 rounded-full shrink-0",
                 status === "connected"
                   ? "bg-emerald-500 animate-pulse"
                   : status === "connecting"
@@ -250,15 +255,17 @@ export default function PodInteractiveTerminal({
                   : "bg-amber-500"
               )}
             />
-            {status === "connected"
-              ? statusMsg || "Live PTY"
-              : status === "connecting"
-              ? "Connecting..."
-              : status === "error"
-              ? "Connection Failed"
-              : "Disconnected"}
+            <span className="truncate">
+              {status === "connected"
+                ? statusMsg || "Live PTY"
+                : status === "connecting"
+                ? "Connecting..."
+                : status === "error"
+                ? "Connection Failed"
+                : "Disconnected"}
+            </span>
           </span>
-          <span className={cn("hidden sm:inline", isDark ? "text-zinc-500" : "text-slate-400")}>
+          <span className={cn("hidden lg:inline truncate", isDark ? "text-zinc-500" : "text-slate-400")}>
             - Tab autocomplete, Ctrl+C, arrow history &amp; interactive CLI supported
           </span>
         </div>
@@ -277,7 +284,7 @@ export default function PodInteractiveTerminal({
         </button>
       </div>
 
-      <div className={cn("relative w-full h-[430px] p-3 overflow-hidden transition-colors", isDark ? "bg-[#090d16]" : "bg-white")}>
+      <div className={cn("relative w-full h-[340px] sm:h-[430px] p-2.5 sm:p-3 overflow-hidden transition-colors", isDark ? "bg-[#090d16]" : "bg-white")}>
         <div
           ref={containerRef}
           onClick={() => {
