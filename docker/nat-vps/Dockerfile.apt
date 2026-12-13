@@ -6,4 +6,20 @@ RUN apt-get update -qq -o Acquire::Languages=none && \
       -o Acquire::Languages=none \
       -o Dpkg::Options::="--force-unsafe-io" \
       openssh-server sudo curl ca-certificates iproute2 procps nano && \
+    if grep -qs "packages.linuxmint.com" /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null; then \
+      MINT_CODENAME=$(awk '/packages\.linuxmint\.com/{print $3; exit}' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null); \
+      case "$MINT_CODENAME" in \
+        virginia) MINT_VER="21.3"; MINT_NAME="21.3 (Virginia)"; UBU_CODENAME="jammy" ;; \
+        zena)     MINT_VER="22.3"; MINT_NAME="22.3 (Zena)"; UBU_CODENAME="noble" ;; \
+        *)        MINT_VER="22.3"; MINT_NAME="Linux Mint (${MINT_CODENAME:-zena})"; UBU_CODENAME="noble" ;; \
+      esac; \
+      rm -f /etc/os-release; \
+      printf 'NAME="Linux Mint"\nVERSION="%s"\nID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint %s"\nVERSION_ID="%s"\nHOME_URL="https://www.linuxmint.com/"\nSUPPORT_URL="https://forums.linuxmint.com/"\nBUG_REPORT_URL="http://linuxmint-troubleshooting-guide.readthedocs.io/en/latest/"\nPRIVACY_POLICY_URL="https://www.linuxmint.com/"\nVERSION_CODENAME=%s\nUBUNTU_CODENAME=%s\n' \
+        "$MINT_NAME" "$MINT_VER" "$MINT_VER" "$MINT_CODENAME" "$UBU_CODENAME" > /etc/os-release; \
+      mkdir -p /etc/linuxmint; \
+      printf 'RELEASE=%s\nCODENAME=%s\nEDITION="Cinnamon"\nDESCRIPTION="Linux Mint %s"\n' \
+        "$MINT_VER" "$MINT_CODENAME" "$MINT_VER" > /etc/linuxmint/info; \
+      printf 'DISTRIB_ID=LinuxMint\nDISTRIB_RELEASE=%s\nDISTRIB_CODENAME=%s\nDISTRIB_DESCRIPTION="Linux Mint %s"\n' \
+        "$MINT_VER" "$MINT_CODENAME" "$MINT_VER" > /etc/lsb-release; \
+    fi && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /etc/ssh/ssh_host_*
