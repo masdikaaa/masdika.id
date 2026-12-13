@@ -321,9 +321,22 @@ export default function TopUpPage() {
                 </div>
               </div>
 
-              {/* Top-Up Bonus Info (Service Vouchers apply during service deployment) */}
-              <div className={cn("mt-4 rounded-xl p-3 border text-[11px] leading-relaxed", isDark ? "bg-cyan-500/5 border-cyan-500/20 text-zinc-300" : "bg-cyan-50 border-cyan-200 text-slate-700")}>
-                Eligible <strong className={isDark ? "text-cyan-400" : "text-cyan-700"}>Top-Up Bonuses</strong> are automatically credited after payment succeeds. Service discount voucher codes can be applied directly when deploying a service.
+              {/* Top-Up Bonus Info with direct link to Promo & Rewards */}
+              <div className={cn("mt-4 rounded-xl p-3 border text-[11px] leading-relaxed space-y-1.5", isDark ? "bg-cyan-500/5 border-cyan-500/20 text-zinc-300" : "bg-cyan-50 border-cyan-200 text-slate-700")}>
+                <p>
+                  Eligible{" "}
+                  <Link href="/dashboard/promos" className={cn("font-bold underline hover:opacity-80", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                    Top-Up Bonuses
+                  </Link>{" "}
+                  are automatically credited after payment succeeds. Service discount voucher codes can be applied directly when deploying a service.
+                </p>
+                <Link
+                  href="/dashboard/promos"
+                  className={cn("inline-flex items-center gap-1 font-bold hover:underline", isDark ? "text-cyan-400" : "text-cyan-700")}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>View Active Promo &amp; Rewards →</span>
+                </Link>
               </div>
             </div>
 
