@@ -337,8 +337,20 @@ export default function NatVpsFirewallPanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                Kubernetes Host Firewall{vpsName ? ` — ${vpsName}` : ""}
+                Kubernetes Host Firewall
               </h3>
+              {vpsName && (
+                <span
+                  className={cn(
+                    "px-2 py-0.5 rounded-md text-[10px] font-bold font-mono border uppercase",
+                    isDark
+                      ? "bg-white/[0.04] border-white/[0.08] text-zinc-300"
+                      : "bg-slate-100 border-slate-200 text-slate-700"
+                  )}
+                >
+                  {vpsName}
+                </span>
+              )}
               <span
                 className={cn(
                   "px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider",
@@ -352,8 +364,8 @@ export default function NatVpsFirewallPanel({
                 {firewallEnabled ? "Active • Default Deny Inbound" : "Disabled • Open Default"}
               </span>
             </div>
-            <p className={cn("text-xs mt-1 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-              Enforced at the Kubernetes host network layer outside your container OS — cannot be bypassed from inside root shell and applies immediately without rebooting.
+            <p className={cn("text-xs mt-1.5 leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
+              Enforced at the Kubernetes host network layer outside your container OS. Rules cannot be bypassed from root shell and apply immediately without rebooting.
             </p>
           </div>
         </div>
@@ -408,8 +420,8 @@ export default function NatVpsFirewallPanel({
 
       {/* Rules Card */}
       <div className={cardClass}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+          <div className="grid grid-cols-3 sm:inline-flex items-center gap-2 w-full lg:w-auto">
             {[
               { id: "all" as const, label: "All Rules", count: rules.length },
               { id: "in" as const, label: "Inbound", count: inboundCount },
@@ -422,7 +434,7 @@ export default function NatVpsFirewallPanel({
                   type="button"
                   onClick={() => setDirectionFilter(t.id)}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border cursor-pointer transition-colors",
+                    "w-full sm:w-auto h-9 sm:h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-colors whitespace-nowrap",
                     active
                       ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
                       : isDark
@@ -438,8 +450,10 @@ export default function NatVpsFirewallPanel({
           </div>
 
           {/* Quick One-Click Presets */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-medium text-zinc-500 mr-1">Quick Add:</span>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto">
+            <span className="hidden sm:inline text-[11px] font-medium text-zinc-500 mr-0.5 whitespace-nowrap">
+              Quick Add:
+            </span>
             <button
               type="button"
               onClick={() =>
@@ -447,7 +461,7 @@ export default function NatVpsFirewallPanel({
               }
               disabled={isSuspendedOrTerminated}
               className={cn(
-                "px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer",
+                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap",
                 isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-cyan-500/30" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-cyan-400"
               )}
             >
@@ -460,7 +474,7 @@ export default function NatVpsFirewallPanel({
               }
               disabled={isSuspendedOrTerminated}
               className={cn(
-                "px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer",
+                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap",
                 isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-cyan-500/30" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-cyan-400"
               )}
             >
@@ -473,7 +487,7 @@ export default function NatVpsFirewallPanel({
               }
               disabled={isSuspendedOrTerminated}
               className={cn(
-                "px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer",
+                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap",
                 isDark ? "border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
               )}
             >
@@ -485,11 +499,12 @@ export default function NatVpsFirewallPanel({
               disabled={loading}
               title="Refresh Firewall Rules"
               className={cn(
-                "p-1.5 rounded-lg border cursor-pointer disabled:opacity-50",
-                isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white" : "border-slate-200 bg-slate-50 text-slate-600"
+                "w-full sm:w-8 h-9 sm:h-8 px-2.5 sm:px-0 rounded-lg border inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50",
+                isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:text-white" : "border-slate-200 bg-slate-50 text-slate-600"
               )}
             >
               <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+              <span className="sm:hidden">Refresh</span>
             </button>
           </div>
         </div>
