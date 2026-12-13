@@ -17,6 +17,38 @@ interface PodInteractiveTerminalProps {
   onSwitchToOneShot?: () => void;
 }
 
+function getTerminalTheme(isDark: boolean) {
+  return isDark
+    ? {
+        background: "#090d16",
+        foreground: "#e2e8f0",
+        cursor: "#22d3ee",
+        selectionBackground: "rgba(34, 211, 238, 0.25)",
+      }
+    : {
+        background: "#ffffff",
+        foreground: "#0f172a",
+        cursor: "#0891b2",
+        selectionBackground: "rgba(8, 145, 178, 0.16)",
+        black: "#0f172a",
+        red: "#dc2626",
+        green: "#059669",
+        yellow: "#d97706",
+        blue: "#0284c7",
+        magenta: "#9333ea",
+        cyan: "#0891b2",
+        white: "#475569",
+        brightBlack: "#64748b",
+        brightRed: "#ef4444",
+        brightGreen: "#10b981",
+        brightYellow: "#f59e0b",
+        brightBlue: "#0ea5e9",
+        brightMagenta: "#a855f7",
+        brightCyan: "#06b6d4",
+        brightWhite: "#0f172a",
+      };
+}
+
 export default function PodInteractiveTerminal({
   appId,
   subdomain,
@@ -29,9 +61,18 @@ export default function PodInteractiveTerminal({
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
   const [status, setStatus] = useState<"idle" | "connecting" | "connected" | "disconnected" | "error">("idle");
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [reconnectTick, setReconnectTick] = useState(0);
+
+  // Hot-swap terminal theme on Dark/Light mode switch WITHOUT tearing down WebSocket or losing PTY session
+  useEffect(() => {
+    if (termRef.current) {
+      termRef.current.options.theme = getTerminalTheme(isDark);
+    }
+  }, [isDark]);
 
   // Send preset command directly into active PTY when connected
   useEffect(() => {
@@ -56,41 +97,15 @@ export default function PodInteractiveTerminal({
       lineHeight: 1.35,
       fontFamily: "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
       scrollback: 5000,
-      theme: isDark
-        ? {
-            background: "#090d16",
-            foreground: "#e2e8f0",
-            cursor: "#22d3ee",
-            selectionBackground: "rgba(34, 211, 238, 0.25)",
-          }
-        : {
-            background: "#ffffff",
-            foreground: "#0f172a",
-            cursor: "#0891b2",
-            selectionBackground: "rgba(8, 145, 178, 0.16)",
-            black: "#0f172a",
-            red: "#dc2626",
-            green: "#059669",
-            yellow: "#d97706",
-            blue: "#0284c7",
-            magenta: "#9333ea",
-            cyan: "#0891b2",
-            white: "#475569",
-            brightBlack: "#64748b",
-            brightRed: "#ef4444",
-            brightGreen: "#10b981",
-            brightYellow: "#f59e0b",
-            brightBlue: "#0ea5e9",
-            brightMagenta: "#a855f7",
-            brightCyan: "#06b6d4",
-            brightWhite: "#0f172a",
-          },
+      theme: getTerminalTheme(isDarkRef.current),
     });
 
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
     term.open(containerRef.current);
-    fitAddon.fit();
+    if (containerRef.current.clientWidth > 0 && containerRef.current.clientHeight > 0) {
+      fitAddon.fit();
+    }
 
     termRef.current = term;
     fitRef.current = fitAddon;
@@ -106,12 +121,23 @@ export default function PodInteractiveTerminal({
 
     const sendResize = () => {
       try {
+        const el = containerRef.current;
+        if (!el || el.clientWidth === 0 || el.clientHeight === 0) return;
         fitAddon.fit();
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
         }
       } catch {}
     };
+
+    // Keep Cloudflare/Traefik/Kubernetes WebSocket alive during long pauses (e.g. yum/dnf/apt updates)
+    const keepAliveTimer = setInterval(() => {
+      try {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping" }));
+        }
+      } catch {}
+    }, 20_000);
 
     const enableInteractive = (podLabel?: string) => {
       term.options.disableStdin = false;
@@ -171,6 +197,7 @@ export default function PodInteractiveTerminal({
     resizeObserver.observe(containerRef.current);
 
     return () => {
+      clearInterval(keepAliveTimer);
       resizeObserver.disconnect();
       dataDisposable.dispose();
       try {
@@ -181,7 +208,7 @@ export default function PodInteractiveTerminal({
       fitRef.current = null;
       wsRef.current = null;
     };
-  }, [appId, subdomain, isRunning, isDark, reconnectTick]);
+  }, [appId, subdomain, wsEndpoint, isRunning, reconnectTick]);
 
   if (!isRunning) {
     return (

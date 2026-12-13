@@ -141,6 +141,7 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
       const stdoutStream = new PassThrough();
       let k8sWs: any = null;
       let closed = false;
+      let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
 
       const sendJson = (obj: Record<string, any>) => {
         if (!closed && ws.readyState === WebSocket.OPEN) {
@@ -151,6 +152,10 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
       const cleanup = () => {
         if (closed) return;
         closed = true;
+        if (keepAliveTimer) {
+          clearInterval(keepAliveTimer);
+          keepAliveTimer = null;
+        }
         try {
           stdinStream.end();
         } catch {}
@@ -196,7 +201,9 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
         ws.on("message", (raw: Buffer | string) => {
           try {
             const msg = JSON.parse(typeof raw === "string" ? raw : raw.toString("utf8"));
-            if (msg?.type === "input" && typeof msg.data === "string") {
+            if (msg?.type === "ping") {
+              sendJson({ type: "pong" });
+            } else if (msg?.type === "input" && typeof msg.data === "string") {
               stdinStream.write(msg.data);
             } else if (
               msg?.type === "resize" &&
@@ -213,6 +220,18 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
             }
           } catch {}
         });
+
+        keepAliveTimer = setInterval(() => {
+          if (closed) return;
+          try {
+            if (ws.readyState === WebSocket.OPEN) ws.ping();
+          } catch {}
+          try {
+            if (k8sWs?.readyState === 1 && typeof k8sWs.ping === "function") {
+              k8sWs.ping();
+            }
+          } catch {}
+        }, 20_000);
 
         const exec = new k8s.Exec(kc);
         k8sWs = await exec.exec(

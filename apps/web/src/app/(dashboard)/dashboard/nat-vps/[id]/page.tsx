@@ -75,6 +75,7 @@ export default function NatVpsDetailPage() {
   const [loading, setLoading] = useState(true);
   const [vps, setVps] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+  const [terminalKeepAlive, setTerminalKeepAlive] = useState(false);
 
   useEffect(() => {
     const nextTab = searchParams?.get("tab") as TabId | null;
@@ -337,6 +338,18 @@ export default function NatVpsDetailPage() {
     }, 1500);
     return () => clearTimeout(quickTimer);
   }, [activeTab, isBuildingState, metricsHistory.length, fetchDetail]);
+
+  // Once Web Terminal is opened while online, keep it mounted across tab switches and transient poll blips
+  // unless the container explicitly stops, suspends, reinstalls, or terminates.
+  useEffect(() => {
+    if (!vps || vps.status !== "RUNNING") {
+      if (terminalKeepAlive) setTerminalKeepAlive(false);
+      return;
+    }
+    if (activeTab === "terminal" && !isBuildingState && !terminalKeepAlive) {
+      setTerminalKeepAlive(true);
+    }
+  }, [vps, activeTab, isBuildingState, terminalKeepAlive]);
 
   const copyText = (key: string, value: string, label: string) => {
     navigator.clipboard.writeText(value);
@@ -1398,11 +1411,12 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* TAB: WEB TERMINAL (macOS Live PTY) */}
-      {activeTab === "terminal" && (
+      {/* TAB: WEB TERMINAL (macOS Live PTY — stays mounted across tab switches & theme toggles) */}
+      {(activeTab === "terminal" || terminalKeepAlive) && (
         <div className={cn(
           "rounded-2xl border overflow-hidden shadow-sm transition-all",
-          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200"
+          isDark ? "bg-[#090d16] border-white/[0.08]" : "bg-white border-slate-200",
+          activeTab !== "terminal" && "hidden"
         )}>
           <div className={cn(
             "px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 select-none",
@@ -1431,7 +1445,7 @@ export default function NatVpsDetailPage() {
           <PodInteractiveTerminal
             appId={vpsId}
             subdomain={vps.subdomain || vps.name || "nat-vps"}
-            isRunning={isRunning}
+            isRunning={isRunning || (terminalKeepAlive && vps.status === "RUNNING")}
             isDark={isDark}
             wsEndpoint={`/api/nat-vps-shell?natVpsId=${encodeURIComponent(String(vpsId))}`}
           />
