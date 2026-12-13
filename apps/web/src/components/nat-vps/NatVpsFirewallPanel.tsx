@@ -77,7 +77,6 @@ export default function NatVpsFirewallPanel({
   const [ruleCidr, setRuleCidr] = useState("");
   const [ruleComment, setRuleComment] = useState("");
   const [ruleEnabled, setRuleEnabled] = useState(true);
-  const [enableFirewallOnSave, setEnableFirewallOnSave] = useState(false);
 
   const fetchRules = useCallback(async () => {
     setLoading(true);
@@ -117,7 +116,6 @@ export default function NatVpsFirewallPanel({
       setRuleCidr(edit.cidr || "");
       setRuleComment(edit.comment || "");
       setRuleEnabled(edit.enabled);
-      setEnableFirewallOnSave(false);
     } else {
       setEditingRule(null);
       setRuleDir(preset?.direction || "in");
@@ -127,7 +125,6 @@ export default function NatVpsFirewallPanel({
       setRuleCidr(preset?.cidr || "");
       setRuleComment(preset?.comment || "");
       setRuleEnabled(true);
-      setEnableFirewallOnSave(!firewallEnabled && (rules.length > 0 || preset?.action === "DROP"));
     }
     setShowModal(true);
   };
@@ -198,7 +195,7 @@ export default function NatVpsFirewallPanel({
         cidr: ruleCidr.trim() || null,
         comment: ruleComment.trim() || null,
         enabled: ruleEnabled,
-        ...(enableFirewallOnSave ? { enableFirewall: true } : {}),
+        ...(!editingRule ? { enableFirewall: true } : {}),
       };
 
       const url = editingRule
@@ -967,20 +964,6 @@ export default function NatVpsFirewallPanel({
                   )}
                 />
               </div>
-
-              {!editingRule && !firewallEnabled && (
-                <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={enableFirewallOnSave}
-                    onChange={(e) => setEnableFirewallOnSave(e.target.checked)}
-                    className="rounded border-zinc-600 text-cyan-400 focus:ring-cyan-500"
-                  />
-                  <span className={isDark ? "text-zinc-300" : "text-slate-700"}>
-                    Enable Kubernetes host firewall immediately after saving
-                  </span>
-                </label>
-              )}
 
               <div className={cn("pt-4 border-t flex items-center justify-end gap-2.5", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                 <button

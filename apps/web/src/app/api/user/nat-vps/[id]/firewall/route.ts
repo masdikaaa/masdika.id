@@ -300,7 +300,8 @@ export async function POST(
       return NextResponse.json({ error: 'An identical firewall rule already exists.' }, { status: 409 });
     }
 
-    const enableFirewallNow = Boolean(body.enableFirewall) && !vps.firewallEnabled;
+    const shouldEnableFirewall = body.enableFirewall !== false;
+    const enableFirewallNow = shouldEnableFirewall && !vps.firewallEnabled;
     const nextFirewallEnabled = Boolean(vps.firewallEnabled) || enableFirewallNow;
 
     const created = await prisma.$transaction(async (tx) => {
