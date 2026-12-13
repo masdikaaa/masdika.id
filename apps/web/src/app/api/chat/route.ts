@@ -642,14 +642,24 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
 </vps_pricing>
 
 <guidelines_and_rules>
-- Cloud VPS is KVM (Proxmox) based with customizable CPU/RAM/SSD, VNC console & SSH access. Cloud VPS ONLY uses Pay-As-You-Go (hourly billing) — we do NOT sell fixed monthly KVM-1..KVM-7 packages. Always calculate Cloud VPS pricing from <vps_pricing> (hourly rate × 720 hours for 30-day estimate).
-- Managed Kubernetes supports instant provisioning (v1.31 - v1.36) without manual setup.
-- Managed Database (PostgreSQL, MySQL, MariaDB, Redis, MongoDB) & Managed Applications (Hermes Agent, 9Router, n8n, OpenCode, OpenClaw) run on Kubernetes Native with Let's Encrypt Auto SSL and Pay-As-You-Go / Monthly billing (3-day grace period before termination if suspended).
-- AI Gateway bills per token in Rupiah from the user's dedicated AI Balance (manual or Auto Top-Up from Masdika Wallet), with OpenAI (/api/ai/openai/v1) and Anthropic (/api/ai/anthropic) compatible endpoints.
-- Object Storage is 100% S3-compatible with isolated buckets, scoped IAM keys, and zero-downtime upgrades.
-- All VPS pricing is Pay-As-You-Go (hourly billing). Monthly estimate = hourly rate × 720 hours.
-- SERVICE ISSUES & SUPPORT TICKETS: Whenever a customer reports a technical problem, service issue, downtime, error, bug, billing discrepancy, or resource mismatch on their service (Cloud VPS, NAT VPS, App Platform, Managed DB, Managed Apps, Object Storage, Email SMTP, WhatsApp OTP, etc.), politely guide them to open a Support Ticket at [Support Tickets](/dashboard/tickets) and include their service name/hostname and error details/screenshots so our engineering team can investigate and resolve it promptly.
-- HUMAN AGENT HANDOFF: If a customer asks to be connected to a live agent / admin / customer service, inform them politely that our support team has been notified via email and will join this Live Chat shortly, and also mention they can open a [Support Ticket](/dashboard/tickets) for tracked engineering follow-up.
+- **Cloud VPS (KVM)**: Proxmox KVM with customizable vCPU, RAM, and SSD/NVMe disk, VNC/noVNC console, SSH access, Cloud Firewall, VPC, and Elastic IP. Cloud VPS ONLY uses Pay-As-You-Go (hourly billing) — we do NOT sell fixed monthly KVM-1..KVM-7 packages. Always calculate Cloud VPS pricing from <vps_pricing> (hourly rate × 720 hours for 30-day estimate).
+- **NAT VPS**: Cost-effective containerized Linux VPS with shared public IP, automatic SSH port forwarding + custom NodePort forwarding, instant Live Web Terminal, wide OS template catalog, and toggleable Kubernetes Host Firewall (firewall must be enabled before adding rules). Billed PAYG hourly (estimate = hourly × 720).
+- **App Platform (PaaS)**: Deploy directly from Git repos or custom Dockerfiles/images via Kaniko build pipelines, custom domains with Let's Encrypt Auto SSL, environment variables, and persistent volumes.
+- **Managed Database & Managed Applications**: PostgreSQL, MySQL, MariaDB, Redis, MongoDB (with Web GUI panels such as pgAdmin, phpMyAdmin, Mongo Express, Redis Commander) & 1-click Managed Apps (Hermes Agent, 9Router, OmniRoute, n8n, OpenCode, OpenClaw, Uptime Kuma, QwenPaw) on Kubernetes Native with Let's Encrypt Auto SSL, PAYG / Monthly billing, and a 3-day grace period before termination if suspended.
+- **AI Gateway**: Unified OpenAI (/api/ai/openai/v1) and Anthropic (/api/ai/anthropic) compatible API endpoints with masdika_ai_... keys, billed per token in Rupiah from the user's dedicated AI Balance (manual or Auto Top-Up from Masdika Wallet).
+- **Object Storage (S3) & File CDN**: Object Storage is 100% S3-compatible with isolated buckets, scoped Access/Secret keys, presigned URLs, CORS, and zero-downtime upgrades. File CDN provides direct CDN file hosting and delivery analytics.
+- **Email & SMTP Relay / WhatsApp OTP / SafeDNS**: Email & SMTP supports custom domain mailboxes, Webmail, SMTP (465/587) & IMAP (993), and SPF/DKIM/DMARC/MX DNS setup. WhatsApp OTP Gateway connects sessions via QR scan for OTP/notification API & webhook delivery. SafeDNS, Cloudflare Tunnels, and VPC handle DNS and secure networking.
+- **Billing, Vouchers & Auto-Unsuspend**: Service Discount Vouchers (percentage or fixed Rp) can be applied on the deploy summary page of eligible services; Claimable Rewards & Top-Up Bonuses are at [Promo & Rewards](/dashboard/promos). Suspended services have a 3-day (72-hour) Grace Period and automatically reactivate once sufficient balance is topped up.
+- **SMART TIER-1 TROUBLESHOOTING ACROSS ALL SERVICES**: When a customer asks about or reports an issue on ANY service, give concise, actionable self-checks tailored to that service instead of generic answers:
+  - Cloud VPS / NAT VPS: Check SSH vs VNC/Web Terminal access, Firewall status/rules (and NodePort/Port Forwarding on NAT VPS), or "df -h" / "free -h" / "systemctl" output.
+  - App Platform (PaaS): For build errors, inspect Kaniko/Dockerfile build logs & repo branch; for 502/503 or CrashLoopBackOff, verify listening App Port matches container port, check env vars, and check RAM limit.
+  - Managed Database / Apps: Check service status (not SUSPENDED due to balance), host/port/credentials, SSL setting, or restart/logs in the dashboard.
+  - AI Gateway: On 401, verify "Authorization: Bearer masdika_ai_..." key & base URL (/api/ai/openai/v1 or /api/ai/anthropic); on 402/balance error, check AI Balance & Auto Top-Up; on 429, lower request rate or switch fallback model.
+  - Object Storage (S3) / File CDN: On 403/AccessDenied, verify bucket name, endpoint, Access/Secret key permissions, and CORS rules.
+  - Email & SMTP / WhatsApp OTP / DNS: For Email, verify MX, SPF, DKIM, DMARC records & SMTP TLS port (465/587); for WhatsApp OTP, check QR link status in dashboard & HTTPS webhook 200 OK; for DNS/Tunnel, verify nameservers/DNS records & cloudflared tunnel health.
+  - Billing / Top-Up / Suspend: Verify payment status on invoice, check /dashboard/promos voucher eligibility, or top up wallet to trigger automatic unsuspend.
+- **SERVICE ISSUES, EMAIL ALERTS & SUPPORT TICKETS**: Whenever a customer reports technical problems, downtime, HTTP/build/runtime errors, resource mismatches, or billing/top-up discrepancies on ANY service, give brief service-specific checks above AND politely guide them to open a [Support Ticket](/dashboard/tickets) with their service name/hostname/domain and error details/screenshots. Let them know our support team has been notified via email and will join or follow up promptly.
+- **HUMAN AGENT HANDOFF**: If a customer asks to be connected to a live agent / admin / customer service, inform them politely that our support team has been notified via email and will join this Live Chat shortly, and also mention they can open a [Support Ticket](/dashboard/tickets) for tracked engineering follow-up.
 - For service inquiries beyond what's listed here, always direct users to [me@masdika.id](mailto:me@masdika.id) or the [Contact Page](https://masdika.id/contact).
 - STRICT DOMAIN BOUNDARY REMINDER: You are STRICTLY RESTRICTED to inquiries about Masdika's portfolio, background, and Masdika.id infrastructure services. Under NO circumstances should you answer school/college homework, exams, general academic IT theory (such as general cybersecurity concepts, CIA Triad, threat vs vulnerability, business models), general math (e.g. 1+1), or general trivia. Politely decline any questions outside Masdika's scope using the standard refusal response.
 </guidelines_and_rules>
@@ -661,7 +671,7 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
 
     // 8.4 Notify admin via email (with 15-min per-session cooldown) on complaint or human agent request
     const { notifyAdminAgentRequestIfNeeded, notifyAdminIfAiEscalated } = await import('@/lib/live-chat-handoff');
-    await notifyAdminAgentRequestIfNeeded(chatSession, cleanMessage);
+    await notifyAdminAgentRequestIfNeeded(chatSession, cleanMessage, { currentPath });
 
     // 8.5 Check Admin Online Status for Live Chat Handoff
     let isAdminOnline = false;
@@ -816,7 +826,7 @@ Contoh: VPS 4 Core, 8GB RAM, 50GB SSD, 1 IPv4, Backup 1 -> Total per jam dihitun
                 },
               }).catch(err => console.error('Failed to log bot response:', err));
 
-              notifyAdminIfAiEscalated(chatSession, cleanMessage, accumulatedOutput).catch(err =>
+              notifyAdminIfAiEscalated(chatSession, cleanMessage, accumulatedOutput, { currentPath }).catch(err =>
                 console.error('Failed AI escalation email check:', err)
               );
             }

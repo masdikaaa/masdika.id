@@ -16,6 +16,7 @@ vi.mock('@/lib/email', () => ({
 
 import {
   wantsHumanAgent,
+  detectAffectedServiceLabel,
   detectComplaintOrIssue,
   classifyLiveChatEscalation,
   notifyAdminAgentRequestIfNeeded,
@@ -40,7 +41,8 @@ describe('Live Chat agent handoff, complaint alerting & markdown safety', () => 
     expect(wantsHumanAgent('kenapa AI Agent membalas lambat?')).toBe(false);
   });
 
-  it('detects customer complaints, spec mismatches, disk full, and access errors automatically', () => {
+  it('detects customer complaints and technical errors across all Masdika Cloud services', () => {
+    // Cloud / NAT VPS
     expect(
       detectComplaintOrIssue(
         'tolong cek vps hilirydev-42dc spek nya turun ke 512 mb ram dan disk penuh 100%, sudah 2 kali kejadian'
@@ -57,12 +59,75 @@ Filesystem       Size  Used Avail Use% Mounted on
       )
     ).toBe(true);
     expect(detectComplaintOrIssue('saya mau komplain, nat vps tidak bisa ssh login dari tadi')).toBe(true);
+
+    // App Platform & Managed Apps
+    expect(detectComplaintOrIssue('app platform saya build gagal di kaniko terus CrashLoopBackOff')).toBe(true);
+    expect(detectComplaintOrIssue('n8n saya error 502 bad gateway setelah redeploy')).toBe(true);
+
+    // Managed Database & Object Storage & File CDN
+    expect(detectComplaintOrIssue('database postgres connection refused tidak bisa connect dari app')).toBe(true);
+    expect(detectComplaintOrIssue('object storage s3 bucket dapat error 403 access denied')).toBe(true);
+    expect(detectComplaintOrIssue('file cdn tidak bisa upload dan link download 404')).toBe(true);
+
+    // Email SMTP & WhatsApp OTP & AI Gateway & SafeDNS
+    expect(detectComplaintOrIssue('email smtp bounce terus dan dkim gagal validasi')).toBe(true);
+    expect(detectComplaintOrIssue('whatsapp otp qr code tidak muncul dan session putus')).toBe(true);
+    expect(detectComplaintOrIssue('ai gateway api key error 429 padahal ai balance masih ada')).toBe(true);
+    expect(detectComplaintOrIssue('safedns domain tidak resolve sejak tadi pagi')).toBe(true);
+
+    // Billing / Vouchers / Suspend
     expect(detectComplaintOrIssue('saldo kepotong tapi topup belum masuk ke dashboard')).toBe(true);
+    expect(detectComplaintOrIssue('layanan saya ter-suspend padahal sudah top up')).toBe(true);
     expect(classifyLiveChatEscalation('vps saya down error 502 nih')).toBe('COMPLAINT');
 
-    // Normal pre-sales questions should NOT spam admin email
+    // Normal pre-sales & how-to questions across all services should NOT spam admin email
     expect(detectComplaintOrIssue('berapa harga Cloud VPS 2 core RAM 4 GB?')).toBe(false);
+    expect(detectComplaintOrIssue('bagaimana cara pakai endpoint OpenAI di AI Gateway?')).toBe(false);
+    expect(detectComplaintOrIssue('apa bedanya Object Storage S3 dengan File CDN?')).toBe(false);
+    expect(detectComplaintOrIssue('berapa biaya bulanan Managed Database PostgreSQL?')).toBe(false);
     expect(classifyLiveChatEscalation('cara install Hermes Agent di managed apps')).toBeNull();
+  });
+
+  it('classifies affected service label from message content or currentPath across every product', () => {
+    expect(detectAffectedServiceLabel('app platform build gagal di Dockerfile')).toBe('App Platform (PaaS)');
+    expect(detectAffectedServiceLabel('hermes agent saya 502')).toBe('Managed Applications');
+    expect(detectAffectedServiceLabel('postgresql connection refused')).toBe('Managed Database');
+    expect(detectAffectedServiceLabel('ai gateway /api/ai/openai/v1 429')).toBe('AI Gateway');
+    expect(detectAffectedServiceLabel('s3 bucket error 403')).toBe('Object Storage (S3)');
+    expect(detectAffectedServiceLabel('file cdn gagal upload')).toBe('File CDN');
+    expect(detectAffectedServiceLabel('smtp port 587 bounce')).toBe('Email & SMTP');
+    expect(detectAffectedServiceLabel('whatsapp otp disconnect')).toBe('WhatsApp OTP Gateway');
+    expect(detectAffectedServiceLabel('safedns ns1 tidak resolve')).toBe('SafeDNS & Networking');
+    expect(detectAffectedServiceLabel('kvm proxmox vnc hitam')).toBe('Cloud VPS (KVM)');
+    expect(detectAffectedServiceLabel('nat vps port forwarding macet')).toBe('NAT VPS');
+    expect(detectAffectedServiceLabel('topup qris belum masuk')).toBe('Billing & Account');
+
+    // Fallback to active dashboard route when user message omits the service name
+    expect(detectAffectedServiceLabel('tolong cek error 500 ini kak', '/dashboard/whatsapp')).toBe(
+      'WhatsApp OTP Gateway'
+    );
+    expect(detectAffectedServiceLabel('kenapa gagal konek ya?', '/dashboard/database/12')).toBe(
+      'Managed Database'
+    );
+    expect(detectAffectedServiceLabel('masih bingung cara pakainya', '/dashboard/billing')).toBe(
+      'Billing & Account'
+    );
+  });
+
+  it('includes detected service label in admin notification email using message or currentPath', async () => {
+    mockPrisma.setting.findUnique.mockResolvedValueOnce(null);
+    mockPrisma.setting.upsert.mockResolvedValueOnce({});
+
+    const sent = await notifyAdminAgentRequestIfNeeded(
+      { id: 77, name: 'Budi', email: 'budi@example.com' },
+      'webhook gagal dan error 502 sejak tadi',
+      { currentPath: '/dashboard/whatsapp' }
+    );
+    expect(sent).toBe(true);
+    const [title, body] = mockSendAdminNotificationEmail.mock.calls[0];
+    expect(title).toContain('[WhatsApp OTP Gateway]');
+    expect(body).toContain('Layanan: WhatsApp OTP Gateway');
+    expect(body).toContain('Halaman: /dashboard/whatsapp');
   });
 
   it('sends admin email once on complaint or agent request and enforces 15-min cooldown per session', async () => {
