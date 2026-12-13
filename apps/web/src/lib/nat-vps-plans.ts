@@ -17,7 +17,7 @@ export interface NatVpsPlan {
 export interface NatVpsOsTemplate {
   id: string;
   label: string;
-  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'centos' | 'fedora' | 'alpine' | 'archlinux';
+  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'centos' | 'fedora' | 'linuxmint' | 'alpine' | 'archlinux';
   version: string;
   image: string;
   packageManager: 'apt' | 'dnf' | 'apk' | 'pacman';
@@ -290,6 +290,24 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     image: 'andikaferdialvianto/nat-vps:fedora-45',
     packageManager: 'dnf',
     badge: 'Latest',
+  },
+  {
+    id: 'linuxmint-21.3',
+    label: 'Linux Mint 21.3 (Virginia)',
+    family: 'linuxmint',
+    version: '21.3',
+    image: 'andikaferdialvianto/nat-vps:linuxmint-21.3',
+    packageManager: 'apt',
+    badge: 'LTS',
+  },
+  {
+    id: 'linuxmint-22.3',
+    label: 'Linux Mint 22.3 (Zena)',
+    family: 'linuxmint',
+    version: '22.3',
+    image: 'andikaferdialvianto/nat-vps:linuxmint-22.3',
+    packageManager: 'apt',
+    badge: 'LTS',
   },
   {
     id: 'alpine-3.20',
