@@ -17,7 +17,7 @@ export interface NatVpsPlan {
 export interface NatVpsOsTemplate {
   id: string;
   label: string;
-  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'alpine' | 'archlinux';
+  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'centos' | 'fedora' | 'alpine' | 'archlinux';
   version: string;
   image: string;
   packageManager: 'apt' | 'dnf' | 'apk' | 'pacman';
@@ -255,6 +255,41 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     image: 'andikaferdialvianto/nat-vps:rockylinux-10',
     packageManager: 'dnf',
     badge: 'New',
+  },
+  {
+    id: 'centos-9',
+    label: 'CentOS Stream 9',
+    family: 'centos',
+    version: '9',
+    image: 'andikaferdialvianto/nat-vps:centos-9',
+    packageManager: 'dnf',
+    badge: 'Stream',
+  },
+  {
+    id: 'centos-10',
+    label: 'CentOS Stream 10',
+    family: 'centos',
+    version: '10',
+    image: 'andikaferdialvianto/nat-vps:centos-10',
+    packageManager: 'dnf',
+    badge: 'New',
+  },
+  {
+    id: 'fedora-44',
+    label: 'Fedora 44',
+    family: 'fedora',
+    version: '44',
+    image: 'andikaferdialvianto/nat-vps:fedora-44',
+    packageManager: 'dnf',
+  },
+  {
+    id: 'fedora-45',
+    label: 'Fedora 45',
+    family: 'fedora',
+    version: '45',
+    image: 'andikaferdialvianto/nat-vps:fedora-45',
+    packageManager: 'dnf',
+    badge: 'Latest',
   },
   {
     id: 'alpine-3.20',

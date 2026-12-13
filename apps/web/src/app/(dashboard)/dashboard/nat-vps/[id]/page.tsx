@@ -41,7 +41,7 @@ import {
   Download,
   Sparkles,
 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiCentos, SiFedora } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import {
   AreaChart,
@@ -454,6 +454,8 @@ export default function NatVpsDetailPage() {
       );
     }
     if (lower.includes("rocky")) return <SiRockylinux className="w-6 h-6 text-[#10B981]" />;
+    if (lower.includes("centos")) return <SiCentos className="w-6 h-6 text-[#932279]" />;
+    if (lower.includes("fedora")) return <SiFedora className="w-6 h-6 text-[#3B82F6]" />;
     if (lower.includes("arch")) return <SiArchlinux className="w-6 h-6 text-[#1793D1]" />;
     if (lower.includes("alpine")) {
       return (
@@ -2036,6 +2038,8 @@ export default function NatVpsDetailPage() {
                     return <img referrerPolicy="no-referrer" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/almalinux/almalinux-original.svg" alt="AlmaLinux" className="w-5 h-5" />;
                   }
                   if (family.includes("rocky")) return <SiRockylinux className="w-5 h-5 text-[#10B981]" />;
+                  if (family.includes("centos")) return <SiCentos className="w-5 h-5 text-[#932279]" />;
+                  if (family.includes("fedora")) return <SiFedora className="w-5 h-5 text-[#3B82F6]" />;
                   if (family.includes("arch")) return <SiArchlinux className="w-5 h-5 text-[#1793D1]" />;
                   if (family.includes("alpine")) {
                     return <img referrerPolicy="no-referrer" src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg" alt="Alpine Linux" className="w-5 h-5" />;
@@ -2053,7 +2057,18 @@ export default function NatVpsDetailPage() {
                   >
                     <div className="flex items-center gap-2">
                       {renderIcon()}
-                      <span className={cn("text-xs font-bold capitalize", isDark ? "text-white" : "text-slate-900")}>{family}</span>
+                      <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {({
+                          ubuntu: "Ubuntu",
+                          debian: "Debian",
+                          almalinux: "AlmaLinux",
+                          rockylinux: "Rocky Linux",
+                          centos: "CentOS Stream",
+                          fedora: "Fedora",
+                          alpine: "Alpine Linux",
+                          archlinux: "Arch Linux",
+                        } as Record<string, string>)[family] || family}
+                      </span>
                     </div>
                     <div onClick={(e) => e.stopPropagation()}>
                       <Select

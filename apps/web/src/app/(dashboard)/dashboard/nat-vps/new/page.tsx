@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Rocket, Server, Loader2, RefreshCw, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiCentos, SiFedora } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,10 @@ const DISTRO_META: Record<string, { label: string }> = {
   debian: { label: "Debian" },
   almalinux: { label: "AlmaLinux" },
   rockylinux: { label: "Rocky Linux" },
+  centos: { label: "CentOS Stream" },
+  fedora: { label: "Fedora" },
   alpine: { label: "Alpine Linux" },
+  archlinux: { label: "Arch Linux" },
 };
 
 function renderDistroIcon(family: string, className = "w-6 h-6") {
@@ -62,6 +65,8 @@ function renderDistroIcon(family: string, className = "w-6 h-6") {
     );
   }
   if (f.includes("rocky")) return <SiRockylinux className={cn(className, "text-[#10B981]")} />;
+  if (f.includes("centos")) return <SiCentos className={cn(className, "text-[#932279]")} />;
+  if (f.includes("fedora")) return <SiFedora className={cn(className, "text-[#3B82F6]")} />;
   if (f.includes("arch")) return <SiArchlinux className={cn(className, "text-[#1793D1]")} />;
   if (f.includes("alpine")) {
     return (
