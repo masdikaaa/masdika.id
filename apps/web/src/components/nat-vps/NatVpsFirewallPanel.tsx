@@ -317,8 +317,8 @@ export default function NatVpsFirewallPanel({
           "rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4",
           firewallEnabled
             ? isDark
-              ? "border-emerald-500/30 bg-emerald-500/[0.05]"
-              : "border-emerald-200 bg-emerald-50/70"
+              ? "border-cyan-500/30 bg-cyan-500/[0.04]"
+              : "border-cyan-200 bg-cyan-50/70"
             : isDark
             ? "border-white/[0.08] bg-[#09090b]"
             : "border-slate-200 bg-white shadow-sm"
@@ -329,7 +329,9 @@ export default function NatVpsFirewallPanel({
             className={cn(
               "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
               firewallEnabled
-                ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                ? isDark
+                  ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400"
+                  : "bg-cyan-50 border-cyan-200 text-cyan-600"
                 : isDark
                 ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
                 : "bg-slate-100 border-slate-200 text-slate-500"
@@ -358,7 +360,9 @@ export default function NatVpsFirewallPanel({
                 className={cn(
                   "px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider",
                   firewallEnabled
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    ? isDark
+                      ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                      : "bg-cyan-50 text-cyan-700 border-cyan-200"
                     : isDark
                     ? "bg-zinc-500/15 text-zinc-400 border-white/[0.08]"
                     : "bg-slate-100 text-slate-600 border-slate-200"
