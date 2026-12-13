@@ -8,7 +8,7 @@ import {
   Server, Play, Square, Power, RotateCcw, Activity, Cpu,
   Terminal, Settings, Settings2, HardDrive, Network, Wrench, ShieldAlert, Calculator, Shield,
   ArrowLeft, ArrowRight, ChevronLeft, ShieldCheck, Archive, RefreshCw, Plus, AlertTriangle, CheckCircle, Receipt, CreditCard, Trash2, Wallet, X, Eye, EyeOff, Copy, XCircle, Info,
-  Rocket, Sparkles, Search, Check, Clock, Globe
+  Rocket, Sparkles, Search, Check, Clock, Globe, Lock, Unlock
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -238,6 +238,9 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
 
   // Firewall States
   const [firewallRules, setFirewallRules] = useState<any[]>([]);
+  const [firewallEnabled, setFirewallEnabled] = useState(false);
+  const [togglingFirewall, setTogglingFirewall] = useState(false);
+  const [confirmDisableFirewall, setConfirmDisableFirewall] = useState(false);
   const [firewallLoading, setFirewallLoading] = useState(false);
   const [showFirewallModal, setShowFirewallModal] = useState(false);
   const [editingRule, setEditingRule] = useState<any>(null);
@@ -305,6 +308,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
       const res = await fetch(`/api/user/vps/${id}/firewall`);
       const data = await res.json();
       if (data.success) {
+        setFirewallEnabled(Boolean(data.firewallEnabled));
         setFirewallRules(data.rules || []);
         setRulePage((p) => Math.min(p, Math.max(1, Math.ceil((data.rules || []).length / RULES_PER_PAGE))));
       } else {
@@ -999,6 +1003,31 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
       toast.error("An error occurred");
     } finally {
       setIsSettingSchedule(false);
+    }
+  };
+
+  const handleToggleFirewall = async (nextEnabled: boolean) => {
+    setTogglingFirewall(true);
+    const toastId = toast.loading(nextEnabled ? "Enabling host firewall..." : "Disabling host firewall...");
+    try {
+      const res = await fetch(`/api/user/vps/${id}/firewall`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle-firewall", enabled: nextEnabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to update firewall state", { id: toastId });
+        return;
+      }
+      setFirewallEnabled(Boolean(data.firewallEnabled));
+      if (Array.isArray(data.rules)) setFirewallRules(data.rules);
+      toast.success(data.message || "Firewall updated", { id: toastId });
+    } catch {
+      toast.error("Failed to update firewall state", { id: toastId });
+    } finally {
+      setTogglingFirewall(false);
+      setConfirmDisableFirewall(false);
     }
   };
 
@@ -2320,12 +2349,64 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             {activeTab === "firewall" && (
               <div className={cn("border rounded-2xl p-4 sm:p-6 shadow-2xs animate-in fade-in duration-500", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                 <div className="space-y-6">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-                    <div>
-                      <h3 className={cn("font-bold text-base sm:text-lg", isDark ? "text-white" : "text-slate-950")}>Firewall (Security Group)</h3>
-                      <p className={cn("text-xs sm:text-sm mt-0.5", isDark ? "text-zinc-400" : "text-slate-600 font-medium")}>Manage inbound traffic rules for this instance.</p>
+                  <div className={cn(
+                    "rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4",
+                    firewallEnabled
+                      ? isDark
+                        ? "border-emerald-500/30 bg-emerald-500/[0.05]"
+                        : "border-emerald-200 bg-emerald-50/70"
+                      : isDark
+                      ? "border-white/[0.08] bg-white/[0.02]"
+                      : "border-slate-200 bg-slate-50/80"
+                  )}>
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <div className={cn(
+                        "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+                        firewallEnabled
+                          ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                          : isDark
+                          ? "bg-white/[0.04] border-white/[0.08] text-zinc-400"
+                          : "bg-slate-100 border-slate-200 text-slate-500"
+                      )}>
+                        {firewallEnabled ? <Lock className="w-5 h-5" /> : <Unlock className="w-5 h-5" />}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className={cn("font-bold text-base sm:text-lg", isDark ? "text-white" : "text-slate-950")}>
+                            Firewall (Security Group)
+                          </h3>
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider",
+                            firewallEnabled
+                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                              : isDark
+                              ? "bg-zinc-500/15 text-zinc-400 border-white/[0.08]"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
+                          )}>
+                            {firewallEnabled ? "Active • Default Deny Inbound" : "Disabled • Open Default"}
+                          </span>
+                        </div>
+                        <p className={cn("text-xs sm:text-sm mt-1", isDark ? "text-zinc-400" : "text-slate-600 font-medium")}>
+                          Enforced at the KVM hypervisor network layer. Enable the firewall first before adding or modifying traffic rules.
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+
+                    <div className="flex items-center gap-2.5 w-full lg:w-auto justify-end shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => (firewallEnabled ? setConfirmDisableFirewall(true) : handleToggleFirewall(true))}
+                        disabled={togglingFirewall}
+                        className={cn(
+                          "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors",
+                          firewallEnabled
+                            ? "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400"
+                            : "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400"
+                        )}
+                      >
+                        {togglingFirewall ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Power className="w-3.5 h-3.5" />}
+                        <span>{firewallEnabled ? "Disable Firewall" : "Enable Firewall"}</span>
+                      </button>
                       <button
                         onClick={fetchFirewallRules}
                         disabled={firewallLoading}
@@ -2338,10 +2419,16 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       </button>
                       <button
                         onClick={() => {
+                          if (!firewallEnabled) {
+                            toast.info("Please enable the firewall first before adding rules.");
+                            return;
+                          }
                           setEditingRule(null);
                           setShowFirewallModal(true);
                         }}
-                        className="h-9 px-3.5 sm:px-4 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-950 shadow-2xs cursor-pointer flex-1 sm:flex-initial shrink-0"
+                        disabled={!firewallEnabled}
+                        title={firewallEnabled ? "Add firewall rule" : "Enable firewall first to add rules"}
+                        className="h-9 px-3.5 sm:px-4 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-950 shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex-1 sm:flex-initial shrink-0"
                       >
                         <Plus className="w-4 h-4 shrink-0" /> Add Rule
                       </button>
@@ -2441,10 +2528,16 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                                     <div className="flex items-center justify-end gap-2">
                                       <button
                                         onClick={() => {
+                                          if (!firewallEnabled) {
+                                            toast.info("Please enable the firewall first before editing rules.");
+                                            return;
+                                          }
                                           setEditingRule({ ...rule, pos: rule.pos || absoluteIndex });
                                           setShowFirewallModal(true);
                                         }}
-                                        className={cn("p-1.5 rounded-lg transition-colors cursor-pointer", isDark ? "text-zinc-400 hover:text-cyan-400 hover:bg-white/[0.04]" : "text-slate-600 hover:text-cyan-800 hover:bg-slate-100")}
+                                        disabled={!firewallEnabled}
+                                        title={firewallEnabled ? "Edit Rule" : "Enable firewall first to edit rules"}
+                                        className={cn("p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", isDark ? "text-zinc-400 hover:text-cyan-400 hover:bg-white/[0.04]" : "text-slate-600 hover:text-cyan-800 hover:bg-slate-100")}
                                       >
                                         <Settings2 className="w-4 h-4" />
                                       </button>
@@ -2462,7 +2555,9 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                             {firewallRules.length === 0 && (
                               <tr>
                                 <td colSpan={7} className={cn("px-4 py-8 text-center font-medium", isDark ? "text-zinc-500" : "text-slate-600")}>
-                                  No firewall rules configured.
+                                  {firewallEnabled
+                                    ? "No firewall rules configured. Add inbound/outbound rules above."
+                                    : "Firewall is disabled (Open Default). Click Enable Firewall above first before adding rules."}
                                 </td>
                               </tr>
                             )}
@@ -4776,6 +4871,18 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
         isLoading={isDeletingRule}
       />
 
+
+      <ConfirmModal
+        isOpen={confirmDisableFirewall}
+        onClose={() => !togglingFirewall && setConfirmDisableFirewall(false)}
+        onConfirm={() => handleToggleFirewall(false)}
+        title="Disable KVM Host Firewall"
+        description="Disabling the Proxmox host firewall leaves all inbound ports on this VM unfiltered (Open Default). Your existing rules stay saved if you re-enable later."
+        confirmText="Disable Firewall"
+        cancelText="Keep Active"
+        variant="warning"
+        isLoading={togglingFirewall}
+      />
 
       {showFirewallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">

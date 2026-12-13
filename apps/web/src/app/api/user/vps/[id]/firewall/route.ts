@@ -24,9 +24,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
-    const rules = await proxmox.getFirewallRules(vps.node, vps.vmid);
+    const [rules, fwOptions] = await Promise.all([
+      proxmox.getFirewallRules(vps.node, vps.vmid),
+      proxmox.getFirewallOptions(vps.node, vps.vmid).catch(() => ({ enable: 0 })),
+    ]);
+    const firewallEnabled = Boolean(Number(fwOptions?.enable ?? 0));
 
-    return NextResponse.json({ success: true, rules });
+    return NextResponse.json({ success: true, firewallEnabled, rules });
   } catch (error: any) {
     console.error("Failed to get firewall rules:", error);
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
@@ -43,6 +47,45 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (isNaN(vpsId)) return NextResponse.json({ error: "Invalid VPS ID" }, { status: 400 });
 
     const rawBody = await req.json();
+
+    if (rawBody?.action === "toggle-firewall") {
+      const nextEnabled = Boolean(rawBody.enabled);
+      const vps = await prisma.vpsService.findUnique({
+        where: { id: vpsId, userId: auth.user?.role === 'ADMIN' ? undefined : auth.userId }
+      });
+
+      if (!vps) return NextResponse.json({ error: "VPS not found" }, { status: 404 });
+      if (!vps.vmid) return NextResponse.json({ error: "VPS not provisioned yet" }, { status: 400 });
+      if (vps.status === "SUSPENDED" || vps.status === "TERMINATED") return NextResponse.json({ error: "VPS is suspended or terminated" }, { status: 403 });
+
+      const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
+      if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
+
+      const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
+      await proxmox.updateFirewallOptions(vps.node, vps.vmid, { enable: nextEnabled ? 1 : 0 });
+
+      let latestRules = await proxmox.getFirewallRules(vps.node, vps.vmid).catch(() => []);
+      if (nextEnabled && Array.isArray(latestRules) && latestRules.length === 0) {
+        await proxmox.createFirewallRule(vps.node, vps.vmid, {
+          type: 'in',
+          action: 'ACCEPT',
+          proto: 'tcp',
+          dport: '22',
+          enable: 1,
+          comment: 'Default SSH access',
+        }).catch(() => {});
+        latestRules = await proxmox.getFirewallRules(vps.node, vps.vmid).catch(() => latestRules);
+      }
+
+      return NextResponse.json({
+        success: true,
+        firewallEnabled: nextEnabled,
+        rules: latestRules,
+        message: nextEnabled
+          ? "Cloud VPS firewall enabled."
+          : "Cloud VPS firewall disabled (all traffic open by default).",
+      });
+    }
 
     // Security: Whitelist only known valid Proxmox firewall fields to prevent
     // arbitrary API injection (e.g., user injecting 'node', 'vmid', or other internal fields)
@@ -93,7 +136,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
-    
+    const fwOptions = await proxmox.getFirewallOptions(vps.node, vps.vmid).catch(() => ({ enable: 0 }));
+    if (!Boolean(Number(fwOptions?.enable ?? 0))) {
+      return NextResponse.json(
+        { error: "Firewall must be enabled before adding rules. Please enable the firewall first." },
+        { status: 400 }
+      );
+    }
+
     // Pass only the sanitized, whitelisted fields to Proxmox
     const newRule = await proxmox.createFirewallRule(vps.node, vps.vmid, body);
 

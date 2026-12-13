@@ -211,6 +211,13 @@ export async function POST(
 
     // Action 2: Seed missing baseline rules (SSH 22 + active port forwards + domain target ports)
     if (body.action === 'seed-defaults') {
+      if (!vps.firewallEnabled) {
+        return NextResponse.json(
+          { error: 'Firewall must be enabled before syncing service rules. Please enable the firewall first.' },
+          { status: 400 }
+        );
+      }
+
       const candidates = buildSafeDefaultRules(vps);
       const existingKeys = new Set(
         vps.firewallRules.map(
@@ -274,6 +281,13 @@ export async function POST(
     }
 
     // Action 3: Create a new firewall rule
+    if (!vps.firewallEnabled) {
+      return NextResponse.json(
+        { error: 'Firewall must be enabled before adding rules. Please enable the firewall first.' },
+        { status: 400 }
+      );
+    }
+
     if (vps.firewallRules.length >= MAX_NAT_VPS_FIREWALL_RULES) {
       return NextResponse.json(
         { error: `Maximum ${MAX_NAT_VPS_FIREWALL_RULES} firewall rules reached per instance.` },
@@ -300,48 +314,31 @@ export async function POST(
       return NextResponse.json({ error: 'An identical firewall rule already exists.' }, { status: 409 });
     }
 
-    const shouldEnableFirewall = body.enableFirewall !== false;
-    const enableFirewallNow = shouldEnableFirewall && !vps.firewallEnabled;
-    const nextFirewallEnabled = Boolean(vps.firewallEnabled) || enableFirewallNow;
-
-    const created = await prisma.$transaction(async (tx) => {
-      if (enableFirewallNow) {
-        await tx.natVpsService.update({
-          where: { id: vps.id },
-          data: { firewallEnabled: true },
-        });
-      }
-      return tx.natVpsFirewallRule.create({
-        data: {
-          natVpsId: vps.id,
-          ...normalized,
-        },
-      });
+    const created = await prisma.natVpsFirewallRule.create({
+      data: {
+        natVpsId: vps.id,
+        ...normalized,
+      },
     });
 
     const updatedRules = [...vps.firewallRules, created];
-    if (nextFirewallEnabled) {
-      try {
-        await syncNatVpsFirewallNetworkPolicy(
-          {
-            id: vps.id,
-            subdomain: vps.subdomain,
-            firewallEnabled: true,
-            k8sNamespace: vps.k8sNamespace,
-            k8sDeployment: vps.k8sDeployment,
-          },
-          updatedRules
-        );
-      } catch (k8sErr: any) {
-        await prisma.natVpsFirewallRule.delete({ where: { id: created.id } }).catch(() => {});
-        if (enableFirewallNow) {
-          await prisma.natVpsService.update({ where: { id: vps.id }, data: { firewallEnabled: false } }).catch(() => {});
-        }
-        return NextResponse.json(
-          { error: k8sErr?.message || 'Failed to apply firewall rule to Kubernetes cluster.' },
-          { status: 500 }
-        );
-      }
+    try {
+      await syncNatVpsFirewallNetworkPolicy(
+        {
+          id: vps.id,
+          subdomain: vps.subdomain,
+          firewallEnabled: true,
+          k8sNamespace: vps.k8sNamespace,
+          k8sDeployment: vps.k8sDeployment,
+        },
+        updatedRules
+      );
+    } catch (k8sErr: any) {
+      await prisma.natVpsFirewallRule.delete({ where: { id: created.id } }).catch(() => {});
+      return NextResponse.json(
+        { error: k8sErr?.message || 'Failed to apply firewall rule to Kubernetes cluster.' },
+        { status: 500 }
+      );
     }
 
     await recordNatVpsLog({
@@ -353,7 +350,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      firewallEnabled: nextFirewallEnabled,
+      firewallEnabled: true,
       rule: created,
       rules: updatedRules,
       message: 'Firewall rule added successfully.',

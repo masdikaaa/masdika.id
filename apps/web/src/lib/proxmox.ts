@@ -457,6 +457,10 @@ export class ProxmoxClient {
   }
 
   // --- Firewall Options ---
+  async getFirewallOptions(node: string, vmid: number) {
+    return this.request<any>("GET", `/nodes/${node}/qemu/${vmid}/firewall/options`);
+  }
+
   async updateFirewallOptions(node: string, vmid: number, options: any) {
     return this.request<any>("PUT", `/nodes/${node}/qemu/${vmid}/firewall/options`, options);
   }

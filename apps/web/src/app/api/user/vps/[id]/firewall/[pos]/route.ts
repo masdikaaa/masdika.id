@@ -72,6 +72,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
+    const fwOptions = await proxmox.getFirewallOptions(vps.node, vps.vmid).catch(() => ({ enable: 0 }));
+    if (!Boolean(Number(fwOptions?.enable ?? 0))) {
+      return NextResponse.json(
+        { error: "Firewall must be enabled before modifying rules. Please enable the firewall first." },
+        { status: 400 }
+      );
+    }
 
     if (!isAdmin) {
       const existingRules = await proxmox.getFirewallRules(vps.node, vps.vmid);
@@ -119,6 +126,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
+    const fwOptions = await proxmox.getFirewallOptions(vps.node, vps.vmid).catch(() => ({ enable: 0 }));
+    if (!Boolean(Number(fwOptions?.enable ?? 0))) {
+      return NextResponse.json(
+        { error: "Firewall must be enabled before modifying rules. Please enable the firewall first." },
+        { status: 400 }
+      );
+    }
 
     if (!isAdmin) {
       const existingRules = await proxmox.getFirewallRules(vps.node, vps.vmid);

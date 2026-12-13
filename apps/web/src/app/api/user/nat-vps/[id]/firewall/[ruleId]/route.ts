@@ -34,6 +34,12 @@ export async function PUT(
     if (vps.status === 'SUSPENDED' || vps.status === 'TERMINATED') {
       return NextResponse.json({ error: 'Cannot modify firewall while service is suspended or terminated.' }, { status: 403 });
     }
+    if (!vps.firewallEnabled) {
+      return NextResponse.json(
+        { error: 'Firewall must be enabled before modifying rules. Please enable the firewall first.' },
+        { status: 400 }
+      );
+    }
 
     const existingRule = vps.firewallRules.find((r) => r.id === parsedRuleId);
     if (!existingRule) {
@@ -141,6 +147,12 @@ export async function DELETE(
     }
     if (vps.status === 'SUSPENDED' || vps.status === 'TERMINATED') {
       return NextResponse.json({ error: 'Cannot modify firewall while service is suspended or terminated.' }, { status: 403 });
+    }
+    if (!vps.firewallEnabled) {
+      return NextResponse.json(
+        { error: 'Firewall must be enabled before modifying rules. Please enable the firewall first.' },
+        { status: 400 }
+      );
     }
 
     const existingRule = vps.firewallRules.find((r) => r.id === parsedRuleId);

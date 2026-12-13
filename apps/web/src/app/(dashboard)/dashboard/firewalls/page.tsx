@@ -3,7 +3,7 @@
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
 import { useTheme } from "@/components/ThemeProvider";
-import { ShieldCheck, ShieldAlert, Plus, Trash2, RefreshCw, Server, Settings2, X, CheckCircle, Activity } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Plus, Trash2, RefreshCw, Server, Settings2, X, CheckCircle, Activity, Lock, Unlock, Power } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
@@ -27,6 +27,9 @@ export default function FirewallsDashboardPage() {
   const [selectedRules, setSelectedRules] = useState<string[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [firewallRules, setFirewallRules] = useState<any[]>([]);
+  const [cloudFirewallEnabled, setCloudFirewallEnabled] = useState(false);
+  const [togglingCloudFirewall, setTogglingCloudFirewall] = useState(false);
+  const [confirmDisableCloudFirewall, setConfirmDisableCloudFirewall] = useState(false);
   const [firewallLoading, setFirewallLoading] = useState(false);
   const [rulePage, setRulePage] = useUrlNumber("rulePage", 1);
   const RULES_PER_PAGE = 10;
@@ -90,10 +93,12 @@ export default function FirewallsDashboardPage() {
       const res = await fetch(`/api/user/vps/${vpsId}/firewall`);
       const data = await res.json();
       if (data.success) {
+        setCloudFirewallEnabled(Boolean(data.firewallEnabled));
         setFirewallRules(data.rules || []);
         setRulePage((p) => Math.min(p, Math.max(1, Math.ceil((data.rules || []).length / RULES_PER_PAGE))));
       } else {
         toast.error(data.error || "Failed to load firewall rules");
+        setCloudFirewallEnabled(false);
         setFirewallRules([]);
       }
     } catch (e) {
@@ -137,6 +142,32 @@ export default function FirewallsDashboardPage() {
       setRuleComment("");
     }
   }, [editingRule, showFirewallModal]);
+
+  const handleToggleCloudFirewall = async (nextEnabled: boolean) => {
+    if (!selectedVpsId) return;
+    setTogglingCloudFirewall(true);
+    const toastId = toast.loading(nextEnabled ? "Enabling host firewall..." : "Disabling host firewall...");
+    try {
+      const res = await fetch(`/api/user/vps/${selectedVpsId}/firewall`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle-firewall", enabled: nextEnabled }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to update firewall state", { id: toastId });
+        return;
+      }
+      setCloudFirewallEnabled(Boolean(data.firewallEnabled));
+      if (Array.isArray(data.rules)) setFirewallRules(data.rules);
+      toast.success(data.message || "Firewall updated", { id: toastId });
+    } catch {
+      toast.error("Failed to update firewall state", { id: toastId });
+    } finally {
+      setTogglingCloudFirewall(false);
+      setConfirmDisableCloudFirewall(false);
+    }
+  };
 
   const handleSaveFirewallRule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -261,17 +292,35 @@ export default function FirewallsDashboardPage() {
           </p>
         </div>
         {selectedType === "cloud" && (
-          <button
-            onClick={() => {
-              if (!selectedVpsId) return toast.error("Please select a VPS first");
-              setEditingRule(null);
-              setShowFirewallModal(true);
-            }}
-            disabled={!selectedVpsId}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shrink-0"
-          >
-            <Plus className="w-4 h-4" /> Add Rule
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => (cloudFirewallEnabled ? setConfirmDisableCloudFirewall(true) : handleToggleCloudFirewall(true))}
+              disabled={!selectedVpsId || togglingCloudFirewall}
+              className={cn(
+                "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                cloudFirewallEnabled
+                  ? "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400"
+                  : "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400"
+              )}
+            >
+              {togglingCloudFirewall ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
+              <span>{cloudFirewallEnabled ? "Disable Firewall" : "Enable Firewall"}</span>
+            </button>
+            <button
+              onClick={() => {
+                if (!selectedVpsId) return toast.error("Please select a VPS first");
+                if (!cloudFirewallEnabled) return toast.info("Please enable the firewall first before adding rules.");
+                setEditingRule(null);
+                setShowFirewallModal(true);
+              }}
+              disabled={!selectedVpsId || !cloudFirewallEnabled}
+              title={cloudFirewallEnabled ? "Add firewall rule" : "Enable firewall first to add rules"}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Add Rule
+            </button>
+          </div>
         )}
       </motion.div>
 
@@ -388,7 +437,36 @@ export default function FirewallsDashboardPage() {
               />
             </div>
           ) : (
-            <div className={cn("w-full border-t pt-2 mt-4", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
+            <div className={cn("w-full border-t pt-4 mt-4", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
+              <div className={cn(
+                "mb-4 rounded-xl border px-4 py-3 flex items-center justify-between gap-3",
+                cloudFirewallEnabled
+                  ? isDark
+                    ? "border-emerald-500/30 bg-emerald-500/[0.05]"
+                    : "border-emerald-200 bg-emerald-50/70"
+                  : isDark
+                  ? "border-white/[0.08] bg-white/[0.02]"
+                  : "border-slate-200 bg-slate-50/80"
+              )}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {cloudFirewallEnabled ? <Lock className="w-4 h-4 text-emerald-400 shrink-0" /> : <Unlock className="w-4 h-4 text-zinc-400 shrink-0" />}
+                  <span className={cn("text-xs font-semibold truncate", isDark ? "text-zinc-200" : "text-slate-700")}>
+                    {cloudFirewallEnabled
+                      ? "KVM Host Firewall is Active (Default Deny Inbound). Rules below apply immediately."
+                      : "KVM Host Firewall is Disabled (Open Default). Click Enable Firewall above before adding or editing rules."}
+                  </span>
+                </div>
+                <span className={cn(
+                  "px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase shrink-0",
+                  cloudFirewallEnabled
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : isDark
+                    ? "bg-zinc-500/15 text-zinc-400 border-white/[0.08]"
+                    : "bg-slate-100 text-slate-600 border-slate-200"
+                )}>
+                  {cloudFirewallEnabled ? "Active" : "Disabled"}
+                </span>
+              </div>
               {firewallLoading ? (
                 <div className="w-full flex items-center justify-center py-16">
                   <RefreshCw className="w-8 h-8 text-cyan-500 animate-spin" />
@@ -481,11 +559,16 @@ export default function FirewallsDashboardPage() {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() => {
+                                if (!cloudFirewallEnabled) {
+                                  toast.info("Please enable the firewall first before editing rules.");
+                                  return;
+                                }
                                 setEditingRule({ ...rule, pos: rule.pos || absoluteIndex });
                                 setShowFirewallModal(true);
                               }}
-                              className={cn("p-1.5 rounded-lg transition-colors border shadow-2xs", isDark ? "bg-white/[0.02] hover:bg-cyan-500/10 border-white/[0.08] hover:border-cyan-500/20 text-zinc-400 hover:text-cyan-400" : "bg-white hover:bg-slate-50 border-slate-200/90 hover:border-slate-300 text-slate-500 hover:text-slate-800")}
-                              title="Edit Rule"
+                              disabled={!cloudFirewallEnabled}
+                              className={cn("p-1.5 rounded-lg transition-colors border shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed", isDark ? "bg-white/[0.02] hover:bg-cyan-500/10 border-white/[0.08] hover:border-cyan-500/20 text-zinc-400 hover:text-cyan-400" : "bg-white hover:bg-slate-50 border-slate-200/90 hover:border-slate-300 text-slate-500 hover:text-slate-800")}
+                              title={cloudFirewallEnabled ? "Edit Rule" : "Enable firewall first to edit rules"}
                             >
                               <Settings2 className="w-4 h-4" />
                             </button>
@@ -506,7 +589,9 @@ export default function FirewallsDashboardPage() {
                           <div className={cn("w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto mb-3", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200/90")}>
                             <ShieldCheck className={cn("w-7 h-7", isDark ? "text-zinc-500" : "text-slate-400")} />
                           </div>
-                          No firewall rules configured for this instance.
+                          {cloudFirewallEnabled
+                            ? "No firewall rules configured for this instance."
+                            : "Firewall is disabled (Open Default). Click Enable Firewall above first before adding rules."}
                         </td>
                       </tr>
                     )}
@@ -529,6 +614,18 @@ export default function FirewallsDashboardPage() {
           )}
         </div>
       </motion.div>
+
+      <ConfirmModal
+        isOpen={confirmDisableCloudFirewall}
+        onClose={() => !togglingCloudFirewall && setConfirmDisableCloudFirewall(false)}
+        onConfirm={() => handleToggleCloudFirewall(false)}
+        title="Disable KVM Host Firewall"
+        description="Disabling the Proxmox host firewall leaves all inbound ports on this VM unfiltered (Open Default). Your existing rules stay saved if you re-enable later."
+        confirmText="Disable Firewall"
+        cancelText="Keep Active"
+        variant="warning"
+        isLoading={togglingCloudFirewall}
+      />
 
       {/* Delete Rule Confirmation Modal */}
       <ConfirmModal

@@ -107,6 +107,10 @@ export default function NatVpsFirewallPanel({
   }, [vpsId, initialFirewallEnabled, initialRules, fetchRules]);
 
   const openModal = (preset?: Partial<NatVpsFirewallRuleDto>, edit?: NatVpsFirewallRuleDto | null) => {
+    if (!firewallEnabled) {
+      toast.info("Please enable the firewall first before adding or editing rules.");
+      return;
+    }
     if (edit) {
       setEditingRule(edit);
       setRuleDir(edit.direction);
@@ -392,10 +396,10 @@ export default function NatVpsFirewallPanel({
           <button
             type="button"
             onClick={handleSeedDefaults}
-            disabled={seedingDefaults || isSuspendedOrTerminated}
-            title="Import SSH (22), active Port Forwards, and Domain target ports"
+            disabled={!firewallEnabled || seedingDefaults || isSuspendedOrTerminated}
+            title={firewallEnabled ? "Import SSH (22), active Port Forwards, and Domain target ports" : "Enable firewall first to sync rules"}
             className={cn(
-              "h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors",
+              "h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors",
               isDark
                 ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
@@ -408,8 +412,9 @@ export default function NatVpsFirewallPanel({
           <button
             type="button"
             onClick={() => openModal(undefined, null)}
-            disabled={isSuspendedOrTerminated}
-            className="col-span-2 sm:col-span-1 h-9 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            disabled={!firewallEnabled || isSuspendedOrTerminated}
+            title={firewallEnabled ? "Add firewall rule" : "Enable firewall first to add rules"}
+            className="col-span-2 sm:col-span-1 h-9 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
             <span>Add Rule</span>
@@ -458,9 +463,9 @@ export default function NatVpsFirewallPanel({
               onClick={() =>
                 openModal({ direction: "in", action: "ACCEPT", protocol: "tcp", portRange: "22", comment: "Allow SSH" })
               }
-              disabled={isSuspendedOrTerminated}
+              disabled={!firewallEnabled || isSuspendedOrTerminated}
               className={cn(
-                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap",
+                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap",
                 isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-cyan-500/30" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-cyan-400"
               )}
             >
@@ -471,9 +476,9 @@ export default function NatVpsFirewallPanel({
               onClick={() =>
                 openModal({ direction: "in", action: "ACCEPT", protocol: "tcp", portRange: "80,443", comment: "Allow HTTP & HTTPS" })
               }
-              disabled={isSuspendedOrTerminated}
+              disabled={!firewallEnabled || isSuspendedOrTerminated}
               className={cn(
-                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap",
+                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap",
                 isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-cyan-500/30" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-cyan-400"
               )}
             >
@@ -484,9 +489,9 @@ export default function NatVpsFirewallPanel({
               onClick={() =>
                 openModal({ direction: "in", action: "DROP", protocol: "any", portRange: null, comment: "Block IP / Subnet" })
               }
-              disabled={isSuspendedOrTerminated}
+              disabled={!firewallEnabled || isSuspendedOrTerminated}
               className={cn(
-                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap",
+                "w-full sm:w-auto h-9 sm:h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap",
                 isDark ? "border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
               )}
             >
@@ -543,7 +548,7 @@ export default function NatVpsFirewallPanel({
             <p className={cn("text-xs mt-1 max-w-md mx-auto", isDark ? "text-zinc-400" : "text-slate-500")}>
               {firewallEnabled
                 ? "Firewall is active with Default Deny Inbound. Add rules or click Sync Service Ports to allow SSH, Port Forwards, and Domains."
-                : "Your container traffic is currently unfiltered (Open Default). Add rules or click Enable Firewall to protect this instance at the Kubernetes host level."}
+                : "Your container traffic is currently unfiltered (Open Default). Click Enable Firewall above first before adding or managing rules."}
             </p>
           </div>
         ) : (
@@ -645,17 +650,21 @@ export default function NatVpsFirewallPanel({
                           <button
                             type="button"
                             onClick={() => handleToggleRuleEnabled(rule)}
-                            disabled={isSuspendedOrTerminated}
+                            disabled={!firewallEnabled || isSuspendedOrTerminated}
                             className={cn(
-                              "px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer disabled:opacity-50",
-                              rule.enabled
+                              "px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                              !firewallEnabled
+                                ? isDark
+                                  ? "bg-zinc-500/10 text-zinc-500 border-white/[0.06]"
+                                  : "bg-slate-100 text-slate-400 border-slate-200"
+                                : rule.enabled
                                 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                                 : isDark
                                 ? "bg-zinc-500/10 text-zinc-400 border-white/[0.08]"
                                 : "bg-slate-100 text-slate-500 border-slate-200"
                             )}
                           >
-                            {rule.enabled ? "Active" : "Paused"}
+                            {!firewallEnabled ? "Inactive (Off)" : rule.enabled ? "Active" : "Paused"}
                           </button>
                         </td>
                         <td className="py-3 px-3.5 text-right">
@@ -663,9 +672,9 @@ export default function NatVpsFirewallPanel({
                             <button
                               type="button"
                               onClick={() => openModal(undefined, rule)}
-                              disabled={isSuspendedOrTerminated}
+                              disabled={!firewallEnabled || isSuspendedOrTerminated}
                               className={cn(
-                                "p-1.5 rounded-lg border cursor-pointer disabled:opacity-50",
+                                "p-1.5 rounded-lg border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                                 isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-cyan-400" : "border-slate-200 bg-white text-slate-500 hover:text-cyan-700"
                               )}
                               title="Edit Rule"
@@ -720,17 +729,21 @@ export default function NatVpsFirewallPanel({
                     <button
                       type="button"
                       onClick={() => handleToggleRuleEnabled(rule)}
-                      disabled={isSuspendedOrTerminated}
+                      disabled={!firewallEnabled || isSuspendedOrTerminated}
                       className={cn(
-                        "px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer",
-                        rule.enabled
+                        "px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                        !firewallEnabled
+                          ? isDark
+                            ? "bg-zinc-500/10 text-zinc-500 border-white/[0.06]"
+                            : "bg-slate-100 text-slate-400 border-slate-200"
+                          : rule.enabled
                           ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                           : isDark
                           ? "bg-zinc-500/10 text-zinc-400 border-white/[0.08]"
                           : "bg-slate-100 text-slate-500 border-slate-200"
                       )}
                     >
-                      {rule.enabled ? "Active" : "Paused"}
+                      {!firewallEnabled ? "Inactive (Off)" : rule.enabled ? "Active" : "Paused"}
                     </button>
                   </div>
 
@@ -761,9 +774,9 @@ export default function NatVpsFirewallPanel({
                     <button
                       type="button"
                       onClick={() => openModal(undefined, rule)}
-                      disabled={isSuspendedOrTerminated}
+                      disabled={!firewallEnabled || isSuspendedOrTerminated}
                       className={cn(
-                        "w-full h-9 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50",
+                        "w-full h-9 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                         isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200" : "border-slate-200 bg-white text-slate-700"
                       )}
                     >
