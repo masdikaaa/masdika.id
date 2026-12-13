@@ -108,10 +108,9 @@ jobs:
           IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/nat-vps:${{ matrix.id }}"
           EXTRA_ARGS=""
           while IFS='=' read -r k v; do
+            k="${k#"${k%%[![:space:]]*}"}"
             [ -n "$k" ] && EXTRA_ARGS="$EXTRA_ARGS --build-arg $k=$v"
-          done <<'EOF'
-${{ matrix.build_args }}
-EOF
+          done <<< "${{ matrix.build_args }}"
           # shellcheck disable=SC2086
           docker build \
             --network=host \
