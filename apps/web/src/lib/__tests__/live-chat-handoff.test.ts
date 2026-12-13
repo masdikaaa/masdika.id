@@ -46,6 +46,16 @@ describe('Live Chat agent handoff, complaint alerting & markdown safety', () => 
         'tolong cek vps hilirydev-42dc spek nya turun ke 512 mb ram dan disk penuh 100%, sudah 2 kali kejadian'
       )
     ).toBe(true);
+    expect(
+      detectComplaintOrIssue(
+        `root@hilirydev-42dc:~/claude_project# free -h
+               total        used        free
+Mem:           512Mi       512Mi          0B
+root@hilirydev-42dc:~/claude_project# df -h
+Filesystem       Size  Used Avail Use% Mounted on
+/dev/vda1         10G   10G    0K 100% /`
+      )
+    ).toBe(true);
     expect(detectComplaintOrIssue('saya mau komplain, nat vps tidak bisa ssh login dari tadi')).toBe(true);
     expect(detectComplaintOrIssue('saldo kepotong tapi topup belum masuk ke dashboard')).toBe(true);
     expect(classifyLiveChatEscalation('vps saya down error 502 nih')).toBe('COMPLAINT');

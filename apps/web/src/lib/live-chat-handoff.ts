@@ -31,18 +31,19 @@ export function wantsHumanAgent(message: string): boolean {
 }
 
 export function detectComplaintOrIssue(message: string): boolean {
-  const normalized = message.toLowerCase().trim();
+  const normalized = message.toLowerCase().replace(/\s+/g, ' ').trim();
   if (!normalized) return false;
 
   // Exclude general AI meta-question or pre-sales pricing/how-to inquiries without service issue indicators
   const patterns: RegExp[] = [
-    /\b(komplain|complain|complaint|keluhan|kecewa|parah|rusak|bermasalah|gangguan|downtime|trouble|stuck|hang|crash)\b/i,
-    /\b(vps|nat|server|db|database|app|storage|bucket|smtp|email|whatsapp|domain|tunnel|pod|container)\b.{0,45}\b(down|offline|mati|error|bug|gagal|failed|timeout|macet|lambat|lemot|reset|hilang|turun|penuh|bermasalah)\b/i,
-    /\b(spek|spec|spesifikasi|cpu|proc|nproc|ram|mem|memory|memori|disk|storage|df\s*-h|free\s*-h|swap|resource)\b.{0,45}\b(turun|berubah|salah|tidak\s+sesuai|gak\s+sesuai|nggak\s+sesuai|kurang|penuh|full|100%|hilang|reset|0k|oom)\b/i,
+    /\b(komplain|complain|complaint|keluhan|kecewa|parah|rusak|bermasalah|gangguan|downtime|trouble|stuck|hang|crash|urgent|darurat)\b/i,
+    /\b(vps|nat|server|db|database|app|storage|bucket|smtp|email|whatsapp|domain|tunnel|pod|container)\b.{0,80}\b(down|offline|mati|error|bug|gagal|failed|timeout|macet|lambat|lemot|reset|hilang|turun|penuh|bermasalah)\b/i,
+    /\b(spek|spec|spesifikasi|cpu|proc|nproc|ram|mem|memory|memori|disk|storage|df\s*-h|free\s*-h|swap|resource)\b.{0,120}\b(turun|berubah|salah|tidak\s+sesuai|gak\s+sesuai|nggak\s+sesuai|kurang|penuh|full|100%|hilang|reset|0k|oom|0b)\b/i,
+    /\/dev\/[a-z0-9]+.{0,60}100%/i,
     /\b(kehilangan\s+data|data\s+hilang|file\s+hilang|terhapus)\b/i,
-    /\b(gabisa|ga\s*bisa|gak\s*bisa|nggak\s*bisa|tidak\s*bisa|can'?t|cannot|unable\s+to)\b.{0,30}\b(ssh|login|akses|connect|koneksi|masuk|deploy|start|restart|reinstall|remote|topup|top\s*up|bayar|buka)\b/i,
-    /\b(saldo|balance|top\s*up|topup|pembayaran|payment|invoice|tagihan|refund|voucher)\b.{0,35}\b(hilang|kepotong|terpotong|berkurang|gagal|error|belum\s+masuk|gak\s+masuk|nggak\s+masuk|tidak\s+masuk|dobel|double|logout|salah)\b/i,
-    /\b(tolong\s+cek|segera\s+cek|cek\s+cepat|bantu\s+cek|mohon\s+cek|please\s+check|need\s+help\s+with)\b.{0,45}\b(vps|nat|server|akun|account|saldo|invoice|service|layanan|pod|error|down|masalah|spec|spek|disk|ram)\b/i,
+    /\b(gabisa|ga\s*bisa|gak\s*bisa|nggak\s*bisa|tidak\s*bisa|can'?t|cannot|unable\s+to)\b.{0,40}\b(ssh|login|akses|connect|koneksi|masuk|deploy|start|restart|reinstall|remote|topup|top\s*up|bayar|buka)\b/i,
+    /\b(saldo|balance|top\s*up|topup|pembayaran|payment|invoice|tagihan|refund|voucher)\b.{0,40}\b(hilang|kepotong|terpotong|berkurang|gagal|error|belum\s+masuk|gak\s+masuk|nggak\s+masuk|tidak\s+masuk|dobel|double|logout|salah)\b/i,
+    /\b(tolong\s+cek|segera\s+cek|cek\s+cepat|bantu\s+cek|mohon\s+cek|please\s+check|need\s+help\s+with)\b/i,
   ];
 
   return patterns.some((rx) => rx.test(normalized));
