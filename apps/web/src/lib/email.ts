@@ -1100,6 +1100,88 @@ export const sendVpsProvisionedEmail = async (
   });
 };
 
+const escapeEmailHtml = (value: string): string =>
+  String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+export const sendNatVpsProvisionedEmail = async (details: {
+  toEmail: string;
+  customerName: string;
+  vpsId: number;
+  name: string;
+  hostname: string;
+  osLabel: string;
+  planName: string;
+  publicIp: string;
+  publicDomain?: string | null;
+  sshPort: number;
+  rootPassword: string;
+  username?: string;
+  isReinstall?: boolean;
+}) => {
+  if (!process.env.SMTP_HOST || !details.toEmail) return;
+
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
+  const location = await getLocationSetting();
+  const safeName = escapeEmailHtml(details.customerName || 'Customer');
+  const safeInstance = escapeEmailHtml(details.name);
+  const safeHost = escapeEmailHtml(details.hostname);
+  const safeOs = escapeEmailHtml(details.osLabel);
+  const safePlan = escapeEmailHtml(details.planName);
+  const safeIp = escapeEmailHtml(details.publicIp);
+  const safeDomain = escapeEmailHtml(details.publicDomain || details.publicIp);
+  const safeUser = escapeEmailHtml(details.username || 'root');
+  const safePwd = escapeEmailHtml(details.rootPassword);
+  const sshCmd = `ssh ${safeUser}@${safeIp} -p ${details.sshPort}`;
+  const sshDomainCmd = details.publicDomain ? `ssh ${safeUser}@${safeDomain} -p ${details.sshPort}` : '';
+
+  const content = `
+    <h2 style="color: #06b6d4; margin-bottom: 20px;">${details.isReinstall ? 'Your NAT VPS Has Been Reinstalled!' : 'Your NAT VPS is Ready!'}</h2>
+    <p>Hello <strong>${safeName}</strong>,</p>
+    <p>${
+      details.isReinstall
+        ? `Your NAT VPS instance (<strong>${safeInstance}</strong>) has been reinstalled with <strong>${safeOs}</strong>. Below are your updated SSH login credentials:`
+        : `Your new NAT VPS instance (<strong>${safeInstance}</strong>) has been provisioned and is booting up. Below are your SSH login credentials:`
+    }</p>
+    <div style="background-color: #030712; padding: 22px 24px; border-radius: 10px; margin: 25px 0; border: 1px solid #1e293b; border-left: 4px solid #06b6d4;">
+      <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 16px; font-size: 16px; font-weight: 700;">NAT VPS SSH Credentials</h3>
+      <table width="100%" cellpadding="0" cellspacing="0" style="color: #e2e8f0; font-family: 'JetBrains Mono', 'Plus Jakarta Sans', monospace; font-size: 13px;">
+        <tr><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #94a3b8;" width="160">Instance / Host:</td><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #ffffff; font-weight: 700; text-align: right;">${safeInstance} (${safeHost})</td></tr>
+        <tr><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #94a3b8;">Operating System:</td><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #ffffff; font-weight: 600; text-align: right;">${safeOs}</td></tr>
+        <tr><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #94a3b8;">Plan:</td><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #ffffff; font-weight: 600; text-align: right;">${safePlan}</td></tr>
+        <tr><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #94a3b8;">SSH IP Address:</td><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #38bdf8; font-weight: 700; text-align: right;">${safeIp}</td></tr>
+        <tr><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #94a3b8;">SSH Port:</td><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #38bdf8; font-weight: 700; text-align: right;">${details.sshPort}</td></tr>
+        <tr><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #94a3b8;">Username:</td><td style="padding: 9px 0; border-bottom: 1px solid #1e293b; color: #ffffff; font-weight: 600; text-align: right;">${safeUser}</td></tr>
+        <tr><td style="padding: 9px 0; color: #94a3b8;">Root Password:</td><td style="padding: 9px 0; color: #fbbf24; font-weight: 700; text-align: right;">${safePwd}</td></tr>
+      </table>
+    </div>
+    <div style="background-color: #020617; padding: 16px 20px; border-radius: 10px; margin: 20px 0; border: 1px solid #1e293b;">
+      <p style="margin: 0 0 8px 0; color: #94a3b8; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Quick SSH Command</p>
+      <code style="display: block; color: #22d3ee; font-family: 'JetBrains Mono', monospace; font-size: 13px; word-break: break-all;">${sshCmd}</code>
+      ${sshDomainCmd && details.publicDomain !== details.publicIp ? `<code style="display: block; color: #94a3b8; font-family: 'JetBrains Mono', monospace; font-size: 12px; margin-top: 6px; word-break: break-all;">${sshDomainCmd}</code>` : ''}
+    </div>
+    <p style="font-size: 13px; color: #94a3b8;">You can also access the live Web Terminal, manage port forwarding, and configure the Kubernetes host firewall from your dashboard. Please store your password securely.</p>
+    ${getButtonHtml('Manage NAT VPS', `${baseUrl}/dashboard/nat-vps/${details.vpsId}`)}
+  `;
+
+  try {
+    await getTransporter().sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: details.toEmail,
+      subject: details.isReinstall
+        ? `NAT VPS Reinstalled - SSH Credentials (${details.name})`
+        : `Your NAT VPS SSH Credentials - ${details.name}`,
+      html: getBaseHtml(content, location),
+    });
+  } catch (err) {
+    console.error('Error sending NAT VPS provisioned email:', err);
+  }
+};
+
 export const getBaseHtml = (content: string, location: string = 'Surabaya, Indonesia', showUnsubscribe: boolean = false) => `
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -1218,7 +1300,7 @@ export const getBaseHtml = (content: string, location: string = 'Surabaya, Indon
           <!-- Header -->
           <tr>
             <td class="header" align="center" style="padding: 0; border-bottom: none; border-top-left-radius: 16px; border-top-right-radius: 16px; overflow: hidden; background-color: #0f172a;">
-              <img src="${process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id'}/images/brand/logo-email-new.webp?v=3" alt="Header Banner" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border-top-left-radius: 16px; border-top-right-radius: 16px;" loading="eager" decoding="async" />
+              <img src="${process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id'}/images/brand/logo-email-new.webp?v=4" alt="Header Banner" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border-top-left-radius: 16px; border-top-right-radius: 16px;" loading="eager" decoding="async" />
             </td>
           </tr>
           

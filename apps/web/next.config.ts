@@ -54,11 +54,11 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/og-image.webp",
-        destination: "/images/brand/og-image.webp",
+        destination: "/images/brand/og-image-new.webp",
       },
       {
         source: "/logo-email.webp",
-        destination: "/images/brand/logo-email.webp",
+        destination: "/images/brand/logo-email-new.webp",
       },
       {
         source: "/masdika-logo-dark-mode.svg",

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
+import { sendNatVpsProvisionedEmail } from '@/lib/email';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import {
   calculateNatVpsPrice,
@@ -289,6 +290,29 @@ export async function POST(
         actor: actorRole,
         detail: `OS reinstalled to ${tpl.label}${cleanReinstall ? ' (clean disk)' : ' (data preserved)'}.`,
       });
+
+      const owner = await prisma.user.findUnique({
+        where: { id: vps.userId },
+        select: { email: true, name: true },
+      }).catch(() => null);
+      const ownerEmail = owner?.email ? decryptDeterministic(owner.email) || owner.email : user.email;
+      const ownerName = owner?.name ? decryptDeterministic(owner.name) || owner.name : user.name;
+      if (ownerEmail) {
+        sendNatVpsProvisionedEmail({
+          toEmail: ownerEmail,
+          customerName: ownerName || 'Customer',
+          vpsId: vps.id,
+          name: vps.name,
+          hostname: vps.hostname,
+          osLabel: tpl.label,
+          planName: `${vps.planName} (${vps.cpuShares} vCPU / ${vps.memoryMb} MB / ${vps.storageGb} GB HDD)`,
+          publicIp: vps.publicIp || vps.host || '202.10.40.24',
+          sshPort: vps.sshPort,
+          rootPassword: newPlain,
+          username: 'root',
+          isReinstall: true,
+        }).catch(() => {});
+      }
 
       return NextResponse.json({
         success: true,

@@ -5,7 +5,11 @@ import { requireAuth } from '@/lib/auth-middleware';
 import { encryptDeterministic } from '@/lib/encryption';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
-import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
+import {
+  sendAdminNewOrderEmail,
+  sendCustomerPaymentSuccessEmail,
+  sendNatVpsProvisionedEmail,
+} from '@/lib/email';
 import { isServiceEnabled } from '@/lib/service-availability';
 import {
   calculateNatVpsPrice,
@@ -357,7 +361,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Symmetrical customer & admin order emails
+    // 5. Symmetrical customer & admin order emails (+ SSH credentials email)
     sendCustomerPaymentSuccessEmail({
       toEmail: user.email,
       customerName: user.name,
@@ -367,6 +371,21 @@ export async function POST(req: NextRequest) {
       serviceName: `NAT VPS - ${safeName}`,
       amount: upfrontAmount,
       billingMode,
+    }).catch(() => {});
+
+    sendNatVpsProvisionedEmail({
+      toEmail: user.email,
+      customerName: user.name,
+      vpsId: created.vps.id,
+      name: safeName,
+      hostname: created.vps.hostname,
+      osLabel: osTemplate.label,
+      planName: `${plan.name} (${plan.cpuShares} vCPU / ${plan.memoryMb} MB / ${finalStorageGb} GB HDD)`,
+      publicIp: cfg.publicIp,
+      publicDomain: cfg.publicDomain,
+      sshPort: created.vps.sshPort,
+      rootPassword: plainPassword,
+      username: 'root',
     }).catch(() => {});
 
     sendAdminNewOrderEmail({
