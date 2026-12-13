@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
 import { createDuitkuTransaction } from '@/lib/duitku';
+import { buildPaymentReturnUrl, resolveTrustedRequestOrigin } from '@/lib/request-origin';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { syncInvoiceToElastic } from '@/lib/sync-elasticsearch';
 
@@ -171,7 +172,7 @@ export async function POST(
     const rawName = auth.user!.name || '';
     const userName = decryptDeterministic(rawName) || rawName || 'Customer';
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
+    const baseUrl = resolveTrustedRequestOrigin(req);
     const newMerchantOrderId = buildNewMerchantOrderId(invoice.type, invoice.id);
     const productDetails =
       invoice.type === 'TOP_UP'
@@ -190,7 +191,10 @@ export async function POST(
         phoneNumber: '08123456789',
         customerVaName: userName,
         callbackUrl: `${baseUrl}/api/payment/callback`,
-        returnUrl: `${baseUrl}/invoice/${encodeURIComponent(invoice.invoiceNumber || newMerchantOrderId)}`,
+        returnUrl: buildPaymentReturnUrl(
+          baseUrl,
+          `/invoice/${encodeURIComponent(invoice.invoiceNumber || newMerchantOrderId)}`
+        ),
         paymentMethod: paymentMethod.code,
         itemDetails: [
           {

@@ -10,6 +10,7 @@ const MCP_CDN_ALLOWED_EXTENSIONS = new Set([
 ]);
 import { formatRupiah } from "@/lib/billing";
 import { createDuitkuTransaction } from "@/lib/duitku";
+import { buildPaymentReturnUrl, resolveCanonicalBaseUrl } from "@/lib/request-origin";
 import { getActiveProxmoxClient, LIVE_VPS_STATUSES } from "@/lib/vps-api";
 import {
   deployDatabase,
@@ -130,7 +131,7 @@ export async function executeMcpTool(
 
         const paymentMethod = String(args.paymentMethod || "QRIS").toUpperCase();
         const merchantOrderId = `TOPUP-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://www.masdika.id";
+        const baseUrl = resolveCanonicalBaseUrl();
 
         const transaction = await createDuitkuTransaction({
           paymentAmount: amount,
@@ -140,7 +141,7 @@ export async function executeMcpTool(
           phoneNumber: "08123456789",
           customerVaName: user.name || "Customer",
           callbackUrl: `${baseUrl}/api/payment/callback`,
-          returnUrl: `${baseUrl}/dashboard/billing`,
+          returnUrl: buildPaymentReturnUrl(baseUrl, "/dashboard/billing"),
           paymentMethod,
           itemDetails: [
             {

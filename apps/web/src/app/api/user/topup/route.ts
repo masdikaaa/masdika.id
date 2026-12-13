@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptDeterministic } from "@/lib/encryption";
 import { requireAuth } from "@/lib/auth-middleware";
 import { createDuitkuTransaction } from "@/lib/duitku";
+import { buildPaymentReturnUrl, resolveTrustedRequestOrigin } from "@/lib/request-origin";
 import { sendCustomerInvoiceEmail } from "@/lib/email";
 
 const MAX_WALLET_BALANCE = 2_000_000_000;
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.masdika.id';
+    const baseUrl = resolveTrustedRequestOrigin(req);
     
     let transaction;
     try {
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
         phoneNumber: '08123456789',
         customerVaName: userName || 'Customer',
         callbackUrl: `${baseUrl}/api/payment/callback`,
-        returnUrl: `${baseUrl}/dashboard/billing`,
+        returnUrl: buildPaymentReturnUrl(baseUrl, '/dashboard/billing'),
         paymentMethod: paymentMethod.code,
         itemDetails: [
           {
