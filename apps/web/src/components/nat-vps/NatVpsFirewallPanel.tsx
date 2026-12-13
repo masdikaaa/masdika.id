@@ -127,7 +127,7 @@ export default function NatVpsFirewallPanel({
       setRuleCidr(preset?.cidr || "");
       setRuleComment(preset?.comment || "");
       setRuleEnabled(true);
-      setEnableFirewallOnSave(!firewallEnabled && rules.length > 0);
+      setEnableFirewallOnSave(!firewallEnabled && (rules.length > 0 || preset?.action === "DROP"));
     }
     setShowModal(true);
   };
@@ -258,6 +258,7 @@ export default function NatVpsFirewallPanel({
         toast.error(json.error || "Failed to delete rule");
         return;
       }
+      if (json.firewallEnabled !== undefined) setFirewallEnabled(Boolean(json.firewallEnabled));
       if (Array.isArray(json.rules)) setRules(json.rules);
       setSelectedIds((prev) => prev.filter((id) => id !== deletingRule.id));
       toast.success("Firewall rule deleted");
@@ -284,6 +285,7 @@ export default function NatVpsFirewallPanel({
         toast.error(json.error || "Failed to delete selected rules");
         return;
       }
+      if (json.firewallEnabled !== undefined) setFirewallEnabled(Boolean(json.firewallEnabled));
       if (Array.isArray(json.rules)) setRules(json.rules);
       setSelectedIds([]);
       toast.success(json.message || "Selected rules deleted");

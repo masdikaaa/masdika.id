@@ -187,5 +187,46 @@ describe('NAT VPS Kubernetes Firewall Engine', () => {
     expect(withEgress.policy?.spec?.egress?.[1]?.to).toEqual([
       { ipBlock: { cidr: '0.0.0.0/0', except: [...NAT_VPS_RFC1918_EXCEPTIONS] } },
     ]);
+
+    // 4. Enabled firewall with 0 active rules -> null policy (never emit ingress: [] lockout)
+    const zeroActiveRules = buildNatVpsFirewallNetworkPolicy(
+      { id: 17, subdomain: 'masdika-6b98', firewallEnabled: true },
+      [
+        {
+          natVpsId: 17,
+          id: 10,
+          direction: 'in',
+          action: 'DROP',
+          protocol: 'any',
+          portRange: null,
+          cidr: '203.0.113.5/32',
+          comment: 'Paused rule',
+          enabled: false,
+        },
+      ],
+      'nat-vps'
+    );
+    expect(zeroActiveRules).toEqual({ policy: null, customEgress: false });
+
+    // 5. Outbound-only rules -> Egress policyType only (must not include empty Ingress lockout)
+    const outboundOnly = buildNatVpsFirewallNetworkPolicy(
+      { id: 17, subdomain: 'masdika-6b98', firewallEnabled: true },
+      [
+        {
+          ...baseRule,
+          id: 11,
+          direction: 'out',
+          action: 'DROP',
+          protocol: 'any',
+          portRange: null,
+          cidr: '198.51.100.10/32',
+          comment: 'Block outbound IP',
+        },
+      ],
+      'nat-vps'
+    );
+    expect(outboundOnly.customEgress).toBe(true);
+    expect(outboundOnly.policy?.spec?.policyTypes).toEqual(['Egress']);
+    expect(outboundOnly.policy?.spec?.ingress).toBeUndefined();
   });
 });

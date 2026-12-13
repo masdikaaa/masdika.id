@@ -149,12 +149,13 @@ export async function DELETE(
     }
 
     const remainingRules = vps.firewallRules.filter((r) => r.id !== parsedRuleId);
+    const nextFirewallEnabled = remainingRules.length === 0 ? false : Boolean(vps.firewallEnabled);
     if (vps.firewallEnabled) {
       await syncNatVpsFirewallNetworkPolicy(
         {
           id: vps.id,
           subdomain: vps.subdomain,
-          firewallEnabled: true,
+          firewallEnabled: nextFirewallEnabled,
           k8sNamespace: vps.k8sNamespace,
           k8sDeployment: vps.k8sDeployment,
         },
@@ -162,18 +163,27 @@ export async function DELETE(
       );
     }
 
-    await prisma.natVpsFirewallRule.delete({ where: { id: parsedRuleId } });
+    await prisma.$transaction(async (tx) => {
+      await tx.natVpsFirewallRule.delete({ where: { id: parsedRuleId } });
+      if (vps.firewallEnabled && !nextFirewallEnabled) {
+        await tx.natVpsService.update({
+          where: { id: vps.id },
+          data: { firewallEnabled: false },
+        });
+      }
+    });
 
     const actorRole: 'USER' | 'ADMIN' = user.role === 'ADMIN' && vps.userId !== user.id ? 'ADMIN' : 'USER';
     await recordNatVpsLog({
       natVpsId: vps.id,
       action: 'FIREWALL_UPDATE',
       actor: actorRole,
-      detail: `Deleted rule #${parsedRuleId}: ${existingRule.direction.toUpperCase()} ${existingRule.action} ${existingRule.protocol.toUpperCase()} port ${existingRule.portRange || 'ALL'}`,
+      detail: `Deleted rule #${parsedRuleId}: ${existingRule.direction.toUpperCase()} ${existingRule.action} ${existingRule.protocol.toUpperCase()} port ${existingRule.portRange || 'ALL'}${vps.firewallEnabled && !nextFirewallEnabled ? ' (auto-disabled firewall with 0 rules)' : ''}`,
     });
 
     return NextResponse.json({
       success: true,
+      firewallEnabled: nextFirewallEnabled,
       rules: remainingRules,
       message: 'Firewall rule deleted successfully.',
     });

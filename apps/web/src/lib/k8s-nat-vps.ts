@@ -979,6 +979,7 @@ export async function applyNatVpsResources(
     },
     spec: {
       type: 'NodePort',
+      externalTrafficPolicy: 'Local',
       selector: { 'nat-vps/subdomain': vps.subdomain },
       ports: [
         {
@@ -1080,8 +1081,31 @@ export async function syncNatVpsFirewallNetworkPolicy(
   }
 
   if (!policy) {
-    await (netApi as any).deleteNamespacedNetworkPolicy({ name: policyName, namespace }).catch(() => {});
+    await (netApi as any).deleteNamespacedNetworkPolicy({ name: policyName, namespace }).catch((err: any) => {
+      const code = err?.code || err?.statusCode || err?.body?.code || err?.response?.statusCode;
+      if (code !== 404) throw err;
+    });
     return { active: false, customEgress: false };
+  }
+
+  // Ensure existing NodePort services (SSH & Port Forwards) preserve real client source IPs
+  try {
+    const svcsRes: any = await (coreApi as any).listNamespacedService({
+      namespace,
+      labelSelector: `nat-vps/subdomain=${vps.subdomain}`,
+    });
+    for (const svc of svcsRes?.items || svcsRes?.body?.items || []) {
+      const svcName = svc?.metadata?.name;
+      if (svcName && svc?.spec?.type === 'NodePort' && svc?.spec?.externalTrafficPolicy !== 'Local') {
+        await (coreApi as any).patchNamespacedService({
+          name: svcName,
+          namespace,
+          body: [{ op: 'replace', path: '/spec/externalTrafficPolicy', value: 'Local' }],
+        }).catch(() => {});
+      }
+    }
+  } catch {
+    // Non-fatal if listing services fails
   }
 
   let existing: any = null;
@@ -1134,7 +1158,13 @@ async function upsertNamespacedService(
       );
     });
 
-  if (portsMatch && existingSpec.type === svcBody.spec?.type) {
+  const desiredTrafficPolicy = svcBody.spec?.externalTrafficPolicy || 'Cluster';
+  const currentTrafficPolicy = existingSpec.externalTrafficPolicy || 'Cluster';
+  if (
+    portsMatch &&
+    existingSpec.type === svcBody.spec?.type &&
+    currentTrafficPolicy === desiredTrafficPolicy
+  ) {
     return;
   }
 
@@ -1201,6 +1231,7 @@ export async function applyNatVpsPortForwardService(
     },
     spec: {
       type: 'NodePort',
+      externalTrafficPolicy: 'Local',
       selector: { 'nat-vps/subdomain': vps.subdomain },
       ports: [
         {

@@ -332,7 +332,14 @@ export function buildNatVpsFirewallNetworkPolicy(
   }
 
   const customEgress = outAccepts.length > 0 || outDrops.length > 0;
-  const policyTypes: Array<'Ingress' | 'Egress'> = customEgress ? ['Ingress', 'Egress'] : ['Ingress'];
+  const hasIngress = ingress.length > 0;
+  if (!hasIngress && !customEgress) {
+    return { policy: null, customEgress: false };
+  }
+
+  const policyTypes: Array<'Ingress' | 'Egress'> = [];
+  if (hasIngress) policyTypes.push('Ingress');
+  if (customEgress) policyTypes.push('Egress');
 
   let egress: k8s.V1NetworkPolicyEgressRule[] | undefined;
   if (customEgress) {
@@ -381,7 +388,7 @@ export function buildNatVpsFirewallNetworkPolicy(
         matchLabels: { 'nat-vps/subdomain': vps.subdomain },
       },
       policyTypes,
-      ingress,
+      ...(hasIngress ? { ingress } : {}),
       ...(egress ? { egress } : {}),
     },
   };
