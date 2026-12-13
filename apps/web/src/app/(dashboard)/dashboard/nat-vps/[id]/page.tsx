@@ -704,13 +704,37 @@ export default function NatVpsDetailPage() {
           ONLINE: 100,
         };
         const progressPct = progressMap[stage] ?? 20;
-        const stageLabelMap: Record<string, string> = {
-          PROVISIONING: "Provisioning Resources",
-          SCHEDULING: "Scheduling Pod",
-          PULLING_IMAGE: "Pulling OS & Mounting Storage",
-          CONFIGURING_SSH: "Configuring OpenSSH",
-          ONLINE: "Ready",
+        const stageLabelByAction: Record<string, Record<string, string>> = {
+          start: {
+            PROVISIONING: "Scaling Up Container",
+            SCHEDULING: "Scheduling Pod",
+            PULLING_IMAGE: "Booting Container",
+            CONFIGURING_SSH: "Starting SSH & Services",
+            ONLINE: "Online",
+          },
+          restart: {
+            PROVISIONING: "Restarting Container",
+            SCHEDULING: "Scheduling Pod",
+            PULLING_IMAGE: "Booting Container",
+            CONFIGURING_SSH: "Starting SSH & Services",
+            ONLINE: "Online",
+          },
+          scale: {
+            PROVISIONING: "Applying Spec Limits",
+            SCHEDULING: "Scheduling Pod",
+            PULLING_IMAGE: "Booting With New Specs",
+            CONFIGURING_SSH: "Starting SSH & Services",
+            ONLINE: "Online",
+          },
         };
+        const stageLabelMap: Record<string, string> =
+          (effectiveRebuildAction && stageLabelByAction[effectiveRebuildAction]) || {
+            PROVISIONING: "Provisioning Resources",
+            SCHEDULING: "Scheduling Pod",
+            PULLING_IMAGE: "Pulling OS & Mounting Storage",
+            CONFIGURING_SSH: "Configuring OpenSSH",
+            ONLINE: "Ready",
+          };
         const stageLabel = stageLabelMap[stage] || stage;
 
         return (
@@ -731,7 +755,7 @@ export default function NatVpsDetailPage() {
                     {activeProgressMeta.title}
                   </p>
                   <p className={cn("leading-relaxed", isDark ? "text-cyan-200/80" : "text-cyan-900")}>
-                    {lastRebuildAction ? activeProgressMeta.subtitle : (vps.buildMessage || activeProgressMeta.subtitle)}
+                    {effectiveRebuildAction ? activeProgressMeta.subtitle : (vps.buildMessage || activeProgressMeta.subtitle)}
                   </p>
                 </div>
               </div>
