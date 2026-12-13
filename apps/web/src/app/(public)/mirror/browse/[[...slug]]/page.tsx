@@ -42,7 +42,7 @@ export async function generateMetadata({
   const ogImageUrl = `${SITE_URL}${OG_IMAGE_PATH}`;
 
   if (segments.length === 0) {
-    const title = "Browse Repositories & ISO Releases - Masdika Mirror";
+    const title = "Browse Repositories & ISO Releases - Linux & BSD Mirror";
     const description =
       "Browse package directories, repository metadata, and direct ISO downloads across 23 Linux, BSD, Proxmox VE, and MikroTik roots on mirror.masdika.id.";
     return {
@@ -68,7 +68,7 @@ export async function generateMetadata({
 
   const rootSlug = segments[0].toLowerCase();
   const distroName = ROOT_LABELS[rootSlug] ?? segments[0];
-  const title = `${distroName} (${subPath}) - Masdika Mirror`;
+  const title = `${distroName} (${subPath}) - Linux & BSD Mirror`;
   const description = `Browse and download ${distroName} packages, GPG-verified repository metadata, and ISO images from ${subPath} on Masdika Mirror (mirror.masdika.id).`;
 
   return {

@@ -7,7 +7,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'File CDN & Edge Asset Delivery - Masdika',
+    absolute: 'File CDN & Edge Asset Delivery',
   },
   description: 'High-speed File CDN with AES-256 encrypted edge storage, instant delivery links, and REST API keys in Indonesia. Sub-15ms local IIX peering and Pay-As-You-Go billing.',
   keywords: [
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     canonical: 'https://www.masdika.id/file-cdn',
   },
   openGraph: {
-    title: 'File CDN & Edge Asset Delivery - Masdika',
+    title: 'File CDN & Edge Asset Delivery',
     description: 'High-speed File CDN with AES-256 encrypted edge storage, instant delivery links, and REST API keys in Indonesia. Sub-15ms local IIX peering and Pay-As-You-Go billing.',
     url: 'https://www.masdika.id/file-cdn',
     siteName: 'Masdika',
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'File CDN & Edge Asset Delivery - Masdika',
+    title: 'File CDN & Edge Asset Delivery',
     description: 'High-speed File CDN with AES-256 encrypted edge storage, instant delivery links, and REST API keys in Indonesia. Sub-15ms local IIX peering and Pay-As-You-Go billing.',
     images: [OG_IMAGE_PATH],
   },

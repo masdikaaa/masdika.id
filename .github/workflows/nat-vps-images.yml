@@ -51,6 +51,18 @@ jobs:
           - id: rockylinux-10
             base: rockylinux/rockylinux:10
             dockerfile: Dockerfile.dnf
+          - id: centos-9
+            base: quay.io/centos/centos:stream9
+            dockerfile: Dockerfile.dnf
+          - id: centos-10
+            base: quay.io/centos/centos:stream10
+            dockerfile: Dockerfile.dnf
+          - id: fedora-44
+            base: fedora:44
+            dockerfile: Dockerfile.dnf
+          - id: fedora-45
+            base: fedora:45
+            dockerfile: Dockerfile.dnf
           - id: alpine-3.20
             base: alpine:3.20
             dockerfile: Dockerfile.apk
