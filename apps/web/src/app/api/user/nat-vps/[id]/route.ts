@@ -9,6 +9,7 @@ import {
   getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
   NAT_VPS_PLANS,
+  resolveNatVpsTransitionStage,
 } from '@/lib/nat-vps-plans';
 import {
   allocateNatVpsNodePortTx,
@@ -123,6 +124,13 @@ export async function GET(
       ),
     ]);
 
+    const resolvedPodReady = resolvedStatus === 'PROVISIONING' && msSinceUpdate <= 8000 ? false : Boolean(podLive?.podReady);
+    const transitionStage = resolveNatVpsTransitionStage(
+      resolvedStatus,
+      resolvedPodReady,
+      vps.logs?.[0]?.action
+    );
+
     return NextResponse.json({
       success: true,
       data: {
@@ -130,7 +138,8 @@ export async function GET(
         domains: enrichedDomains,
         maxPortForwards: Math.max(20, Number(vps.maxPortForwards || 20)),
         status: resolvedStatus,
-        podReady: resolvedStatus === 'PROVISIONING' && msSinceUpdate <= 8000 ? false : Boolean(podLive?.podReady),
+        podReady: resolvedPodReady,
+        transitionStage,
         buildStage: podLive?.buildStage || (resolvedStatus === 'RUNNING' ? 'ONLINE' : resolvedStatus),
         buildMessage: podLive?.buildMessage || '',
         rootPassword: plainPassword,
@@ -200,13 +209,13 @@ export async function POST(
           { status: 403 }
         );
       }
+      if (vps.status === 'PROVISIONING') {
+        return NextResponse.json(
+          { error: 'Container is currently building or reinstalling. Please wait until it finishes.' },
+          { status: 409 }
+        );
+      }
       if (action === 'start') {
-        if (vps.status === 'PROVISIONING') {
-          return NextResponse.json(
-            { error: 'Container is currently building or reinstalling. Please wait until it finishes.' },
-            { status: 409 }
-          );
-        }
         await scaleNatVpsDeployment(vps, 1);
         await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } });
         await recordNatVpsLog({ natVpsId: vps.id, action: 'START', actor: actorRole, detail: 'Container started (1 replica).' });
@@ -228,6 +237,15 @@ export async function POST(
     if (action === 'reinstall') {
       if (vps.status === 'SUSPENDED') {
         return NextResponse.json({ error: 'Cannot reinstall while suspended.' }, { status: 403 });
+      }
+      if (vps.status === 'PROVISIONING') {
+        const liveReinstallCheck = await getNatVpsPodStatus(vps).catch(() => null);
+        if (String(liveReinstallCheck?.buildStage || '').toUpperCase() !== 'ERROR') {
+          return NextResponse.json(
+            { error: 'Container is already building or reinstalling. Please wait until it finishes.' },
+            { status: 409 }
+          );
+        }
       }
       const tpl = getNatVpsOsTemplate(String(body.osTemplate || body.osId || vps.osTemplate));
       if (tpl.deprecated) {
@@ -280,6 +298,12 @@ export async function POST(
       if (vps.status === 'SUSPENDED') {
         return NextResponse.json({ error: 'Cannot change password while suspended.' }, { status: 403 });
       }
+      if (vps.status === 'PROVISIONING') {
+        return NextResponse.json(
+          { error: 'Container is currently building or reinstalling. Please wait until it finishes.' },
+          { status: 409 }
+        );
+      }
       let newPlain: string;
       if (action === 'change-password') {
         const customPwd = typeof body.password === 'string' ? body.password : '';
@@ -324,6 +348,12 @@ export async function POST(
     if (action === 'scale') {
       if (vps.status === 'SUSPENDED') {
         return NextResponse.json({ error: 'Cannot upgrade while suspended.' }, { status: 403 });
+      }
+      if (vps.status === 'PROVISIONING') {
+        return NextResponse.json(
+          { error: 'Container is currently building or reinstalling. Please wait until it finishes.' },
+          { status: 409 }
+        );
       }
       const cfgScale = await getNatVpsClusterConfig();
       const currentBw = Number((vps as any).bandwidthMbps || 100);

@@ -269,7 +269,16 @@ export default function NatVpsDetailPage() {
       completeMessage: (name, os) => `Container "${name}" has finished reinstalling ${os} and is now ONLINE. Your root password has been reset for the new OS.`,
     },
   };
-  const activeProgressMeta = (lastRebuildAction && ACTION_PROGRESS_META[lastRebuildAction]) || {
+  const STAGE_TO_REBUILD_ACTION: Record<string, string> = {
+    REINSTALLING: "reinstall",
+    STARTING: "start",
+    RESTARTING: "restart",
+    UPGRADING: "scale",
+  };
+  const effectiveRebuildAction =
+    lastRebuildAction ||
+    (vps?.transitionStage ? STAGE_TO_REBUILD_ACTION[String(vps.transitionStage).toUpperCase()] : undefined);
+  const activeProgressMeta = (effectiveRebuildAction && ACTION_PROGRESS_META[effectiveRebuildAction]) || {
     badge: "BUILDING",
     title: "Building Container & Configuring SSH Access",
     subtitle: "Pulling OS image, mounting HDD volume, and installing OpenSSH server. Status will switch to ONLINE automatically once SSH port 22 is ready.",
@@ -618,8 +627,10 @@ export default function NatVpsDetailPage() {
 
           <button
             onClick={handleDelete}
+            disabled={!!actionLoading || (isProvisioning && !isBootError)}
+            title={isProvisioning && !isBootError ? "Unavailable while container is building or reinstalling" : undefined}
             className={cn(
-              "h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
+              "h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap",
               !isSuspended ? "col-span-2 sm:col-span-1" : "col-span-2 sm:col-span-1"
             )}
           >
@@ -826,9 +837,9 @@ export default function NatVpsDetailPage() {
                         setShowNewRootPassword(false);
                         setShowChangePwdModal(true);
                       }}
-                      disabled={!!actionLoading}
+                      disabled={!!actionLoading || isProvisioning}
                       className={cn(
-                        "px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] sm:text-[10px] font-bold cursor-pointer flex items-center justify-center gap-1",
+                        "px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] sm:text-[10px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1",
                         isDark
                           ? "bg-white/5 hover:bg-white/10 text-zinc-200 border-white/15"
                           : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
@@ -849,8 +860,8 @@ export default function NatVpsDetailPage() {
                           },
                         })
                       }
-                      disabled={!!actionLoading}
-                      className="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-[11px] sm:text-[10px] font-bold cursor-pointer flex items-center justify-center gap-1"
+                      disabled={!!actionLoading || isProvisioning}
+                      className="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-[11px] sm:text-[10px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
                     >
                       <RotateCw className="w-3 h-3" /> Reset
                     </button>
@@ -1049,7 +1060,7 @@ export default function NatVpsDetailPage() {
                       }
                     }
                   }}
-                  disabled={!!actionLoading || !newDomain.trim() || (vps.domains || []).length >= (vps.maxDomains || 5)}
+                  disabled={!!actionLoading || isProvisioning || !newDomain.trim() || (vps.domains || []).length >= (vps.maxDomains || 5)}
                   className="w-full h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Domain
@@ -1162,7 +1173,7 @@ export default function NatVpsDetailPage() {
                                   },
                                 })
                               }
-                              disabled={!!actionLoading}
+                              disabled={!!actionLoading || isProvisioning}
                               className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer"
                             >
                               Remove
@@ -1286,7 +1297,7 @@ export default function NatVpsDetailPage() {
                       },
                     });
                   }}
-                  disabled={!!actionLoading || (vps.portForwards || []).length >= (vps.maxPortForwards || 20)}
+                  disabled={!!actionLoading || isProvisioning || (vps.portForwards || []).length >= (vps.maxPortForwards || 20)}
                   className="w-full h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" /> Allocate NodePort
@@ -1330,8 +1341,8 @@ export default function NatVpsDetailPage() {
                         },
                       })
                     }
-                    disabled={!!actionLoading}
-                    className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer"
+                    disabled={!!actionLoading || isProvisioning}
+                    className="px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Release
                   </button>
@@ -1405,7 +1416,7 @@ export default function NatVpsDetailPage() {
               </div>
               <button
                 type="button"
-                disabled={!!actionLoading || vps.status === "SUSPENDED"}
+                disabled={!!actionLoading || isProvisioning || vps.status === "SUSPENDED"}
                 onClick={() => {
                   const nextDisable = !vps.disablePasswordAuth;
                   if (nextDisable && (!vps.sshKeys || vps.sshKeys.length === 0)) {
@@ -1510,7 +1521,7 @@ export default function NatVpsDetailPage() {
               <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
                 <button
                   type="button"
-                  disabled={!!actionLoading || vps.status === "SUSPENDED"}
+                  disabled={!!actionLoading || isProvisioning || vps.status === "SUSPENDED"}
                   onClick={async () => {
                     const effectiveName = (sshKeyName || `${vps.subdomain || "nat-vps"}-${sshKeyAlg}`).trim();
                     const res = await runAction(
@@ -1540,7 +1551,7 @@ export default function NatVpsDetailPage() {
                 </button>
                 <button
                   type="button"
-                  disabled={!!actionLoading || !sshKeyName.trim() || !sshKeyPublic.trim()}
+                  disabled={!!actionLoading || isProvisioning || !sshKeyName.trim() || !sshKeyPublic.trim()}
                   onClick={async () => {
                     const ok = await runAction(
                       "add-ssh-key",
@@ -1665,7 +1676,7 @@ export default function NatVpsDetailPage() {
                       </div>
                       <button
                         type="button"
-                        disabled={!!actionLoading}
+                        disabled={!!actionLoading || isProvisioning}
                         onClick={() =>
                           setConfirmModal({
                             open: true,

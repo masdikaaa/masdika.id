@@ -52,6 +52,7 @@ vi.mock('../prisma', () => ({
   },
 }));
 
+import { resolveNatVpsTransitionStage } from '../nat-vps-plans';
 import {
   allocateNatVpsNodePortTx,
   checkNatVpsCapacity,
@@ -204,5 +205,16 @@ describe('NAT VPS Concurrency-Safe NodePort & Capacity Allocation', () => {
       instanceSlotsRequested: 0,
     });
     expect(upgradeAllowed.available).toBe(true);
+  });
+
+  it('resolves accurate transitional stage labels for start, restart, reinstall, scale, and build', () => {
+    expect(resolveNatVpsTransitionStage('RUNNING', false, 'START')).toBe('STARTING');
+    expect(resolveNatVpsTransitionStage('RUNNING', false, null)).toBe('STARTING');
+    expect(resolveNatVpsTransitionStage('RUNNING', false, 'RESTART')).toBe('RESTARTING');
+    expect(resolveNatVpsTransitionStage('PROVISIONING', false, 'REINSTALL')).toBe('REINSTALLING');
+    expect(resolveNatVpsTransitionStage('PROVISIONING', false, 'SCALE')).toBe('UPGRADING');
+    expect(resolveNatVpsTransitionStage('PROVISIONING', false, 'CREATE')).toBe('BUILDING');
+    expect(resolveNatVpsTransitionStage('RUNNING', true, 'START')).toBeNull();
+    expect(resolveNatVpsTransitionStage('STOPPED', false, 'STOP')).toBeNull();
   });
 });

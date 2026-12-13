@@ -13,6 +13,7 @@ import {
   getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
   NAT_VPS_PLANS,
+  resolveNatVpsTransitionStage,
 } from '@/lib/nat-vps-plans';
 import {
   allocateNatVpsNodePortTx,
@@ -43,6 +44,7 @@ export async function GET() {
         include: {
           portForwards: { orderBy: { createdAt: 'asc' } },
           domains: { orderBy: { createdAt: 'asc' } },
+          logs: { orderBy: { createdAt: 'desc' }, take: 1, select: { action: true } },
         },
       }),
       getNatVpsClusterConfig().catch(() => null),
@@ -56,22 +58,32 @@ export async function GET() {
         let nextStatus = svc.status;
         let podReady = svc.status === 'RUNNING';
         let buildMessage = svc.status === 'RUNNING' ? 'Container is online and SSH port 22 is ready.' : '';
+        const msSinceUpdate = Date.now() - new Date(svc.updatedAt).getTime();
         if (svc.status === 'PROVISIONING' || svc.status === 'RUNNING') {
           const live = await getNatVpsPodStatus(svc).catch(() => null);
           if (live) {
-            podReady = live.podReady;
+            podReady = svc.status === 'PROVISIONING' && msSinceUpdate <= 8000 ? false : live.podReady;
             buildMessage = live.buildMessage;
-            if (svc.status === 'PROVISIONING' && live.podReady) {
+            if (svc.status === 'PROVISIONING' && live.podReady && msSinceUpdate > 8000) {
               nextStatus = 'RUNNING';
               await prisma.natVpsService.update({ where: { id: svc.id }, data: { status: 'RUNNING' } }).catch(() => {});
             }
+          } else if (svc.status === 'PROVISIONING') {
+            podReady = false;
           }
         }
-        const { rootPassword: _pwd, ...rest } = svc;
+        const effectivePodReady = nextStatus === 'PROVISIONING' ? false : podReady;
+        const transitionStage = resolveNatVpsTransitionStage(
+          nextStatus,
+          effectivePodReady,
+          svc.logs?.[0]?.action
+        );
+        const { rootPassword: _pwd, logs: _logs, ...rest } = svc;
         return {
           ...rest,
           status: nextStatus,
-          podReady,
+          podReady: effectivePodReady,
+          transitionStage,
           buildMessage,
           sshCommand: `ssh root@${rest.publicIp || rest.host || clusterConfig?.publicIp || '202.10.40.24'} -p ${rest.sshPort}`,
           defaultWebUrl: null,

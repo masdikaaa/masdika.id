@@ -136,12 +136,21 @@ export default function NatVpsDashboardPage() {
   };
 
   const handleBulkAction = async (action: "start" | "stop") => {
-    if (selectedIds.length === 0) return;
+    const eligibleIds = selectedIds.filter((id) => {
+      const svc = services.find((s) => s.id === id);
+      if (!svc) return false;
+      const busyTransitional = svc.status === "PROVISIONING" || (svc.status === "RUNNING" && svc.podReady === false);
+      return !busyTransitional && svc.status !== "SUSPENDED";
+    });
+    if (eligibleIds.length === 0) {
+      toast.info("No eligible instances to update right now.");
+      return;
+    }
     setBusyAction(`bulk-${action}`);
-    const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} ${selectedIds.length} instance(s)...`);
+    const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} ${eligibleIds.length} instance(s)...`);
     try {
       await Promise.all(
-        selectedIds.map((id) =>
+        eligibleIds.map((id) =>
           fetch(`/api/user/nat-vps/${id}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -434,7 +443,21 @@ export default function NatVpsDashboardPage() {
                 {filteredServices.map((nv) => {
                   const isSuspended = nv.status === "SUSPENDED";
                   const isProvisioning = nv.status === "PROVISIONING" || (nv.status === "RUNNING" && nv.podReady === false);
+                  const transitionStage: string =
+                    nv.transitionStage ||
+                    (nv.status === "RUNNING" && nv.podReady === false ? "STARTING" : "BUILDING");
+                  const transitionBtnLabel =
+                    transitionStage === "STARTING"
+                      ? "Starting"
+                      : transitionStage === "RESTARTING"
+                      ? "Restarting"
+                      : transitionStage === "REINSTALLING"
+                      ? "Reinstalling"
+                      : transitionStage === "UPGRADING"
+                      ? "Upgrading"
+                      : "Building";
                   const isRunning = nv.status === "RUNNING" && nv.podReady !== false;
+                  const canConsole = isRunning && !isProvisioning && !isSuspended;
                   const isChecked = selectedIds.includes(nv.id);
                   const endpoint = `${nv.publicIp || nv.host}:${nv.sshPort}`;
                   return (
@@ -517,7 +540,7 @@ export default function NatVpsDashboardPage() {
                           )}
                         >
                           <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400 animate-pulse" : isProvisioning ? "bg-cyan-400 animate-ping" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
-                          {isSuspended ? "SUSPENDED (3-Day Grace)" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : nv.status}
+                          {isSuspended ? "SUSPENDED (3-Day Grace)" : isProvisioning ? transitionStage : isRunning ? "ONLINE" : nv.status}
                         </span>
                       </td>
                       <td className="py-4 px-4 text-right">
@@ -526,25 +549,39 @@ export default function NatVpsDashboardPage() {
                             <button
                               onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
                               disabled={!!busyAction || isProvisioning}
-                              title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
+                              title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
                               className={cn(
                                 "px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                                 isRunning
                                   ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                                  : isProvisioning
+                                  ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
                                   : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
                               )}
                             >
-                              {isRunning ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                              <span>{isRunning ? "Stop" : "Start"}</span>
+                              {isRunning ? <Square className="w-3 h-3" /> : isProvisioning ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
+                              <span>{isRunning ? "Stop" : isProvisioning ? transitionBtnLabel : "Start"}</span>
                             </button>
                           )}
-                          <Link
-                            href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
-                            className="px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
-                          >
-                            <Terminal className="w-3.5 h-3.5" />
-                            <span>Console</span>
-                          </Link>
+                          {canConsole ? (
+                            <Link
+                              href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
+                              className="px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                              <Terminal className="w-3.5 h-3.5" />
+                              <span>Console</span>
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : "Container must be online"}
+                              className="px-3 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-500/5 text-cyan-400/50 text-xs font-bold inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
+                            >
+                              <Terminal className="w-3.5 h-3.5" />
+                              <span>Console</span>
+                            </button>
+                          )}
                           <Link
                             href={`/dashboard/nat-vps/${nv.id}`}
                             className={cn("px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5", isDark ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-white" : "border-slate-200 bg-white text-slate-700")}
@@ -566,7 +603,21 @@ export default function NatVpsDashboardPage() {
             {filteredServices.map((nv) => {
               const isSuspended = nv.status === "SUSPENDED";
               const isProvisioning = nv.status === "PROVISIONING" || (nv.status === "RUNNING" && nv.podReady === false);
+              const transitionStage: string =
+                nv.transitionStage ||
+                (nv.status === "RUNNING" && nv.podReady === false ? "STARTING" : "BUILDING");
+              const transitionBtnLabel =
+                transitionStage === "STARTING"
+                  ? "Starting"
+                  : transitionStage === "RESTARTING"
+                  ? "Restarting"
+                  : transitionStage === "REINSTALLING"
+                  ? "Reinstalling"
+                  : transitionStage === "UPGRADING"
+                  ? "Upgrading"
+                  : "Building";
               const isRunning = nv.status === "RUNNING" && nv.podReady !== false;
+              const canConsole = isRunning && !isProvisioning && !isSuspended;
               const isChecked = selectedIds.includes(nv.id);
               const endpoint = `${nv.host}:${nv.sshPort}`;
               return (
@@ -621,7 +672,7 @@ export default function NatVpsDashboardPage() {
                       )}
                     >
                       <span className={cn("w-1.5 h-1.5 rounded-full", isRunning ? "bg-emerald-400 animate-pulse" : isProvisioning ? "bg-cyan-400 animate-ping" : isSuspended ? "bg-rose-400" : "bg-zinc-500")} />
-                      {isSuspended ? "SUSPENDED" : isProvisioning ? "BUILDING" : isRunning ? "ONLINE" : nv.status}
+                      {isSuspended ? "SUSPENDED" : isProvisioning ? transitionStage : isRunning ? "ONLINE" : nv.status}
                     </span>
                   </div>
 
@@ -656,25 +707,39 @@ export default function NatVpsDashboardPage() {
                       <button
                         onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
                         disabled={!!busyAction || isProvisioning}
-                        title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
+                        title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
                         className={cn(
                           "px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                           isRunning
                             ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                            : isProvisioning
+                            ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-400"
                             : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                         )}
                       >
-                        {isRunning ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                        <span>{isRunning ? "Stop" : "Start"}</span>
+                        {isRunning ? <Square className="w-3.5 h-3.5" /> : isProvisioning ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                        <span>{isRunning ? "Stop" : isProvisioning ? transitionBtnLabel : "Start"}</span>
                       </button>
                     )}
-                    <Link
-                      href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
-                      className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      <Terminal className="w-3.5 h-3.5" />
-                      <span>Console</span>
-                    </Link>
+                    {canConsole ? (
+                      <Link
+                        href={`/dashboard/nat-vps/${nv.id}?tab=terminal`}
+                        className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold inline-flex items-center gap-1.5"
+                      >
+                        <Terminal className="w-3.5 h-3.5" />
+                        <span>Console</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : "Container must be online"}
+                        className="px-3.5 py-2 rounded-xl border border-cyan-500/20 bg-cyan-500/5 text-cyan-400/50 text-xs font-bold inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
+                      >
+                        <Terminal className="w-3.5 h-3.5" />
+                        <span>Console</span>
+                      </button>
+                    )}
                     <Link
                       href={`/dashboard/nat-vps/${nv.id}`}
                       className={cn("px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5", isDark ? "border-white/[0.1] bg-white/[0.04] text-white" : "border-slate-200 bg-white text-slate-700")}

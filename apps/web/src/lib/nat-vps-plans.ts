@@ -332,3 +332,26 @@ export function calculateNatVpsPrice(planCode: string, storageGb: number, bandwi
     extraBandwidthCost,
   };
 }
+
+export type NatVpsTransitionStage =
+  | 'BUILDING'
+  | 'REINSTALLING'
+  | 'STARTING'
+  | 'RESTARTING'
+  | 'UPGRADING';
+
+export function resolveNatVpsTransitionStage(
+  status: string,
+  podReady: boolean,
+  latestLogAction?: string | null
+): NatVpsTransitionStage | null {
+  const isTransitional = status === 'PROVISIONING' || (status === 'RUNNING' && !podReady);
+  if (!isTransitional) return null;
+  const act = String(latestLogAction || '').toUpperCase();
+  if (act === 'REINSTALL') return 'REINSTALLING';
+  if (act === 'START') return 'STARTING';
+  if (act === 'RESTART') return 'RESTARTING';
+  if (act === 'SCALE' || act === 'UPGRADE') return 'UPGRADING';
+  if (status === 'RUNNING' && !podReady) return 'STARTING';
+  return 'BUILDING';
+}
