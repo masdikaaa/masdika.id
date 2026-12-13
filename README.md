@@ -660,8 +660,21 @@ Setiap commit baru ke branch `master` diverifikasi secara ketat melalui 9 gerban
 masdika.id/
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml             # Pipeline CI/CD 9-Tahap DevSecOps & GitOps
+│       ├── deploy.yml             # Pipeline CI/CD 9-Tahap DevSecOps & GitOps
+│       └── nat-vps-images.yml     # Build & Push 19 Pre-Built NAT VPS OS Images ke Docker Hub (PENTING)
 ├── .gitleaks.toml                 # Konfigurasi Deteksi Kebocoran Secret GitLeaks
+├── docker/
+│   └── nat-vps/                   # Dockerfile Pre-Built NAT VPS OS Images — JANGAN DIHAPUS (dipakai nat-vps-images.yml)
+│       ├── Dockerfile.apk         # Template OS berbasis Alpine (apk)
+│       ├── Dockerfile.apt         # Template OS berbasis Ubuntu & Debian (apt)
+│       ├── Dockerfile.dnf         # Template OS berbasis AlmaLinux, Rocky, CentOS Stream, & Fedora (dnf)
+│       └── Dockerfile.pacman      # Template OS berbasis Arch Linux (pacman)
+├── docs/
+│   └── infra/
+│       └── managed-db/            # Manifest Infra Cluster Managed Database — JANGAN DIHAPUS
+│           ├── cert-manager-issuer.yaml # ClusterIssuer Let's Encrypt untuk TLS Web DB Panel
+│           ├── pgadmin.yaml       # Deployment, Service & Ingress pgAdmin (pgadmin.db.masdika.id)
+│           └── phpmyadmin.yaml    # ConfigMap, Deployment & Ingress phpMyAdmin (pma.db.masdika.id)
 ├── apps/
 │   └── web/                      # Aplikasi Utama Next.js 16 (Web & API)
 │       ├── src/
@@ -727,6 +740,10 @@ masdika.id/
 ├── package.json                  # Workspace monorepo root & script runners
 └── README.md                     # Dokumentasi teknis sistem
 ```
+
+> **⚠️ Catatan Direktori Penting (Jangan Dihapus):**
+> - `docker/nat-vps/` berisi blueprint build image OS NAT VPS (`Dockerfile.{apt,dnf,apk,pacman}`) yang dipakai aktif oleh GitHub Actions workflow `.github/workflows/nat-vps-images.yml` untuk membangun seluruh image `andikaferdialvianto/nat-vps:*` di Docker Hub.
+> - `docs/infra/managed-db/` berisi manifest Kubernetes produksi untuk panel Web Admin Managed Database (`pgadmin.db.masdika.id`, `pma.db.masdika.id`) serta `ClusterIssuer` Let's Encrypt (`letsencrypt-prod`) pada klaster Kubernetes Managed DB.
 
 ---
 
