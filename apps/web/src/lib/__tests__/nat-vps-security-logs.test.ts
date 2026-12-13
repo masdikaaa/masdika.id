@@ -56,6 +56,7 @@ import { resolveNatVpsTransitionStage } from '../nat-vps-plans';
 import {
   allocateNatVpsNodePortTx,
   checkNatVpsCapacity,
+  computeNatVpsNetRateKbps,
   generateNatVpsSshKeyPair,
   parseAndValidateSshPublicKey,
   releaseNatVpsNodePortReservation,
@@ -216,5 +217,15 @@ describe('NAT VPS Concurrency-Safe NodePort & Capacity Allocation', () => {
     expect(resolveNatVpsTransitionStage('PROVISIONING', false, 'CREATE')).toBe('BUILDING');
     expect(resolveNatVpsTransitionStage('RUNNING', true, 'START')).toBeNull();
     expect(resolveNatVpsTransitionStage('STOPPED', false, 'STOP')).toBeNull();
+  });
+
+  it('computes accurate Kbps network throughput from kernel uptime & eth0 byte counters', () => {
+    // 6,022,002 bytes over 0.51 seconds (510 ms) -> ~94,462.8 Kbps (~94.46 Mbps)
+    expect(computeNatVpsNetRateKbps(99_273_938, 105_295_940, 127_131_950, 127_132_460)).toBe(94462.8);
+    // 100 Mbps symmetric over 4 seconds = 50,000,000 bytes
+    expect(computeNatVpsNetRateKbps(1000, 50_001_000, 10_000, 14_000)).toBe(100000);
+    // Guard against pod counter reset (cur < prev) and invalid/zero intervals
+    expect(computeNatVpsNetRateKbps(5_000_000, 12_000, 10_000, 14_000)).toBe(0);
+    expect(computeNatVpsNetRateKbps(1000, 5000, 10_000, 10_000)).toBe(0);
   });
 });

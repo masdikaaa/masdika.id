@@ -722,12 +722,13 @@ export async function applyNatVpsResources(
   ].join('\n');
   const bootScript = buildNatVpsBootstrapScript(vps.osTemplate);
   const bwMbps = Math.max(100, Number(vps.bandwidthMbps || 100));
+  const burstKb = Math.max(512, bwMbps * 8);
   const tcScript = [
     'apk add --no-cache -q iproute2 >/dev/null 2>&1 || true',
-    `tc qdisc replace dev eth0 root tbf rate ${bwMbps}mbit burst 256k latency 50ms || true`,
+    `tc qdisc replace dev eth0 root tbf rate ${bwMbps}mbit burst ${burstKb}k latency 50ms mtu 64kb || true`,
     'tc qdisc del dev eth0 ingress 2>/dev/null || true',
     'if tc qdisc add dev eth0 handle ffff: ingress 2>/dev/null; then',
-    `  tc filter add dev eth0 parent ffff: matchall police rate ${bwMbps}mbit burst 256k drop 2>/dev/null || tc filter add dev eth0 parent ffff: protocol ip prio 1 u32 match u32 0 0 police rate ${bwMbps}mbit burst 256k drop flowid :1 || true`,
+    `  tc filter add dev eth0 parent ffff: matchall police rate ${bwMbps}mbit burst ${burstKb}k drop 2>/dev/null || tc filter add dev eth0 parent ffff: protocol ip prio 1 u32 match u32 0 0 police rate ${bwMbps}mbit burst ${burstKb}k drop flowid :1 || true`,
     'fi',
   ].join('\n');
 
@@ -1487,16 +1488,48 @@ export async function getNatVpsPodStatus(vps: {
   }
 }
 
-export async function getNatVpsMetrics(vps: {
-  subdomain: string;
-  cpuShares: number;
-  memoryMb: number;
-  storageGb: number;
-  k8sNamespace?: string | null;
-}) {
+/**
+ * Computes network throughput in Kbps between two pod kernel counter snapshots.
+ */
+export function computeNatVpsNetRateKbps(
+  prevBytes: number,
+  curBytes: number,
+  prevTimeMs: number,
+  curTimeMs: number
+): number {
+  if (!Number.isFinite(prevBytes) || !Number.isFinite(curBytes) || curBytes <= prevBytes) return 0;
+  if (!Number.isFinite(prevTimeMs) || !Number.isFinite(curTimeMs) || curTimeMs <= prevTimeMs) return 0;
+  const secs = Math.max(0.1, (curTimeMs - prevTimeMs) / 1000);
+  return Number((((curBytes - prevBytes) * 8) / 1000 / secs).toFixed(1));
+}
+
+function parseProcNetLine(raw: string): { kernelTimeMs: number; rxBytes: number; txBytes: number } {
+  const parts = raw.trim().split(/\s+/);
+  const kernelSec = parseFloat(parts[0] || '0');
+  const rxBytes = parseInt(parts[1] || '0', 10) || 0;
+  const txBytes = parseInt(parts[2] || '0', 10) || 0;
+  return {
+    kernelTimeMs: Number.isFinite(kernelSec) && kernelSec > 0 ? Math.round(kernelSec * 1000) : 0,
+    rxBytes,
+    txBytes,
+  };
+}
+
+export async function getNatVpsMetrics(
+  vps: {
+    subdomain: string;
+    cpuShares: number;
+    memoryMb: number;
+    storageGb: number;
+    bandwidthMbps?: number | null;
+    k8sNamespace?: string | null;
+  },
+  options?: { sampleWindowMs?: number }
+) {
   const cfg = await getNatVpsClusterConfig();
   const { coreApi, customApi } = await getNatVpsK8sClients();
   const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+  const bandwidthMbps = Math.max(100, Number(vps.bandwidthMbps || 100));
 
   const podsRes: any = await (coreApi as any).listNamespacedPod({
     namespace,
@@ -1517,6 +1550,10 @@ export async function getNatVpsMetrics(vps: {
       diskPercent: 0,
       rxBytes: 0,
       txBytes: 0,
+      networkRxKbps: 0,
+      networkTxKbps: 0,
+      kernelTimeMs: 0,
+      bandwidthMbps,
     };
   }
 
@@ -1543,24 +1580,54 @@ export async function getNatVpsMetrics(vps: {
   let diskUsedGb = 0;
   let rxBytes = 0;
   let txBytes = 0;
+  let networkRxKbps = 0;
+  let networkTxKbps = 0;
+  let kernelTimeMs = 0;
   try {
+    const sampleWindowMs =
+      options?.sampleWindowMs && options.sampleWindowMs > 0
+        ? Math.min(2000, Math.max(250, Math.round(options.sampleWindowMs)))
+        : 0;
+    const sleepSec = (sampleWindowMs / 1000).toFixed(2);
+    // Prioritize eth0 (pod primary CNI interface) and fallback to first non-loopback/virtual-bridge interface.
+    const netSampleCmd =
+      'awk \'NR==FNR{u=$1;next} FNR>2{gsub(/:/," "); if($1=="eth0"){e=u" "$2" "$10; exit} if(!f && $1 !~ /^(lo|docker|br-|veth|tunl|sit|ip6tnl|dummy)/){f=u" "$2" "$10}} END{if(e) print e; else if(f) print f; else print "0 0 0"}\' /proc/uptime /proc/net/dev 2>/dev/null';
     const cgroupMemExpr =
       'if [ -r /sys/fs/cgroup/memory.current ]; then cur=$(cat /sys/fs/cgroup/memory.current); inact=$(awk \'/^inactive_file /{print $2}\' /sys/fs/cgroup/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then cur=$(cat /sys/fs/cgroup/memory/memory.usage_in_bytes); inact=$(awk \'/^total_inactive_file /{print $2}\' /sys/fs/cgroup/memory/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); else echo 0; fi';
-    const { stdout } = await execNatVpsCommand(
-      vps,
-      `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; awk 'NR>2 && $1 !~ /^lo:/{gsub(/:/," "); print $2, $10; exit}' /proc/net/dev 2>/dev/null; ${cgroupMemExpr}`
-    );
+    const probeCmd =
+      sampleWindowMs > 0
+        ? `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; ${cgroupMemExpr}; ${netSampleCmd}; sleep ${sleepSec}; ${netSampleCmd}`
+        : `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; ${cgroupMemExpr}; ${netSampleCmd}`;
+    const { stdout } = await execNatVpsCommand(vps, probeCmd);
     const lines = stdout.trim().split('\n');
     const diskKb = parseInt(lines[0] || '0', 10);
     if (!isNaN(diskKb)) diskUsedGb = Number(((diskKb * 1024) / (1024 * 1024 * 1024)).toFixed(2));
-    const netParts = (lines[1] || '').trim().split(/\s+/);
-    if (netParts.length >= 2) {
-      rxBytes = parseInt(netParts[0] || '0', 10) || 0;
-      txBytes = parseInt(netParts[1] || '0', 10) || 0;
-    }
-    const cgroupMemMb = parseInt(lines[2] || '0', 10);
+    const cgroupMemMb = parseInt(lines[1] || '0', 10);
     if (memoryUsedMb === 0 && !isNaN(cgroupMemMb) && cgroupMemMb > 0) {
       memoryUsedMb = Math.min(vps.memoryMb, cgroupMemMb);
+    }
+    const sample1 = parseProcNetLine(lines[2] || '');
+    const sample2 = lines[3] ? parseProcNetLine(lines[3]) : null;
+    if (sample2 && sample2.kernelTimeMs > sample1.kernelTimeMs) {
+      rxBytes = sample2.rxBytes;
+      txBytes = sample2.txBytes;
+      kernelTimeMs = sample2.kernelTimeMs;
+      networkRxKbps = computeNatVpsNetRateKbps(
+        sample1.rxBytes,
+        sample2.rxBytes,
+        sample1.kernelTimeMs,
+        sample2.kernelTimeMs
+      );
+      networkTxKbps = computeNatVpsNetRateKbps(
+        sample1.txBytes,
+        sample2.txBytes,
+        sample1.kernelTimeMs,
+        sample2.kernelTimeMs
+      );
+    } else {
+      rxBytes = sample1.rxBytes;
+      txBytes = sample1.txBytes;
+      kernelTimeMs = sample1.kernelTimeMs;
     }
   } catch {
     // pod exec optional
@@ -1586,6 +1653,10 @@ export async function getNatVpsMetrics(vps: {
     diskPercent,
     rxBytes,
     txBytes,
+    networkRxKbps,
+    networkTxKbps,
+    kernelTimeMs,
+    bandwidthMbps,
   };
 }
 

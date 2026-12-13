@@ -43,7 +43,7 @@ export const dynamic = 'force-dynamic';
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -98,10 +98,11 @@ export async function GET(
       await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } }).catch(() => {});
     }
 
+    const isMonitoringPoll = req.nextUrl.searchParams.get('monitoring') === '1';
     const expectedPublicIp = vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24';
     const [metrics, enrichedDomains] = await Promise.all([
       resolvedStatus === 'RUNNING' && podLive?.podReady
-        ? getNatVpsMetrics(vps).catch(() => null)
+        ? getNatVpsMetrics(vps, { sampleWindowMs: isMonitoringPoll ? 500 : 0 }).catch(() => null)
         : Promise.resolve(null),
       Promise.all(
         (vps.domains || []).map(async (dom) => {

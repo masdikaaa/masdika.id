@@ -61,6 +61,20 @@ import { toast } from "sonner";
 type TabId = "overview" | "monitoring" | "domains" | "ports" | "security" | "logs" | "terminal";
 const VALID_TABS: readonly TabId[] = ["overview", "monitoring", "domains", "ports", "security", "logs", "terminal"];
 
+function formatBitrate(kbps: number): string {
+  if (!Number.isFinite(kbps) || kbps <= 0) return "0 Kbps";
+  if (kbps >= 1000) return `${(kbps / 1000).toFixed(2)} Mbps`;
+  return `${kbps.toFixed(1)} Kbps`;
+}
+
+function formatTransferBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const val = bytes / 1024 ** idx;
+  return `${val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2)} ${units[idx]}`;
+}
+
 export default function NatVpsDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -155,7 +169,8 @@ export default function NatVpsDetailPage() {
       return;
     }
     try {
-      const res = await fetch(`/api/user/nat-vps/${vpsId}`);
+      const monitoringQuery = activeTab === "monitoring" ? "?monitoring=1" : "";
+      const res = await fetch(`/api/user/nat-vps/${vpsId}${monitoringQuery}`);
       const json = await res.json();
       if (!res.ok) {
         toast.error(json.error || "Failed to load NAT VPS details");
@@ -173,24 +188,32 @@ export default function NatVpsDetailPage() {
         return;
       }
       setVps(data);
-      if (!upgradePlanId && data.planName) setUpgradePlanId(data.planName);
-      if (data.storageGb) setUpgradeStorageGb((prev) => Math.max(prev, data.storageGb));
-      if (data.bandwidthMbps) setUpgradeBandwidthMbps((prev) => Math.max(prev, data.bandwidthMbps));
-      if (!reinstallOsId && data.osTemplates?.length) setReinstallOsId(data.osTemplates[0].id);
 
       if (data.metrics) {
         const nowTs = Date.now();
         const curRx = Number(data.metrics.rxBytes || 0);
         const curTx = Number(data.metrics.txBytes || 0);
+        const curKernelMs = Number(data.metrics.kernelTimeMs || 0);
         const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         setMetricsHistory((prev) => {
           const last = prev[prev.length - 1];
           let rxKbps = Number(data.metrics.networkRxKbps || 0);
           let txKbps = Number(data.metrics.networkTxKbps || 0);
-          if (last && last._ts && nowTs > last._ts) {
-            const secs = Math.max(1, (nowTs - last._ts) / 1000);
-            rxKbps = Number((Math.max(0, curRx - Number(last._rx || 0)) * 8 / 1000 / secs).toFixed(1));
-            txKbps = Number((Math.max(0, curTx - Number(last._tx || 0)) * 8 / 1000 / secs).toFixed(1));
+          const countersContinuous =
+            Boolean(last) &&
+            curRx >= Number(last?._rx || 0) &&
+            curTx >= Number(last?._tx || 0);
+          if (countersContinuous && last) {
+            const hasKernelDelta = curKernelMs > 0 && Number(last._kernelMs || 0) > 0 && curKernelMs > Number(last._kernelMs);
+            if (hasKernelDelta) {
+              const secs = Math.max(0.25, (curKernelMs - Number(last._kernelMs)) / 1000);
+              rxKbps = Number((((curRx - Number(last._rx || 0)) * 8) / 1000 / secs).toFixed(1));
+              txKbps = Number((((curTx - Number(last._tx || 0)) * 8) / 1000 / secs).toFixed(1));
+            } else if (last._ts && nowTs > last._ts) {
+              const secs = Math.max(1, (nowTs - last._ts) / 1000);
+              rxKbps = Number((((curRx - Number(last._rx || 0)) * 8) / 1000 / secs).toFixed(1));
+              txKbps = Number((((curTx - Number(last._tx || 0)) * 8) / 1000 / secs).toFixed(1));
+            }
           }
           const next = [
             ...prev,
@@ -202,12 +225,15 @@ export default function NatVpsDetailPage() {
               diskPct: data.metrics.diskPercent ?? 0,
               rxKbps,
               txKbps,
+              rxMbps: Number((rxKbps / 1000).toFixed(2)),
+              txMbps: Number((txKbps / 1000).toFixed(2)),
               _rx: curRx,
               _tx: curTx,
+              _kernelMs: curKernelMs,
               _ts: nowTs,
             },
           ];
-          return next.slice(-20);
+          return next.slice(-24);
         });
       }
     } catch {
@@ -215,7 +241,7 @@ export default function NatVpsDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [vpsId, upgradePlanId, reinstallOsId, actionLoading, rebuildGuardUntil]);
+  }, [vpsId, activeTab, actionLoading, rebuildGuardUntil]);
 
   const isBuildingState = Boolean(vps && (vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false)));
   const hasPendingDomains = Boolean(
@@ -638,7 +664,12 @@ export default function NatVpsDetailPage() {
               </button>
 
               <button
-                onClick={() => setShowUpgradeModal(true)}
+                onClick={() => {
+                  setUpgradePlanId((prev) => prev || vps.planName || "");
+                  setUpgradeStorageGb((prev) => Math.max(prev, vps.storageGb || 10));
+                  setUpgradeBandwidthMbps((prev) => Math.max(prev, vps.bandwidthMbps || 100));
+                  setShowUpgradeModal(true);
+                }}
                 disabled={!!actionLoading || isProvisioning}
                 title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                 className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
@@ -648,7 +679,10 @@ export default function NatVpsDetailPage() {
               </button>
 
               <button
-                onClick={() => setShowReinstallModal(true)}
+                onClick={() => {
+                  setReinstallOsId((prev) => prev || vps.osTemplates?.[0]?.id || "");
+                  setShowReinstallModal(true);
+                }}
                 disabled={!!actionLoading || isProvisioning}
                 title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                 className={cn("h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap", isDark ? "border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-200 bg-white text-slate-700")}
@@ -700,7 +734,10 @@ export default function NatVpsDetailPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowReinstallModal(true)}
+                onClick={() => {
+                  setReinstallOsId((prev) => prev || vps.osTemplates?.[0]?.id || "");
+                  setShowReinstallModal(true);
+                }}
                 className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs shrink-0 cursor-pointer"
               >
                 Reinstall OS
@@ -977,7 +1014,10 @@ export default function NatVpsDetailPage() {
       )}
 
       {/* TAB: MONITORING & BANDWIDTH */}
-      {activeTab === "monitoring" && (
+      {activeTab === "monitoring" && (() => {
+        const useMbpsChart = metricsHistory.some((m) => Number(m.rxKbps || 0) >= 1000 || Number(m.txKbps || 0) >= 1000);
+        const planBwMbps = vps.bandwidthMbps || 100;
+        return (
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className={cardClass}>
@@ -988,6 +1028,9 @@ export default function NatVpsDetailPage() {
               <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
                 {currentMetrics.cpuPercent ?? 0}%
               </p>
+              <p className="text-[11px] text-zinc-500 mt-1">
+                {currentMetrics.cpuMillicores ?? 0}m / {Math.round((vps.cpuShares || 1) * 1000)}m ({vps.cpuShares} vCPU)
+              </p>
             </div>
             <div className={cardClass}>
               <div className="flex items-center justify-between text-xs">
@@ -996,6 +1039,9 @@ export default function NatVpsDetailPage() {
               </div>
               <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
                 {currentMetrics.memoryUsedMb ?? 0} <span className="text-xs font-normal text-zinc-500">/ {vps.memoryMb} MB</span>
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-1">
+                {currentMetrics.memoryPercent ?? 0}% allocated RAM
               </p>
             </div>
             <div className={cardClass}>
@@ -1006,14 +1052,20 @@ export default function NatVpsDetailPage() {
               <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
                 {currentMetrics.diskPercent ?? 0}% <span className="text-xs font-normal text-zinc-500">of {vps.storageGb} GB</span>
               </p>
+              <p className="text-[11px] text-zinc-500 mt-1">
+                {currentMetrics.diskUsedGb ?? 0} GB used on root volume
+              </p>
             </div>
             <div className={cardClass}>
               <div className="flex items-center justify-between text-xs">
                 <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Bandwidth RX / TX</span>
                 <Activity className="w-4 h-4 text-cyan-400" />
               </div>
-              <p className={cn("text-xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
-                {liveNetRate.rxKbps} / {liveNetRate.txKbps} <span className="text-xs font-normal text-zinc-500">Kbps</span>
+              <p className={cn("text-lg sm:text-xl font-bold mt-2 leading-tight", isDark ? "text-white" : "text-slate-900")}>
+                {formatBitrate(liveNetRate.rxKbps)} <span className="text-xs font-normal text-zinc-500">/</span> {formatBitrate(liveNetRate.txKbps)}
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-1 truncate">
+                Cap: {planBwMbps} Mbps • Total {formatTransferBytes(Number(currentMetrics.rxBytes || 0))} / {formatTransferBytes(Number(currentMetrics.txBytes || 0))}
               </p>
             </div>
           </div>
@@ -1023,7 +1075,7 @@ export default function NatVpsDetailPage() {
               <h3 className={cn("text-sm font-bold mb-4", isDark ? "text-white" : "text-slate-900")}>CPU &amp; Memory Utilization (%)</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
+                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 12, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
                     <XAxis dataKey="time" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
@@ -1036,23 +1088,51 @@ export default function NatVpsDetailPage() {
             </div>
 
             <div className={cardClass}>
-              <h3 className={cn("text-sm font-bold mb-4", isDark ? "text-white" : "text-slate-900")}>Network Bandwidth Traffic (Kbps RX / TX)</h3>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  Network Bandwidth Traffic ({useMbpsChart ? "Mbps" : "Kbps"} RX / TX)
+                </h3>
+                <span className={cn(
+                  "px-2 py-0.5 rounded-md border text-[11px] font-semibold font-mono shrink-0",
+                  isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                )}>
+                  Limit: {planBwMbps} Mbps
+                </span>
+              </div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
                     <XAxis dataKey="time" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
-                    <YAxis tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
-                    <Tooltip contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }} />
-                    <Area type="monotone" dataKey="rxKbps" name="Inbound (RX Kbps)" stroke="#38bdf8" fill="#38bdf8" fillOpacity={0.2} />
-                    <Area type="monotone" dataKey="txKbps" name="Outbound (TX Kbps)" stroke="#a855f7" fill="#a855f7" fillOpacity={0.15} />
+                    <YAxis width={48} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }}
+                      formatter={(val: any, name: any) => [`${val} ${useMbpsChart ? "Mbps" : "Kbps"}`, String(name || "")]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey={useMbpsChart ? "rxMbps" : "rxKbps"}
+                      name={useMbpsChart ? "Inbound (RX Mbps)" : "Inbound (RX Kbps)"}
+                      stroke="#38bdf8"
+                      fill="#38bdf8"
+                      fillOpacity={0.2}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey={useMbpsChart ? "txMbps" : "txKbps"}
+                      name={useMbpsChart ? "Outbound (TX Mbps)" : "Outbound (TX Kbps)"}
+                      stroke="#a855f7"
+                      fill="#a855f7"
+                      fillOpacity={0.15}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB: DOMAINS & WEB ROUTES */}
       {activeTab === "domains" && (
