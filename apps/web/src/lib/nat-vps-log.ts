@@ -12,7 +12,8 @@ export type NatVpsLogAction =
   | 'PASSWORD_CHANGE'
   | 'SSH_KEY_ADD'
   | 'SSH_KEY_REMOVE'
-  | 'SSH_AUTH_MODE';
+  | 'SSH_AUTH_MODE'
+  | 'FIREWALL_UPDATE';
 
 export async function recordNatVpsLog(params: {
   natVpsId: number;

@@ -62,6 +62,7 @@ export async function GET(
         portForwards: { orderBy: { createdAt: 'asc' } },
         domains: { orderBy: { createdAt: 'asc' } },
         sshKeys: { orderBy: { createdAt: 'desc' } },
+        firewallRules: { orderBy: [{ direction: 'asc' }, { id: 'asc' }] },
         logs: {
           where: { createdAt: { gte: thirtyDaysAgo } },
           orderBy: { createdAt: 'desc' },

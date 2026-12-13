@@ -1450,6 +1450,7 @@ model ObjectStorageService {
   suspendReason       String?
   terminationDate     DateTime?
   disablePasswordAuth Boolean   @default(false)
+  firewallEnabled     Boolean   @default(false)
 
   // Physical / Infrastructure Reference
   node            String?   @default("rustfs-customer")
@@ -1609,6 +1610,7 @@ model EmailService {
   suspendReason       String?
   terminationDate     DateTime?
   disablePasswordAuth Boolean   @default(false)
+  firewallEnabled     Boolean   @default(false)
 
   // Physical / Infrastructure Reference
   node            String?   @default("kumomta-dovecot")
@@ -1855,6 +1857,7 @@ model NatVpsService {
   suspendReason       String?
   terminationDate     DateTime?
   disablePasswordAuth Boolean   @default(false)
+  firewallEnabled     Boolean   @default(false)
 
   // Kubernetes Metadata
   k8sNamespace    String    @default("nat-vps")
@@ -1870,6 +1873,7 @@ model NatVpsService {
   domains         NatVpsDomain[]
   sshKeys         NatVpsSshKey[]
   logs            NatVpsLog[]
+  firewallRules   NatVpsFirewallRule[]
 
   @@index([userId])
   @@index([status])
@@ -1920,7 +1924,7 @@ model NatVpsSshKey {
 model NatVpsLog {
   id        Int           @id @default(autoincrement())
   natVpsId  Int
-  action    String        // "CREATE", "START", "STOP", "RESTART", "REINSTALL", "SCALE", "SUSPEND", "UNSUSPEND", "PASSWORD_CHANGE", "SSH_KEY_ADD", "SSH_KEY_REMOVE", "SSH_AUTH_MODE"
+  action    String        // "CREATE", "START", "STOP", "RESTART", "REINSTALL", "SCALE", "SUSPEND", "UNSUSPEND", "PASSWORD_CHANGE", "SSH_KEY_ADD", "SSH_KEY_REMOVE", "SSH_AUTH_MODE", "FIREWALL_UPDATE"
   actor     String        @default("USER") // "USER" | "ADMIN" | "SYSTEM"
   status    String        @default("SUCCESS") // "SUCCESS" | "FAILED"
   detail    String?       @db.Text
@@ -1928,6 +1932,23 @@ model NatVpsLog {
   natVps    NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
 
   @@index([natVpsId, createdAt])
+}
+
+model NatVpsFirewallRule {
+  id        Int           @id @default(autoincrement())
+  natVpsId  Int
+  direction String        @default("in")     // "in" | "out"
+  action    String        @default("ACCEPT") // "ACCEPT" | "DROP"
+  protocol  String        @default("tcp")    // "tcp" | "udp" | "any"
+  portRange String?                          // e.g. "22", "80:443", "80,443", null for ALL
+  cidr      String?                          // e.g. "1.2.3.4/32", "10.0.0.0/24", null for 0.0.0.0/0
+  comment   String?
+  enabled   Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  natVps    NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
+
+  @@index([natVpsId, direction])
 }
 
 

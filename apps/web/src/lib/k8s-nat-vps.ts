@@ -11,6 +11,10 @@ import {
 } from './nat-vps-plans';
 import { SYSTEMCTL_SHIM_B64 } from './nat-vps-systemctl';
 import {
+  buildNatVpsFirewallNetworkPolicy,
+  type NatVpsFirewallRuleRecord,
+} from './nat-vps-firewall';
+import {
   DF_SHIM_B64,
   FREE_SHIM_B64,
   LSCPU_SHIM_B64,
@@ -548,14 +552,25 @@ async function ensureNamespaceAndNetworkPolicy(coreApi: k8s.CoreV1Api, netApi: k
     }).catch(() => {});
   }
 
-  // Zero-trust egress policy: allow DNS + public internet, block cluster internal/metadata networks
+  // Zero-trust egress policy: allow DNS + public internet, block cluster internal/metadata networks.
+  // Pods with custom outbound firewall rules carry label nat-vps/custom-egress=true and enforce
+  // both RFC1918 blocking and their custom egress rules in their dedicated NetworkPolicy.
   const policyName = 'nat-vps-isolation';
   const policyBody: k8s.V1NetworkPolicy = {
     apiVersion: 'networking.k8s.io/v1',
     kind: 'NetworkPolicy',
     metadata: { name: policyName, namespace },
     spec: {
-      podSelector: { matchLabels: { 'app.kubernetes.io/part-of': 'masdika-nat-vps' } },
+      podSelector: {
+        matchLabels: { 'app.kubernetes.io/part-of': 'masdika-nat-vps' },
+        matchExpressions: [
+          {
+            key: 'nat-vps/custom-egress',
+            operator: 'NotIn',
+            values: ['true'],
+          },
+        ],
+      },
       policyTypes: ['Egress'],
       egress: [
         {
@@ -590,7 +605,11 @@ async function ensureNamespaceAndNetworkPolicy(coreApi: k8s.CoreV1Api, netApi: k
     await (netApi as any).createNamespacedNetworkPolicy({ namespace, body: policyBody }).catch(() => {});
   } else {
     const existingEgress = existingPolicy?.spec?.egress || existingPolicy?.body?.spec?.egress;
-    if (JSON.stringify(existingEgress) !== JSON.stringify(policyBody.spec?.egress)) {
+    const existingSelector = existingPolicy?.spec?.podSelector || existingPolicy?.body?.spec?.podSelector;
+    if (
+      JSON.stringify(existingEgress) !== JSON.stringify(policyBody.spec?.egress) ||
+      JSON.stringify(existingSelector) !== JSON.stringify(policyBody.spec?.podSelector)
+    ) {
       await (netApi as any)
         .replaceNamespacedNetworkPolicy({ name: policyName, namespace, body: policyBody })
         .catch(() => {});
@@ -612,15 +631,40 @@ export async function applyNatVpsResources(
     bandwidthMbps?: number | null;
     status: string;
     disablePasswordAuth?: boolean;
+    firewallEnabled?: boolean;
     k8sNamespace?: string | null;
   },
-  options?: { cleanReinstall?: boolean; resetRootfs?: boolean; sshKeys?: string[] }
+  options?: {
+    cleanReinstall?: boolean;
+    resetRootfs?: boolean;
+    sshKeys?: string[];
+    firewallRules?: NatVpsFirewallRuleRecord[];
+  }
 ) {
   const cfg = await getNatVpsClusterConfig();
   const { coreApi, appsApi, netApi } = await getNatVpsK8sClients();
   const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
 
   await ensureNamespaceAndNetworkPolicy(coreApi, netApi, namespace);
+
+  let fwRules: NatVpsFirewallRuleRecord[] = options?.firewallRules || [];
+  let effectiveFwEnabled = Boolean(vps.firewallEnabled);
+  if (!options?.firewallRules && typeof (prisma as any)?.natVpsFirewallRule?.findMany === 'function') {
+    const [svcRow, ruleRows] = await Promise.all([
+      vps.firewallEnabled === undefined
+        ? prisma.natVpsService
+            .findUnique({ where: { id: vps.id }, select: { firewallEnabled: true } })
+            .catch(() => null)
+        : Promise.resolve(null),
+      prisma.natVpsFirewallRule
+        .findMany({ where: { natVpsId: vps.id }, orderBy: [{ id: 'asc' }] })
+        .catch(() => []),
+    ]);
+    if (svcRow) effectiveFwEnabled = Boolean(svcRow.firewallEnabled);
+    fwRules = ruleRows;
+  }
+  const hasCustomEgress =
+    effectiveFwEnabled && fwRules.some((r) => r.enabled && r.direction === 'out');
 
   const depName = `nat-${vps.subdomain}`;
   const pvcName = `nat-pvc-${vps.subdomain}`;
@@ -810,6 +854,7 @@ export async function applyNatVpsResources(
             'nat-vps/id': String(vps.id),
             'nat-vps/subdomain': vps.subdomain,
             'app.kubernetes.io/part-of': 'masdika-nat-vps',
+            ...(hasCustomEgress ? { 'nat-vps/custom-egress': 'true' } : {}),
           },
           annotations: {
             'masdika.id/restarted-at': new Date().toISOString(),
@@ -949,7 +994,110 @@ export async function applyNatVpsResources(
 
   await upsertNamespacedService(coreApi, namespace, sshSvcName, sshSvcBody);
 
+  await syncNatVpsFirewallNetworkPolicy(
+    { id: vps.id, subdomain: vps.subdomain, firewallEnabled: effectiveFwEnabled, k8sNamespace: namespace },
+    fwRules
+  ).catch(() => {});
+
   return { namespace, depName, pvcName, sshSvcName };
+}
+
+/**
+ * Applies or removes the Kubernetes host-level NetworkPolicy (`nat-fw-<subdomain>`)
+ * for a NAT VPS pod without restarting or modifying the guest container.
+ */
+export async function syncNatVpsFirewallNetworkPolicy(
+  vps: {
+    id: number;
+    subdomain: string;
+    firewallEnabled: boolean;
+    k8sNamespace?: string | null;
+    k8sDeployment?: string | null;
+  },
+  rules: NatVpsFirewallRuleRecord[]
+) {
+  const cfg = await getNatVpsClusterConfig();
+  const { coreApi, appsApi, netApi } = await getNatVpsK8sClients();
+  const namespace = vps.k8sNamespace || cfg.namespace || 'nat-vps';
+
+  await ensureNamespaceAndNetworkPolicy(coreApi, netApi, namespace);
+
+  const policyName = `nat-fw-${vps.subdomain}`;
+  const { policy, customEgress } = buildNatVpsFirewallNetworkPolicy(
+    { id: vps.id, subdomain: vps.subdomain, firewallEnabled: vps.firewallEnabled },
+    rules,
+    namespace
+  );
+
+  // Sync custom-egress label on running pod (metadata patch never restarts pod) and Deployment template
+  // only when the custom-egress label state differs from desired.
+  const depName = vps.k8sDeployment || `nat-${vps.subdomain}`;
+  try {
+    const depRes: any = await (appsApi as any).readNamespacedDeployment({ name: depName, namespace });
+    const tplLabels =
+      depRes?.spec?.template?.metadata?.labels ||
+      depRes?.body?.spec?.template?.metadata?.labels ||
+      {};
+    const currentlyCustom = tplLabels['nat-vps/custom-egress'] === 'true';
+    if (currentlyCustom !== customEgress) {
+      await (appsApi as any).patchNamespacedDeployment({
+        name: depName,
+        namespace,
+        body: [
+          customEgress
+            ? { op: 'add', path: '/spec/template/metadata/labels/nat-vps~1custom-egress', value: 'true' }
+            : { op: 'remove', path: '/spec/template/metadata/labels/nat-vps~1custom-egress' },
+        ],
+      });
+    }
+  } catch {
+    // Deployment optional if not created yet
+  }
+
+  try {
+    const podsRes: any = await (coreApi as any).listNamespacedPod({
+      namespace,
+      labelSelector: `nat-vps/subdomain=${vps.subdomain}`,
+    });
+    for (const pod of podsRes?.items || podsRes?.body?.items || []) {
+      const podName = pod?.metadata?.name;
+      if (!podName) continue;
+      const podCustom = pod?.metadata?.labels?.['nat-vps/custom-egress'] === 'true';
+      if (podCustom !== customEgress) {
+        await (coreApi as any).patchNamespacedPod({
+          name: podName,
+          namespace,
+          body: [
+            customEgress
+              ? { op: 'add', path: '/metadata/labels/nat-vps~1custom-egress', value: 'true' }
+              : { op: 'remove', path: '/metadata/labels/nat-vps~1custom-egress' },
+          ],
+        }).catch(() => {});
+      }
+    }
+  } catch {
+    // Pod metadata sync optional
+  }
+
+  if (!policy) {
+    await (netApi as any).deleteNamespacedNetworkPolicy({ name: policyName, namespace }).catch(() => {});
+    return { active: false, customEgress: false };
+  }
+
+  let existing: any = null;
+  try {
+    existing = await (netApi as any).readNamespacedNetworkPolicy({ name: policyName, namespace });
+  } catch {
+    existing = null;
+  }
+
+  if (existing) {
+    await (netApi as any).replaceNamespacedNetworkPolicy({ name: policyName, namespace, body: policy });
+  } else {
+    await (netApi as any).createNamespacedNetworkPolicy({ namespace, body: policy });
+  }
+
+  return { active: true, customEgress };
 }
 
 async function upsertNamespacedService(
@@ -1304,6 +1452,11 @@ export async function deleteNatVpsResources(vps: {
       await (netApi as any).deleteNamespacedIngress({ name: ing.metadata.name, namespace }).catch(() => {});
     }
   }
+
+  await (netApi as any).deleteNamespacedNetworkPolicy({
+    name: `nat-fw-${vps.subdomain}`,
+    namespace,
+  }).catch(() => {});
 
   await (coreApi as any).deleteNamespacedPersistentVolumeClaim({
     name: vps.k8sPvc || `nat-pvc-${vps.subdomain}`,

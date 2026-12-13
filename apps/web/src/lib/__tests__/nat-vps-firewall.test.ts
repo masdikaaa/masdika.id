@@ -1,0 +1,191 @@
+import { describe, it, expect } from 'vitest';
+import {
+  buildIpBlockWithExceptions,
+  buildNatVpsFirewallNetworkPolicy,
+  isCidrSubset,
+  NAT_VPS_RFC1918_EXCEPTIONS,
+  parseFirewallPortRange,
+  parseIpv4Cidr,
+  validateNatVpsFirewallInput,
+  type NatVpsFirewallRuleRecord,
+} from '../nat-vps-firewall';
+
+describe('NAT VPS Kubernetes Firewall Engine', () => {
+  it('canonicalizes IPv4 addresses and checks strict CIDR subsets accurately', () => {
+    expect(parseIpv4Cidr('203.0.113.5')?.normalized).toBe('203.0.113.5/32');
+    expect(parseIpv4Cidr('10.0.5.99/24')?.normalized).toBe('10.0.5.0/24');
+    expect(parseIpv4Cidr('999.0.0.1')).toBeNull();
+    expect(parseIpv4Cidr('1.2.3.4/33')).toBeNull();
+
+    expect(isCidrSubset('10.42.0.5/32', '10.0.0.0/8')).toBe(true);
+    expect(isCidrSubset('203.0.113.5/32', '0.0.0.0/0')).toBe(true);
+    expect(isCidrSubset('8.8.8.8/32', '10.0.0.0/8')).toBe(false);
+    expect(isCidrSubset('0.0.0.0/0', '10.0.0.0/8')).toBe(false);
+  });
+
+  it('builds Kubernetes ipBlock.except safely without invalid non-subset CIDRs', () => {
+    // Broad 0.0.0.0/0 includes RFC1918 and drop IP exceptions
+    const broad = buildIpBlockWithExceptions('0.0.0.0/0', [
+      ...NAT_VPS_RFC1918_EXCEPTIONS,
+      '45.155.205.10/32',
+    ]);
+    expect(broad).toEqual({
+      cidr: '0.0.0.0/0',
+      except: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '45.155.205.10/32'],
+    });
+
+    // Narrow public IP 8.8.8.8/32 must NOT include 10.0.0.0/8 in except (K8s API rejects non-subsets)
+    const specific = buildIpBlockWithExceptions('8.8.8.8/32', [
+      ...NAT_VPS_RFC1918_EXCEPTIONS,
+      '45.155.205.10/32',
+    ]);
+    expect(specific).toEqual({ cidr: '8.8.8.8/32' });
+
+    // Allowed CIDR equal to or inside a blocked CIDR must return null (omitted)
+    expect(buildIpBlockWithExceptions('192.168.1.0/24', NAT_VPS_RFC1918_EXCEPTIONS)).toBeNull();
+    expect(buildIpBlockWithExceptions('45.155.205.10/32', ['45.155.205.0/24'])).toBeNull();
+  });
+
+  it('parses ports and ranges and rejects unsafe or invalid inputs', () => {
+    expect(parseFirewallPortRange('80,443,8000:8010')).toEqual({
+      canonical: '80,443,8000-8010',
+      entries: [{ port: 80 }, { port: 443 }, { port: 8000, endPort: 8010 }],
+    });
+    expect(() => parseFirewallPortRange('9000-8000')).toThrow();
+    expect(() => parseFirewallPortRange('70000')).toThrow();
+
+    // Prevent outbound RFC1918 cluster internal whitelisting
+    expect(() =>
+      validateNatVpsFirewallInput({
+        direction: 'out',
+        action: 'ACCEPT',
+        protocol: 'tcp',
+        portRange: '5432',
+        cidr: '10.42.0.5',
+      })
+    ).toThrow(/Private cluster networks/);
+
+    // Prevent meaningless DROP 0.0.0.0/0 or DROP with portRange (K8s NetPol limitation)
+    expect(() =>
+      validateNatVpsFirewallInput({
+        direction: 'in',
+        action: 'DROP',
+        protocol: 'any',
+        cidr: '',
+      })
+    ).toThrow(/specific IP address/);
+
+    expect(() =>
+      validateNatVpsFirewallInput({
+        direction: 'in',
+        action: 'DROP',
+        protocol: 'tcp',
+        portRange: '80',
+        cidr: '203.0.113.5',
+      })
+    ).toThrow(/across all ports/);
+  });
+
+  it('builds Kubernetes NetworkPolicy cleanly for disabled, inbound-only, IP-blacklist, and custom-egress states', () => {
+    const baseRule: Omit<NatVpsFirewallRuleRecord, 'id' | 'direction' | 'action' | 'protocol' | 'portRange' | 'cidr' | 'comment'> = {
+      natVpsId: 17,
+      enabled: true,
+    };
+
+    // 1. Disabled firewall -> null policy (existing VPS behavior stays 100% open & untouched)
+    const disabled = buildNatVpsFirewallNetworkPolicy(
+      { id: 17, subdomain: 'masdika-6b98', firewallEnabled: false },
+      [
+        {
+          ...baseRule,
+          id: 1,
+          direction: 'in',
+          action: 'ACCEPT',
+          protocol: 'tcp',
+          portRange: '22',
+          cidr: null,
+          comment: 'SSH',
+        },
+      ],
+      'nat-vps'
+    );
+    expect(disabled).toEqual({ policy: null, customEgress: false });
+
+    // 2. Inbound ALLOW + DROP IP (customEgress stays false -> nat-vps-isolation continues handling Egress)
+    const inboundWithDrop = buildNatVpsFirewallNetworkPolicy(
+      { id: 17, subdomain: 'masdika-6b98', firewallEnabled: true },
+      [
+        {
+          ...baseRule,
+          id: 1,
+          direction: 'in',
+          action: 'ACCEPT',
+          protocol: 'tcp',
+          portRange: '22,8000-8010',
+          cidr: null,
+          comment: 'SSH & app',
+        },
+        {
+          ...baseRule,
+          id: 2,
+          direction: 'in',
+          action: 'DROP',
+          protocol: 'any',
+          portRange: null,
+          cidr: '45.155.205.5/32',
+          comment: 'Block scanner',
+        },
+      ],
+      'nat-vps'
+    );
+    expect(inboundWithDrop.customEgress).toBe(false);
+    expect(inboundWithDrop.policy?.spec?.policyTypes).toEqual(['Ingress']);
+    expect(inboundWithDrop.policy?.spec?.ingress).toEqual([
+      {
+        _from: [{ ipBlock: { cidr: '0.0.0.0/0', except: ['45.155.205.5/32'] } }],
+        ports: [
+          { protocol: 'TCP', port: 22 },
+          { protocol: 'TCP', port: 8000, endPort: 8010 },
+        ],
+      },
+    ]);
+
+    // 3. Outbound custom rule -> enables customEgress, preserves DNS 53 & RFC1918 isolation
+    const withEgress = buildNatVpsFirewallNetworkPolicy(
+      { id: 17, subdomain: 'masdika-6b98', firewallEnabled: true },
+      [
+        {
+          ...baseRule,
+          id: 1,
+          direction: 'in',
+          action: 'ACCEPT',
+          protocol: 'tcp',
+          portRange: '22',
+          cidr: null,
+          comment: null,
+        },
+        {
+          ...baseRule,
+          id: 3,
+          direction: 'out',
+          action: 'ACCEPT',
+          protocol: 'tcp',
+          portRange: '443',
+          cidr: null,
+          comment: 'HTTPS egress only',
+        },
+      ],
+      'nat-vps'
+    );
+    expect(withEgress.customEgress).toBe(true);
+    expect(withEgress.policy?.spec?.policyTypes).toEqual(['Ingress', 'Egress']);
+    expect(withEgress.policy?.spec?.egress).toHaveLength(2);
+    expect(withEgress.policy?.spec?.egress?.[0]?.ports).toEqual([
+      { protocol: 'UDP', port: 53 },
+      { protocol: 'TCP', port: 53 },
+    ]);
+    expect(withEgress.policy?.spec?.egress?.[1]?.to).toEqual([
+      { ipBlock: { cidr: '0.0.0.0/0', except: [...NAT_VPS_RFC1918_EXCEPTIONS] } },
+    ]);
+  });
+});

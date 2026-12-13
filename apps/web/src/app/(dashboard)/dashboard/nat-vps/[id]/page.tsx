@@ -36,6 +36,7 @@ import {
   Loader2,
   X,
   CheckCircle2,
+  Shield,
   ShieldCheck,
   FileText,
   Download,
@@ -56,10 +57,11 @@ import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import NatVpsFirewallPanel from "@/components/nat-vps/NatVpsFirewallPanel";
 import { toast } from "sonner";
 
-type TabId = "overview" | "monitoring" | "domains" | "ports" | "security" | "logs" | "terminal";
-const VALID_TABS: readonly TabId[] = ["overview", "monitoring", "domains", "ports", "security", "logs", "terminal"];
+type TabId = "overview" | "monitoring" | "domains" | "ports" | "firewall" | "security" | "logs" | "terminal";
+const VALID_TABS: readonly TabId[] = ["overview", "monitoring", "domains", "ports", "firewall", "security", "logs", "terminal"];
 
 function formatBitrate(kbps: number): string {
   if (!Number.isFinite(kbps) || kbps <= 0) return "0 Kbps";
@@ -856,6 +858,7 @@ export default function NatVpsDetailPage() {
           { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
           { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
           { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
+          { id: "firewall" as const, label: `Firewall (${vps.firewallRules?.length || 0})`, icon: Shield },
           { id: "security" as const, label: `Security & SSH Keys (${vps.sshKeys?.length || 0})`, icon: ShieldCheck },
           { id: "logs" as const, label: `Activity & Logs (${vps.logs?.length || 0})`, icon: FileText },
           { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
@@ -1489,6 +1492,18 @@ export default function NatVpsDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB: FIREWALL */}
+      {activeTab === "firewall" && (
+        <NatVpsFirewallPanel
+          vpsId={vps.id}
+          vpsName={vps.name}
+          initialFirewallEnabled={Boolean(vps.firewallEnabled)}
+          initialRules={vps.firewallRules}
+          isSuspendedOrTerminated={isSuspended || vps.status === "TERMINATED"}
+          onSyncParent={() => fetchDetail({ force: true })}
+        />
       )}
 
       {/* TAB: WEB TERMINAL (macOS Live PTY — stays mounted across tab switches & theme toggles) */}

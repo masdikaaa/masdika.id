@@ -10,14 +10,19 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import NatVpsFirewallPanel from "@/components/nat-vps/NatVpsFirewallPanel";
 
 export default function FirewallsDashboardPage() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [vpsList, setVpsList] = useState<any[]>([]);
+  const [natVpsList, setNatVpsList] = useState<any[]>([]);
   const [loadingVps, setLoadingVps] = useState(true);
   
-  const [selectedVpsId, setSelectedVpsId] = useState<number | null>(null);
+  const [selectedTarget, setSelectedTarget] = useState<string>("");
+  const [natStats, setNatStats] = useState<{ total: number; inbound: number; outbound: number }>({ total: 0, inbound: 0, outbound: 0 });
+  const selectedType = selectedTarget.startsWith("nat:") ? "nat" : "cloud";
+  const selectedVpsId = selectedTarget ? parseInt(selectedTarget.split(":")[1] || "", 10) || null : null;
   
   const [selectedRules, setSelectedRules] = useState<string[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
@@ -41,18 +46,41 @@ export default function FirewallsDashboardPage() {
 
   const fetchVpsList = async () => {
     try {
-      const res = await fetch("/api/user/vps");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setVpsList(data);
-        if (data.length > 0 && !selectedVpsId) {
-          setSelectedVpsId(data[0].id);
-        }
-      }
+      const [cloudRes, natRes] = await Promise.allSettled([
+        fetch("/api/user/vps").then((r) => r.json()),
+        fetch("/api/user/nat-vps").then((r) => r.json()),
+      ]);
+      const clouds = cloudRes.status === "fulfilled" && Array.isArray(cloudRes.value) ? cloudRes.value : [];
+      const nats = natRes.status === "fulfilled" && Array.isArray(natRes.value?.data?.services) ? natRes.value.data.services : [];
+      setVpsList(clouds);
+      setNatVpsList(nats);
+      setSelectedTarget((prev) => {
+        if (prev) return prev;
+        if (clouds.length > 0) return `cloud:${clouds[0].id}`;
+        if (nats.length > 0) return `nat:${nats[0].id}`;
+        return "";
+      });
     } catch (error) {
       toast.error("Failed to load VPS instances.");
     } finally {
       setLoadingVps(false);
+    }
+  };
+
+  const fetchNatFirewallSummary = async (natId: number) => {
+    try {
+      const res = await fetch(`/api/user/nat-vps/${natId}/firewall`);
+      const data = await res.json();
+      if (data.success && Array.isArray(data.rules)) {
+        const inbound = data.rules.filter((r: any) => r.direction === "in").length;
+        setNatStats({
+          total: data.rules.length,
+          inbound,
+          outbound: data.rules.length - inbound,
+        });
+      }
+    } catch {
+      // ignore summary fetch error
     }
   };
 
@@ -82,12 +110,15 @@ export default function FirewallsDashboardPage() {
 
   useEffect(() => {
     setSelectedRules([]);
-    if (selectedVpsId) {
+    if (selectedVpsId && selectedType === "cloud") {
       fetchFirewallRules(selectedVpsId);
+    } else if (selectedVpsId && selectedType === "nat") {
+      setFirewallRules([]);
+      fetchNatFirewallSummary(selectedVpsId);
     } else {
       setFirewallRules([]);
     }
-  }, [selectedVpsId]);
+  }, [selectedTarget, selectedVpsId, selectedType]);
 
 
 
@@ -207,8 +238,10 @@ export default function FirewallsDashboardPage() {
     visible: { opacity: 1, transition: { duration: 0.2 } }
   };
 
-  const inboundCount = firewallRules.filter((r) => r.type === "in").length;
-  const outboundCount = firewallRules.length - inboundCount;
+  const activeTotalRules = selectedType === "nat" ? natStats.total : firewallRules.length;
+  const inboundCount = selectedType === "nat" ? natStats.inbound : firewallRules.filter((r) => r.type === "in").length;
+  const outboundCount = selectedType === "nat" ? natStats.outbound : firewallRules.length - inboundCount;
+  const selectedNatVps = selectedType === "nat" ? natVpsList.find((n) => n.id === selectedVpsId) : null;
 
   return (
     <motion.div className="space-y-6 pb-10" variants={containerVariants} initial="hidden" animate="visible">
@@ -224,20 +257,22 @@ export default function FirewallsDashboardPage() {
             </span>
           </div>
           <p className={cn("text-sm mt-1", isDark ? "text-zinc-400" : "text-slate-600")}>
-            Manage inbound and outbound traffic rules across your Cloud VPS instances with instant enforcement.
+            Manage inbound and outbound traffic rules across your Cloud VPS and NAT VPS instances with instant enforcement.
           </p>
         </div>
-        <button
-          onClick={() => {
-            if (!selectedVpsId) return toast.error("Please select a VPS first");
-            setEditingRule(null);
-            setShowFirewallModal(true);
-          }}
-          disabled={!selectedVpsId}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Add Rule
-        </button>
+        {selectedType === "cloud" && (
+          <button
+            onClick={() => {
+              if (!selectedVpsId) return toast.error("Please select a VPS first");
+              setEditingRule(null);
+              setShowFirewallModal(true);
+            }}
+            disabled={!selectedVpsId}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 text-zinc-950 shrink-0"
+          >
+            <Plus className="w-4 h-4" /> Add Rule
+          </button>
+        )}
       </motion.div>
 
       {/* 3 Summary Stat Cards */}
@@ -252,8 +287,8 @@ export default function FirewallsDashboardPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className={cn("text-2xl font-bold", isDark ? "text-white" : "text-slate-900")}>{vpsList.length}</span>
-            <span className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>Cloud VPS</span>
+            <span className={cn("text-2xl font-bold", isDark ? "text-white" : "text-slate-900")}>{vpsList.length + natVpsList.length}</span>
+            <span className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>{vpsList.length} Cloud • {natVpsList.length} NAT VPS</span>
           </div>
           <p className={cn("text-xs mt-2.5", isDark ? "text-zinc-500" : "text-slate-500")}>
             Select an instance below to configure rules.
@@ -270,7 +305,7 @@ export default function FirewallsDashboardPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className={cn("text-2xl font-bold", isDark ? "text-white" : "text-slate-900")}>{firewallRules.length}</span>
+            <span className={cn("text-2xl font-bold", isDark ? "text-white" : "text-slate-900")}>{activeTotalRules}</span>
             <span className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>rules configured</span>
           </div>
           <p className={cn("text-xs mt-2.5", isDark ? "text-zinc-500" : "text-slate-500")}>
@@ -299,7 +334,7 @@ export default function FirewallsDashboardPage() {
             </div>
           </div>
           <p className={cn("text-xs mt-2.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-            Stateful packet filtering on host hypervisor.
+            {selectedType === "nat" ? "Kubernetes host NetworkPolicy enforcement." : "Stateful packet filtering on host hypervisor."}
           </p>
         </div>
       </motion.div>
@@ -315,13 +350,19 @@ export default function FirewallsDashboardPage() {
                 </div>
               ) : (
                 <Select
-                  value={selectedVpsId?.toString() || ""}
-                  onChange={(val) => setSelectedVpsId(parseInt(val))}
-                  options={vpsList.length === 0 ? [] : vpsList.map(vps => ({
-                    value: vps.id.toString(),
-                    label: `${vps.hostname} (${vps.assignedIps?.[0]?.publicIp || vps.assignedIps?.[0]?.ipAddress || 'No IP'})`
-                  }))}
-                  placeholder={vpsList.length === 0 ? "No VPS instances found" : "Select a VPS Instance"}
+                  value={selectedTarget}
+                  onChange={(val) => setSelectedTarget(String(val))}
+                  options={[
+                    ...vpsList.map((vps) => ({
+                      value: `cloud:${vps.id}`,
+                      label: `[Cloud VPS] ${vps.hostname} (${vps.assignedIps?.[0]?.publicIp || vps.assignedIps?.[0]?.ipAddress || "No IP"})`,
+                    })),
+                    ...natVpsList.map((nv) => ({
+                      value: `nat:${nv.id}`,
+                      label: `[NAT VPS] ${nv.name} (${nv.publicIp || nv.host}:${nv.sshPort})`,
+                    })),
+                  ]}
+                  placeholder={vpsList.length + natVpsList.length === 0 ? "No VPS instances found" : "Select a VPS Instance"}
                   className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-zinc-900/80 border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                 />
               )}
@@ -334,8 +375,18 @@ export default function FirewallsDashboardPage() {
                   <ShieldAlert className="w-8 h-8 text-cyan-400" />
                 </div>
                 <h4 className={cn("text-lg font-bold mb-2", isDark ? "text-white" : "text-slate-900")}>Select a VPS</h4>
-                <p className={cn("text-xs sm:text-sm max-w-sm mx-auto", isDark ? "text-zinc-400" : "text-slate-500")}>Please select a VPS instance from the dropdown above to manage its firewall rules.</p>
+                <p className={cn("text-xs sm:text-sm max-w-sm mx-auto", isDark ? "text-zinc-400" : "text-slate-500")}>Please select a Cloud VPS or NAT VPS instance from the dropdown above to manage its firewall rules.</p>
              </div>
+          ) : selectedType === "nat" && selectedVpsId ? (
+            <div className={cn("w-full border-t pt-5 mt-4", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
+              <NatVpsFirewallPanel
+                vpsId={selectedVpsId}
+                vpsName={selectedNatVps?.name}
+                initialFirewallEnabled={Boolean(selectedNatVps?.firewallEnabled)}
+                isSuspendedOrTerminated={selectedNatVps?.status === "SUSPENDED" || selectedNatVps?.status === "TERMINATED"}
+                onSyncParent={() => fetchNatFirewallSummary(selectedVpsId)}
+              />
+            </div>
           ) : (
             <div className={cn("w-full border-t pt-2 mt-4", isDark ? "border-white/[0.08]" : "border-slate-200/90")}>
               {firewallLoading ? (
