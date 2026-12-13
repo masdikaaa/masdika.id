@@ -26,6 +26,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { getOsIconUrl } from "@/lib/vps-os";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 interface NatVpsPlan {
@@ -62,6 +63,15 @@ export default function NatVpsDashboardPage() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "RUNNING" | "STOPPED">("ALL");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [confirmModalLoading, setConfirmModalLoading] = useState(false);
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    variant: "danger" | "warning" | "success";
+    confirmText: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const fetchList = async () => {
     setRefreshing(true);
@@ -135,17 +145,24 @@ export default function NatVpsDashboardPage() {
     }
   };
 
-  const handleBulkAction = async (action: "start" | "stop") => {
-    const eligibleIds = selectedIds.filter((id) => {
-      const svc = services.find((s) => s.id === id);
-      if (!svc) return false;
-      const busyTransitional = svc.status === "PROVISIONING" || (svc.status === "RUNNING" && svc.podReady === false);
-      return !busyTransitional && svc.status !== "SUSPENDED";
+  const requestPowerConfirm = (nv: { id: number; name: string }, action: "start" | "stop") => {
+    setConfirmModal({
+      open: true,
+      title: action === "stop" ? "Stop NAT VPS" : "Start NAT VPS",
+      message:
+        action === "stop"
+          ? `Stop container "${nv.name}"? Active SSH sessions and services will be paused until you start it again.`
+          : `Start container "${nv.name}" and bring SSH & forwarded services back online?`,
+      variant: action === "stop" ? "warning" : "success",
+      confirmText: action === "stop" ? "Stop" : "Start",
+      onConfirm: async () => {
+        await handlePowerAction(nv.id, action);
+      },
     });
-    if (eligibleIds.length === 0) {
-      toast.info("No eligible instances to update right now.");
-      return;
-    }
+  };
+
+  const handleBulkAction = async (action: "start" | "stop", eligibleIds: number[]) => {
+    if (eligibleIds.length === 0) return;
     setBusyAction(`bulk-${action}`);
     const toastId = toast.loading(`${action === "start" ? "Starting" : "Stopping"} ${eligibleIds.length} instance(s)...`);
     try {
@@ -166,6 +183,32 @@ export default function NatVpsDashboardPage() {
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const requestBulkPowerConfirm = (action: "start" | "stop") => {
+    const eligibleIds = selectedIds.filter((id) => {
+      const svc = services.find((s) => s.id === id);
+      if (!svc) return false;
+      const busyTransitional = svc.status === "PROVISIONING" || (svc.status === "RUNNING" && svc.podReady === false);
+      return !busyTransitional && svc.status !== "SUSPENDED";
+    });
+    if (eligibleIds.length === 0) {
+      toast.info("No eligible instances to update right now.");
+      return;
+    }
+    setConfirmModal({
+      open: true,
+      title: action === "stop" ? `Stop ${eligibleIds.length} NAT VPS Instance(s)` : `Start ${eligibleIds.length} NAT VPS Instance(s)`,
+      message:
+        action === "stop"
+          ? `Stop ${eligibleIds.length} selected container(s)? Active SSH sessions and forwarded services will be paused until started again.`
+          : `Start ${eligibleIds.length} selected container(s) and bring SSH & forwarded services back online?`,
+      variant: action === "stop" ? "warning" : "success",
+      confirmText: action === "stop" ? "Stop All" : "Start All",
+      onConfirm: async () => {
+        await handleBulkAction(action, eligibleIds);
+      },
+    });
   };
 
   const renderOsIcon = (osTemplate: string) => {
@@ -387,14 +430,14 @@ export default function NatVpsDashboardPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-cyan-400">{selectedIds.length} selected</span>
                   <button
-                    onClick={() => handleBulkAction("start")}
+                    onClick={() => requestBulkPowerConfirm("start")}
                     disabled={!!busyAction}
                     className="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[11px] font-bold cursor-pointer disabled:opacity-50"
                   >
                     Start
                   </button>
                   <button
-                    onClick={() => handleBulkAction("stop")}
+                    onClick={() => requestBulkPowerConfirm("stop")}
                     disabled={!!busyAction}
                     className="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 text-[11px] font-bold cursor-pointer disabled:opacity-50"
                   >
@@ -547,7 +590,7 @@ export default function NatVpsDashboardPage() {
                         <div className="inline-flex items-center gap-2">
                           {!isSuspended && (
                             <button
-                              onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
+                              onClick={() => requestPowerConfirm(nv, isRunning ? "stop" : "start")}
                               disabled={!!busyAction || isProvisioning}
                               title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
                               className={cn(
@@ -705,7 +748,7 @@ export default function NatVpsDashboardPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     {!isSuspended && (
                       <button
-                        onClick={() => handlePowerAction(nv.id, isRunning ? "stop" : "start")}
+                        onClick={() => requestPowerConfirm(nv, isRunning ? "stop" : "start")}
                         disabled={!!busyAction || isProvisioning}
                         title={isProvisioning ? `Unavailable while ${transitionBtnLabel.toLowerCase()}` : undefined}
                         className={cn(
@@ -753,6 +796,29 @@ export default function NatVpsDashboardPage() {
             })}
           </div>
         </div>
+      )}
+
+      {confirmModal && (
+        <ConfirmModal
+          isOpen={confirmModal.open}
+          onClose={() => {
+            if (!confirmModalLoading) setConfirmModal(null);
+          }}
+          onConfirm={async () => {
+            setConfirmModalLoading(true);
+            try {
+              await confirmModal.onConfirm();
+              setConfirmModal(null);
+            } finally {
+              setConfirmModalLoading(false);
+            }
+          }}
+          title={confirmModal.title}
+          description={confirmModal.message}
+          confirmText={confirmModal.confirmText}
+          variant={confirmModal.variant}
+          isLoading={confirmModalLoading}
+        />
       )}
     </div>
   );
