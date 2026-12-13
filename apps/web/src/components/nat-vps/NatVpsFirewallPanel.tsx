@@ -849,7 +849,7 @@ export default function NatVpsFirewallPanel({
                       { value: "in", label: "Inbound (Incoming)" },
                       { value: "out", label: "Outbound (Outgoing)" },
                     ]}
-                    className={cn("w-full border rounded-xl px-3 py-2 text-xs", isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full h-10 border rounded-xl px-3.5 text-xs", isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
 
@@ -871,7 +871,7 @@ export default function NatVpsFirewallPanel({
                       { value: "ACCEPT", label: "Allow (ACCEPT)" },
                       { value: "DROP", label: "Block IP / CIDR (DROP)" },
                     ]}
-                    className={cn("w-full border rounded-xl px-3 py-2 text-xs", isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full h-10 border rounded-xl px-3.5 text-xs", isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
               </div>
@@ -894,7 +894,7 @@ export default function NatVpsFirewallPanel({
                       { value: "udp", label: "UDP" },
                       { value: "any", label: "ALL" },
                     ]}
-                    className={cn("w-full border rounded-xl px-3 py-2 text-xs", isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    className={cn("w-full h-10 border rounded-xl px-3.5 text-xs", isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
 
@@ -915,7 +915,7 @@ export default function NatVpsFirewallPanel({
                         : "e.g. 22, 80,443, 8000-8010"
                     }
                     className={cn(
-                      "w-full border rounded-xl px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-cyan-500 disabled:opacity-50",
+                      "w-full h-10 border rounded-xl px-3.5 text-xs font-mono focus:outline-none focus:border-cyan-500 disabled:opacity-50",
                       isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
                     )}
                   />
@@ -938,7 +938,7 @@ export default function NatVpsFirewallPanel({
                       : "e.g. 203.0.113.5 or 103.10.20.0/24 (leave blank for 0.0.0.0/0)"
                   }
                   className={cn(
-                    "w-full border rounded-xl px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-cyan-500",
+                    "w-full h-10 border rounded-xl px-3.5 text-xs font-mono focus:outline-none focus:border-cyan-500",
                     isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
                   )}
                 />
@@ -960,7 +960,7 @@ export default function NatVpsFirewallPanel({
                   maxLength={120}
                   placeholder="e.g. Allow SSH from Office"
                   className={cn(
-                    "w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-500",
+                    "w-full h-10 border rounded-xl px-3.5 text-xs focus:outline-none focus:border-cyan-500",
                     isDark ? "bg-white/[0.02] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
                   )}
                 />
