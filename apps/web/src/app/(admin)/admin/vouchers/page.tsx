@@ -703,8 +703,8 @@ export default function AdminVouchersPage() {
       </div>
 
       {/* Dedicated 4-Tab Bar */}
-      <div className={cn("p-3 rounded-2xl border overflow-x-auto", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("inline-flex items-center gap-1.5 p-1 rounded-xl border whitespace-nowrap", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      <div className={cn("p-3 rounded-2xl border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("flex flex-wrap items-center gap-1.5 p-1 rounded-xl border w-full sm:w-fit", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
           <button
             onClick={() => setActiveTab("vouchers")}
             className={cn(
@@ -714,8 +714,8 @@ export default function AdminVouchersPage() {
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
             )}
           >
-            <Ticket className="w-3.5 h-3.5" />
-            Service Discount Vouchers
+            <Ticket className="w-3.5 h-3.5 shrink-0" />
+            <span>Discount Vouchers</span>
             <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-bold", activeTab === "vouchers" ? "bg-slate-950/20 text-slate-950" : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-700")}>
               {vouchers.length}
             </span>
@@ -730,8 +730,8 @@ export default function AdminVouchersPage() {
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
             )}
           >
-            <Gift className="w-3.5 h-3.5" />
-            Claimable Rewards
+            <Gift className="w-3.5 h-3.5 shrink-0" />
+            <span>Claimable Rewards</span>
             <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-bold", activeTab === "claimable" ? "bg-slate-950/20 text-slate-950" : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-700")}>
               {claimableRewards.length}
             </span>
@@ -746,8 +746,8 @@ export default function AdminVouchersPage() {
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
             )}
           >
-            <Wallet className="w-3.5 h-3.5" />
-            Top-Up Bonuses
+            <Wallet className="w-3.5 h-3.5 shrink-0" />
+            <span>Top-Up Bonuses</span>
             <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-bold", activeTab === "topup-bonus" ? "bg-slate-950/20 text-slate-950" : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-700")}>
               {topupBonuses.length}
             </span>
@@ -762,8 +762,8 @@ export default function AdminVouchersPage() {
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
             )}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            Promo Banners
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Promo Banners</span>
             <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-bold", activeTab === "promos" ? "bg-slate-950/20 text-slate-950" : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-700")}>
               {promoBanners.length}
             </span>
