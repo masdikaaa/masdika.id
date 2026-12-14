@@ -3,7 +3,7 @@ import { useUrlNumber, useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
 import { useState, useEffect } from 'react';
-import { User, Activity, FileText, Settings, ShieldAlert, ArrowLeft, Database, Key, KeyRound, Server, CheckCircle, XCircle, Clock, AlertTriangle, Ban, Box, Boxes, AppWindow, HardDrive, Globe, Music, Edit3, Terminal, UploadCloud, Mail, Send, Eye, Paperclip, Trash2, RefreshCw, Filter, Search, History, Calendar } from 'lucide-react';
+import { User, Activity, FileText, Settings, ShieldAlert, ArrowLeft, Database, Key, KeyRound, Server, CheckCircle, XCircle, Clock, AlertTriangle, Ban, Box, Boxes, AppWindow, HardDrive, Globe, Edit3, Terminal, UploadCloud, Mail, Send, Eye, Paperclip, Trash2, RefreshCw, Filter, Search, History, Calendar } from 'lucide-react';
 import { useTheme } from "@/components/ThemeProvider";
 import { SiKubernetes } from 'react-icons/si';
 import { toast } from 'sonner';
@@ -392,17 +392,6 @@ export default function ClientProfile({ userId }: { userId: string }) {
         serviceName = 'File CDN';
         category = 'File CDN';
         icon = <UploadCloud className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-700")} />;
-      } else if (serviceName === 'SPOTIFY') {
-        category = 'API Hub';
-        icon = <Music className="w-4 h-4 text-green-400" />;
-      } else if (serviceName === 'BMKG_EARTHQUAKE' || serviceName === 'BMKG_WEATHER') {
-        category = 'API Hub';
-        icon = <Activity className="w-4 h-4 text-orange-400" />;
-      } else if (serviceName === 'TIKTOK' || serviceName === 'YOUTUBE' || serviceName === 'BLOG') {
-        category = 'API Hub';
-        icon = <Globe className="w-4 h-4 text-cyan-400" />;
-      } else {
-        category = 'API Hub';
       }
       
       let limitsStr = '';

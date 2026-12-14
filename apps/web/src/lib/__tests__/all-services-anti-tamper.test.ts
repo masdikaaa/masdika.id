@@ -456,14 +456,14 @@ describe('All Other Services Anti-Tamper & Anti-Manipulation Safeguards', () => 
     );
     expect(samePlanRes.status).toBe(400);
 
-    // Cross-service swap (API_HUB -> CDN) blocked
+    // Cross-service swap (DATABASE -> CDN) blocked
     mockPrisma.subscription.findUnique.mockResolvedValueOnce({
       id: 51,
       userId: 42,
       planId: 99,
       status: 'ACTIVE',
       expiresAt: new Date(Date.now() + 86400_000),
-      plan: { id: 99, service: 'API_HUB', name: 'API Basic', price: 10_000 },
+      plan: { id: 99, service: 'DATABASE', name: 'Database Basic', price: 10_000 },
     });
     const crossRes = await checkoutOrder(
       reqJson('http://localhost/api/user/checkout', {

@@ -284,7 +284,7 @@ export async function attemptAutoUnsuspendVps(vpsId: number) {
 }
 
 /**
- * Attempts to unsuspend a Subscription (File CDN, API Hub, etc.)
+ * Attempts to unsuspend a Subscription (File CDN, etc.)
  */
 export async function attemptAutoUnsuspendSubscription(subscriptionId: number) {
   try {

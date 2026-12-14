@@ -14,7 +14,7 @@ export interface LowBalanceCheckResult {
 }
 
 /**
- * Checks all active PAYG / hourly services (VPS, Reserved IPs, Subscriptions/API Hub/etc.)
+ * Checks all active PAYG / hourly services (VPS, Reserved IPs, Subscriptions/File CDN/etc.)
  * across all customers. If a customer's balance is running low (remaining runtime <= 24 hours),
  * dispatches a warning email with a 24-hour deduplication cooldown.
  */
@@ -62,7 +62,7 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
       },
     });
 
-    // Category C: Subscriptions (API Hub, Web Hosting, Databases, Bots, Cloud Services, etc.)
+    // Category C: Subscriptions (File CDN, etc.)
     const activeSubscriptions = await prisma.subscription.findMany({
       where: {
         status: "ACTIVE",

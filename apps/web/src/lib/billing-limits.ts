@@ -3,56 +3,6 @@ import { prisma } from './prisma';
 import { getActiveSubscription, getSuspendedSubscription } from './subscription';
 
 /**
- * Checks and enforces API limits for a given service.
- * Throws an error if the limit is exceeded or if there's no active subscription.
- * If successful, increments the usageCount.
- */
-export async function enforceApiLimit(userId: number, service: string) {
-  const sub = await getActiveSubscription(userId, service);
-  
-  if (!sub) {
-    throw new Error(`Active ${service} subscription required`);
-  }
-
-  let limits: any = {};
-  try {
-    limits = JSON.parse(sub.plan.limits);
-  } catch (e) {
-    throw new Error('Invalid plan limits configuration');
-  }
-
-  const requestLimit = limits.requests;
-
-  if (requestLimit !== 'unlimited') {
-    const limitNum = parseInt(requestLimit, 10);
-    if (isNaN(limitNum) || limitNum < 0) {
-      throw new Error('Invalid plan limits configuration');
-    }
-
-    // Atomically check AND increment usageCount to prevent concurrent quota bypass
-    const updated = await prisma.subscription.updateMany({
-      where: { id: sub.id, status: 'ACTIVE', usageCount: { lt: limitNum } },
-      data: { usageCount: { increment: 1 } }
-    });
-    if (updated.count === 0) {
-      throw new Error(`Usage limit exceeded for ${service} (${limitNum} requests). Please upgrade your plan.`);
-    }
-    return true;
-  }
-
-  // Unlimited plan: still track usage count atomically on active subscription
-  const updated = await prisma.subscription.updateMany({
-    where: { id: sub.id, status: 'ACTIVE' },
-    data: { usageCount: { increment: 1 } }
-  });
-  if (updated.count === 0) {
-    throw new Error(`Active ${service} subscription required`);
-  }
-
-  return true;
-}
-
-/**
  * Calculates current storage usage in bytes for a user.
  */
 export async function getStorageUsage(userId: number) {

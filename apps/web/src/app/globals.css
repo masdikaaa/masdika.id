@@ -505,7 +505,7 @@ button, a {
   scrollbar-width: none !important;
 }
 
-/* Slim always-visible scrollbar for API Hub code tabs */
+/* Slim always-visible scrollbar for API documentation code tabs */
 .api-tabs-scroll::-webkit-scrollbar {
   height: 6px;
   display: block !important;

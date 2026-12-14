@@ -72,7 +72,7 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
 
         if (sub.user) {
           const isCdn = sub.plan?.service === 'CDN';
-          const serviceType = isCdn ? 'File CDN' : `API Hub (${sub.plan?.service || 'API'})`;
+          const serviceType = isCdn ? 'File CDN' : `Subscription (${sub.plan?.service || 'Plan'})`;
           const serviceName = sub.plan ? `${sub.plan.name} (${sub.plan.service})` : serviceType;
           if (suspend) {
             const { sendPaygSuspendedEmail } = await import('@/lib/email');
@@ -101,10 +101,10 @@ export async function PUT(req: Request, props: { params: Promise<{ type: string;
         if (key.user) {
           const keyLabel = `API Key (${key.service || key.name || 'Global'})`;
           if (suspend) {
-            sendAdminServiceSuspendedEmail(key.user.name || 'Customer', key.user.email, keyLabel, 'API Hub Key').catch(console.error);
+            sendAdminServiceSuspendedEmail(key.user.name || 'Customer', key.user.email, keyLabel, 'API Key').catch(console.error);
           } else {
             sendReactivatedEmail(key.user.email, key.user.name || 'Customer', 'API Key', keyLabel).catch(console.error);
-            sendAdminServiceReactivatedEmail(key.user.name || 'Customer', key.user.email, keyLabel, 'API Hub Key').catch(console.error);
+            sendAdminServiceReactivatedEmail(key.user.name || 'Customer', key.user.email, keyLabel, 'API Key').catch(console.error);
           }
         }
         break;

@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import {
   Plus, Edit2, Trash2, Server, Zap, Database, Boxes, Check, X, ShieldAlert,
-  CheckCircle, FileText, FileVideo, Music, PlaySquare, Cloud, Activity,
+  CheckCircle, FileText, Activity,
   UploadCloud, RefreshCw, LayoutDashboard, Search, LayoutGrid, Table as TableIcon,
   HardDrive, Cpu, Layers, Sparkles, SlidersHorizontal, ArrowUpDown, MapPin, Globe, Mail, AppWindow, Smartphone
 } from "lucide-react";
@@ -95,11 +95,6 @@ interface WhatsAppLimitsState {
   dailySendLimit: string;
 }
 
-interface ApiLimitsState {
-  requests: string;
-  rateLimit: string;
-}
-
 export default function AdminPlansPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -176,11 +171,6 @@ export default function AdminPlansPage() {
     dailySendLimit: "300",
   });
 
-  const [apiLimits, setApiLimits] = useState<ApiLimitsState>({
-    requests: "10000",
-    rateLimit: "60"
-  });
-
   // Fallback custom JSON or key-value mode
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [customKeyValues, setCustomKeyValues] = useState<{ key: string; value: string }[]>([]);
@@ -247,11 +237,6 @@ export default function AdminPlansPage() {
       requests: "unlimited"
     });
 
-    setApiLimits({
-      requests: "10000",
-      rateLimit: "60"
-    });
-
     setIsModalOpen(true);
   };
 
@@ -315,11 +300,6 @@ export default function AdminPlansPage() {
         setWhatsappLimits({
           maxDevices: String(parsed.maxDevices ?? 1),
           dailySendLimit: String(parsed.dailySendLimit ?? 300),
-        });
-      } else {
-        setApiLimits({
-          requests: String(parsed.requests || "10000"),
-          rateLimit: String(parsed.rateLimit || "60")
         });
       }
 
@@ -404,10 +384,9 @@ export default function AdminPlansPage() {
         dailySendLimit: Math.max(50, Number(whatsappLimits.dailySendLimit) || 300),
       });
     } else {
-      limitsJsonString = JSON.stringify({
-        requests: isNaN(Number(apiLimits.requests)) ? apiLimits.requests : Number(apiLimits.requests),
-        rateLimit: isNaN(Number(apiLimits.rateLimit)) ? apiLimits.rateLimit : Number(apiLimits.rateLimit)
-      });
+      limitsJsonString = JSON.stringify(
+        Object.fromEntries(customKeyValues.filter((kv) => kv.key.trim()).map((kv) => [kv.key.trim(), kv.value]))
+      );
     }
 
     setIsSubmitting(true);
@@ -521,12 +500,6 @@ export default function AdminPlansPage() {
       case "EMAIL_SMTP": return <Mail className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "WHATSAPP_OTP": return <Smartphone className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
       case "CDN": return <UploadCloud className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
-      case "TIKTOK": return <FileVideo className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
-      case "SPOTIFY": return <Music className={cn("w-4 h-4", isDark ? "text-emerald-400" : "text-emerald-600")} />;
-      case "YOUTUBE": return <PlaySquare className={cn("w-4 h-4", isDark ? "text-red-400" : "text-red-600")} />;
-      case "BLOG": return <FileText className={cn("w-4 h-4", isDark ? "text-amber-400" : "text-amber-600")} />;
-      case "BMKG_WEATHER": return <Cloud className={cn("w-4 h-4", isDark ? "text-sky-400" : "text-sky-600")} />;
-      case "BMKG_EARTHQUAKE": return <Activity className={cn("w-4 h-4", isDark ? "text-orange-400" : "text-orange-600")} />;
       default: return <Server className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} />;
     }
   };
@@ -690,20 +663,10 @@ export default function AdminPlansPage() {
         );
       }
 
-      // API services
       return (
-        <div className="flex flex-wrap items-center gap-1.5 max-w-[320px]">
-          {parsed.requests && (
-            <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-semibold border", isDark ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
-              {parsed.requests === "unlimited" ? "Unlimited req/mo" : `${Number(parsed.requests).toLocaleString()} req/mo`}
-            </span>
-          )}
-          {parsed.rateLimit && (
-            <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-semibold border", isDark ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-amber-50 text-amber-700 border-amber-200")}>
-              {parsed.rateLimit} req/min
-            </span>
-          )}
-        </div>
+        <span className={cn("text-xs font-mono px-2 py-1 rounded border truncate max-w-[240px] inline-block", isDark ? "bg-white/[0.03] text-zinc-400 border-white/[0.08]" : "bg-slate-50 text-slate-600 border-slate-200")}>
+          {plan.limits}
+        </span>
       );
     } catch {
       return (
@@ -778,7 +741,7 @@ export default function AdminPlansPage() {
             </span>
           </div>
           <p className={cn("text-xs sm:text-sm font-medium mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Manage pricing tiers, quotas, and PAYG billing rates for Managed Database, CDN, and Developer APIs.
+            Manage pricing tiers, quotas, and PAYG billing rates for Managed Database, File CDN, NAT VPS, Object Storage, and Managed Services.
           </p>
         </div>
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
@@ -1753,35 +1716,7 @@ export default function AdminPlansPage() {
                       />
                     </div>
                   </div>
-                ) : (
-                  /* Form for APIs */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className={cn("text-[11px] font-bold block mb-1", isDark ? "text-zinc-400" : "text-slate-600")}>
-                        Monthly Request Quota
-                      </label>
-                      <input
-                        type="text"
-                        value={apiLimits.requests}
-                        onChange={(e) => setApiLimits({ ...apiLimits, requests: e.target.value })}
-                        placeholder="e.g. 10000 or unlimited"
-                        className={cn("w-full border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-500", isDark ? "bg-white/[0.03] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
-                      />
-                    </div>
-                    <div>
-                      <label className={cn("text-[11px] font-bold block mb-1", isDark ? "text-zinc-400" : "text-slate-600")}>
-                        Rate Limit (requests / min)
-                      </label>
-                      <input
-                        type="text"
-                        value={apiLimits.rateLimit}
-                        onChange={(e) => setApiLimits({ ...apiLimits, rateLimit: e.target.value })}
-                        placeholder="e.g. 60"
-                        className={cn("w-full border rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-500", isDark ? "bg-white/[0.03] border-white/[0.08] text-white" : "bg-white border-slate-200 text-slate-900")}
-                      />
-                    </div>
-                  </div>
-                )}
+                ) : null}
               </div>
 
               {/* Checkboxes: Active & Popular */}

@@ -36,7 +36,7 @@ const SERVICE_PATH_MATCHERS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /^\/dashboard\/(apps|managed-apps)/i, label: 'Managed Applications' },
   { pattern: /^\/dashboard\/(paas|app-platform|projects)/i, label: 'App Platform (PaaS)' },
   { pattern: /^\/dashboard\/(database|databases|db)/i, label: 'Managed Database' },
-  { pattern: /^\/dashboard\/(ai-gateway|api-hub|ai)/i, label: 'AI Gateway' },
+  { pattern: /^\/dashboard\/(ai-gateway|ai)/i, label: 'AI Gateway' },
   { pattern: /^\/dashboard\/(storage|object-storage|s3)/i, label: 'Object Storage (S3)' },
   { pattern: /^\/dashboard\/(cdn|files|file-cdn)/i, label: 'File CDN' },
   { pattern: /^\/dashboard\/(email|smtp|mail)/i, label: 'Email & SMTP' },

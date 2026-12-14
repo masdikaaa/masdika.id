@@ -2469,18 +2469,6 @@ export async function sendCustomerPaymentSuccessEmail(details: {
  */
 function getServiceUsageGuide(serviceName: string, baseUrl: string): string {
   const guides: Record<string, string> = {
-    'API_HUB': `
-      <h3 style="color: #a855f7; margin: 20px 0 10px 0; font-size: 16px;">⚡ Getting Started with API Hub</h3>
-      <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 15px;">
-        <tr><td style="background-color: #020617; padding: 16px; border-radius: 8px; border: 1px solid #1e293b;">
-          <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 1: Generate API Key</p>
-          <p style="margin: 0 0 12px 0; color: #9ca3af; font-size: 13px;">Go to <a href="${baseUrl}/dashboard/api-keys" style="color: #06b6d4;">Dashboard → API Keys</a> and click <strong style="color: #ffffff;">"Generate New Key"</strong>.</p>
-          <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 2: Use the API</p>
-          <p style="margin: 0 0 12px 0; color: #9ca3af; font-size: 13px;">Include your API key in requests: <code style="background: #1e293b; color: #06b6d4; padding: 2px 6px; border-radius: 4px; font-size: 12px;">Authorization: Bearer YOUR_API_KEY</code></p>
-          <p style="margin: 0 0 8px 0; color: #ffffff; font-size: 14px; font-weight: bold;">Step 3: Explore Endpoints</p>
-          <p style="margin: 0; color: #9ca3af; font-size: 13px;">Check the <a href="${baseUrl}/api-hub" style="color: #06b6d4;">API Hub page</a> for all available endpoints and documentation.</p>
-        </td></tr>
-      </table>`,
     'CDN': `
       <h3 style="color: #f59e0b; margin: 20px 0 10px 0; font-size: 16px;">🌐 Getting Started with CDN</h3>
       <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 15px;">
