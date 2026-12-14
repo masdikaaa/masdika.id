@@ -1019,12 +1019,23 @@ export async function GET(req: Request) {
       console.error('Non-VPS PAYG cycle rotation error:', paygCycleErr);
     }
 
+    // Renew MONTHLY-billed K8s & SaaS services (Database, Apps, App Platform, Object Storage, Email, WhatsApp, NAT VPS)
+    let monthlyRenewals = { renewed: 0, suspended: 0, invoicesGenerated: 0 };
+    try {
+      const { processMonthlyServiceRenewals } = await import('@/lib/monthly-service-renewal');
+      monthlyRenewals = await processMonthlyServiceRenewals(now);
+      generatedInvoices += monthlyRenewals.invoicesGenerated;
+    } catch (monthlyRenewalErr) {
+      console.error('Monthly service renewal error:', monthlyRenewalErr);
+    }
+
     return NextResponse.json({
       success: true,
       processed: {
         invoicesGenerated: generatedInvoices,
-        suspensions: expiredSubs.length + expiredVps.length,
-        terminations: terminatedSubs.length + terminatedVpsList.length
+        suspensions: expiredSubs.length + expiredVps.length + monthlyRenewals.suspended,
+        terminations: terminatedSubs.length + terminatedVpsList.length,
+        monthlyRenewed: monthlyRenewals.renewed,
       }
     });
   } catch (error) {

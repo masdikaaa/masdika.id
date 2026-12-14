@@ -2,6 +2,63 @@ import { prisma } from '@/lib/prisma';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendReactivatedEmail, sendAdminServiceReactivatedEmail } from '@/lib/email';
 import { formatEmailStorageLabel } from '@/lib/email-service-plans';
+import {
+  generateInvoiceNumber,
+  upsertPaygRunningInvoice,
+  type PaygServiceInvoiceType,
+  type ServiceIdField,
+} from '@/lib/payg-invoice';
+
+const MONTHLY_CYCLE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function resolveReactivationTerms(
+  svc: { billingMode?: string | null; monthlyPrice?: number | null; hourlyRate?: number | null },
+  fallbackHourly: number
+) {
+  const isMonthly = String(svc.billingMode || '').toUpperCase() === 'MONTHLY';
+  const hourly = svc.hourlyRate && svc.hourlyRate > 0 ? svc.hourlyRate : fallbackHourly;
+  const charge = isMonthly
+    ? (svc.monthlyPrice && svc.monthlyPrice > 0 ? svc.monthlyPrice : hourly * 720)
+    : hourly;
+  const nextTerminationDate = isMonthly ? new Date(Date.now() + MONTHLY_CYCLE_MS) : null;
+  return { isMonthly, charge, nextTerminationDate };
+}
+
+async function createMonthlyReactivationInvoice(
+  tx: any,
+  params: {
+    userId: number;
+    type: PaygServiceInvoiceType;
+    serviceIdField: ServiceIdField;
+    serviceId: number;
+    amount: number;
+    serviceName: string;
+    extraDetails?: Record<string, any>;
+  }
+) {
+  if (!tx?.invoice?.create) return;
+  const invoiceNumber = generateInvoiceNumber('INV-REN');
+  await tx.invoice.create({
+    data: {
+      invoiceNumber,
+      merchantOrderId: invoiceNumber,
+      userId: params.userId,
+      amount: params.amount,
+      status: 'PAID',
+      paymentMethod: 'Account Balance',
+      type: params.type,
+      reference: 'MONTHLY_PAID',
+      paidAt: new Date(),
+      details: JSON.stringify({
+        [params.serviceIdField]: params.serviceId,
+        name: params.serviceName,
+        renewal: true,
+        billingMode: 'MONTHLY',
+        ...(params.extraDetails || {}),
+      }),
+    },
+  });
+}
 
 function generateOrderId(prefix: string = 'INV') {
   const timestamp = Date.now().toString();
@@ -465,8 +522,8 @@ export async function attemptAutoUnsuspendDatabase(dbId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const hourlyRate = db.hourlyRate || 28;
-    if (db.user.balance < hourlyRate) {
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(db, 28);
+    if (db.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
 
@@ -476,18 +533,30 @@ export async function attemptAutoUnsuspendDatabase(dbId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
-          accumulatedCost: { increment: hourlyRate },
+          terminationDate: nextTerminationDate,
+          accumulatedCost: { increment: cost },
           lastBilledAt: new Date()
         }
       });
       if (lockDb.count === 0) throw new Error("ALREADY_UNSUSPENDED");
 
       const updateResult = await tx.user.updateMany({
-        where: { id: db.userId, balance: { gte: hourlyRate } },
-        data: { balance: { decrement: hourlyRate } }
+        where: { id: db.userId, balance: { gte: cost } },
+        data: { balance: { decrement: cost } }
       });
       if (updateResult.count === 0) throw new Error("INSUFFICIENT_BALANCE");
+
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: db.userId,
+          type: 'MANAGED_DATABASE',
+          serviceIdField: 'databaseServiceId',
+          serviceId: db.id,
+          amount: cost,
+          serviceName: db.name,
+          extraDetails: { planName: db.planName, storageGb: db.storageGb },
+        });
+      }
     });
 
     // Scale up K8s pod
@@ -530,8 +599,8 @@ export async function attemptAutoUnsuspendApp(appId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const hourlyRate = app.hourlyRate || 30;
-    if (app.user.balance < hourlyRate) {
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(app, 30);
+    if (app.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
 
@@ -541,18 +610,30 @@ export async function attemptAutoUnsuspendApp(appId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
-          accumulatedCost: { increment: hourlyRate },
+          terminationDate: nextTerminationDate,
+          accumulatedCost: { increment: cost },
           lastBilledAt: new Date()
         }
       });
       if (lockApp.count === 0) throw new Error("ALREADY_UNSUSPENDED");
 
       const updateResult = await tx.user.updateMany({
-        where: { id: app.userId, balance: { gte: hourlyRate } },
-        data: { balance: { decrement: hourlyRate } }
+        where: { id: app.userId, balance: { gte: cost } },
+        data: { balance: { decrement: cost } }
       });
       if (updateResult.count === 0) throw new Error("INSUFFICIENT_BALANCE");
+
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: app.userId,
+          type: 'MANAGED_APP',
+          serviceIdField: 'appServiceId',
+          serviceId: app.id,
+          amount: cost,
+          serviceName: app.name,
+          extraDetails: { appType: app.appType, planName: app.planName },
+        });
+      }
     });
 
     // Scale up K8s pod to 1 replica
@@ -590,7 +671,7 @@ export async function attemptAutoUnsuspendObjectStorage(serviceId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const cost = obj.hourlyRate > 0 ? obj.hourlyRate : 1;
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(obj, 1);
     if (obj.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
@@ -601,7 +682,7 @@ export async function attemptAutoUnsuspendObjectStorage(serviceId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
+          terminationDate: nextTerminationDate,
           accumulatedCost: { increment: cost },
           lastBilledAt: new Date(),
         },
@@ -613,6 +694,18 @@ export async function attemptAutoUnsuspendObjectStorage(serviceId: number) {
         data: { balance: { decrement: cost } },
       });
       if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: obj.userId,
+          type: 'OBJECT_STORAGE',
+          serviceIdField: 'objectStorageServiceId',
+          serviceId: obj.id,
+          amount: cost,
+          serviceName: obj.name,
+          extraDetails: { planName: obj.planName, storageGb: obj.storageGb },
+        });
+      }
     });
 
     try {
@@ -648,7 +741,7 @@ export async function attemptAutoUnsuspendEmailService(serviceId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const cost = mailSvc.hourlyRate > 0 ? mailSvc.hourlyRate : 1;
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(mailSvc, 1);
     if (mailSvc.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
@@ -659,7 +752,7 @@ export async function attemptAutoUnsuspendEmailService(serviceId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
+          terminationDate: nextTerminationDate,
           accumulatedCost: { increment: cost },
           lastBilledAt: new Date(),
         },
@@ -672,22 +765,37 @@ export async function attemptAutoUnsuspendEmailService(serviceId: number) {
       });
       if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
 
-      const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
-      await upsertPaygRunningInvoice(tx, {
-        userId: mailSvc.userId,
-        serviceIdField: 'emailServiceId',
-        serviceId: mailSvc.id,
-        type: 'EMAIL_SMTP',
-        amountToAdd: cost,
-        serviceName: mailSvc.name,
-        fallbackAmount: (mailSvc.accumulatedCost || 0) + cost,
-        extraDetails: {
-          planName: mailSvc.planName,
-          storageGb: mailSvc.storageGb,
-          storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
-          billingMode: mailSvc.billingMode,
-        },
-      });
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: mailSvc.userId,
+          type: 'EMAIL_SMTP',
+          serviceIdField: 'emailServiceId',
+          serviceId: mailSvc.id,
+          amount: cost,
+          serviceName: mailSvc.name,
+          extraDetails: {
+            planName: mailSvc.planName,
+            storageGb: mailSvc.storageGb,
+            storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
+          },
+        });
+      } else {
+        await upsertPaygRunningInvoice(tx, {
+          userId: mailSvc.userId,
+          serviceIdField: 'emailServiceId',
+          serviceId: mailSvc.id,
+          type: 'EMAIL_SMTP',
+          amountToAdd: cost,
+          serviceName: mailSvc.name,
+          fallbackAmount: (mailSvc.accumulatedCost || 0) + cost,
+          extraDetails: {
+            planName: mailSvc.planName,
+            storageGb: mailSvc.storageGb,
+            storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
+            billingMode: mailSvc.billingMode,
+          },
+        });
+      }
     });
 
     try {
@@ -733,7 +841,7 @@ export async function attemptAutoUnsuspendWhatsAppService(serviceId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const cost = waSvc.hourlyRate > 0 ? waSvc.hourlyRate : 1;
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(waSvc, 1);
     if (waSvc.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
@@ -744,7 +852,7 @@ export async function attemptAutoUnsuspendWhatsAppService(serviceId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
+          terminationDate: nextTerminationDate,
           accumulatedCost: { increment: cost },
           lastBilledAt: new Date(),
         },
@@ -757,22 +865,37 @@ export async function attemptAutoUnsuspendWhatsAppService(serviceId: number) {
       });
       if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
 
-      const { upsertPaygRunningInvoice } = await import('@/lib/payg-invoice');
-      await upsertPaygRunningInvoice(tx, {
-        userId: waSvc.userId,
-        serviceIdField: 'whatsappServiceId',
-        serviceId: waSvc.id,
-        type: 'WHATSAPP_OTP',
-        amountToAdd: cost,
-        serviceName: waSvc.name,
-        fallbackAmount: (waSvc.accumulatedCost || 0) + cost,
-        extraDetails: {
-          planName: waSvc.planName,
-          maxDevices: waSvc.maxDevices,
-          dailySendLimit: waSvc.dailySendLimit,
-          billingMode: waSvc.billingMode,
-        },
-      });
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: waSvc.userId,
+          type: 'WHATSAPP_OTP',
+          serviceIdField: 'whatsappServiceId',
+          serviceId: waSvc.id,
+          amount: cost,
+          serviceName: waSvc.name,
+          extraDetails: {
+            planName: waSvc.planName,
+            maxDevices: waSvc.maxDevices,
+            dailySendLimit: waSvc.dailySendLimit,
+          },
+        });
+      } else {
+        await upsertPaygRunningInvoice(tx, {
+          userId: waSvc.userId,
+          serviceIdField: 'whatsappServiceId',
+          serviceId: waSvc.id,
+          type: 'WHATSAPP_OTP',
+          amountToAdd: cost,
+          serviceName: waSvc.name,
+          fallbackAmount: (waSvc.accumulatedCost || 0) + cost,
+          extraDetails: {
+            planName: waSvc.planName,
+            maxDevices: waSvc.maxDevices,
+            dailySendLimit: waSvc.dailySendLimit,
+            billingMode: waSvc.billingMode,
+          },
+        });
+      }
     });
 
     try {
@@ -822,8 +945,8 @@ export async function attemptAutoUnsuspendAppPlatform(appId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const hourlyRate = app.hourlyRate || 35;
-    if (app.user.balance < hourlyRate) {
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(app, 35);
+    if (app.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
 
@@ -833,18 +956,30 @@ export async function attemptAutoUnsuspendAppPlatform(appId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
-          accumulatedCost: { increment: hourlyRate },
+          terminationDate: nextTerminationDate,
+          accumulatedCost: { increment: cost },
           lastBilledAt: new Date()
         }
       });
       if (lockApp.count === 0) throw new Error("ALREADY_UNSUSPENDED");
 
       const updateResult = await tx.user.updateMany({
-        where: { id: app.userId, balance: { gte: hourlyRate } },
-        data: { balance: { decrement: hourlyRate } }
+        where: { id: app.userId, balance: { gte: cost } },
+        data: { balance: { decrement: cost } }
       });
       if (updateResult.count === 0) throw new Error("INSUFFICIENT_BALANCE");
+
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: app.userId,
+          type: 'APP_PLATFORM',
+          serviceIdField: 'appPlatformServiceId',
+          serviceId: app.id,
+          amount: cost,
+          serviceName: app.name,
+          extraDetails: { planName: app.planName, buildType: app.buildType },
+        });
+      }
     });
 
     // Scale up K8s pod to 1 replica
@@ -886,8 +1021,8 @@ export async function attemptAutoUnsuspendNatVps(natVpsId: number) {
       return { success: false, unsuspended: false, reason: 'NON_BILLING_SUSPENSION' };
     }
 
-    const hourlyRate = vps.hourlyRate || 14;
-    if (vps.user.balance < hourlyRate) {
+    const { isMonthly, charge: cost, nextTerminationDate } = resolveReactivationTerms(vps, 14);
+    if (vps.user.balance < cost) {
       return { success: false, unsuspended: false, reason: 'INSUFFICIENT_BALANCE' };
     }
 
@@ -897,18 +1032,30 @@ export async function attemptAutoUnsuspendNatVps(natVpsId: number) {
         data: {
           status: 'RUNNING',
           suspendReason: null,
-          terminationDate: null,
-          accumulatedCost: { increment: hourlyRate },
+          terminationDate: nextTerminationDate,
+          accumulatedCost: { increment: cost },
           lastBilledAt: new Date()
         }
       });
       if (lockVps.count === 0) throw new Error('ALREADY_UNSUSPENDED');
 
       const updateResult = await tx.user.updateMany({
-        where: { id: vps.userId, balance: { gte: hourlyRate } },
-        data: { balance: { decrement: hourlyRate } }
+        where: { id: vps.userId, balance: { gte: cost } },
+        data: { balance: { decrement: cost } }
       });
       if (updateResult.count === 0) throw new Error('INSUFFICIENT_BALANCE');
+
+      if (isMonthly) {
+        await createMonthlyReactivationInvoice(tx, {
+          userId: vps.userId,
+          type: 'NAT_VPS',
+          serviceIdField: 'natVpsServiceId',
+          serviceId: vps.id,
+          amount: cost,
+          serviceName: vps.name,
+          extraDetails: { planName: vps.planName, os: vps.osTemplate, storageGb: vps.storageGb },
+        });
+      }
     });
 
     try {
