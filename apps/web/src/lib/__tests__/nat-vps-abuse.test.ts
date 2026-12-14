@@ -254,7 +254,7 @@ describe('NAT VPS CPU (>=99%) & RAM (>=99%) Auto-Suspend, >=85% Warning & Upgrad
     expect(mockScaleDeployment).toHaveBeenCalledWith(baseService, 0);
   });
 
-  it('sends high-resource warning email with upgrade recommendation at >= 85% CPU/RAM and respects 6h cooldown', async () => {
+  it('sends high-resource warning email with upgrade recommendation at >= 85% CPU/RAM and respects 24h (1x/day) cooldown', async () => {
     const t0 = 1_700_000_000_000;
     const settingsStore: Record<string, string> = {};
 
@@ -269,6 +269,7 @@ describe('NAT VPS CPU (>=99%) & RAM (>=99%) Auto-Suspend, >=85% Warning & Upgrad
     });
 
     expect(NAT_VPS_RESOURCE_WARN_THRESHOLD).toBe(85);
+    expect(NAT_VPS_WARN_COOLDOWN_MS).toBe(24 * 60 * 60 * 1000);
 
     // Below 85% -> no warning email
     await evaluateNatVpsAbuseStreaks(
@@ -308,7 +309,7 @@ describe('NAT VPS CPU (>=99%) & RAM (>=99%) Auto-Suspend, >=85% Warning & Upgrad
     expect(mockSendHighResourceWarningEmail.mock.calls[0][0].recommendedPlanLabel).toContain('Basic NAT');
     expect(mockScaleDeployment).not.toHaveBeenCalled();
 
-    // 5 minutes later, CPU hits 88% -> still within 6h cooldown, must NOT spam
+    // 12 hours later, CPU hits 88% -> still within 24h cooldown, must NOT spam
     await evaluateNatVpsAbuseStreaks(
       [baseService],
       {
@@ -320,11 +321,11 @@ describe('NAT VPS CPU (>=99%) & RAM (>=99%) Auto-Suspend, >=85% Warning & Upgrad
           memoryUsedMb: 200,
         },
       },
-      { nowMs: t0 + 5 * 60_000 }
+      { nowMs: t0 + 12 * 60 * 60_000 }
     );
     expect(mockSendHighResourceWarningEmail).toHaveBeenCalledTimes(1);
 
-    // After 6h cooldown -> sends another warning email if still >= 85%
+    // After 24h cooldown -> sends another warning email if still >= 85%
     await evaluateNatVpsAbuseStreaks(
       [baseService],
       {
@@ -337,6 +338,96 @@ describe('NAT VPS CPU (>=99%) & RAM (>=99%) Auto-Suspend, >=85% Warning & Upgrad
         },
       },
       { nowMs: t0 + 60_000 + NAT_VPS_WARN_COOLDOWN_MS }
+    );
+    expect(mockSendHighResourceWarningEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('respects per-VPS custom threshold, custom cooldown hours, and opt-out preference', async () => {
+    const t0 = 1_700_000_000_000;
+    const settingsStore: Record<string, string> = {
+      nat_vps_resource_alert_prefs: JSON.stringify({
+        '101': { enabled: true, thresholdPercent: 70, cooldownHours: 2 },
+      }),
+    };
+
+    mockPrisma.setting.findUnique.mockImplementation(async ({ where }: any) => {
+      if (where.key === 'nat_vps_auto_suspend_enabled') return { value: 'true' };
+      if (settingsStore[where.key]) return { value: settingsStore[where.key] };
+      return null;
+    });
+    mockPrisma.setting.upsert.mockImplementation(async ({ where, create }: any) => {
+      settingsStore[where.key] = create.value;
+      return {};
+    });
+
+    // CPU 72% >= custom threshold 70% -> sends warning email with thresholdPercent: 70
+    await evaluateNatVpsAbuseStreaks(
+      [baseService],
+      {
+        'masdika-6b98': {
+          podName: 'nat-masdika-6b98-pod',
+          podPhase: 'Running',
+          podReady: true,
+          cpuMillicores: 720,
+          memoryUsedMb: 100,
+        },
+      },
+      { nowMs: t0 }
+    );
+    expect(mockSendHighResourceWarningEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendHighResourceWarningEmail.mock.calls[0][0]).toMatchObject({
+      vpsId: 101,
+      thresholdPercent: 70,
+    });
+
+    // 1 hour later -> still within 2h custom cooldown
+    await evaluateNatVpsAbuseStreaks(
+      [baseService],
+      {
+        'masdika-6b98': {
+          podName: 'nat-masdika-6b98-pod',
+          podPhase: 'Running',
+          podReady: true,
+          cpuMillicores: 750,
+          memoryUsedMb: 100,
+        },
+      },
+      { nowMs: t0 + 60 * 60_000 }
+    );
+    expect(mockSendHighResourceWarningEmail).toHaveBeenCalledTimes(1);
+
+    // 2 hours later -> custom 2h cooldown elapsed, sends 2nd warning email
+    await evaluateNatVpsAbuseStreaks(
+      [baseService],
+      {
+        'masdika-6b98': {
+          podName: 'nat-masdika-6b98-pod',
+          podPhase: 'Running',
+          podReady: true,
+          cpuMillicores: 750,
+          memoryUsedMb: 100,
+        },
+      },
+      { nowMs: t0 + 2 * 60 * 60_000 }
+    );
+    expect(mockSendHighResourceWarningEmail).toHaveBeenCalledTimes(2);
+
+    // Disable alerts for #101 -> even after 24h at 92% CPU, no warning email is sent
+    settingsStore.nat_vps_resource_alert_prefs = JSON.stringify({
+      '101': { enabled: false, thresholdPercent: 70, cooldownHours: 2 },
+    });
+    await evaluateNatVpsAbuseStreaks(
+      [baseService],
+      {
+        'masdika-6b98': {
+          podName: 'nat-masdika-6b98-pod',
+          podPhase: 'Running',
+          podReady: true,
+          cpuMillicores: 920,
+          memoryUsedMb: 100,
+        },
+      },
+      { nowMs: t0 + NAT_VPS_WARN_COOLDOWN_MS + 60_000 }
     );
     expect(mockSendHighResourceWarningEmail).toHaveBeenCalledTimes(2);
   });

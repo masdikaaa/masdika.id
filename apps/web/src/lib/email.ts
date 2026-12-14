@@ -495,6 +495,7 @@ export interface NatVpsHighResourceWarningEmailParams {
   ramPercent: number;
   memoryUsedMb: number;
   memoryLimitMb: number;
+  thresholdPercent?: number;
   offender?: string | null;
 }
 
@@ -510,6 +511,7 @@ export const sendNatVpsHighResourceWarningEmail = async ({
   ramPercent,
   memoryUsedMb,
   memoryLimitMb,
+  thresholdPercent,
   offender,
 }: NatVpsHighResourceWarningEmailParams) => {
   const decEmail = decryptDeterministic(email) || email;
@@ -529,8 +531,9 @@ export const sendNatVpsHighResourceWarningEmail = async ({
         ) + '/mo'
       : null;
 
-  const cpuWarn = cpuPercent >= 85;
-  const ramWarn = ramPercent >= 85;
+  const threshold = Number.isFinite(thresholdPercent) ? Math.round(Number(thresholdPercent)) : 85;
+  const cpuWarn = cpuPercent >= threshold;
+  const ramWarn = ramPercent >= threshold;
   const warnSummary = [
     cpuWarn ? `CPU at ${cpuPercent}%` : null,
     ramWarn ? `RAM at ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB)` : null,
@@ -541,7 +544,7 @@ export const sendNatVpsHighResourceWarningEmail = async ({
   const content = `
     <div style="margin-bottom: 20px;">
       <span style="display: inline-block; background-color: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; text-transform: uppercase;">
-        High Resource Usage Warning (&ge; 85%)
+        High Resource Usage Warning (&ge; ${threshold}%)
       </span>
     </div>
 

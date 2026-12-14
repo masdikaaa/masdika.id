@@ -15,7 +15,8 @@ export type NatVpsLogAction =
   | 'SSH_AUTH_MODE'
   | 'FIREWALL_UPDATE'
   | 'RENAME'
-  | 'RESOURCE_WARNING';
+  | 'RESOURCE_WARNING'
+  | 'RESOURCE_ALERT_CONFIG';
 
 export async function recordNatVpsLog(params: {
   natVpsId: number;

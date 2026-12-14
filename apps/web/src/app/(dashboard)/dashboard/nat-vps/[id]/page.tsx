@@ -45,6 +45,7 @@ import {
   Search,
   Calendar,
   Clock,
+  Bell,
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
@@ -127,6 +128,13 @@ export default function NatVpsDetailPage() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [renaming, setRenaming] = useState(false);
+
+  // Custom resource alert settings
+  const [alertEnabled, setAlertEnabled] = useState(true);
+  const [alertThreshold, setAlertThreshold] = useState("85");
+  const [alertCooldownHours, setAlertCooldownHours] = useState("24");
+  const [alertPrefsLoaded, setAlertPrefsLoaded] = useState(false);
+  const [savingAlertPrefs, setSavingAlertPrefs] = useState(false);
 
   // Metrics history for graphs
   const [metricsRange, setMetricsRange] = useState<"live" | "1h" | "12h" | "24h">("live");
@@ -244,6 +252,12 @@ export default function NatVpsDetailPage() {
         return;
       }
       setVps(data);
+      if (data.resourceAlertConfig && !alertPrefsLoaded) {
+        setAlertEnabled(Boolean(data.resourceAlertConfig.enabled));
+        setAlertThreshold(String(data.resourceAlertConfig.thresholdPercent ?? 85));
+        setAlertCooldownHours(String(data.resourceAlertConfig.cooldownHours ?? 24));
+        setAlertPrefsLoaded(true);
+      }
 
       if (data.metrics) {
         const nowTs = Date.now();
@@ -1482,6 +1496,204 @@ export default function NatVpsDetailPage() {
               </div>
             </div>
           </div>
+
+          <div className={cardClass}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className={cn("text-sm font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                    <Bell className="w-4 h-4 text-cyan-400" />
+                    Resource Alert Notifications
+                  </h3>
+                  <span className={cn(
+                    "px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+                    alertEnabled
+                      ? isDark
+                        ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      : isDark
+                      ? "bg-zinc-500/10 border-zinc-500/25 text-zinc-400"
+                      : "bg-slate-100 border-slate-200 text-slate-600"
+                  )}>
+                    {alertEnabled
+                      ? `Active (>= ${vps.resourceAlertConfig?.thresholdPercent ?? 85}% • ${vps.resourceAlertConfig?.cooldownHours ?? 24}h cooldown)`
+                      : "Disabled"}
+                  </span>
+                </div>
+                <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Receive an email alert (max 1 per {vps.resourceAlertConfig?.cooldownHours ?? 24}h) when CPU or RAM reaches your custom threshold. Auto-suspension still triggers at 99% sustained load.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+              <div className="md:col-span-4">
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Email Alert Status
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setAlertEnabled((prev) => !prev)}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                    alertEnabled
+                      ? isDark
+                        ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+                        : "bg-cyan-50 border-cyan-300 text-cyan-800"
+                      : isDark
+                      ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400"
+                      : "bg-slate-50 border-slate-200 text-slate-600"
+                  )}
+                >
+                  <span>{alertEnabled ? "Alerts Enabled" : "Alerts Disabled"}</span>
+                  <span className={cn(
+                    "w-9 h-5 rounded-full p-0.5 transition-colors flex items-center",
+                    alertEnabled ? "bg-cyan-500 justify-end" : isDark ? "bg-zinc-700 justify-start" : "bg-slate-300 justify-start"
+                  )}>
+                    <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
+                  </span>
+                </button>
+              </div>
+
+              <div className="md:col-span-3">
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Threshold (50% - 98%)
+                </label>
+                <div className="space-y-1.5">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={50}
+                      max={98}
+                      step={1}
+                      value={alertThreshold}
+                      onChange={(e) => setAlertThreshold(e.target.value)}
+                      className={cn(
+                        "w-full px-3.5 py-2 pr-8 rounded-xl border text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/40",
+                        isDark
+                          ? "bg-[#0a0a0c] border-white/[0.1] text-white"
+                          : "bg-white border-slate-200 text-slate-900"
+                      )}
+                    />
+                    <span className={cn("absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold", isDark ? "text-zinc-500" : "text-slate-400")}>%</span>
+                  </div>
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {[75, 85, 90, 95].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setAlertThreshold(String(preset))}
+                        className={cn(
+                          "px-2 py-0.5 rounded-md text-[10px] font-bold border transition-all cursor-pointer",
+                          Number(alertThreshold) === preset
+                            ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-400"
+                            : isDark
+                            ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-white"
+                            : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        {preset}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="md:col-span-3">
+                <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Email Cooldown (1 - 168h)
+                </label>
+                <div className="space-y-1.5">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={1}
+                      max={168}
+                      step={1}
+                      value={alertCooldownHours}
+                      onChange={(e) => setAlertCooldownHours(e.target.value)}
+                      className={cn(
+                        "w-full px-3.5 py-2 pr-12 rounded-xl border text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/40",
+                        isDark
+                          ? "bg-[#0a0a0c] border-white/[0.1] text-white"
+                          : "bg-white border-slate-200 text-slate-900"
+                      )}
+                    />
+                    <span className={cn("absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold", isDark ? "text-zinc-500" : "text-slate-400")}>hrs</span>
+                  </div>
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {[1, 6, 12, 24].map((presetH) => (
+                      <button
+                        key={presetH}
+                        type="button"
+                        onClick={() => setAlertCooldownHours(String(presetH))}
+                        className={cn(
+                          "px-2 py-0.5 rounded-md text-[10px] font-bold border transition-all cursor-pointer",
+                          Number(alertCooldownHours) === presetH
+                            ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-400"
+                            : isDark
+                            ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-white"
+                            : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900"
+                        )}
+                      >
+                        {presetH}h
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 self-center">
+                <button
+                  type="button"
+                  disabled={savingAlertPrefs}
+                  onClick={async () => {
+                    const parsed = Number(alertThreshold);
+                    const parsedCooldown = Number(alertCooldownHours);
+                    if (!Number.isInteger(parsed) || parsed < 50 || parsed > 98) {
+                      toast.error("Alert threshold must be a whole number between 50% and 98%.");
+                      return;
+                    }
+                    if (!Number.isInteger(parsedCooldown) || parsedCooldown < 1 || parsedCooldown > 168) {
+                      toast.error("Email cooldown must be a whole number between 1 and 168 hours.");
+                      return;
+                    }
+                    setSavingAlertPrefs(true);
+                    try {
+                      const res = await fetch(`/api/user/nat-vps/${vps.id}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          action: "update-resource-alert",
+                          enabled: alertEnabled,
+                          thresholdPercent: parsed,
+                          cooldownHours: parsedCooldown,
+                        }),
+                      });
+                      const json = await res.json();
+                      if (!res.ok) {
+                        toast.error(json.error || "Failed to save alert settings");
+                        return;
+                      }
+                      setVps((prev: any) => (prev ? { ...prev, resourceAlertConfig: json.data } : prev));
+                      setAlertEnabled(Boolean(json.data?.enabled));
+                      setAlertThreshold(String(json.data?.thresholdPercent ?? parsed));
+                      setAlertCooldownHours(String(json.data?.cooldownHours ?? parsedCooldown));
+                      toast.success(json.message || "Resource alert settings saved.");
+                    } catch {
+                      toast.error("Network error while saving alert settings.");
+                    } finally {
+                      setSavingAlertPrefs(false);
+                    }
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition-all cursor-pointer"
+                >
+                  {savingAlertPrefs ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
         );
       })()}
@@ -2309,6 +2521,7 @@ export default function NatVpsDetailPage() {
           SSH_AUTH_MODE: { dark: "bg-purple-500/15 text-purple-400 border-purple-500/25", light: "bg-purple-50 text-purple-700 border-purple-200" },
           FIREWALL_UPDATE: { dark: "bg-blue-500/15 text-blue-400 border-blue-500/25", light: "bg-blue-50 text-blue-700 border-blue-200" },
           RESOURCE_WARNING: { dark: "bg-amber-500/15 text-amber-400 border-amber-500/25", light: "bg-amber-50 text-amber-700 border-amber-200" },
+          RESOURCE_ALERT_CONFIG: { dark: "bg-cyan-500/15 text-cyan-400 border-cyan-500/25", light: "bg-cyan-50 text-cyan-700 border-cyan-200" },
         };
         const getActionBadgeClass = (action: string) => {
           const entry = ACTION_BADGE_MAP[action];

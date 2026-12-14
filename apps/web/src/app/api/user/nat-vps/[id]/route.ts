@@ -16,7 +16,16 @@ import {
   resolveNatVpsTransitionStage,
 } from '@/lib/nat-vps-plans';
 import { getDynamicNatVpsPlans } from '@/lib/nat-vps-plans-server';
-import { isResourceExhaustionSuspension } from '@/lib/nat-vps-abuse';
+import {
+  getNatVpsResourceAlertPref,
+  isResourceExhaustionSuspension,
+  NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS,
+  NAT_VPS_MAX_WARN_COOLDOWN_HOURS,
+  NAT_VPS_MAX_WARN_THRESHOLD,
+  NAT_VPS_MIN_WARN_COOLDOWN_HOURS,
+  NAT_VPS_MIN_WARN_THRESHOLD,
+  setNatVpsResourceAlertPref,
+} from '@/lib/nat-vps-abuse';
 import {
   allocateNatVpsNodePortTx,
   applyNatVpsDomainIngress,
@@ -90,7 +99,7 @@ export async function GET(
       // leave as is
     }
 
-    const [cfg, capacity, podLive, dbUser, commitment, dynamicPlans] = await Promise.all([
+    const [cfg, capacity, podLive, dbUser, commitment, dynamicPlans, resourceAlertConfig] = await Promise.all([
       getNatVpsClusterConfig().catch(() => null),
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
       vps.status === 'PROVISIONING' || vps.status === 'RUNNING'
@@ -99,6 +108,11 @@ export async function GET(
       prisma.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
       getUserServicesCommitment(vps.userId).catch(() => null),
       getDynamicNatVpsPlans(),
+      getNatVpsResourceAlertPref(vps.id).catch(() => ({
+        enabled: true,
+        thresholdPercent: 85,
+        cooldownHours: NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS,
+      })),
     ]);
 
     let resolvedStatus = vps.status;
@@ -161,6 +175,7 @@ export async function GET(
         capacity,
         recommendedUpgradePlan: getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb, dynamicPlans),
         isResourceSuspended: vps.status === 'SUSPENDED' && isResourceExhaustionSuspension(vps.suspendReason),
+        resourceAlertConfig,
         osTemplates: getActiveNatVpsOsTemplates(),
         maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
         bandwidthOptions: getNatVpsBandwidthOptions(cfg?.maxBandwidthMbps || 300),
@@ -231,6 +246,60 @@ export async function POST(
       });
       return rows.map((r) => r.publicKey);
     };
+
+    if (action === 'update-resource-alert') {
+      const enabled = typeof body.enabled === 'boolean' ? body.enabled : true;
+      const rawThreshold = Number(body.thresholdPercent);
+      const rawCooldown =
+        body.cooldownHours !== undefined ? Number(body.cooldownHours) : NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS;
+      if (
+        !Number.isFinite(rawThreshold) ||
+        !Number.isInteger(rawThreshold) ||
+        rawThreshold < NAT_VPS_MIN_WARN_THRESHOLD ||
+        rawThreshold > NAT_VPS_MAX_WARN_THRESHOLD
+      ) {
+        return NextResponse.json(
+          {
+            error: `Alert threshold must be a whole number between ${NAT_VPS_MIN_WARN_THRESHOLD}% and ${NAT_VPS_MAX_WARN_THRESHOLD}% (99% triggers auto-suspension).`,
+          },
+          { status: 400 }
+        );
+      }
+      if (
+        !Number.isFinite(rawCooldown) ||
+        !Number.isInteger(rawCooldown) ||
+        rawCooldown < NAT_VPS_MIN_WARN_COOLDOWN_HOURS ||
+        rawCooldown > NAT_VPS_MAX_WARN_COOLDOWN_HOURS
+      ) {
+        return NextResponse.json(
+          {
+            error: `Cooldown must be a whole number between ${NAT_VPS_MIN_WARN_COOLDOWN_HOURS} and ${NAT_VPS_MAX_WARN_COOLDOWN_HOURS} hours.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const updatedConfig = await setNatVpsResourceAlertPref(vps.id, {
+        enabled,
+        thresholdPercent: rawThreshold,
+        cooldownHours: rawCooldown,
+      });
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'RESOURCE_ALERT_CONFIG',
+        actor: actorRole,
+        detail: updatedConfig.enabled
+          ? `Enabled high-resource email alerts at >= ${updatedConfig.thresholdPercent}% CPU/RAM (cooldown: ${updatedConfig.cooldownHours}h).`
+          : `Disabled high-resource email alerts (threshold: ${updatedConfig.thresholdPercent}%, cooldown: ${updatedConfig.cooldownHours}h).`,
+      });
+      return NextResponse.json({
+        success: true,
+        data: updatedConfig,
+        message: updatedConfig.enabled
+          ? `Resource alert emails enabled at >= ${updatedConfig.thresholdPercent}% CPU/RAM (cooldown: ${updatedConfig.cooldownHours}h).`
+          : 'Resource alert emails disabled for this NAT VPS.',
+      });
+    }
 
     if (action === 'start' || action === 'stop' || action === 'restart') {
       if (vps.status === 'SUSPENDED') {

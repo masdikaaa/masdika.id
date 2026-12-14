@@ -9,15 +9,83 @@ import { getNatVpsPlan, getNextNatVpsUpgradePlan } from './nat-vps-plans';
 import { recordNatVpsLog } from './nat-vps-log';
 
 export const NAT_VPS_RESOURCE_WARN_THRESHOLD = 85;
+export const NAT_VPS_MIN_WARN_THRESHOLD = 50;
+export const NAT_VPS_MAX_WARN_THRESHOLD = 98;
+export const NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS = 24;
+export const NAT_VPS_MIN_WARN_COOLDOWN_HOURS = 1;
+export const NAT_VPS_MAX_WARN_COOLDOWN_HOURS = 168;
 export const NAT_VPS_CPU_ABUSE_THRESHOLD = 99;
 export const NAT_VPS_RAM_ABUSE_THRESHOLD = 99;
 export const NAT_VPS_SUSTAINED_ABUSE_MS = 10 * 60 * 1000; // 10 consecutive minutes at >=99% CPU
 export const NAT_VPS_RAM_SUSTAINED_MS = 5 * 60 * 1000; // 5 consecutive minutes at >=99% RAM (prevents OOMKill)
-export const NAT_VPS_WARN_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6-hour cooldown between high-resource warning emails
+export const NAT_VPS_WARN_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24-hour (once per day) cooldown between high-resource warning emails
 const STREAK_GAP_RESET_MS = 3 * 60 * 1000; // Reset if not high within 3m window
 const STREAKS_SETTING_KEY = 'nat_vps_abuse_streaks';
 const WARNINGS_SETTING_KEY = 'nat_vps_high_resource_warnings';
+const ALERT_PREFS_SETTING_KEY = 'nat_vps_resource_alert_prefs';
 const AUTO_SUSPEND_SETTING_KEY = 'nat_vps_auto_suspend_enabled';
+
+export interface NatVpsResourceAlertPref {
+  enabled: boolean;
+  thresholdPercent: number;
+  cooldownHours: number;
+}
+
+export function normalizeNatVpsResourceAlertPref(
+  input?: Partial<NatVpsResourceAlertPref> | null
+): NatVpsResourceAlertPref {
+  const enabled = typeof input?.enabled === 'boolean' ? input.enabled : true;
+  const rawThreshold = Number(input?.thresholdPercent);
+  const thresholdPercent = Number.isFinite(rawThreshold)
+    ? Math.min(NAT_VPS_MAX_WARN_THRESHOLD, Math.max(NAT_VPS_MIN_WARN_THRESHOLD, Math.round(rawThreshold)))
+    : NAT_VPS_RESOURCE_WARN_THRESHOLD;
+  const rawCooldown = Number(input?.cooldownHours);
+  const cooldownHours = Number.isFinite(rawCooldown)
+    ? Math.min(NAT_VPS_MAX_WARN_COOLDOWN_HOURS, Math.max(NAT_VPS_MIN_WARN_COOLDOWN_HOURS, Math.round(rawCooldown)))
+    : NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS;
+  return { enabled, thresholdPercent, cooldownHours };
+}
+
+export async function getNatVpsResourceAlertPrefsMap(): Promise<Record<string, NatVpsResourceAlertPref>> {
+  const row = await prisma.setting.findUnique({ where: { key: ALERT_PREFS_SETTING_KEY } }).catch(() => null);
+  if (!row?.value) return {};
+  try {
+    const parsed = JSON.parse(row.value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: Record<string, NatVpsResourceAlertPref> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v && typeof v === 'object') {
+        result[k] = normalizeNatVpsResourceAlertPref(v as Partial<NatVpsResourceAlertPref>);
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export async function getNatVpsResourceAlertPref(vpsId: number): Promise<NatVpsResourceAlertPref> {
+  const map = await getNatVpsResourceAlertPrefsMap();
+  return normalizeNatVpsResourceAlertPref(map[String(vpsId)]);
+}
+
+export async function setNatVpsResourceAlertPref(
+  vpsId: number,
+  pref: Partial<NatVpsResourceAlertPref>
+): Promise<NatVpsResourceAlertPref> {
+  const map = await getNatVpsResourceAlertPrefsMap();
+  const normalized = normalizeNatVpsResourceAlertPref({
+    ...map[String(vpsId)],
+    ...pref,
+  });
+  map[String(vpsId)] = normalized;
+  await prisma.setting.upsert({
+    where: { key: ALERT_PREFS_SETTING_KEY },
+    update: { value: JSON.stringify(map) },
+    create: { key: ALERT_PREFS_SETTING_KEY, value: JSON.stringify(map) },
+  });
+  return normalized;
+}
 
 export interface NatVpsAbuseStreak {
   firstHighAt: number;
@@ -79,9 +147,10 @@ export async function evaluateNatVpsAbuseStreaks(
   autoSuspendEnabled: boolean;
   autoSuspendedIds: number[];
 }> {
-  const [streakSetting, warningSetting, autoSuspendEnabled] = await Promise.all([
+  const [streakSetting, warningSetting, alertPrefsSetting, autoSuspendEnabled] = await Promise.all([
     prisma.setting.findUnique({ where: { key: STREAKS_SETTING_KEY } }).catch(() => null),
     prisma.setting.findUnique({ where: { key: WARNINGS_SETTING_KEY } }).catch(() => null),
+    prisma.setting.findUnique({ where: { key: ALERT_PREFS_SETTING_KEY } }).catch(() => null),
     getNatVpsAutoSuspendEnabled(),
   ]);
 
@@ -106,6 +175,18 @@ export async function evaluateNatVpsAbuseStreaks(
       }
     } catch {
       warnings = {};
+    }
+  }
+
+  let alertPrefs: Record<string, Partial<NatVpsResourceAlertPref>> = {};
+  if (alertPrefsSetting?.value) {
+    try {
+      const parsed = JSON.parse(alertPrefsSetting.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        alertPrefs = parsed;
+      }
+    } catch {
+      alertPrefs = {};
     }
   }
 
@@ -135,15 +216,19 @@ export async function evaluateNatVpsAbuseStreaks(
     const ramLimitMb = Math.max(256, Number(svc.memoryMb || 512));
     const ramPercent = Math.min(100, Number(((usage.memoryUsedMb / ramLimitMb) * 100).toFixed(1)));
 
+    const alertPref = normalizeNatVpsResourceAlertPref(alertPrefs[key]);
+    const warnThreshold = alertPref.thresholdPercent;
+
     const highCpu = cpuPercent >= NAT_VPS_CPU_ABUSE_THRESHOLD;
     const highRam = ramPercent >= NAT_VPS_RAM_ABUSE_THRESHOLD;
-    const warnCpu = cpuPercent >= NAT_VPS_RESOURCE_WARN_THRESHOLD;
-    const warnRam = ramPercent >= NAT_VPS_RESOURCE_WARN_THRESHOLD;
+    const warnCpu = cpuPercent >= warnThreshold;
+    const warnRam = ramPercent >= warnThreshold;
 
-    // Early warning email when CPU or RAM >= 85% (with 6h cooldown, skipped if about to suspend)
-    if ((warnCpu || warnRam) && !(highCpu || highRam) && svc.user?.email) {
+    // Early warning email when enabled & CPU or RAM >= custom threshold (respecting custom cooldown, skipped if about to suspend)
+    if (alertPref.enabled && (warnCpu || warnRam) && !(highCpu || highRam) && svc.user?.email) {
       const lastWarnedAt = Number(warnings[key] || 0);
-      if (!lastWarnedAt || now - lastWarnedAt >= NAT_VPS_WARN_COOLDOWN_MS) {
+      const cooldownMs = alertPref.cooldownHours * 60 * 60 * 1000;
+      if (!lastWarnedAt || now - lastWarnedAt >= cooldownMs) {
         let offender: string | null = null;
         try {
           const inspection = await inspectNatVpsPod(svc);
@@ -174,6 +259,7 @@ export async function evaluateNatVpsAbuseStreaks(
             ramPercent,
             memoryUsedMb: usage.memoryUsedMb,
             memoryLimitMb: ramLimitMb,
+            thresholdPercent: warnThreshold,
             offender,
           });
           warnings[key] = now;
@@ -182,7 +268,7 @@ export async function evaluateNatVpsAbuseStreaks(
             natVpsId: svc.id,
             action: 'RESOURCE_WARNING',
             actor: 'SYSTEM',
-            detail: `Sent high resource warning email (CPU ${cpuPercent}%, RAM ${ramPercent}% >= ${NAT_VPS_RESOURCE_WARN_THRESHOLD}%).${
+            detail: `Sent high resource warning email (CPU ${cpuPercent}%, RAM ${ramPercent}% >= ${warnThreshold}%).${
               offender ? ` Top process: ${offender}.` : ''
             }`,
           });
