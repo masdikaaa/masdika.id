@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from '@/lib/auth-middleware';
 import { prisma } from "@/lib/prisma";
+import { syncActiveVpsAndReservedIpsToPricing } from "@/lib/plan-rate-sync";
 
 const DEFAULT_PRICING = [
   { key: "vcpu", name: "vCPU Core", pricePerHour: 100, unit: "core" },
@@ -81,18 +82,49 @@ export async function POST(req: Request) {
     }
     const user = auth.user!;
 
-    const { items } = await req.json(); // Array of { id, pricePerHour }
+    const body = await req.json().catch(() => null); // Array of { id, pricePerHour }
+    const items = Array.isArray(body?.items) ? body.items : null;
+    if (!items || items.length === 0) {
+      return NextResponse.json({ error: "Invalid pricing items payload" }, { status: 400 });
+    }
 
-    const updates = items.map((item: any) => 
+    for (const item of items) {
+      const parsedId = Number(item?.id);
+      const parsedPrice = Number(item?.pricePerHour);
+      if (!Number.isSafeInteger(parsedId) || parsedId <= 0 || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return NextResponse.json({ error: "Each pricing item must have a valid ID and non-negative pricePerHour" }, { status: 400 });
+      }
+    }
+
+    const oldPricingRows = await prisma.vpsPricing.findMany();
+    const oldPricingMap: Record<string, number> = {};
+    for (const p of oldPricingRows) {
+      oldPricingMap[p.key] = p.pricePerHour;
+    }
+
+    const updates = items.map((item: any) =>
       prisma.vpsPricing.update({
-        where: { id: item.id },
-        data: { pricePerHour: Number(item.pricePerHour) }
+        where: { id: Number(item.id) },
+        data: { pricePerHour: Math.round(Number(item.pricePerHour)) }
       })
     );
 
-    await prisma.$transaction(updates);
+    const updatedRows = await prisma.$transaction(updates);
+    const newPricingMap: Record<string, number> = { ...oldPricingMap };
+    for (const p of updatedRows) {
+      newPricingMap[p.key] = p.pricePerHour;
+    }
 
-    return NextResponse.json({ success: true });
+    const syncResult = await syncActiveVpsAndReservedIpsToPricing(oldPricingMap, newPricingMap).catch(() => ({
+      syncedVpsCount: 0,
+      syncedReservedIpCount: 0,
+    }));
+
+    return NextResponse.json({
+      success: true,
+      syncedVpsCount: syncResult.syncedVpsCount,
+      syncedReservedIpCount: syncResult.syncedReservedIpCount,
+    });
   } catch (error: any) {
     console.error("POST VPS pricing error:", error);
     return NextResponse.json({ error: "Failed to save pricing" }, { status: 500 });

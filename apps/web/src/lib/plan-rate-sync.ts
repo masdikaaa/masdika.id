@@ -6,6 +6,8 @@ import {
   DATABASE_SHARED_FULL_EXTENSIONS_RATE_PER_GB,
 } from '@/lib/database-plans';
 import { calculateNatVpsPrice, type NatVpsPlan } from '@/lib/nat-vps-plans';
+import { calculateMinimumBaseVpsRate } from '@/lib/vps-billing-rate';
+import { bandwidthHourlyCost } from '@/lib/vps-bandwidth';
 
 export type SyncableServiceModelKey =
   | 'databaseService'
@@ -433,4 +435,129 @@ export async function syncActiveServicesForUpdatedPlan(updatedPlan: {
   }
 
   return { updatedCount };
+}
+
+function calcVpsKnownHourlyRate(
+  vps: {
+    cpuCores: number;
+    ramGb: number;
+    diskGb: number;
+    diskType?: string | null;
+    backupGb?: number | null;
+    bandwidthMbps?: number | null;
+    assignedIps?: Array<{ ipPool?: { version?: number | null } | null }>;
+  },
+  pricing: Record<string, number>
+): number {
+  const baseComputeStorageBackup = calculateMinimumBaseVpsRate(vps, pricing);
+  const bwCost = bandwidthHourlyCost(Number(vps.bandwidthMbps || 100), pricing);
+  let ipCost = 0;
+  for (const assigned of vps.assignedIps || []) {
+    const version = Number(assigned?.ipPool?.version || 4);
+    ipCost += version === 6 ? Math.max(0, pricing.ipv6 || 0) : Math.max(0, pricing.ipv4 || 0);
+  }
+  return baseComputeStorageBackup + bwCost + ipCost;
+}
+
+/**
+ * Immediately synchronizes `VpsService.hourlyRate` (and `stoppedRate`) and `ReservedIp.hourlyRate`
+ * across all active Cloud VPS KVM VMs and Reserved IPs whenever admin updates `VpsPricing` unit rates.
+ * Preserves add-on disk billing deltas accurately and never touches terminated VMs or past invoices.
+ */
+export async function syncActiveVpsAndReservedIpsToPricing(
+  oldPricing: Record<string, number>,
+  newPricing: Record<string, number>
+): Promise<{ syncedVpsCount: number; syncedReservedIpCount: number }> {
+  let syncedVpsCount = 0;
+  let syncedReservedIpCount = 0;
+
+  try {
+    const vpsDelegate = (prisma as any)?.vpsService;
+    if (typeof vpsDelegate?.findMany === 'function' && typeof vpsDelegate?.update === 'function') {
+      const activeVpsList: any[] = await vpsDelegate.findMany({
+        where: {
+          status: { in: ['RUNNING', 'STOPPED', 'PENDING', 'PROVISIONING', 'SUSPENDED'] },
+        },
+        include: {
+          assignedIps: {
+            include: { ipPool: { select: { version: true } } },
+          },
+        },
+      });
+
+      for (const vps of activeVpsList) {
+        const oldKnown = calcVpsKnownHourlyRate(vps, oldPricing);
+        const newKnown = calcVpsKnownHourlyRate(vps, newPricing);
+        if (newKnown <= 0) continue;
+
+        const currentRate = Math.max(0, Number(vps.hourlyRate || 0));
+        let nextRate: number;
+
+        if (oldKnown > 0 && currentRate >= oldKnown) {
+          const extraAboveKnown = currentRate - oldKnown;
+          const oldAddonUnit = Math.max(0, Number(oldPricing.addon_disk || 0));
+          const newAddonUnit = Math.max(0, Number(newPricing.addon_disk || oldAddonUnit));
+          if (extraAboveKnown > 0 && oldAddonUnit > 0) {
+            const addonGb = Math.floor(extraAboveKnown / oldAddonUnit);
+            const remainder = extraAboveKnown % oldAddonUnit;
+            nextRate = newKnown + addonGb * newAddonUnit + remainder;
+          } else {
+            nextRate = newKnown + extraAboveKnown;
+          }
+        } else {
+          const delta = newKnown - oldKnown;
+          nextRate = currentRate > 0 ? Math.max(1, currentRate + delta) : newKnown;
+        }
+
+        if (nextRate <= 0) continue;
+        if (nextRate === currentRate && Number(vps.stoppedRate || 0) === nextRate) {
+          continue;
+        }
+
+        try {
+          await vpsDelegate.update({
+            where: { id: vps.id },
+            data: {
+              hourlyRate: nextRate,
+              stoppedRate: nextRate,
+            },
+          });
+          syncedVpsCount += 1;
+        } catch (err) {
+          console.warn(`[VpsPricingSync] Failed updating VPS #${vps.id}:`, err);
+        }
+      }
+    }
+
+    const reservedIpDelegate = (prisma as any)?.reservedIp;
+    if (typeof reservedIpDelegate?.updateMany === 'function') {
+      const ipv4Rate = Math.round(Number(newPricing.ipv4 || 0));
+      if (ipv4Rate > 0) {
+        const res4 = await reservedIpDelegate.updateMany({
+          where: {
+            ipPool: { version: 4 },
+            hourlyRate: { not: ipv4Rate },
+          },
+          data: { hourlyRate: ipv4Rate },
+        });
+        syncedReservedIpCount += Number(res4?.count || 0);
+      }
+
+      const ipv6Rate = Math.round(Number(newPricing.ipv6 || 0));
+      if (ipv6Rate > 0) {
+        const res6 = await reservedIpDelegate.updateMany({
+          where: {
+            ipPool: { version: 6 },
+            hourlyRate: { not: ipv6Rate },
+          },
+          data: { hourlyRate: ipv6Rate },
+        });
+        syncedReservedIpCount += Number(res6?.count || 0);
+      }
+    }
+  } catch (err) {
+    console.warn('[VpsPricingSync] Failed syncing active VPS / Reserved IP rates:', err);
+  }
+
+  return { syncedVpsCount, syncedReservedIpCount };
 }

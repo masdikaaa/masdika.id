@@ -10,7 +10,7 @@ const mockPrisma = vi.hoisted(() => ({
   },
   vpsService: { findMany: vi.fn(), update: vi.fn() },
   subscription: { findMany: vi.fn(), updateMany: vi.fn() },
-  reservedIp: { findMany: vi.fn() },
+  reservedIp: { findMany: vi.fn(), updateMany: vi.fn() },
   databaseService: { findMany: vi.fn(), update: vi.fn() },
   appService: { findMany: vi.fn(), update: vi.fn() },
   appPlatformService: { findMany: vi.fn(), update: vi.fn() },
@@ -27,7 +27,10 @@ vi.mock('@/lib/prisma', () => ({ prisma: mockPrisma }));
 
 import { rotateServicePaygCycleInvoices, PAYG_CRON_CYCLE_MS } from '../payg-cycle-heal';
 import { reconcileUserPaygInvoices } from '../payg-invoice';
-import { syncActiveServicesForUpdatedPlan } from '../plan-rate-sync';
+import {
+  syncActiveServicesForUpdatedPlan,
+  syncActiveVpsAndReservedIpsToPricing,
+} from '../plan-rate-sync';
 
 describe('PAYG 30-day cycle rotation & reconciliation safety', () => {
   beforeEach(() => {
@@ -572,5 +575,66 @@ describe('PAYG 30-day cycle rotation & reconciliation safety', () => {
       isActive: false,
     });
     expect(inactiveRes.updatedCount).toBe(0);
+  });
+
+  it('syncActiveVpsAndReservedIpsToPricing immediately updates active Cloud VPS KVM (including add-on disks) & Reserved IPs', async () => {
+    const oldPricing = {
+      vcpu: 100,
+      ram: 50,
+      disk: 10,
+      diskSsd: 20,
+      backup: 5,
+      addon_disk: 10,
+      ipv4: 20,
+      ipv6: 5,
+      bandwidth: 50,
+    };
+    const newPricing = {
+      vcpu: 120,
+      ram: 60,
+      disk: 15,
+      diskSsd: 25,
+      backup: 5,
+      addon_disk: 15,
+      ipv4: 30,
+      ipv6: 8,
+      bandwidth: 70,
+    };
+
+    // VM: 2 vCPU, 4 GB RAM, 20 GB SSD, 10 GB backup, 150 Mbps BW (1 step), 1 IPv4 assigned + 10 GB addon_disk
+    // Old known = 2*100 + 4*50 + 20*20 + 10*5 + 1*50 + 1*20 = 200+200+400+50+50+20 = 920
+    // With 10 GB add-on disk @ 10 = 1020
+    // New known = 2*120 + 4*60 + 20*25 + 10*5 + 1*70 + 1*30 = 240+240+500+50+70+30 = 1130
+    // With 10 GB add-on disk @ 15 = 1130 + 150 = 1280
+    mockPrisma.vpsService.findMany.mockResolvedValue([
+      {
+        id: 11,
+        cpuCores: 2,
+        ramGb: 4,
+        diskGb: 20,
+        diskType: 'SSD',
+        backupGb: 10,
+        bandwidthMbps: 150,
+        hourlyRate: 1020,
+        stoppedRate: 1020,
+        status: 'RUNNING',
+        assignedIps: [{ ipPool: { version: 4 } }],
+      },
+    ]);
+    mockPrisma.vpsService.update.mockResolvedValue({});
+    mockPrisma.reservedIp.updateMany
+      .mockResolvedValueOnce({ count: 4 })
+      .mockResolvedValueOnce({ count: 2 });
+
+    const res = await syncActiveVpsAndReservedIpsToPricing(oldPricing, newPricing);
+    expect(res.syncedVpsCount).toBe(1);
+    expect(res.syncedReservedIpCount).toBe(6);
+    expect(mockPrisma.vpsService.update).toHaveBeenCalledWith({
+      where: { id: 11 },
+      data: {
+        hourlyRate: 1280,
+        stoppedRate: 1280,
+      },
+    });
   });
 });

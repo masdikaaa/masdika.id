@@ -780,7 +780,16 @@ export default function VpsManagementPage() {
         body: JSON.stringify({ items: pricing }),
       });
       if (res.ok) {
-        toast.success("Pricing saved successfully");
+        const data = await res.json().catch(() => ({}));
+        const vpsCount = Number(data?.syncedVpsCount || 0);
+        const ipCount = Number(data?.syncedReservedIpCount || 0);
+        if (vpsCount > 0 || ipCount > 0) {
+          toast.success(
+            `Pricing saved & synced (${vpsCount} active Cloud VPS, ${ipCount} Reserved IP updated)`
+          );
+        } else {
+          toast.success("Pricing saved successfully");
+        }
       } else {
         toast.error("Failed to save pricing");
       }
