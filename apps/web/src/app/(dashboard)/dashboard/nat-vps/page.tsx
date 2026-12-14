@@ -477,8 +477,8 @@ export default function NatVpsDashboardPage() {
                       <span className="w-2 h-2 rounded-full bg-cyan-400" />
                       Bandwidth Usage
                     </span>
-                    <span className="font-mono font-bold text-cyan-400">
-                      {overview.totalBandwidthGb} GB <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-400")}>/ Unmetered</span>
+                    <span className={cn("font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                      {overview.totalBandwidthGb} GB <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-500")}>/ Unmetered</span>
                     </span>
                   </div>
                   <div className="h-44 w-full">
@@ -486,20 +486,20 @@ export default function NatVpsDashboardPage() {
                       <AreaChart data={overview.bandwidthSeries} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
                         <defs>
                           <linearGradient id="natVpsBwGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.32} />
-                            <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
+                            <stop offset="5%" stopColor={isDark ? "#22d3ee" : "#0891b2"} stopOpacity={0.32} />
+                            <stop offset="95%" stopColor={isDark ? "#22d3ee" : "#0891b2"} stopOpacity={0} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"} vertical={false} />
-                        <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }} tickLine={false} axisLine={false} minTickGap={20} />
+                        <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }} tickLine={false} axisLine={false} minTickGap={20} />
                         <YAxis
-                          width={54}
-                          tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }}
+                          width={64}
+                          tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
                           tickLine={false}
                           axisLine={false}
                           tickFormatter={(v: number) => {
                             if (v === 0) return "0 GB";
-                            if (v < 0.01) return `${(v * 1024).toFixed(1)} MB`;
+                            if (v < 0.1) return `${(v * 1024).toFixed(1)} MB`;
                             if (v < 1) return `${v.toFixed(2)} GB`;
                             return `${v.toFixed(1)} GB`;
                           }}
@@ -507,13 +507,14 @@ export default function NatVpsDashboardPage() {
                         <Tooltip
                           contentStyle={{
                             backgroundColor: isDark ? "#09090b" : "#ffffff",
-                            borderColor: isDark ? "rgba(255,255,255,0.1)" : "#e2e8f0",
+                            borderColor: isDark ? "rgba(255,255,255,0.1)" : "#cbd5e1",
+                            color: isDark ? "#ffffff" : "#0f172a",
                             borderRadius: "0.75rem",
                             fontSize: "11px",
                           }}
                           formatter={(val: any) => [`${val} GB`, "Bandwidth"]}
                         />
-                        <Area type="monotone" dataKey="gb" stroke="#22d3ee" strokeWidth={2} fillOpacity={1} fill="url(#natVpsBwGrad)" />
+                        <Area type="monotone" dataKey="gb" stroke={isDark ? "#22d3ee" : "#0891b2"} strokeWidth={2} fillOpacity={1} fill="url(#natVpsBwGrad)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1120,7 +1121,7 @@ export default function NatVpsDashboardPage() {
               {services[0] && (
                 <Link
                   href={`/dashboard/nat-vps/${services[0].id}?tab=logs`}
-                  className="text-xs font-semibold text-cyan-400 hover:underline"
+                  className={cn("text-xs font-semibold hover:underline", isDark ? "text-cyan-400" : "text-cyan-700")}
                 >
                   View All
                 </Link>
@@ -1171,7 +1172,7 @@ export default function NatVpsDashboardPage() {
                           </div>
                         </div>
                       </div>
-                      <span className={cn("text-[10px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-400")}>
+                      <span className={cn("text-[10px] font-mono shrink-0", isDark ? "text-zinc-400" : "text-slate-600")}>
                         {dateLabel}, {timeLabel}
                       </span>
                     </Link>
