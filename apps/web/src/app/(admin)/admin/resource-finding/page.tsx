@@ -39,6 +39,7 @@ import {
   Info,
   Database,
   Boxes,
+  Rocket,
 } from "lucide-react";
 import {
   AreaChart,
@@ -172,7 +173,7 @@ export default function AdminResourceFindingPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [autoRefreshInterval, setAutoRefreshInterval] = useState<number>(30); // in seconds, 0 = off
-  const [resourceSource, setResourceSource] = useState<"vps" | "database" | "apps">("vps");
+  const [resourceSource, setResourceSource] = useState<"vps" | "database" | "apps" | "app-platform">("vps");
 
   const emptyK8sBucket = (): {
     summary: K8sResourceSummary;
@@ -206,9 +207,11 @@ export default function AdminResourceFindingPage() {
   const [k8sData, setK8sData] = useState<{
     databases: ReturnType<typeof emptyK8sBucket>;
     apps: ReturnType<typeof emptyK8sBucket>;
+    appPlatform: ReturnType<typeof emptyK8sBucket>;
   }>({
     databases: emptyK8sBucket(),
     apps: emptyK8sBucket(),
+    appPlatform: emptyK8sBucket(),
   });
 
   const [summary, setSummary] = useState<SummaryData>({
@@ -291,6 +294,7 @@ export default function AdminResourceFindingPage() {
           setK8sData({
             databases: k8sJson.databases || emptyK8sBucket(),
             apps: k8sJson.apps || emptyK8sBucket(),
+            appPlatform: k8sJson.appPlatform || emptyK8sBucket(),
           });
         } else if (resourceSource !== "vps") {
           toast.error(k8sJson.error || "Failed to load Kubernetes resource metrics");
@@ -312,7 +316,7 @@ export default function AdminResourceFindingPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const src = params.get("source");
-      if (src === "database" || src === "apps" || src === "vps") {
+      if (src === "database" || src === "apps" || src === "app-platform" || src === "vps") {
         setResourceSource(src);
       }
     }
@@ -508,6 +512,8 @@ export default function AdminResourceFindingPage() {
               ? "Identify customer VPS instances consuming high CPU, saturated RAM, or heavy network bandwidth in real-time."
               : resourceSource === "database"
               ? "Monitor live Kubernetes CPU, memory utilization, OOM events & restart health across Managed Database pods."
+              : resourceSource === "app-platform"
+              ? "Monitor live Kubernetes CPU, memory utilization, OOM events & restart health across App Platform (PaaS) deployments."
               : "Monitor live Kubernetes CPU, memory utilization, OOM events & restart health across Managed Application pods."}
           </p>
         </div>
@@ -540,7 +546,15 @@ export default function AdminResourceFindingPage() {
           </button>
 
           <Link
-            href={resourceSource === "database" ? "/admin/database" : resourceSource === "apps" ? "/admin/apps" : "/admin/vps"}
+            href={
+              resourceSource === "database"
+                ? "/admin/database"
+                : resourceSource === "app-platform"
+                ? "/admin/app-platform"
+                : resourceSource === "apps"
+                ? "/admin/apps"
+                : "/admin/vps"
+            }
             className={cn(
               "col-span-2 sm:col-span-1 h-10 flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap",
               isDark
@@ -550,19 +564,29 @@ export default function AdminResourceFindingPage() {
           >
             {resourceSource === "database" ? (
               <Database className="w-3.5 h-3.5" />
+            ) : resourceSource === "app-platform" ? (
+              <Rocket className="w-3.5 h-3.5" />
             ) : resourceSource === "apps" ? (
               <Boxes className="w-3.5 h-3.5" />
             ) : (
               <Server className="w-3.5 h-3.5" />
             )}
-            <span>{resourceSource === "database" ? "Database Manager" : resourceSource === "apps" ? "Apps Manager" : "VPS Manager"}</span>
+            <span>
+              {resourceSource === "database"
+                ? "Database Manager"
+                : resourceSource === "app-platform"
+                ? "App Platform Manager"
+                : resourceSource === "apps"
+                ? "Apps Manager"
+                : "VPS Manager"}
+            </span>
             <ExternalLink className="w-3 h-3 ml-0.5 opacity-70" />
           </Link>
         </div>
       </div>
 
-      {/* Resource Pillar Switcher: Proxmox VPS | Managed Database | Managed Apps */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+      {/* Resource Pillar Switcher: Proxmox VPS | Managed Database | Managed Apps | App Platform */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
         {[
           {
             id: "vps" as const,
@@ -587,6 +611,14 @@ export default function AdminResourceFindingPage() {
             icon: Boxes,
             total: k8sData.apps.summary.totalCount,
             alerts: k8sData.apps.summary.criticalCount,
+          },
+          {
+            id: "app-platform" as const,
+            label: "App Platform",
+            sub: "Kubernetes PaaS Pods",
+            icon: Rocket,
+            total: k8sData.appPlatform.summary.totalCount,
+            alerts: k8sData.appPlatform.summary.criticalCount,
           },
         ].map((pillar) => {
           const isSelected = resourceSource === pillar.id;
@@ -2034,6 +2066,16 @@ export default function AdminResourceFindingPage() {
           clusterNodes={k8sData.databases.clusterNodes}
           metricsAvailable={k8sData.databases.metricsAvailable}
           clusterError={k8sData.databases.clusterError}
+          onRefresh={() => fetchData(true)}
+        />
+      ) : resourceSource === "app-platform" ? (
+        <K8sResourceMonitor
+          kind="app-platform"
+          summary={k8sData.appPlatform.summary}
+          items={k8sData.appPlatform.items}
+          clusterNodes={k8sData.appPlatform.clusterNodes}
+          metricsAvailable={k8sData.appPlatform.metricsAvailable}
+          clusterError={k8sData.appPlatform.clusterError}
           onRefresh={() => fetchData(true)}
         />
       ) : (

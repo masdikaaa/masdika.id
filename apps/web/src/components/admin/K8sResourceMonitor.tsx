@@ -16,6 +16,7 @@ import {
   HardDrive,
   Mail,
   Play,
+  Rocket,
   RotateCw,
   Search,
   Server,
@@ -35,7 +36,7 @@ import type { K8sResourceItem, K8sResourceSummary } from "@/app/api/admin/resour
 import type { K8sNodeLiveMetric } from "@/lib/k8s-metrics";
 
 interface K8sResourceMonitorProps {
-  kind: "database" | "app";
+  kind: "database" | "app" | "app-platform";
   summary: K8sResourceSummary;
   items: K8sResourceItem[];
   clusterNodes: K8sNodeLiveMetric[];
@@ -94,7 +95,8 @@ export function K8sResourceMonitor({
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const isDb = kind === "database";
-  const entityLabel = isDb ? "Database" : "App";
+  const isPaaS = kind === "app-platform";
+  const entityLabel = isDb ? "Database" : isPaaS ? "App Platform" : "App";
 
   const [activeTab, setActiveTab] = useState<K8sFilterTab>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -140,7 +142,12 @@ export function K8sResourceMonitor({
   };
 
   const handlePowerAction = async (item: K8sResourceItem, action: "start" | "stop" | "restart") => {
-    const endpoint = item.kind === "database" ? "/api/admin/database" : "/api/admin/apps";
+    const endpoint =
+      item.kind === "database"
+        ? "/api/admin/database"
+        : item.kind === "app-platform"
+        ? "/api/admin/app-platform"
+        : "/api/admin/apps";
     const toastId = toast.loading(`Executing ${action} on ${item.name}...`);
     setActionLoading(true);
     try {
@@ -164,7 +171,12 @@ export function K8sResourceMonitor({
   };
 
   const handleSuspendToggle = async (item: K8sResourceItem, suspend: boolean, reason?: string) => {
-    const serviceType = item.kind === "database" ? "database" : "apps";
+    const serviceType =
+      item.kind === "database"
+        ? "database"
+        : item.kind === "app-platform"
+        ? "app-platform"
+        : "apps";
     const toastId = toast.loading(
       suspend ? `Suspending ${item.name} & scaling pod to 0...` : `Reactivating ${item.name}...`
     );
@@ -538,7 +550,7 @@ export function K8sResourceMonitor({
       <div className={cn("p-4 rounded-2xl border space-y-4 relative z-20", isDark ? "bg-[#0c0c0e] border-white/10" : "bg-white border-slate-200")}>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 scrollbar-none">
           {[
-            { id: "ALL", label: isDb ? "All Databases" : "All Apps", count: summary.totalCount },
+            { id: "ALL", label: isDb ? "All Databases" : isPaaS ? "All Deployments" : "All Apps", count: summary.totalCount },
             { id: "CRITICAL", label: "Critical / OOM", count: summary.criticalCount },
             { id: "HIGH_CPU", label: "High CPU (>60%)", count: summary.highCpuCount },
             { id: "HIGH_RAM", label: "High RAM (>75%)", count: summary.highRamCount },
@@ -592,6 +604,8 @@ export function K8sResourceMonitor({
               placeholder={
                 isDb
                   ? "Search DB name, Engine, Customer, Pod, Host:Port..."
+                  : isPaaS
+                  ? "Search App name, Buildpack/Docker, Customer, Pod, Domain..."
                   : "Search App name, Template, Customer, Pod, Subdomain..."
               }
               value={searchQuery}
@@ -1133,6 +1147,8 @@ export function K8sResourceMonitor({
                 <div className="flex items-center gap-2">
                   {inspectItem.kind === "database" ? (
                     <Database className="w-5 h-5 text-cyan-400" />
+                  ) : inspectItem.kind === "app-platform" ? (
+                    <Rocket className="w-5 h-5 text-cyan-400" />
                   ) : (
                     <Boxes className="w-5 h-5 text-cyan-400" />
                   )}

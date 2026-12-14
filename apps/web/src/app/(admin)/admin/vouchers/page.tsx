@@ -702,13 +702,13 @@ export default function AdminVouchersPage() {
         </div>
       </div>
 
-      {/* Dedicated 4-Tab Bar */}
-      <div className={cn("p-3 rounded-2xl border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("flex flex-wrap items-center gap-1.5 p-1 rounded-xl border w-full sm:w-fit", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+      {/* Dedicated 4-Tab Bar (Horizontal swipeable without scrollbar) */}
+      <div className={cn("p-2.5 sm:p-3 rounded-2xl border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
+        <div className={cn("flex flex-nowrap items-center gap-1.5 p-1 rounded-xl border w-full sm:w-fit max-w-full overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
           <button
             onClick={() => setActiveTab("vouchers")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap",
               activeTab === "vouchers"
                 ? "bg-cyan-500 text-slate-950 shadow-sm"
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -724,7 +724,7 @@ export default function AdminVouchersPage() {
           <button
             onClick={() => setActiveTab("claimable")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap",
               activeTab === "claimable"
                 ? "bg-cyan-500 text-slate-950 shadow-sm"
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -740,7 +740,7 @@ export default function AdminVouchersPage() {
           <button
             onClick={() => setActiveTab("topup-bonus")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap",
               activeTab === "topup-bonus"
                 ? "bg-cyan-500 text-slate-950 shadow-sm"
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -756,7 +756,7 @@ export default function AdminVouchersPage() {
           <button
             onClick={() => setActiveTab("promos")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap",
               activeTab === "promos"
                 ? "bg-cyan-500 text-slate-950 shadow-sm"
                 : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"

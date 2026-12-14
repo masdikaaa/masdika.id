@@ -4,6 +4,11 @@ import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic } from '@/lib/encryption';
 import { getK8sKubeConfig, getK8sClusterConfig } from '@/lib/k8s-database';
 import { getAppKubeConfig, getAppClusterConfig } from '@/lib/k8s-app';
+import {
+  getAppPlatformKubeConfig,
+  getAppPlatformClusterConfig,
+  isDirectImageApp,
+} from '@/lib/k8s-app-platform';
 import { getAppDefinition } from '@/lib/app-catalog';
 import {
   collectK8sClusterMetrics,
@@ -17,7 +22,7 @@ export const dynamic = 'force-dynamic';
 
 export interface K8sResourceItem {
   id: number;
-  kind: 'database' | 'app';
+  kind: 'database' | 'app' | 'app-platform';
   name: string;
   subtitle: string;
   engineOrAppType: string;
@@ -121,7 +126,7 @@ function buildResourceSummary(items: K8sResourceItem[]): K8sResourceSummary {
 
 function mapWorkloadToResourceItem(params: {
   id: number;
-  kind: 'database' | 'app';
+  kind: 'database' | 'app' | 'app-platform';
   name: string;
   subtitle: string;
   engineOrAppType: string;
@@ -214,7 +219,14 @@ export async function GET() {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const [databases, apps, dbClusterConfig, appClusterConfig] = await Promise.all([
+    const [
+      databases,
+      apps,
+      appPlatforms,
+      dbClusterConfig,
+      appClusterConfig,
+      appPlatformClusterConfig,
+    ] = await Promise.all([
       prisma.databaseService.findMany({
         where: { status: { not: 'TERMINATED' } },
         include: {
@@ -229,11 +241,19 @@ export async function GET() {
         },
         orderBy: { createdAt: 'desc' },
       }),
+      prisma.appPlatformService.findMany({
+        where: { status: { not: 'TERMINATED' } },
+        include: {
+          user: { select: { id: true, name: true, email: true, image: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
       getK8sClusterConfig().catch(() => null),
       getAppClusterConfig().catch(() => null),
+      getAppPlatformClusterConfig().catch(() => null),
     ]);
 
-    const [dbSnapResult, appSnapResult] = await Promise.allSettled([
+    const [dbSnapResult, appSnapResult, appPlatformSnapResult] = await Promise.allSettled([
       (async () => {
         const kc = await getK8sKubeConfig();
         return collectK8sClusterMetrics(kc, 'managed-db');
@@ -242,12 +262,18 @@ export async function GET() {
         const kc = await getAppKubeConfig();
         return collectK8sClusterMetrics(kc, 'managed-apps');
       })(),
+      (async () => {
+        const kc = await getAppPlatformKubeConfig();
+        return collectK8sClusterMetrics(kc, 'app-platform');
+      })(),
     ]);
 
     const dbSnapshot: K8sNamespaceSnapshot | null =
       dbSnapResult.status === 'fulfilled' ? dbSnapResult.value : null;
     const appSnapshot: K8sNamespaceSnapshot | null =
       appSnapResult.status === 'fulfilled' ? appSnapResult.value : null;
+    const appPlatformSnapshot: K8sNamespaceSnapshot | null =
+      appPlatformSnapResult.status === 'fulfilled' ? appPlatformSnapResult.value : null;
 
     const dbClusterError =
       dbSnapResult.status === 'rejected'
@@ -257,9 +283,14 @@ export async function GET() {
       appSnapResult.status === 'rejected'
         ? appSnapResult.reason?.message || 'Managed Apps Kubernetes cluster unavailable'
         : null;
+    const appPlatformClusterError =
+      appPlatformSnapResult.status === 'rejected'
+        ? appPlatformSnapResult.reason?.message || 'App Platform Kubernetes cluster unavailable'
+        : null;
 
     const dbDomain = dbClusterConfig?.publicDomain || 'db.masdika.id';
     const appDomain = appClusterConfig?.publicDomain || 'app.masdika.id';
+    const appPlatformDomain = appPlatformClusterConfig?.publicDomain || 'app.masdikacloud.my.id';
 
     const dbItems: K8sResourceItem[] = databases.map((db) => {
       const appLabel = `db-${db.id}`;
@@ -323,6 +354,39 @@ export async function GET() {
       });
     });
 
+    const appPlatformItems: K8sResourceItem[] = appPlatforms.map((paas) => {
+      const deployLabel = paas.k8sDeployment?.startsWith('app-')
+        ? paas.k8sDeployment.slice('app-'.length)
+        : paas.subdomain;
+      const pod =
+        appPlatformSnapshot?.podsByAppLabel.get(paas.subdomain) ||
+        appPlatformSnapshot?.podsByAppLabel.get(deployLabel);
+      const directImage = isDirectImageApp(paas);
+      const runtimeType = directImage ? 'Docker Image' : paas.buildType || 'Git';
+      const cpuLimitMillicores = Math.max(100, Math.round((paas.cpuShares || 0.5) * 1000));
+
+      return mapWorkloadToResourceItem({
+        id: paas.id,
+        kind: 'app-platform',
+        name: paas.name,
+        subtitle: paas.lastBuildStatus ? `${runtimeType} • ${paas.lastBuildStatus}` : runtimeType,
+        engineOrAppType: (directImage ? 'DOCKER' : paas.buildType || 'GIT').toUpperCase(),
+        planName: paas.planName || `${paas.cpuShares}C / ${paas.memoryMb}MB`,
+        namespace: paas.k8sNamespace || 'app-platform',
+        nodeFallback: paas.node || 'k3s-app-platform',
+        endpoint: paas.customDomain || `${paas.subdomain}.${appPlatformDomain}`,
+        dbStatus: paas.status,
+        cpuShares: paas.cpuShares,
+        cpuLimitMillicores,
+        memoryMb: paas.memoryMb,
+        storageGb: paas.persistentVolumeGb || paas.storageGb || 0,
+        suspendReason: paas.suspendReason || null,
+        createdAt: paas.createdAt,
+        user: decryptUserIdentity(paas.user),
+        pod,
+      });
+    });
+
     return NextResponse.json({
       success: true,
       databases: {
@@ -338,6 +402,13 @@ export async function GET() {
         clusterNodes: (appSnapshot?.clusterNodes || []) as K8sNodeLiveMetric[],
         metricsAvailable: Boolean(appSnapshot?.metricsAvailable),
         clusterError: appClusterError,
+      },
+      appPlatform: {
+        summary: buildResourceSummary(appPlatformItems),
+        items: appPlatformItems,
+        clusterNodes: (appPlatformSnapshot?.clusterNodes || []) as K8sNodeLiveMetric[],
+        metricsAvailable: Boolean(appPlatformSnapshot?.metricsAvailable),
+        clusterError: appPlatformClusterError,
       },
     });
   } catch (error: any) {
