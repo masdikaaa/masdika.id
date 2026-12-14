@@ -31,7 +31,19 @@ async function startProxmoxVmSafely(node: string, vmid: number | null | undefine
 export function isBillingSuspension(reason: string | null | undefined): boolean {
   if (!reason) return false;
   const r = reason.toLowerCase();
-  if (r.includes('[abuse_locked]') || r.includes('administrator') || r.includes('abuse')) return false;
+  if (
+    r.includes('[abuse_locked]') ||
+    r.includes('administrator') ||
+    r.includes('abuse') ||
+    r.includes('resource limit') ||
+    r.includes('cpu usage >=') ||
+    r.includes('ram usage >=') ||
+    r.includes('memory usage >=') ||
+    r.includes('upgrade to a higher plan') ||
+    r.includes('upgrade your plan')
+  ) {
+    return false;
+  }
   return (
     r.includes('insufficient balance') ||
     r.includes('auto-renew disabled') ||

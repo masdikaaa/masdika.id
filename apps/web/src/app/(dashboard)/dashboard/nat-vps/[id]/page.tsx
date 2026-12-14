@@ -77,6 +77,20 @@ function formatTransferBytes(bytes: number): string {
   return `${val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2)} ${units[idx]}`;
 }
 
+function resolveUpgradeModalDefaults(item: any) {
+  const preferNextTier = Boolean(
+    item?.isResourceSuspended ||
+      Number(item?.metrics?.cpuPercent || 0) >= 95 ||
+      Number(item?.metrics?.memoryPercent || 0) >= 90
+  );
+  const nextPlan = preferNextTier && item?.recommendedUpgradePlan ? item.recommendedUpgradePlan : null;
+  return {
+    planId: String(nextPlan?.code || item?.planName || ""),
+    storageGb: Math.max(Number(item?.storageGb || 10), Number(nextPlan?.storageGb || 10)),
+    bandwidthMbps: Number(item?.bandwidthMbps || 100),
+  };
+}
+
 export default function NatVpsDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -136,9 +150,31 @@ export default function NatVpsDetailPage() {
 
   // Modals
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [autoOpenedUpgrade, setAutoOpenedUpgrade] = useState(false);
   const [upgradePlanId, setUpgradePlanId] = useState("");
   const [upgradeStorageGb, setUpgradeStorageGb] = useState(10);
   const [upgradeBandwidthMbps, setUpgradeBandwidthMbps] = useState(100);
+
+  const openUpgradeModal = (target?: any) => {
+    const item = target || vps;
+    if (!item) return;
+    const defaults = resolveUpgradeModalDefaults(item);
+    setUpgradePlanId(defaults.planId);
+    setUpgradeStorageGb(defaults.storageGb);
+    setUpgradeBandwidthMbps(defaults.bandwidthMbps);
+    setShowUpgradeModal(true);
+  };
+
+  useEffect(() => {
+    if (searchParams?.get("upgrade") === "1" && vps && !autoOpenedUpgrade) {
+      setAutoOpenedUpgrade(true);
+      const defaults = resolveUpgradeModalDefaults(vps);
+      setUpgradePlanId(defaults.planId);
+      setUpgradeStorageGb(defaults.storageGb);
+      setUpgradeBandwidthMbps(defaults.bandwidthMbps);
+      setShowUpgradeModal(true);
+    }
+  }, [searchParams, vps, autoOpenedUpgrade]);
   const [showReinstallModal, setShowReinstallModal] = useState(false);
   const [reinstallOsId, setReinstallOsId] = useState("");
   const [reinstallPassword, setReinstallPassword] = useState("");
@@ -551,10 +587,19 @@ export default function NatVpsDetailPage() {
   }
 
   const isSuspended = vps.status === "SUSPENDED";
+  const isResourceSuspended = Boolean(
+    isSuspended &&
+      (vps.isResourceSuspended ||
+        /resource limit|cpu usage >=|ram usage >=|memory usage >=|upgrade your plan|upgrade to a higher plan/i.test(
+          String(vps.suspendReason || "")
+        ))
+  );
   const isProvisioning = vps.status === "PROVISIONING" || (vps.status === "RUNNING" && vps.podReady === false);
   const isBootError = isProvisioning && String(vps.buildStage || "").toUpperCase() === "ERROR";
   const isRunning = vps.status === "RUNNING" && vps.podReady !== false;
   const currentMetrics = vps.metrics || {};
+  const isLiveResourceHigh =
+    isRunning && (Number(currentMetrics.cpuPercent || 0) >= 95 || Number(currentMetrics.memoryPercent || 0) >= 90);
 
   return (
     <div className="space-y-6 max-w-full pb-16">
@@ -666,12 +711,7 @@ export default function NatVpsDetailPage() {
               </button>
 
               <button
-                onClick={() => {
-                  setUpgradePlanId((prev) => prev || vps.planName || "");
-                  setUpgradeStorageGb((prev) => Math.max(prev, vps.storageGb || 10));
-                  setUpgradeBandwidthMbps((prev) => Math.max(prev, vps.bandwidthMbps || 100));
-                  setShowUpgradeModal(true);
-                }}
+                onClick={() => openUpgradeModal()}
                 disabled={!!actionLoading || isProvisioning}
                 title={isProvisioning ? "Unavailable while container is building or reinstalling" : undefined}
                 className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
@@ -693,6 +733,17 @@ export default function NatVpsDetailPage() {
                 <span>Reinstall OS</span>
               </button>
             </>
+          )}
+
+          {isResourceSuspended && (
+            <button
+              onClick={() => openUpgradeModal()}
+              disabled={!!actionLoading}
+              className="h-9 px-3.5 rounded-xl border border-cyan-500/30 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <ArrowUpCircle className="w-3.5 h-3.5" />
+              <span>Upgrade Spec</span>
+            </button>
           )}
 
           <button
@@ -836,18 +887,91 @@ export default function NatVpsDetailPage() {
       {isSuspended && (
         <div className={cn(
           "p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-          isDark ? "border-rose-500/30 bg-rose-500/10" : "border-rose-300 bg-rose-50"
+          isResourceSuspended
+            ? isDark ? "border-amber-500/30 bg-amber-500/10" : "border-amber-300 bg-amber-50"
+            : isDark ? "border-rose-500/30 bg-rose-500/10" : "border-rose-300 bg-rose-50"
         )}>
           <div className="flex items-start gap-3">
-            <AlertTriangle className={cn("w-5 h-5 shrink-0 mt-0.5", isDark ? "text-rose-400" : "text-rose-600")} />
-            <div className={cn("text-xs space-y-0.5", isDark ? "text-rose-200" : "text-rose-900")}>
-              <p className={cn("font-bold", isDark ? "text-rose-300" : "text-rose-950")}>Instance Suspended (3-Day Grace Period Active)</p>
-              <p>{vps.suspendReason || "Insufficient balance for hourly billing. Top up your wallet to auto-reactivate your container without data loss."}</p>
+            <AlertTriangle className={cn(
+              "w-5 h-5 shrink-0 mt-0.5",
+              isResourceSuspended
+                ? isDark ? "text-amber-400" : "text-amber-600"
+                : isDark ? "text-rose-400" : "text-rose-600"
+            )} />
+            <div className={cn(
+              "text-xs space-y-1",
+              isResourceSuspended
+                ? isDark ? "text-amber-200" : "text-amber-900"
+                : isDark ? "text-rose-200" : "text-rose-900"
+            )}>
+              <p className={cn(
+                "font-bold",
+                isResourceSuspended
+                  ? isDark ? "text-amber-300" : "text-amber-950"
+                  : isDark ? "text-rose-300" : "text-rose-950"
+              )}>
+                {isResourceSuspended
+                  ? "Instance Suspended: Container Resources Full (Upgrade Required)"
+                  : "Instance Suspended (3-Day Grace Period Active)"}
+              </p>
+              <p>
+                {vps.suspendReason ||
+                  "Insufficient balance for hourly billing. Top up your wallet to auto-reactivate your container without data loss."}
+              </p>
             </div>
           </div>
-          <Link href="/dashboard/billing" className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs shrink-0 text-center">
-            Top Up Balance
-          </Link>
+          {isResourceSuspended ? (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => openUpgradeModal()}
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <ArrowUpCircle className="w-3.5 h-3.5" />
+                <span>Upgrade Plan Now</span>
+              </button>
+              <Link
+                href="/dashboard/billing"
+                className={cn(
+                  "px-3.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap",
+                  isDark ? "border-white/15 text-zinc-200 hover:bg-white/5" : "border-slate-300 text-slate-700 hover:bg-white"
+                )}
+              >
+                Top Up Balance
+              </Link>
+            </div>
+          ) : (
+            <Link href="/dashboard/billing" className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs shrink-0 text-center">
+              Top Up Balance
+            </Link>
+          )}
+        </div>
+      )}
+
+      {isLiveResourceHigh && (
+        <div className={cn(
+          "p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+          isDark ? "border-amber-500/30 bg-amber-500/10" : "border-amber-300 bg-amber-50"
+        )}>
+          <div className="flex items-start gap-3">
+            <AlertTriangle className={cn("w-5 h-5 shrink-0 mt-0.5", isDark ? "text-amber-400" : "text-amber-600")} />
+            <div className={cn("text-xs space-y-0.5", isDark ? "text-amber-200" : "text-amber-900")}>
+              <p className={cn("font-bold", isDark ? "text-amber-300" : "text-amber-950")}>
+                High Resource Load Warning (CPU {currentMetrics.cpuPercent ?? 0}% / RAM {currentMetrics.memoryPercent ?? 0}%)
+              </p>
+              <p>
+                Sustained usage at &ge;95% CPU or &ge;90% RAM automatically suspends the container to protect stability. Upgrade to a higher package now to avoid interruption.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => openUpgradeModal()}
+            className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <ArrowUpCircle className="w-3.5 h-3.5" />
+            <span>Upgrade Spec</span>
+          </button>
         </div>
       )}
 
@@ -1993,10 +2117,14 @@ export default function NatVpsDetailPage() {
         const userBal = Number(vps.userBalance || 0);
         const curCommit = Number(vps.servicesCommitment || 0);
         const totalReq = Math.max(0, curCommit - Number(vps.monthlyPrice || 0) + estMonthly);
-        const hasUpgradeChange =
-          upgradePlanId !== vps.planName ||
-          effDisk > Number(vps.storageGb || 10) ||
-          effBw > minBw;
+        const hasHigherComputeTier = Boolean(
+          upgPlan && (upgPlan.cpuShares > vps.cpuShares || upgPlan.memoryMb > vps.memoryMb)
+        );
+        const hasUpgradeChange = isResourceSuspended
+          ? hasHigherComputeTier
+          : upgradePlanId !== vps.planName ||
+            effDisk > Number(vps.storageGb || 10) ||
+            effBw > minBw;
         const hasEnoughBalance = userBal >= totalReq;
         const canUpgrade = hasUpgradeChange && hasEnoughBalance;
 
@@ -2014,9 +2142,17 @@ export default function NatVpsDetailPage() {
               </div>
 
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {isResourceSuspended && (
+                  <div className={cn("p-3 rounded-xl border text-xs", isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-200" : "bg-amber-50 border-amber-300 text-amber-900")}>
+                    Your container reached full CPU (&ge;95%) or RAM (&ge;90%) capacity. Select a higher tier below to upgrade resources and reactivate immediately with zero data loss.
+                  </div>
+                )}
                 {(vps.plans || []).map((p: any) => {
                   const isCurrentPlan = p.code === vps.planName;
-                  const disabledDowngrade = p.cpuShares < vps.cpuShares || p.memoryMb < vps.memoryMb;
+                  const disabledDowngrade =
+                    p.cpuShares < vps.cpuShares ||
+                    p.memoryMb < vps.memoryMb ||
+                    (isResourceSuspended && p.cpuShares <= vps.cpuShares && p.memoryMb <= vps.memoryMb);
                   const active = upgradePlanId === p.code;
                   return (
                     <button
@@ -2135,7 +2271,9 @@ export default function NatVpsDetailPage() {
 
               {!hasUpgradeChange ? (
                 <p className="text-[11px] text-amber-400 text-right">
-                  Select a higher tier, increase storage, or increase bandwidth to apply an upgrade.
+                  {isResourceSuspended
+                    ? "Select a higher vCPU/RAM tier above to expand capacity and reactivate."
+                    : "Select a higher tier, increase storage, or increase bandwidth to apply an upgrade."}
                 </p>
               ) : !hasEnoughBalance ? (
                 <p className="text-[11px] text-rose-400 text-right">
@@ -2147,13 +2285,16 @@ export default function NatVpsDetailPage() {
                 <button onClick={() => setShowUpgradeModal(false)} className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer">Cancel</button>
                 <button
                   onClick={async () => {
-                    const res = await runAction("scale", { planCode: upgradePlanId, storageGb: effDisk, bandwidthMbps: effBw }, "NAT VPS upgraded with zero data loss");
+                    const msg = isResourceSuspended
+                      ? "NAT VPS upgraded & reactivated with zero data loss"
+                      : "NAT VPS upgraded with zero data loss";
+                    const res = await runAction("scale", { planCode: upgradePlanId, storageGb: effDisk, bandwidthMbps: effBw }, msg);
                     if (res) setShowUpgradeModal(false);
                   }}
                   disabled={!!actionLoading || !upgradePlanId || !canUpgrade}
                   className="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Apply Upgrade
+                  {isResourceSuspended ? "Upgrade & Reactivate" : "Apply Upgrade"}
                 </button>
               </div>
             </div>

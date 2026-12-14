@@ -39,7 +39,7 @@ export async function GET() {
     ]);
 
     const abuseResult = await evaluateNatVpsAbuseStreaks(services, liveUsageMap).catch(() => ({
-      streaks: {} as Record<string, { firstHighAt: number; lastSeenAt: number; lastCpu: number }>,
+      streaks: {} as Record<string, any>,
       autoSuspendEnabled: true,
       autoSuspendedIds: [] as number[],
     }));
@@ -69,7 +69,14 @@ export async function GET() {
       const memoryPercent = Math.min(100, Number(((memoryUsedMb / memoryLimitMb) * 100).toFixed(1)));
       const isHighUsage = effectiveStatus === 'RUNNING' && (cpuPercent >= 80 || memoryPercent >= 80);
       const streak = abuseResult.streaks[String(rest.id)];
-      const abuseStreakMinutes = streak ? Math.max(0, Math.floor((nowTs - streak.firstHighAt) / 60000)) : 0;
+      const cpuStreakStart = streak?.firstHighCpuAt ?? (streak && !streak.firstHighRamAt ? streak.firstHighAt : undefined);
+      const cpuStreakMinutes =
+        cpuPercent >= 95 && cpuStreakStart ? Math.max(0, Math.floor((nowTs - cpuStreakStart) / 60000)) : 0;
+      const ramStreakMinutes =
+        memoryPercent >= 90 && streak?.firstHighRamAt
+          ? Math.max(0, Math.floor((nowTs - streak.firstHighRamAt) / 60000))
+          : 0;
+      const abuseStreakMinutes = Math.max(cpuStreakMinutes, ramStreakMinutes);
 
       if (effectiveStatus === 'RUNNING') runningCount++;
       else if (effectiveStatus === 'BUILDING' || effectiveStatus === 'PROVISIONING') buildingCount++;
@@ -102,6 +109,8 @@ export async function GET() {
         memoryLimitMb,
         memoryPercent,
         isHighUsage,
+        cpuStreakMinutes,
+        ramStreakMinutes,
         abuseStreakMinutes,
       };
     });
@@ -153,8 +162,8 @@ export async function POST(req: NextRequest) {
         success: true,
         autoSuspendEnabled: enabled,
         message: enabled
-          ? 'Auto-suspend (>=95% CPU for 10m) enabled.'
-          : 'Auto-suspend (>=95% CPU for 10m) paused.',
+          ? 'Auto-suspend (CPU >=95% for 10m or RAM >=90% for 2m) enabled.'
+          : 'Auto-suspend (CPU >=95% for 10m or RAM >=90% for 2m) paused.',
       });
     }
 

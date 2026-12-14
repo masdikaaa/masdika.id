@@ -9,9 +9,11 @@ import {
   getNatVpsBandwidthOptions,
   getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
+  getNextNatVpsUpgradePlan,
   NAT_VPS_PLANS,
   resolveNatVpsTransitionStage,
 } from '@/lib/nat-vps-plans';
+import { isResourceExhaustionSuspension } from '@/lib/nat-vps-abuse';
 import {
   allocateNatVpsNodePortTx,
   applyNatVpsDomainIngress,
@@ -150,6 +152,8 @@ export async function GET(
         defaultWebUrl: null,
         metrics,
         plans: NAT_VPS_PLANS,
+        recommendedUpgradePlan: getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb),
+        isResourceSuspended: vps.status === 'SUSPENDED' && isResourceExhaustionSuspension(vps.suspendReason),
         osTemplates: getActiveNatVpsOsTemplates(),
         maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
         bandwidthOptions: getNatVpsBandwidthOptions(cfg?.maxBandwidthMbps || 300),
@@ -207,6 +211,15 @@ export async function POST(
 
     if (action === 'start' || action === 'stop' || action === 'restart') {
       if (vps.status === 'SUSPENDED') {
+        if (isResourceExhaustionSuspension(vps.suspendReason)) {
+          return NextResponse.json(
+            {
+              error:
+                'Suspended due to resource limits (CPU >= 95% or RAM >= 90%). Please upgrade to a higher NAT VPS plan to reactivate.',
+            },
+            { status: 403 }
+          );
+        }
         return NextResponse.json(
           { error: 'Service is suspended. Please top up your balance to reactivate.' },
           { status: 403 }
@@ -372,8 +385,13 @@ export async function POST(
     }
 
     if (action === 'scale') {
-      if (vps.status === 'SUSPENDED') {
-        return NextResponse.json({ error: 'Cannot upgrade while suspended.' }, { status: 403 });
+      const wasResourceSuspended =
+        vps.status === 'SUSPENDED' && isResourceExhaustionSuspension(vps.suspendReason);
+      if (vps.status === 'SUSPENDED' && !wasResourceSuspended) {
+        return NextResponse.json(
+          { error: 'Cannot upgrade while suspended for billing or admin lock. Please resolve the suspension first.' },
+          { status: 403 }
+        );
       }
       if (vps.status === 'PROVISIONING') {
         return NextResponse.json(
@@ -402,6 +420,21 @@ export async function POST(
       const { plan, monthlyPrice, hourlyRate, bandwidthMbps } = calculateNatVpsPrice(targetPlanCode, targetStorageGb, rawBw);
       if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb || bandwidthMbps < currentBw) {
         return NextResponse.json({ error: 'Spec downgrade is not supported on persistent NAT VPS.' }, { status: 400 });
+      }
+      if (
+        wasResourceSuspended &&
+        plan.cpuShares <= vps.cpuShares &&
+        plan.memoryMb <= vps.memoryMb
+      ) {
+        const nextTier = getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb);
+        return NextResponse.json(
+          {
+            error: nextTier
+              ? `Your container was suspended due to full CPU/RAM. Please select a higher compute tier (recommended: ${nextTier.name} — ${nextTier.cpuShares} vCPU / ${nextTier.memoryMb} MB RAM) to reactivate.`
+              : 'Container is on the highest NAT VPS tier. Please contact support to migrate to Cloud VPS (KVM).',
+          },
+          { status: 400 }
+        );
       }
       if (plan.code === vps.planName && targetStorageGb === vps.storageGb && bandwidthMbps === currentBw) {
         return NextResponse.json(
@@ -461,6 +494,7 @@ export async function POST(
               maxDomains: plan.maxDomains,
               monthlyPrice,
               hourlyRate,
+              ...(wasResourceSuspended ? { suspendReason: null, terminationDate: null } : {}),
               status: vps.status === 'STOPPED' ? 'STOPPED' : 'PROVISIONING',
             },
           });
@@ -477,6 +511,7 @@ export async function POST(
             memoryMb: plan.memoryMb,
             storageGb: targetStorageGb,
             bandwidthMbps,
+            status: wasResourceSuspended ? 'RUNNING' : vps.status,
           },
           { sshKeys }
         );
@@ -494,6 +529,8 @@ export async function POST(
             maxDomains: vps.maxDomains,
             monthlyPrice: vps.monthlyPrice,
             hourlyRate: vps.hourlyRate,
+            suspendReason: vps.suspendReason,
+            terminationDate: vps.terminationDate,
             status: vps.status,
           },
         }).catch(() => {});
@@ -507,9 +544,27 @@ export async function POST(
         natVpsId: vps.id,
         action: 'SCALE',
         actor: actorRole,
-        detail: `Upgraded spec to ${plan.name} (${plan.cpuShares} vCPU / ${plan.memoryMb} MB / ${targetStorageGb} GB / ${bandwidthMbps} Mbps).`,
+        detail: `${wasResourceSuspended ? 'Upgraded & reactivated from resource-limit suspend to' : 'Upgraded spec to'} ${plan.name} (${plan.cpuShares} vCPU / ${plan.memoryMb} MB / ${targetStorageGb} GB / ${bandwidthMbps} Mbps).`,
       });
-      return NextResponse.json({ success: true, message: 'NAT VPS specs upgraded with zero data loss.' });
+      if (wasResourceSuspended) {
+        const owner = await prisma.user.findUnique({
+          where: { id: vps.userId },
+          select: { email: true, name: true },
+        }).catch(() => null);
+        const ownerEmail = owner?.email ? decryptDeterministic(owner.email) || owner.email : user.email;
+        const ownerName = owner?.name ? decryptDeterministic(owner.name) || owner.name : user.name;
+        if (ownerEmail) {
+          const { sendReactivatedEmail, sendAdminServiceReactivatedEmail } = await import('@/lib/email');
+          sendReactivatedEmail(ownerEmail, ownerName || 'Customer', vps.name, `${plan.name} (NAT VPS)`).catch(() => {});
+          sendAdminServiceReactivatedEmail(ownerName || 'Customer', ownerEmail, vps.name, 'NAT VPS').catch(() => {});
+        }
+      }
+      return NextResponse.json({
+        success: true,
+        message: wasResourceSuspended
+          ? 'NAT VPS upgraded & reactivated with zero data loss.'
+          : 'NAT VPS specs upgraded with zero data loss.',
+      });
     }
 
     if (action === 'exec') {

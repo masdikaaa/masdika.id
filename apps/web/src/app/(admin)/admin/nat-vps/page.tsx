@@ -63,6 +63,8 @@ interface AdminNatVpsItem {
   memoryLimitMb: number;
   memoryPercent: number;
   isHighUsage: boolean;
+  cpuStreakMinutes?: number;
+  ramStreakMinutes?: number;
   abuseStreakMinutes?: number;
   portForwards?: Array<{ id: number; publicPort: number; internalPort: number; protocol: string }>;
   domains?: Array<{ id: number; domain: string; targetPort: number; isDefault: boolean }>;
@@ -443,10 +445,16 @@ export default function AdminNatVpsPage() {
             />
           </div>
         </div>
-        {(svc.cpuPercent >= 95 || (svc.abuseStreakMinutes ?? 0) > 0) && (
-          <div className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400 inline-flex items-center gap-1">
+        {(svc.cpuPercent >= 95 || (svc.cpuStreakMinutes ?? 0) > 0) && (
+          <div className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400 inline-flex items-center gap-1 mr-1">
             <Flame className="w-3 h-3" />
-            <span>CPU &ge;95%: {svc.abuseStreakMinutes ?? 0}m / 10m auto-suspend</span>
+            <span>CPU &ge;95%: {svc.cpuStreakMinutes ?? svc.abuseStreakMinutes ?? 0}m / 10m suspend</span>
+          </div>
+        )}
+        {(svc.memoryPercent >= 90 || (svc.ramStreakMinutes ?? 0) > 0) && (
+          <div className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-400 inline-flex items-center gap-1">
+            <Flame className="w-3 h-3" />
+            <span>RAM &ge;90%: {svc.ramStreakMinutes ?? 0}m / 2m suspend</span>
           </div>
         )}
       </div>
@@ -485,7 +493,7 @@ export default function AdminNatVpsPage() {
                   ? "border-white/10 bg-white/5 text-zinc-400"
                   : "border-slate-200 bg-white text-slate-600"
             )}
-            title="Auto-suspend pods running >=95% CPU for 10 consecutive minutes"
+            title="Auto-suspend pods running >=95% CPU (10m) or >=90% RAM (2m)"
           >
             <Shield className="w-3.5 h-3.5" />
             <span>{(stats?.autoSuspendEnabled ?? true) ? "Auto-Guard: ON" : "Auto-Guard: OFF"}</span>

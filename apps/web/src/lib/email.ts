@@ -345,6 +345,163 @@ export const sendVpsSuspendedGracePeriodEmail = async ({
   });
 };
 
+export interface NatVpsResourceSuspendedEmailParams {
+  email: string;
+  userName: string;
+  vpsId: number;
+  vpsName: string;
+  currentPlanLabel: string;
+  recommendedPlanLabel?: string | null;
+  recommendedMonthlyPrice?: number | null;
+  cpuPercent: number;
+  ramPercent: number;
+  memoryUsedMb: number;
+  memoryLimitMb: number;
+  offender?: string | null;
+  terminationDate: Date;
+}
+
+export const sendNatVpsResourceSuspendedEmail = async ({
+  email,
+  userName,
+  vpsId,
+  vpsName,
+  currentPlanLabel,
+  recommendedPlanLabel,
+  recommendedMonthlyPrice,
+  cpuPercent,
+  ramPercent,
+  memoryUsedMb,
+  memoryLimitMb,
+  offender,
+  terminationDate,
+}: NatVpsResourceSuspendedEmailParams) => {
+  const decEmail = decryptDeterministic(email) || email;
+  const decName = decryptDeterministic(userName) || userName;
+  const escapeHtml = (val: string) =>
+    val
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const safeName = escapeHtml(decName);
+  const safeVpsName = escapeHtml(vpsName);
+  const safeCurrentPlan = escapeHtml(currentPlanLabel);
+  const safeRecommendedPlan = recommendedPlanLabel ? escapeHtml(recommendedPlanLabel) : null;
+  const safeOffender = offender ? escapeHtml(offender) : null;
+
+  const deadlineStr =
+    terminationDate.toLocaleString('en-US', {
+      timeZone: 'Asia/Jakarta',
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }) + ' WIB';
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
+  const formattedNextPrice =
+    recommendedMonthlyPrice && recommendedMonthlyPrice > 0
+      ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(
+          recommendedMonthlyPrice
+        ) + '/mo'
+      : null;
+
+  const cpuHit = cpuPercent >= 95;
+  const ramHit = ramPercent >= 90;
+  const limitSummary = [
+    cpuHit ? `CPU reached ${cpuPercent}% (limit 95%)` : null,
+    ramHit ? `RAM reached ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB, limit 90%)` : null,
+  ]
+    .filter(Boolean)
+    .join(' & ');
+
+  const content = `
+    <div style="margin-bottom: 20px;">
+      <span style="display: inline-block; background-color: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; text-transform: uppercase;">
+        Resource Limit Reached (Upgrade Required)
+      </span>
+    </div>
+
+    <h2 style="color: #f59e0b; margin-top: 0; margin-bottom: 16px; font-size: 22px;">NAT VPS Suspended: Package Resources Full</h2>
+
+    <p style="color: #e2e8f0; font-size: 15px; line-height: 1.6;">
+      Hello <strong>${safeName}</strong>,
+    </p>
+
+    <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+      Your NAT VPS container <strong style="color: #38bdf8; font-family: monospace;">${safeVpsName}</strong> has been automatically paused (<strong>SUSPENDED</strong>) because its resource usage exceeded safe container thresholds (${escapeHtml(limitSummary || `CPU ${cpuPercent}% / RAM ${ramPercent}%`)}).
+    </p>
+
+    <div style="background-color: #030712; padding: 20px 24px; border-radius: 12px; margin: 25px 0; border: 1px solid #1e293b; border-left: 4px solid #06b6d4;">
+      <h3 style="color: #06b6d4; margin-top: 0; margin-bottom: 14px; font-size: 15px; font-weight: 700; text-transform: uppercase;">Resource Telemetry &amp; Upgrade Path</h3>
+      <table width="100%" cellpadding="0" cellspacing="0" style="color: #e2e8f0; font-size: 14px;">
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;" width="175">Instance Name:</td>
+          <td style="padding: 6px 0; color: #38bdf8; font-weight: 700; font-family: monospace;">${safeVpsName}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Current Plan:</td>
+          <td style="padding: 6px 0; color: #e2e8f0; font-weight: 600;">${safeCurrentPlan}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Recorded Load:</td>
+          <td style="padding: 6px 0; color: #f87171; font-weight: 700;">CPU ${cpuPercent}% &bull; RAM ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB)</td>
+        </tr>
+        ${
+          safeOffender
+            ? `<tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Top Process:</td>
+          <td style="padding: 6px 0; color: #fbbf24; font-family: monospace; font-size: 13px;">${safeOffender}</td>
+        </tr>`
+            : ''
+        }
+        ${
+          safeRecommendedPlan
+            ? `<tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Recommended Upgrade:</td>
+          <td style="padding: 6px 0; color: #22d3ee; font-weight: 700;">${safeRecommendedPlan}${formattedNextPrice ? ` (${formattedNextPrice})` : ''}</td>
+        </tr>`
+            : ''
+        }
+        <tr>
+          <td style="padding: 8px 0; color: #f59e0b; font-weight: 700;">3-Day Grace Deadline:</td>
+          <td style="padding: 8px 0; color: #f59e0b; font-weight: 800; font-size: 14px;">${deadlineStr}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="background-color: #0c1a2e; border: 1px solid #1e3a8a; border-radius: 10px; padding: 18px 20px; margin: 25px 0;">
+      <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 10px; font-size: 15px;">Zero Data Loss Self-Service Upgrade</h3>
+      <ul style="color: #cbd5e1; font-size: 13.5px; line-height: 1.6; margin: 0; padding-left: 20px;">
+        <li style="margin-bottom: 8px;"><strong>Your Data &amp; Ports Are Intact:</strong> All persistent files, installed applications, SSH keys, and port forwards are preserved safely.</li>
+        <li style="margin-bottom: 8px;"><strong>Instant Reactivation Upon Upgrade:</strong> Upgrade directly to a higher NAT VPS tier from your dashboard and your container will immediately start back up with expanded vCPU and RAM.</li>
+      </ul>
+    </div>
+
+    <div style="text-align: center; margin: 35px 0;">
+      <a href="${appUrl}/dashboard/nat-vps/${vpsId}?upgrade=1" style="background-color: #06b6d4; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 800; font-size: 15px; display: inline-block;">Upgrade Package Now</a>
+    </div>
+
+    <div style="background-color: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 16px 20px; margin: 25px 0;">
+      <p style="color: #f87171; margin: 0; font-size: 13px; line-height: 1.5;">
+        <strong>IMPORTANT:</strong> Please upgrade your plan or contact support before <strong>${deadlineStr}</strong>. Inactive suspended instances remaining unaddressed past the 3-day grace period may be permanently terminated.
+      </p>
+    </div>
+  `;
+
+  await getTransporter().sendMail({
+    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+    to: decEmail,
+    subject: `[ACTION REQUIRED] NAT VPS ${safeVpsName} Suspended (Resource Full — Upgrade Plan) - Masdika Cloud`,
+    html: getBaseHtml(content),
+  });
+};
+
 export interface DatabaseSuspendedGracePeriodEmailParams {
   email: string;
   userName: string;

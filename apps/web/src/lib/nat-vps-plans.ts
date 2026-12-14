@@ -353,6 +353,32 @@ export function getNatVpsPlan(planCode: string): NatVpsPlan {
   );
 }
 
+/**
+ * Returns the next strictly higher compute tier (higher vCPU or RAM) above the current NAT VPS specs.
+ */
+export function getNextNatVpsUpgradePlan(
+  currentPlanCode: string,
+  currentCpuShares?: number,
+  currentMemoryMb?: number
+): NatVpsPlan | null {
+  const currentPlan = NAT_VPS_PLANS.find(
+    (p) => p.code.toUpperCase() === (currentPlanCode || '').toUpperCase()
+  );
+  const baseCpu = Number(currentCpuShares ?? currentPlan?.cpuShares ?? 1);
+  const baseRam = Number(currentMemoryMb ?? currentPlan?.memoryMb ?? 512);
+
+  const candidates = [...NAT_VPS_PLANS]
+    .filter(
+      (p) =>
+        p.cpuShares >= baseCpu &&
+        p.memoryMb >= baseRam &&
+        (p.cpuShares > baseCpu || p.memoryMb > baseRam)
+    )
+    .sort((a, b) => a.memoryMb - b.memoryMb || a.cpuShares - b.cpuShares);
+
+  return candidates[0] || null;
+}
+
 export function getActiveNatVpsOsTemplates(): NatVpsOsTemplate[] {
   return NAT_VPS_OS_TEMPLATES.filter((t) => !t.deprecated);
 }

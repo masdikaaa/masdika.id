@@ -534,6 +534,9 @@ app.prepare().then(async () => {
   // 8. /api/cron/vps-scheduler - * * * * * (Auto Scheduler - every minute for near-realtime)
   setupCronJob('* * * * *', 'vps-scheduler');
 
+  // 9. /api/cron/nat-vps-monitor - * * * * * (NAT VPS CPU >=95% & RAM >=90% guard)
+  setupCronJob('* * * * *', 'nat-vps-monitor');
+
   console.log(`> Node-Cron Scheduler started (No-Redis fallback)`);
 
 });
