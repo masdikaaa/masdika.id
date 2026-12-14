@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
 import { sendNatVpsProvisionedEmail } from '@/lib/email';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
+import { getClientIp } from '@/lib/get-ip';
+import { checkRateLimit } from '@/lib/rate-limit';
 import {
   calculateNatVpsPrice,
   getNatVpsBandwidthOptions,
@@ -180,7 +183,23 @@ export async function POST(
 
     const { id } = await context.params;
     const vpsId = parseInt(id, 10);
-    if (isNaN(vpsId)) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+    if (isNaN(vpsId) || vpsId <= 0) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+
+    const clientIp = getClientIp(req);
+    if (!(await checkRateLimit('NAT_VPS_ACTION', `${user.id}:${vpsId}:${clientIp}`, 20, 30))) {
+      return NextResponse.json({ error: 'Too many requests. Please wait a moment before trying again.' }, { status: 429 });
+    }
+
+    const accountUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { isSuspended: true, suspendReason: true },
+    });
+    if (!accountUser || (user.role !== 'ADMIN' && accountUser.isSuspended)) {
+      return NextResponse.json(
+        { error: accountUser?.suspendReason || 'Your account is currently suspended.' },
+        { status: 403 }
+      );
+    }
 
     const vps = await prisma.natVpsService.findUnique({
       where: { id: vpsId },
@@ -408,7 +427,7 @@ export async function POST(
         return NextResponse.json({ error: 'Invalid target plan selected.' }, { status: 400 });
       }
       const rawStorage = body.storageGb !== undefined ? Number(body.storageGb) : vps.storageGb;
-      if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb) {
+      if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb || rawStorage > 100_000) {
         return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
       }
       const rawBw = body.bandwidthMbps !== undefined ? Number(body.bandwidthMbps) : currentBw;
@@ -419,6 +438,9 @@ export async function POST(
         );
       }
       const targetStorageGb = Math.ceil(Math.max(vps.storageGb, rawStorage));
+      if (!Number.isSafeInteger(targetStorageGb) || targetStorageGb > 100_000) {
+        return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
+      }
       const { plan, monthlyPrice, hourlyRate, bandwidthMbps } = calculateNatVpsPrice(targetPlanCode, targetStorageGb, rawBw);
       if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb || bandwidthMbps < currentBw) {
         return NextResponse.json({ error: 'Spec downgrade is not supported on persistent NAT VPS.' }, { status: 400 });
@@ -460,12 +482,45 @@ export async function POST(
         return NextResponse.json({ error: cap.reason || 'Cluster capacity full for upgrade.' }, { status: 503 });
       }
 
-      await prisma.$transaction(
+      const scaleTxResult = await prisma.$transaction(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${NAT_VPS_GLOBAL_LOCK_KEY})`;
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${vps.userId})`;
 
-          const txCap = await checkNatVpsCapacity(deltaCpu, deltaRam, deltaDisk, {
+          // Re-read authoritative state inside lock to defeat concurrent downgrade/race tampering
+          const freshVps = await tx.natVpsService.findUnique({ where: { id: vps.id } });
+          if (!freshVps || freshVps.status === 'TERMINATED') {
+            throw new Error('NOT_FOUND');
+          }
+          if (freshVps.status === 'PROVISIONING') {
+            throw new Error('PROVISIONING_CONFLICT');
+          }
+          const freshResourceSuspended =
+            freshVps.status === 'SUSPENDED' && isResourceExhaustionSuspension(freshVps.suspendReason);
+          if (freshVps.status === 'SUSPENDED' && !freshResourceSuspended) {
+            throw new Error('UPGRADE_SUSPENDED');
+          }
+          const freshBw = Number((freshVps as any).bandwidthMbps || 100);
+          if (
+            plan.cpuShares < freshVps.cpuShares ||
+            plan.memoryMb < freshVps.memoryMb ||
+            targetStorageGb < freshVps.storageGb ||
+            bandwidthMbps < freshBw
+          ) {
+            throw new Error('INVALID_DOWNGRADE');
+          }
+          if (
+            plan.code === freshVps.planName &&
+            targetStorageGb === freshVps.storageGb &&
+            bandwidthMbps === freshBw
+          ) {
+            throw new Error('IDENTICAL_SPEC');
+          }
+
+          const txDeltaCpu = Math.max(0, plan.cpuShares - freshVps.cpuShares);
+          const txDeltaRam = Math.max(0, plan.memoryMb - freshVps.memoryMb);
+          const txDeltaDisk = Math.max(0, targetStorageGb - freshVps.storageGb);
+          const txCap = await checkNatVpsCapacity(txDeltaCpu, txDeltaRam, txDeltaDisk, {
             tx,
             clusterConfig: cfgScale,
             liveCapacity: liveCapScale,
@@ -476,16 +531,66 @@ export async function POST(
           }
 
           const [txUser, txCommitment] = await Promise.all([
-            tx.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
-            getUserServicesCommitment(vps.userId, tx),
+            tx.user.findUnique({ where: { id: freshVps.userId }, select: { balance: true, isSuspended: true } }),
+            getUserServicesCommitment(freshVps.userId, tx),
           ]);
-          const txBal = txUser?.balance ?? 0;
-          const txNewCommitment = Math.max(0, txCommitment.totalMonthly - vps.monthlyPrice + monthlyPrice);
-          if (txBal < txNewCommitment) {
+          if (!txUser || txUser.isSuspended) {
+            throw new Error('USER_SUSPENDED');
+          }
+          const txBal = txUser.balance ?? 0;
+          const txNewCommitment = Math.max(0, txCommitment.totalMonthly - freshVps.monthlyPrice + monthlyPrice);
+
+          let monthlyUpgradeCharge = 0;
+          let upgradeInvoiceId: number | null = null;
+          if (freshVps.billingMode === 'MONTHLY' && monthlyPrice > freshVps.monthlyPrice) {
+            const fullDiff = monthlyPrice - freshVps.monthlyPrice;
+            const remainingMs = freshVps.terminationDate
+              ? Math.max(0, new Date(freshVps.terminationDate).getTime() - Date.now())
+              : 30 * 24 * 60 * 60 * 1000;
+            const cycleRatio = Math.min(1, Math.max(0.05, remainingMs / (30 * 24 * 60 * 60 * 1000)));
+            monthlyUpgradeCharge = Math.max(1, Math.round(fullDiff * cycleRatio));
+            const requiredForMonthly = Math.max(txNewCommitment, monthlyUpgradeCharge);
+            if (txBal < requiredForMonthly) {
+              throw new Error(`INSUFFICIENT_COMMITMENT:${requiredForMonthly}`);
+            }
+            const deducted = await tx.user.updateMany({
+              where: { id: freshVps.userId, isSuspended: false, balance: { gte: requiredForMonthly } },
+              data: { balance: { decrement: monthlyUpgradeCharge } },
+            });
+            if (deducted.count !== 1) {
+              throw new Error(`INSUFFICIENT_COMMITMENT:${requiredForMonthly}`);
+            }
+            const invNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+            const inv = await tx.invoice.create({
+              data: {
+                invoiceNumber: invNo,
+                userId: freshVps.userId,
+                natVpsServiceId: freshVps.id,
+                amount: monthlyUpgradeCharge,
+                status: 'PAID',
+                paymentMethod: 'Account Balance',
+                merchantOrderId: invNo,
+                type: 'NAT_VPS',
+                paidAt: new Date(),
+                reference: 'MONTHLY_UPGRADE',
+                details: JSON.stringify({
+                  natVpsServiceId: freshVps.id,
+                  name: freshVps.name,
+                  previousPlan: freshVps.planName,
+                  planName: plan.code,
+                  storageGb: targetStorageGb,
+                  bandwidthMbps,
+                  billingMode: 'MONTHLY',
+                }),
+              },
+            });
+            upgradeInvoiceId = inv.id;
+          } else if (txBal < txNewCommitment) {
             throw new Error(`INSUFFICIENT_COMMITMENT:${txNewCommitment}`);
           }
+
           await tx.natVpsService.update({
-            where: { id: vps.id },
+            where: { id: freshVps.id },
             data: {
               planName: plan.code,
               cpuShares: plan.cpuShares,
@@ -496,10 +601,17 @@ export async function POST(
               maxDomains: plan.maxDomains,
               monthlyPrice,
               hourlyRate,
-              ...(wasResourceSuspended ? { suspendReason: null, terminationDate: null } : {}),
-              status: vps.status === 'STOPPED' ? 'STOPPED' : 'PROVISIONING',
+              ...(freshResourceSuspended ? { suspendReason: null, terminationDate: null } : {}),
+              status: freshVps.status === 'STOPPED' ? 'STOPPED' : 'PROVISIONING',
             },
           });
+
+          return {
+            previousVps: freshVps,
+            monthlyUpgradeCharge,
+            upgradeInvoiceId,
+            freshResourceSuspended,
+          };
         },
         { maxWait: 20000, timeout: 20000 }
       );
@@ -508,33 +620,48 @@ export async function POST(
         const sshKeys = await getSshKeyStrings();
         await applyNatVpsResources(
           {
-            ...vps,
+            ...scaleTxResult.previousVps,
             cpuShares: plan.cpuShares,
             memoryMb: plan.memoryMb,
             storageGb: targetStorageGb,
             bandwidthMbps,
-            status: wasResourceSuspended ? 'RUNNING' : vps.status,
+            status: scaleTxResult.freshResourceSuspended ? 'RUNNING' : scaleTxResult.previousVps.status,
           },
           { sshKeys }
         );
       } catch (k8sScaleErr: any) {
-        // Rollback DB specs to previous values if cluster apply fails
-        await prisma.natVpsService.update({
-          where: { id: vps.id },
-          data: {
-            planName: vps.planName,
-            cpuShares: vps.cpuShares,
-            memoryMb: vps.memoryMb,
-            storageGb: vps.storageGb,
-            bandwidthMbps: currentBw,
-            maxPortForwards: vps.maxPortForwards,
-            maxDomains: vps.maxDomains,
-            monthlyPrice: vps.monthlyPrice,
-            hourlyRate: vps.hourlyRate,
-            suspendReason: vps.suspendReason,
-            terminationDate: vps.terminationDate,
-            status: vps.status,
-          },
+        // Rollback DB specs & any charged monthly upgrade fee if cluster apply fails
+        await prisma.$transaction(async (rbTx) => {
+          const prev = scaleTxResult.previousVps;
+          await rbTx.natVpsService.update({
+            where: { id: prev.id },
+            data: {
+              planName: prev.planName,
+              cpuShares: prev.cpuShares,
+              memoryMb: prev.memoryMb,
+              storageGb: prev.storageGb,
+              bandwidthMbps: Number((prev as any).bandwidthMbps || 100),
+              maxPortForwards: prev.maxPortForwards,
+              maxDomains: prev.maxDomains,
+              monthlyPrice: prev.monthlyPrice,
+              hourlyRate: prev.hourlyRate,
+              suspendReason: prev.suspendReason,
+              terminationDate: prev.terminationDate,
+              status: prev.status,
+            },
+          });
+          if (scaleTxResult.monthlyUpgradeCharge > 0) {
+            await rbTx.user.update({
+              where: { id: prev.userId },
+              data: { balance: { increment: scaleTxResult.monthlyUpgradeCharge } },
+            });
+          }
+          if (scaleTxResult.upgradeInvoiceId) {
+            await rbTx.invoice.update({
+              where: { id: scaleTxResult.upgradeInvoiceId },
+              data: { status: 'CANCELLED', reference: 'UPGRADE_ROLLBACK' },
+            });
+          }
         }).catch(() => {});
         return NextResponse.json(
           { error: k8sScaleErr?.message || 'Failed to apply upgraded specs on cluster.' },
@@ -951,6 +1078,33 @@ export async function POST(
     if (error?.message === 'NOT_FOUND') {
       return NextResponse.json({ error: 'NAT VPS not found.' }, { status: 404 });
     }
+    if (error?.message === 'USER_SUSPENDED') {
+      return NextResponse.json({ error: 'Your account is currently suspended.' }, { status: 403 });
+    }
+    if (error?.message === 'PROVISIONING_CONFLICT') {
+      return NextResponse.json(
+        { error: 'Container is currently building or reinstalling. Please wait until it finishes.' },
+        { status: 409 }
+      );
+    }
+    if (error?.message === 'UPGRADE_SUSPENDED') {
+      return NextResponse.json(
+        { error: 'Cannot upgrade while suspended for billing or admin lock.' },
+        { status: 403 }
+      );
+    }
+    if (error?.message === 'INVALID_DOWNGRADE') {
+      return NextResponse.json(
+        { error: 'Spec downgrade is not supported on persistent NAT VPS.' },
+        { status: 400 }
+      );
+    }
+    if (error?.message === 'IDENTICAL_SPEC') {
+      return NextResponse.json(
+        { error: 'Please select a higher tier, additional storage, or higher bandwidth to upgrade.' },
+        { status: 400 }
+      );
+    }
     if (error?.message === 'SERVICE_SUSPENDED') {
       return NextResponse.json({ error: 'Cannot modify port forwards while suspended.' }, { status: 403 });
     }
@@ -990,7 +1144,7 @@ export async function POST(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -1000,7 +1154,23 @@ export async function DELETE(
 
     const { id } = await context.params;
     const vpsId = parseInt(id, 10);
-    if (isNaN(vpsId)) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+    if (isNaN(vpsId) || vpsId <= 0) return NextResponse.json({ error: 'Invalid NAT VPS ID' }, { status: 400 });
+
+    const clientIp = getClientIp(req);
+    if (!(await checkRateLimit('NAT_VPS_ACTION', `${user.id}:${vpsId}:${clientIp}`, 20, 30))) {
+      return NextResponse.json({ error: 'Too many requests. Please wait a moment before trying again.' }, { status: 429 });
+    }
+
+    const accountUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { isSuspended: true, suspendReason: true },
+    });
+    if (!accountUser || (user.role !== 'ADMIN' && accountUser.isSuspended)) {
+      return NextResponse.json(
+        { error: accountUser?.suspendReason || 'Your account is currently suspended.' },
+        { status: 403 }
+      );
+    }
 
     const vps = await prisma.natVpsService.findUnique({ where: { id: vpsId } });
     if (!vps) return NextResponse.json({ error: 'NAT VPS not found' }, { status: 404 });

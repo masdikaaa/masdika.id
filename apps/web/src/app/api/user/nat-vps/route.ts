@@ -5,6 +5,8 @@ import { requireAuth } from '@/lib/auth-middleware';
 import { encryptDeterministic } from '@/lib/encryption';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
+import { getClientIp } from '@/lib/get-ip';
+import { checkRateLimit } from '@/lib/rate-limit';
 import {
   sendAdminNewOrderEmail,
   sendCustomerPaymentSuccessEmail,
@@ -133,6 +135,14 @@ export async function POST(req: NextRequest) {
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const user = auth.user!;
 
+    const clientIp = getClientIp(req);
+    if (!(await checkRateLimit('NAT_VPS_CREATE', `${user.id}:${clientIp}`, 10, 60))) {
+      return NextResponse.json(
+        { error: 'Too many NAT VPS deployment requests. Please wait a moment.' },
+        { status: 429 }
+      );
+    }
+
     const featureSettings = await prisma.setting.findMany({
       where: { key: { in: ['nat_vps_enabled', 'enable_nat_vps'] } },
     });
@@ -155,6 +165,9 @@ export async function POST(req: NextRequest) {
         .slice(0, 24) || 'natvps';
 
     const planCode = String(body.planCode || body.planId || 'NAT-1C512M').trim().toUpperCase();
+    if (!NAT_VPS_PLANS.some((p) => p.code === planCode)) {
+      return NextResponse.json({ error: 'Invalid NAT VPS plan selected.' }, { status: 400 });
+    }
     const osTemplate = getNatVpsOsTemplate(String(body.osTemplate || body.osId || 'ubuntu-24.04'));
     if (osTemplate.deprecated) {
       return NextResponse.json({ error: 'Selected OS template is deprecated and unavailable for new orders.' }, { status: 400 });
@@ -162,13 +175,16 @@ export async function POST(req: NextRequest) {
     const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const requestedStorageGb = body.storageGb !== undefined ? Number(body.storageGb) : 0;
-    if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0) {
+    if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0 || requestedStorageGb > 100_000) {
       return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
     }
 
     const cfg = await getNatVpsClusterConfig();
     const { plan } = calculateNatVpsPrice(planCode, 0);
     const finalStorageGb = Math.ceil(Math.max(plan.storageGb, requestedStorageGb || plan.storageGb));
+    if (!Number.isSafeInteger(finalStorageGb) || finalStorageGb > 100_000) {
+      return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
+    }
     const requestedBandwidthMbps =
       body.bandwidthMbps !== undefined ? Number(body.bandwidthMbps) : plan.bandwidthMbps;
     if (
@@ -197,12 +213,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Balance & Commitment Check (Consistent with Managed DB & Managed App)
+    // 2. Balance, Suspension & Commitment Check (Consistent with Managed DB & Managed App)
     const upfrontAmount = billingMode === 'MONTHLY' ? pricing.monthlyPrice : pricing.hourlyRate;
     const [dbUser, commitment] = await Promise.all([
-      prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
+      prisma.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true, suspendReason: true } }),
       getUserServicesCommitment(user.id),
     ]);
+    if (!dbUser || dbUser.isSuspended) {
+      return NextResponse.json(
+        { error: dbUser?.suspendReason || 'Your account is currently suspended. Order creation is disabled.' },
+        { status: 403 }
+      );
+    }
 
     const currentBalance = dbUser?.balance ?? 0;
     const totalRequiredBalance = commitment.totalMonthly + pricing.monthlyPrice;
@@ -264,7 +286,7 @@ export async function POST(req: NextRequest) {
           const txCommitment = await getUserServicesCommitment(user.id, tx);
           const txRequiredBalance = txCommitment.totalMonthly + effectiveMonthly;
           const updated = await tx.user.updateMany({
-            where: { id: user.id, balance: { gte: txRequiredBalance } },
+            where: { id: user.id, isSuspended: false, balance: { gte: txRequiredBalance } },
             data: {
               ...(txUpfrontAmount > 0 ? { balance: { decrement: txUpfrontAmount } } : {}),
             },
