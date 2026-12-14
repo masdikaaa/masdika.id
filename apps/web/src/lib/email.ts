@@ -367,7 +367,7 @@ export interface NatVpsResourceSuspendedEmailParams {
   memoryUsedMb: number;
   memoryLimitMb: number;
   offender?: string | null;
-  terminationDate: Date;
+  terminationDate?: Date | null;
 }
 
 export const sendNatVpsResourceSuspendedEmail = async ({
@@ -394,17 +394,6 @@ export const sendNatVpsResourceSuspendedEmail = async ({
   const safeRecommendedPlan = recommendedPlanLabel ? escapeEmailHtml(recommendedPlanLabel) : null;
   const safeOffender = offender ? escapeEmailHtml(offender) : null;
 
-  const deadlineStr =
-    terminationDate.toLocaleString('en-US', {
-      timeZone: 'Asia/Jakarta',
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }) + ' WIB';
-
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
   const formattedNextPrice =
     recommendedMonthlyPrice && recommendedMonthlyPrice > 0
@@ -414,10 +403,10 @@ export const sendNatVpsResourceSuspendedEmail = async ({
       : null;
 
   const cpuHit = cpuPercent >= 95;
-  const ramHit = ramPercent >= 90;
+  const ramHit = ramPercent >= 95;
   const limitSummary = [
     cpuHit ? `CPU reached ${cpuPercent}% (limit 95%)` : null,
-    ramHit ? `RAM reached ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB, limit 90%)` : null,
+    ramHit ? `RAM reached ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB, limit 95%)` : null,
   ]
     .filter(Boolean)
     .join(' & ');
@@ -470,17 +459,13 @@ export const sendNatVpsResourceSuspendedEmail = async ({
         </tr>`
             : ''
         }
-        <tr>
-          <td style="padding: 8px 0; color: #f59e0b; font-weight: 700;">3-Day Grace Deadline:</td>
-          <td style="padding: 8px 0; color: #f59e0b; font-weight: 800; font-size: 14px;">${deadlineStr}</td>
-        </tr>
       </table>
     </div>
 
     <div style="background-color: #0c1a2e; border: 1px solid #1e3a8a; border-radius: 10px; padding: 18px 20px; margin: 25px 0;">
       <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 10px; font-size: 15px;">Zero Data Loss Self-Service Upgrade</h3>
       <ul style="color: #cbd5e1; font-size: 13.5px; line-height: 1.6; margin: 0; padding-left: 20px;">
-        <li style="margin-bottom: 8px;"><strong>Your Data &amp; Ports Are Intact:</strong> All persistent files, installed applications, SSH keys, and port forwards are preserved safely.</li>
+        <li style="margin-bottom: 8px;"><strong>Your Data &amp; Ports Are Intact:</strong> All persistent files, installed applications, SSH keys, and port forwards are preserved safely (no auto-deletion).</li>
         <li style="margin-bottom: 8px;"><strong>Instant Reactivation Upon Upgrade:</strong> Upgrade directly to a higher NAT VPS tier from your dashboard and your container will immediately start back up with expanded vCPU and RAM.</li>
       </ul>
     </div>
@@ -488,18 +473,12 @@ export const sendNatVpsResourceSuspendedEmail = async ({
     <div style="text-align: center; margin: 35px 0;">
       <a href="${appUrl}/dashboard/nat-vps/${vpsId}?upgrade=1" style="background-color: #06b6d4; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 800; font-size: 15px; display: inline-block;">Upgrade Package Now</a>
     </div>
-
-    <div style="background-color: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 16px 20px; margin: 25px 0;">
-      <p style="color: #f87171; margin: 0; font-size: 13px; line-height: 1.5;">
-        <strong>IMPORTANT:</strong> Please upgrade your plan or contact support before <strong>${deadlineStr}</strong>. Inactive suspended instances remaining unaddressed past the 3-day grace period may be permanently terminated.
-      </p>
-    </div>
   `;
 
   await getTransporter().sendMail({
     from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
     to: decEmail,
-    subject: `[ACTION REQUIRED] NAT VPS ${safeVpsName} Suspended (Resource Full — Upgrade Plan) - Masdika Cloud`,
+    subject: `[ACTION REQUIRED] NAT VPS ${safeVpsName} Suspended (Resource Full - Upgrade Plan) - Masdika Cloud`,
     html: getBaseHtml(content),
   });
 };

@@ -491,5 +491,65 @@ describe('NAT VPS Anti-Tamper & Anti-Manipulation Safeguards', () => {
       expect(mockTx.natVpsService.update).not.toHaveBeenCalled();
       expect(mockApplyNatVpsResources).not.toHaveBeenCalled();
     });
+
+    it('auto-unsuspends resource-suspended NAT VPS on spec upgrade and applies new specs with zero data loss', async () => {
+      const suspendedVps = {
+        id: 77,
+        userId: 42,
+        name: 'mipwn',
+        subdomain: 'masdika-mipwn',
+        planName: 'NAT-1C512M',
+        billingMode: 'PAYG',
+        status: 'SUSPENDED',
+        suspendReason: 'Auto-suspended (Resource Limit): RAM usage 96.7% (limit 95% for 5+ min). Please upgrade to a higher plan.',
+        terminationDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+        cpuShares: 1.0,
+        memoryMb: 512,
+        storageGb: 10,
+        bandwidthMbps: 100,
+        maxPortForwards: 5,
+        maxDomains: 5,
+        monthlyPrice: 10_000,
+        hourlyRate: 14,
+      };
+      mockPrisma.natVpsService.findUnique.mockResolvedValueOnce(suspendedVps);
+      mockTx.natVpsService.findUnique.mockResolvedValueOnce(suspendedVps);
+
+      const res = await mutateNatVps(
+        makeJsonReq('http://localhost/api/user/nat-vps/77', {
+          action: 'scale',
+          planCode: 'NAT-1C1G',
+          storageGb: 20,
+          bandwidthLimitMbps: 100,
+        }),
+        { params: Promise.resolve({ id: '77' }) }
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockTx.natVpsService.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 77 },
+          data: expect.objectContaining({
+            planName: 'NAT-1C1G',
+            cpuShares: 1.0,
+            memoryMb: 1024,
+            storageGb: 20,
+            suspendReason: null,
+            terminationDate: null,
+            status: 'PROVISIONING',
+          }),
+        })
+      );
+      expect(mockApplyNatVpsResources).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 77,
+          cpuShares: 1.0,
+          memoryMb: 1024,
+          storageGb: 20,
+          status: 'RUNNING',
+        }),
+        expect.anything()
+      );
+    });
   });
 });

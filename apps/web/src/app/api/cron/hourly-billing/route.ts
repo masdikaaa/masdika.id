@@ -1537,6 +1537,14 @@ export async function GET(req: Request) {
 
     for (const expNv of expiredNatVps) {
       try {
+        const { isResourceExhaustionSuspension } = await import('@/lib/nat-vps-abuse');
+        if (isResourceExhaustionSuspension(expNv.suspendReason)) {
+          await prisma.natVpsService.update({
+            where: { id: expNv.id },
+            data: { terminationDate: null },
+          }).catch(() => {});
+          continue;
+        }
         const { deleteNatVpsResources } = await import('@/lib/k8s-nat-vps');
         await deleteNatVpsResources(expNv as any);
         await prisma.natVpsService.update({

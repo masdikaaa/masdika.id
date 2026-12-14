@@ -133,33 +133,33 @@ export async function POST(req: NextRequest) {
 
 
     const { getSuspendedSubscription } = await import('@/lib/subscription');
-    
+
     let currentSub = null;
     let suspendedSub = null;
-    
+
     if (upgradeSubscriptionId) {
       currentSub = await prisma.subscription.findUnique({
         where: { id: upgradeSubscriptionId },
         include: { plan: true }
       });
-      
+
       if (!currentSub || currentSub.userId !== userId) {
         return NextResponse.json({ error: "Invalid subscription to upgrade" }, { status: 400 });
       }
-      
+
       if (currentSub.status === 'SUSPENDED') {
         suspendedSub = currentSub;
         currentSub = null;
       }
-      
+
       // Prevent cross-service swap, identical plan upgrade, or downgrade on active subscription
       if (currentSub) {
         if (plan.service !== currentSub.plan.service) {
           return NextResponse.json({ error: "Cannot upgrade across different service categories." }, { status: 400 });
         }
         if (currentSub.status === 'ACTIVE' && (plan.id === currentSub.planId || plan.price <= currentSub.plan.price)) {
-          return NextResponse.json({ 
-            error: `You must choose a higher-tier plan than your active ${currentSub.plan.name} plan.` 
+          return NextResponse.json({
+            error: `You must choose a higher-tier plan than your active ${currentSub.plan.name} plan.`
           }, { status: 400 });
         }
       }
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
 
     const lateFee = suspendedSub ? 15000 : 0;
     const basePrice = plan.hourlyPrice || 0;
-    
+
     const finalSubtotal = basePrice;
 
     const finalPrice = Math.max(0, finalSubtotal - credit) + lateFee;
@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
 
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 1);
-    
+
     const initialStatus = (totalAmount <= 0 || isBalancePayment) ? 'ACTIVE' : 'PENDING';
 
     const merchantOrderId = generateOrderId();

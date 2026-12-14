@@ -451,10 +451,10 @@ export default function AdminNatVpsPage() {
             <span>CPU &ge;95%: {svc.cpuStreakMinutes ?? svc.abuseStreakMinutes ?? 0}m / 10m suspend</span>
           </div>
         )}
-        {(svc.memoryPercent >= 90 || (svc.ramStreakMinutes ?? 0) > 0) && (
+        {(svc.memoryPercent >= 95 || (svc.ramStreakMinutes ?? 0) > 0) && (
           <div className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-400 inline-flex items-center gap-1">
             <Flame className="w-3 h-3" />
-            <span>RAM &ge;90%: {svc.ramStreakMinutes ?? 0}m / 2m suspend</span>
+            <span>RAM &ge;95%: {svc.ramStreakMinutes ?? 0}m / 5m suspend</span>
           </div>
         )}
       </div>
@@ -1295,6 +1295,9 @@ export default function AdminNatVpsPage() {
           onConfirm={() => handlePowerAction(actionModal.svc.id, actionModal.action)}
           title={`${actionModal.action.toUpperCase()} NAT VPS`}
           description={`Are you sure you want to ${actionModal.action} "${actionModal.svc.name}" (${actionModal.svc.customerName})?`}
+          confirmText={
+            actionModal.action.charAt(0).toUpperCase() + actionModal.action.slice(1)
+          }
           variant={actionModal.action === "stop" ? "warning" : "success"}
         />
       )}

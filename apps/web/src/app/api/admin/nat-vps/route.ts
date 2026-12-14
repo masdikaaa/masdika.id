@@ -73,7 +73,7 @@ export async function GET() {
       const cpuStreakMinutes =
         cpuPercent >= 95 && cpuStreakStart ? Math.max(0, Math.floor((nowTs - cpuStreakStart) / 60000)) : 0;
       const ramStreakMinutes =
-        memoryPercent >= 90 && streak?.firstHighRamAt
+        memoryPercent >= 95 && streak?.firstHighRamAt
           ? Math.max(0, Math.floor((nowTs - streak.firstHighRamAt) / 60000))
           : 0;
       const abuseStreakMinutes = Math.max(cpuStreakMinutes, ramStreakMinutes);
@@ -162,8 +162,8 @@ export async function POST(req: NextRequest) {
         success: true,
         autoSuspendEnabled: enabled,
         message: enabled
-          ? 'Auto-suspend (CPU >=95% for 10m or RAM >=90% for 2m) enabled.'
-          : 'Auto-suspend (CPU >=95% for 10m or RAM >=90% for 2m) paused.',
+          ? 'Auto-suspend (CPU >=95% for 10m or RAM >=95% for 5m) enabled.'
+          : 'Auto-suspend (CPU >=95% for 10m or RAM >=95% for 5m) paused.',
       });
     }
 

@@ -9,9 +9,9 @@ import { getNatVpsPlan, getNextNatVpsUpgradePlan } from './nat-vps-plans';
 import { recordNatVpsLog } from './nat-vps-log';
 
 export const NAT_VPS_CPU_ABUSE_THRESHOLD = 95;
-export const NAT_VPS_RAM_ABUSE_THRESHOLD = 90;
+export const NAT_VPS_RAM_ABUSE_THRESHOLD = 95;
 export const NAT_VPS_SUSTAINED_ABUSE_MS = 10 * 60 * 1000; // 10 consecutive minutes at >=95% CPU
-export const NAT_VPS_RAM_SUSTAINED_MS = 5 * 60 * 1000; // 5 consecutive minutes at >=90% RAM (prevents OOMKill)
+export const NAT_VPS_RAM_SUSTAINED_MS = 5 * 60 * 1000; // 5 consecutive minutes at >=95% RAM (prevents OOMKill)
 const STREAK_GAP_RESET_MS = 3 * 60 * 1000; // Reset if not high within 3m window
 const STREAKS_SETTING_KEY = 'nat_vps_abuse_streaks';
 const AUTO_SUSPEND_SETTING_KEY = 'nat_vps_auto_suspend_enabled';
@@ -191,13 +191,13 @@ export async function evaluateNatVpsAbuseStreaks(
       }
 
       const upgradeAdvice = nextPlan
-        ? `Your container resources are full. Please upgrade to a higher plan (recommended: ${nextPlan.name} — ${nextPlan.cpuShares} vCPU / ${
+        ? `Your container resources are full. Please upgrade to a higher plan (recommended: ${nextPlan.name} - ${nextPlan.cpuShares} vCPU / ${
             nextPlan.memoryMb >= 1024 ? `${nextPlan.memoryMb / 1024} GB` : `${nextPlan.memoryMb} MB`
           } RAM) to reactivate automatically with zero data loss.`
         : 'Your container resources are full on the highest tier. Please optimize heavy processes or contact support to migrate to Cloud VPS (KVM).';
 
       const reason = `Auto-suspended (Resource Limit): ${triggerDetails.join(' & ')}${
-        offender ? ` — Top process: ${offender}` : ''
+        offender ? ` - Top process: ${offender}` : ''
       }. ${upgradeAdvice}`;
 
       await suspendNatVpsForResourceLimit(
@@ -265,13 +265,12 @@ async function suspendNatVpsForResourceLimit(
   now: number
 ) {
   await scaleNatVpsDeployment(svc, 0).catch(() => {});
-  const termDate = new Date(now + 3 * 24 * 60 * 60 * 1000);
   await prisma.natVpsService.update({
     where: { id: svc.id },
     data: {
       status: 'SUSPENDED',
       suspendReason: reason,
-      terminationDate: termDate,
+      terminationDate: null,
     },
   });
 
@@ -306,7 +305,6 @@ async function suspendNatVpsForResourceLimit(
       memoryUsedMb: details.memoryUsedMb,
       memoryLimitMb: details.memoryLimitMb,
       offender: details.offender,
-      terminationDate: termDate,
     }).catch(() => {});
     await sendAdminServiceSuspendedEmail(customerName, customerEmail, svc.name, 'NAT VPS').catch(() => {});
   }

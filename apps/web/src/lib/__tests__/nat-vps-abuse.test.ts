@@ -75,11 +75,10 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
     expect(fromUltra).toBeNull();
   });
 
-  it('auto-suspends when RAM >= 90% persists for 5+ minutes, sends upgrade email, and blocks billing auto-unsuspend', async () => {
+  it('does not trigger RAM streak below 95% and auto-suspends when RAM >= 95% persists for 5+ minutes', async () => {
     const t0 = 1_700_000_000_000;
     let persistedStreaks = '';
 
-    // 1st check: RAM = 470 / 512 MB = 91.8% (>= 90%), starts RAM streak without suspending immediately
     mockPrisma.setting.findUnique.mockImplementation(async ({ where }: any) => {
       if (where.key === 'nat_vps_auto_suspend_enabled') return { value: 'true' };
       if (where.key === 'nat_vps_abuse_streaks' && persistedStreaks) return { value: persistedStreaks };
@@ -90,6 +89,24 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
       return {};
     });
 
+    // 91.8% RAM (< 95%) must NOT start a streak or suspend
+    const belowThreshold = await evaluateNatVpsAbuseStreaks(
+      [baseService],
+      {
+        'masdika-6b98': {
+          podName: 'nat-masdika-6b98-pod',
+          podPhase: 'Running',
+          podReady: true,
+          cpuMillicores: 200,
+          memoryUsedMb: 470, // 91.8% RAM (< 95%)
+        },
+      },
+      { nowMs: t0 - 60_000 }
+    );
+    expect(belowThreshold.autoSuspendedIds).toEqual([]);
+    expect(belowThreshold.streaks['101']).toBeUndefined();
+
+    // 1st check: RAM = 490 / 512 MB = 95.7% (>= 95%), starts RAM streak without suspending immediately
     const first = await evaluateNatVpsAbuseStreaks(
       [baseService],
       {
@@ -98,7 +115,7 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
           podPhase: 'Running',
           podReady: true,
           cpuMillicores: 200, // 20% CPU (normal)
-          memoryUsedMb: 470, // 91.8% RAM (>= 90%)
+          memoryUsedMb: 490, // 95.7% RAM (>= 95%)
         },
       },
       { nowMs: t0 }
@@ -116,14 +133,14 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
           podPhase: 'Running',
           podReady: true,
           cpuMillicores: 220,
-          memoryUsedMb: 472,
+          memoryUsedMb: 492,
         },
       },
       { nowMs: t0 + 150_000 }
     );
     expect(mid.autoSuspendedIds).toEqual([]);
 
-    // Final check at t0 + 5m: still >= 90% RAM -> SUSPEND & tell user to upgrade!
+    // Final check at t0 + 5m: still >= 95% RAM -> SUSPEND & tell user to upgrade!
     const second = await evaluateNatVpsAbuseStreaks(
       [baseService],
       {
@@ -132,7 +149,7 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
           podPhase: 'Running',
           podReady: true,
           cpuMillicores: 250,
-          memoryUsedMb: 475, // 92.8% RAM
+          memoryUsedMb: 495, // 96.7% RAM
         },
       },
       { nowMs: t0 + NAT_VPS_RAM_SUSTAINED_MS }
@@ -143,6 +160,7 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
     expect(mockPrisma.natVpsService.update).toHaveBeenCalledTimes(1);
     const updateArg = mockPrisma.natVpsService.update.mock.calls[0][0];
     expect(updateArg.data.status).toBe('SUSPENDED');
+    expect(updateArg.data.terminationDate).toBeNull();
     expect(updateArg.data.suspendReason).toContain('Resource Limit');
     expect(updateArg.data.suspendReason).toContain('RAM usage');
     expect(updateArg.data.suspendReason).toContain('Basic NAT');
@@ -154,7 +172,7 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
     expect(mockSendResourceSuspendedEmail.mock.calls[0][0]).toMatchObject({
       vpsId: 101,
       vpsName: 'kebuta',
-      ramPercent: 92.8,
+      ramPercent: 96.7,
       offender: 'stress-ng (89.4% CPU / 470 MB RAM)',
     });
     expect(mockSendResourceSuspendedEmail.mock.calls[0][0].recommendedPlanLabel).toContain('Basic NAT');
