@@ -422,7 +422,15 @@ export default function AdminPlansPage() {
 
       const data = await res.json();
       if (res.ok) {
-        toast.success(`Plan successfully ${editingPlan ? "updated" : "created"}`, { id: toastId });
+        const syncedCount = Number(data?.syncedServicesCount || 0);
+        toast.success(
+          editingPlan
+            ? syncedCount > 0
+              ? `Plan updated & ${syncedCount} active customer service${syncedCount === 1 ? "" : "s"} synced to new billing rate`
+              : "Plan successfully updated"
+            : "Plan successfully created",
+          { id: toastId }
+        );
         setIsModalOpen(false);
         fetchPlans();
       } else {

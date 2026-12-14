@@ -282,3 +282,155 @@ export function resolveNextCycleRates(
     }
   }
 }
+
+const SERVICE_TO_MODEL_KEY: Record<string, SyncableServiceModelKey> = {
+  DATABASE: 'databaseService',
+  APP: 'appService',
+  APP_PLATFORM: 'appPlatformService',
+  OBJECT_STORAGE: 'objectStorageService',
+  EMAIL_SMTP: 'emailService',
+  WHATSAPP_OTP: 'whatsAppService',
+  NAT_VPS: 'natVpsService',
+};
+
+function serviceInstanceMatchesPlan(
+  updatedPlan: { name: string; limits: string },
+  modelKey: SyncableServiceModelKey,
+  svc: any
+): boolean {
+  const limits = safeParseJson(updatedPlan.limits);
+  const updatedNameLower = String(updatedPlan.name || '').trim().toLowerCase();
+  const svcPlanName = String(svc?.planName || '').trim();
+  const svcLower = svcPlanName.toLowerCase();
+  const svcUpper = svcPlanName.toUpperCase();
+
+  switch (modelKey) {
+    case 'databaseService': {
+      const isPlanShared = updatedNameLower === 'shared database' || Boolean(limits.shared);
+      if (isPlanShared) {
+        return svcLower.startsWith('shared ');
+      }
+      const svcBaseLower = svcPlanName.replace(/\s*\(\s*\d+\s*GB\s*\)\s*$/i, '').trim().toLowerCase();
+      return svcBaseLower === updatedNameLower;
+    }
+    case 'appService':
+    case 'appPlatformService':
+    case 'natVpsService': {
+      const code = String(limits.planCode || '').trim().toUpperCase();
+      return (Boolean(code) && svcUpper === code) || svcLower === updatedNameLower;
+    }
+    case 'objectStorageService': {
+      const planGb = Number(limits.storageGb) || parseInt(String(limits.storage || '0'), 10);
+      return svcLower === updatedNameLower || (planGb > 0 && Number(svc?.storageGb) === planGb);
+    }
+    case 'emailService':
+      return svcLower === updatedNameLower;
+    case 'whatsAppService': {
+      const planIdLower = String(limits.planId || '').trim().toLowerCase();
+      return svcLower === updatedNameLower || (Boolean(planIdLower) && svcLower === planIdLower);
+    }
+  }
+}
+
+/**
+ * Immediately synchronizes billing rates (`monthlyPrice` & `hourlyRate`, or `lockedPrice` / `lockedHourlyPrice`
+ * for HOURLY Subscriptions) for all currently active PAYG customer instances matching an updated admin Plan.
+ * Preserves prepaid `MONTHLY` instances until expiry, skips disabled plans, and keeps past invoices intact.
+ */
+export async function syncActiveServicesForUpdatedPlan(updatedPlan: {
+  id: number;
+  service: string;
+  name: string;
+  price: number;
+  hourlyPrice: number;
+  limits: string;
+  isActive: boolean;
+}): Promise<{ updatedCount: number }> {
+  if (!updatedPlan.isActive || Number(updatedPlan.price) <= 0) {
+    return { updatedCount: 0 };
+  }
+
+  let updatedCount = 0;
+
+  try {
+    if (updatedPlan.service === 'CDN') {
+      const subDelegate = (prisma as any)?.subscription;
+      if (typeof subDelegate?.updateMany !== 'function') {
+        return { updatedCount: 0 };
+      }
+      const nextHourly =
+        Number(updatedPlan.hourlyPrice) > 0
+          ? Number(updatedPlan.hourlyPrice)
+          : Math.max(1, Math.ceil(Number(updatedPlan.price) / 730));
+      const res = await subDelegate.updateMany({
+        where: {
+          planId: updatedPlan.id,
+          cycle: 'HOURLY',
+          status: { in: ['ACTIVE', 'PENDING', 'SUSPENDED'] },
+          OR: [
+            { lockedPrice: { not: Number(updatedPlan.price) } },
+            { lockedHourlyPrice: { not: nextHourly } },
+          ],
+        },
+        data: {
+          lockedPrice: Number(updatedPlan.price),
+          lockedHourlyPrice: nextHourly,
+        },
+      });
+      return { updatedCount: Number(res?.count || 0) };
+    }
+
+    const modelKey = SERVICE_TO_MODEL_KEY[updatedPlan.service];
+    if (!modelKey) {
+      return { updatedCount: 0 };
+    }
+
+    const delegate = (prisma as any)?.[modelKey];
+    if (typeof delegate?.findMany !== 'function' || typeof delegate?.update !== 'function') {
+      return { updatedCount: 0 };
+    }
+
+    const catalog = await loadActivePlanCatalogSnapshot();
+    if (!catalog) {
+      return { updatedCount: 0 };
+    }
+
+    const activeInstances: any[] = await delegate.findMany({
+      where: {
+        billingMode: 'PAYG',
+        status: { in: ['RUNNING', 'STOPPED', 'PROVISIONING', 'BUILDING', 'SUSPENDED'] },
+      },
+    });
+
+    for (const svc of activeInstances) {
+      if (!serviceInstanceMatchesPlan(updatedPlan, modelKey, svc)) {
+        continue;
+      }
+      const synced = resolveNextCycleRates(catalog, modelKey, svc);
+      if (!synced) continue;
+      if (
+        Number(svc.monthlyPrice) === synced.monthlyPrice &&
+        Number(svc.hourlyRate) === synced.hourlyRate
+      ) {
+        continue;
+      }
+
+      try {
+        await delegate.update({
+          where: { id: svc.id },
+          data: {
+            monthlyPrice: synced.monthlyPrice,
+            hourlyRate: synced.hourlyRate,
+          },
+        });
+        updatedCount += 1;
+      } catch (err) {
+        console.warn(`[PlanRateSync] Failed immediate sync for ${modelKey}#${svc.id}:`, err);
+      }
+    }
+  } catch (err) {
+    console.warn(`[PlanRateSync] Failed syncing active services for plan #${updatedPlan.id}:`, err);
+  }
+
+  return { updatedCount };
+}

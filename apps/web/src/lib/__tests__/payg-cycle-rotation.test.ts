@@ -9,7 +9,7 @@ const mockPrisma = vi.hoisted(() => ({
     deleteMany: vi.fn(),
   },
   vpsService: { findMany: vi.fn(), update: vi.fn() },
-  subscription: { findMany: vi.fn() },
+  subscription: { findMany: vi.fn(), updateMany: vi.fn() },
   reservedIp: { findMany: vi.fn() },
   databaseService: { findMany: vi.fn(), update: vi.fn() },
   appService: { findMany: vi.fn(), update: vi.fn() },
@@ -27,6 +27,7 @@ vi.mock('@/lib/prisma', () => ({ prisma: mockPrisma }));
 
 import { rotateServicePaygCycleInvoices, PAYG_CRON_CYCLE_MS } from '../payg-cycle-heal';
 import { reconcileUserPaygInvoices } from '../payg-invoice';
+import { syncActiveServicesForUpdatedPlan } from '../plan-rate-sync';
 
 describe('PAYG 30-day cycle rotation & reconciliation safety', () => {
   beforeEach(() => {
@@ -464,5 +465,112 @@ describe('PAYG 30-day cycle rotation & reconciliation safety', () => {
       where: { id: 100 },
       data: { accumulatedCost: 0 },
     });
+  });
+
+  it('syncActiveServicesForUpdatedPlan immediately updates active PAYG services matching edited plan while preserving add-ons & other plans', async () => {
+    const updatedNatPlan = {
+      id: 1,
+      service: 'NAT_VPS',
+      name: 'Starter NAT',
+      price: 15000,
+      hourlyPrice: 21,
+      isActive: true,
+      limits: JSON.stringify({
+        planCode: 'NAT-1C512M',
+        cpuShares: 1,
+        memoryMb: 512,
+        storageGb: 10,
+        bandwidthMbps: 100,
+      }),
+    };
+
+    mockPrisma.plan.findMany.mockResolvedValue([
+      updatedNatPlan,
+      {
+        id: 2,
+        service: 'NAT_VPS',
+        name: 'Basic NAT',
+        price: 20000,
+        hourlyPrice: 28,
+        isActive: true,
+        limits: JSON.stringify({ planCode: 'NAT-1C1G', cpuShares: 1, memoryMb: 1024, storageGb: 20, bandwidthMbps: 100 }),
+      },
+    ]);
+
+    mockPrisma.natVpsService.findMany.mockResolvedValue([
+      {
+        id: 55,
+        planName: 'NAT-1C512M',
+        storageGb: 15, // +5 GB (+20.000)
+        bandwidthMbps: 150, // +50 Mbps (+50.000)
+        monthlyPrice: 80000,
+        hourlyRate: 112,
+        billingMode: 'PAYG',
+        status: 'RUNNING',
+      },
+      {
+        id: 56,
+        planName: 'NAT-1C1G', // different plan — must not be touched when Starter NAT is edited
+        storageGb: 20,
+        bandwidthMbps: 100,
+        monthlyPrice: 20000,
+        hourlyRate: 28,
+        billingMode: 'PAYG',
+        status: 'RUNNING',
+      },
+    ]);
+    mockPrisma.natVpsService.update.mockResolvedValue({});
+
+    const res = await syncActiveServicesForUpdatedPlan(updatedNatPlan);
+    expect(res.updatedCount).toBe(1);
+    expect(mockPrisma.natVpsService.update).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.natVpsService.update).toHaveBeenCalledWith({
+      where: { id: 55 },
+      data: {
+        monthlyPrice: 85000,
+        hourlyRate: Math.ceil(85000 / 720),
+      },
+    });
+  });
+
+  it('syncActiveServicesForUpdatedPlan updates HOURLY CDN subscriptions and skips disabled plans', async () => {
+    mockPrisma.subscription.updateMany.mockResolvedValue({ count: 3 });
+
+    const cdnRes = await syncActiveServicesForUpdatedPlan({
+      id: 95,
+      service: 'CDN',
+      name: 'CDN Micro 1 GB',
+      price: 8000,
+      hourlyPrice: 12,
+      limits: JSON.stringify({ storageGB: 1 }),
+      isActive: true,
+    });
+    expect(cdnRes.updatedCount).toBe(3);
+    expect(mockPrisma.subscription.updateMany).toHaveBeenCalledWith({
+      where: {
+        planId: 95,
+        cycle: 'HOURLY',
+        status: { in: ['ACTIVE', 'PENDING', 'SUSPENDED'] },
+        OR: [
+          { lockedPrice: { not: 8000 } },
+          { lockedHourlyPrice: { not: 12 } },
+        ],
+      },
+      data: {
+        lockedPrice: 8000,
+        lockedHourlyPrice: 12,
+      },
+    });
+
+    const inactiveRes = await syncActiveServicesForUpdatedPlan({
+      id: 96,
+      service: 'NAT_VPS',
+      name: 'Archived Plan',
+      price: 10000,
+      hourlyPrice: 14,
+      limits: '{}',
+      isActive: false,
+    });
+    expect(inactiveRes.updatedCount).toBe(0);
   });
 });

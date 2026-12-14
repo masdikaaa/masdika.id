@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
+import { syncActiveServicesForUpdatedPlan } from "@/lib/plan-rate-sync";
 import { VALID_SERVICES } from "../route";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -72,7 +73,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }).catch(() => {});
     }
 
-    return NextResponse.json({ success: true, data: plan });
+    const syncResult = await syncActiveServicesForUpdatedPlan(plan).catch(() => ({ updatedCount: 0 }));
+
+    return NextResponse.json({
+      success: true,
+      data: plan,
+      syncedServicesCount: syncResult.updatedCount,
+    });
   } catch (error) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
