@@ -345,6 +345,15 @@ export const sendVpsSuspendedGracePeriodEmail = async ({
   });
 };
 
+function escapeEmailHtml(val: string): string {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export interface NatVpsResourceSuspendedEmailParams {
   email: string;
   userName: string;
@@ -378,19 +387,12 @@ export const sendNatVpsResourceSuspendedEmail = async ({
 }: NatVpsResourceSuspendedEmailParams) => {
   const decEmail = decryptDeterministic(email) || email;
   const decName = decryptDeterministic(userName) || userName;
-  const escapeHtml = (val: string) =>
-    val
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
 
-  const safeName = escapeHtml(decName);
-  const safeVpsName = escapeHtml(vpsName);
-  const safeCurrentPlan = escapeHtml(currentPlanLabel);
-  const safeRecommendedPlan = recommendedPlanLabel ? escapeHtml(recommendedPlanLabel) : null;
-  const safeOffender = offender ? escapeHtml(offender) : null;
+  const safeName = escapeEmailHtml(decName);
+  const safeVpsName = escapeEmailHtml(vpsName);
+  const safeCurrentPlan = escapeEmailHtml(currentPlanLabel);
+  const safeRecommendedPlan = recommendedPlanLabel ? escapeEmailHtml(recommendedPlanLabel) : null;
+  const safeOffender = offender ? escapeEmailHtml(offender) : null;
 
   const deadlineStr =
     terminationDate.toLocaleString('en-US', {
@@ -434,7 +436,7 @@ export const sendNatVpsResourceSuspendedEmail = async ({
     </p>
 
     <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6;">
-      Your NAT VPS container <strong style="color: #38bdf8; font-family: monospace;">${safeVpsName}</strong> has been automatically paused (<strong>SUSPENDED</strong>) because its resource usage exceeded safe container thresholds (${escapeHtml(limitSummary || `CPU ${cpuPercent}% / RAM ${ramPercent}%`)}).
+      Your NAT VPS container <strong style="color: #38bdf8; font-family: monospace;">${safeVpsName}</strong> has been automatically paused (<strong>SUSPENDED</strong>) because its resource usage exceeded safe container thresholds (${escapeEmailHtml(limitSummary || `CPU ${cpuPercent}% / RAM ${ramPercent}%`)}).
     </p>
 
     <div style="background-color: #030712; padding: 20px 24px; border-radius: 12px; margin: 25px 0; border: 1px solid #1e293b; border-left: 4px solid #06b6d4;">
@@ -1256,14 +1258,6 @@ export const sendVpsProvisionedEmail = async (
     html: getBaseHtml(content),
   });
 };
-
-const escapeEmailHtml = (value: string): string =>
-  String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 
 export const sendNatVpsProvisionedEmail = async (details: {
   toEmail: string;
@@ -2119,6 +2113,101 @@ export async function sendRegistrationOtpEmail(toEmail: string, userName: string
     await transporter.sendMail(mailOptions);
   } catch (error) {
     console.error("Error sending registration OTP email:", error);
+  }
+}
+
+export interface CustomerWelcomeEmailParams {
+  toEmail: string;
+  userName: string;
+  registrationMethod: 'GOOGLE' | 'EMAIL';
+}
+
+export async function sendCustomerWelcomeEmail({
+  toEmail,
+  userName,
+  registrationMethod,
+}: CustomerWelcomeEmailParams) {
+  if (!process.env.SMTP_HOST) {
+    console.warn("SMTP_HOST is not set. Customer welcome email not sent.");
+    return;
+  }
+
+  const decEmail = decryptDeterministic(toEmail) || toEmail;
+  const decName = decryptDeterministic(userName) || userName || 'Customer';
+  if (!decEmail || !decEmail.includes('@')) return;
+
+  const transporter = getTransporter();
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id').replace(/\/+$/, '');
+  const location = await getLocationSetting();
+
+  const safeName = escapeEmailHtml(decName);
+  const safeEmail = escapeEmailHtml(decEmail);
+  const isGoogle = registrationMethod === 'GOOGLE';
+  const methodLabel = isGoogle ? 'Google Sign-In' : 'Email Registration (Verified)';
+  const introCopy = isGoogle
+    ? `Your Masdika Cloud account has been successfully created via <strong>Google Sign-In</strong> and is ready to use.`
+    : `Your email verification succeeded and your Masdika Cloud account registration is now complete.`;
+
+  const content = `
+    <div style="margin-bottom: 20px;">
+      <span style="display: inline-block; background-color: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.35); padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; text-transform: uppercase;">
+        Registration Successful
+      </span>
+    </div>
+
+    <h2 style="color: #ffffff; margin-top: 0; margin-bottom: 16px; font-size: 24px;">Welcome to ${FROM_NAME}!</h2>
+
+    <p style="color: #e2e8f0; font-size: 15px; line-height: 1.6;">
+      Hi <strong>${safeName}</strong>,
+    </p>
+
+    <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+      ${introCopy} Thank you for joining Masdika Cloud.
+    </p>
+
+    <div style="background-color: #030712; padding: 20px 24px; border-radius: 12px; margin: 24px 0; border: 1px solid #1e293b; border-left: 4px solid #06b6d4;">
+      <h3 style="color: #22d3ee; margin-top: 0; margin-bottom: 12px; font-size: 14px; font-weight: 700; text-transform: uppercase;">Account Summary</h3>
+      <table width="100%" cellpadding="0" cellspacing="0" style="color: #e2e8f0; font-size: 14px;">
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;" width="165">Registered Email:</td>
+          <td style="padding: 6px 0; color: #38bdf8; font-weight: 700;">${safeEmail}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Sign-Up Method:</td>
+          <td style="padding: 6px 0; color: #e2e8f0; font-weight: 600;">${methodLabel}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Account Status:</td>
+          <td style="padding: 6px 0; color: #10b981; font-weight: 700;">ACTIVE</td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="background-color: #0c1a2e; border: 1px solid #1e3a8a; border-radius: 10px; padding: 18px 20px; margin: 24px 0;">
+      <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 10px; font-size: 15px;">Getting Started on Masdika Cloud</h3>
+      <ul style="color: #cbd5e1; font-size: 13.5px; line-height: 1.65; margin: 0; padding-left: 20px;">
+        <li style="margin-bottom: 8px;"><strong>Deploy Services Instantly:</strong> Provision Cloud VPS (KVM), NAT VPS, App Platform (PaaS), Managed Databases, AI Gateway, Object Storage (S3), Email SMTP, and WhatsApp OTP Gateway.</li>
+        <li style="margin-bottom: 8px;"><strong>Promo &amp; Top-Up Bonuses:</strong> Visit <a href="${baseUrl}/dashboard/promos" style="color: #22d3ee; text-decoration: none; font-weight: 600;">Promo &amp; Rewards</a> to claim eligible rewards or view top-up bonuses and discount vouchers.</li>
+        <li><strong>Account Security:</strong> Enable Two-Factor Authentication (2FA) or Passkeys anytime under <a href="${baseUrl}/dashboard/settings" style="color: #22d3ee; text-decoration: none; font-weight: 600;">Security Settings</a>.</li>
+      </ul>
+    </div>
+
+    ${getButtonHtml("Open Cloud Dashboard", `${baseUrl}/dashboard`)}
+
+    <p style="margin-top: 28px; font-size: 13px; color: #94a3b8;">
+      Need assistance? Open a ticket from your dashboard or reach us via Live Chat anytime.
+    </p>
+  `;
+
+  try {
+    await transporter.sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: decEmail,
+      subject: `Welcome to ${FROM_NAME} — Your Account Registration is Complete!`,
+      html: getBaseHtml(content, location),
+    });
+  } catch (error) {
+    console.error("Error sending customer welcome email:", error);
   }
 }
 

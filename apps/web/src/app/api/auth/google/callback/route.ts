@@ -10,6 +10,7 @@ import { isIpBlocked } from '@/lib/ip-check';
 import { parseUserAgent } from '@/lib/device';
 import { syncCustomerToElastic } from '@/lib/sync-elasticsearch';
 import { notifyUserPresencePing } from '@/lib/presence-emitter';
+import { sendCustomerWelcomeEmail } from '@/lib/email';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -129,6 +130,13 @@ export async function GET(req: Request) {
 
       // Sync newly created user to Elasticsearch
       syncCustomerToElastic(user.id).catch(err => console.debug('ES syncCustomer error:', err));
+
+      // Send welcome email on first-time Google Sign-In registration
+      sendCustomerWelcomeEmail({
+        toEmail: normalizedEmail,
+        userName: name || 'Google User',
+        registrationMethod: 'GOOGLE',
+      }).catch(err => console.debug('Google welcome email error:', err));
     }
 
     if (user.isSuspended) {

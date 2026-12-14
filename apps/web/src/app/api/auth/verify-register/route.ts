@@ -4,6 +4,7 @@ import { encryptDeterministic } from "@/lib/encryption";
 import { getClientIp } from "@/lib/get-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { syncCustomerToElastic } from "@/lib/sync-elasticsearch";
+import { sendCustomerWelcomeEmail } from "@/lib/email";
 import crypto from "crypto";
 
 const MAX_OTP_ATTEMPTS = 5; // Max wrong OTP attempts before invalidating registration
@@ -140,6 +141,13 @@ export async function POST(req: NextRequest) {
 
     // Sync newly registered user to Elasticsearch if configured
     syncCustomerToElastic(newUser.id).catch(err => console.debug("ES syncCustomer error:", err));
+
+    // Send welcome confirmation email after verified registration completes
+    sendCustomerWelcomeEmail({
+      toEmail: email.toLowerCase().trim(),
+      userName: pendingRegistration.name,
+      registrationMethod: 'EMAIL',
+    }).catch(err => console.debug("Customer welcome email error:", err));
 
     return NextResponse.json({ success: true, message: "Registration successful" });
   } catch (error: any) {
