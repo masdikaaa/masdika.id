@@ -22,6 +22,7 @@ import {
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { Pagination } from "@/components/ui/Pagination";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { AdminLoader } from "@/components/admin/AdminLoader";
@@ -704,7 +705,11 @@ export default function AdminVouchersPage() {
 
       {/* Dedicated 4-Tab Bar (Horizontal swipeable without scrollbar) */}
       <div className={cn("p-2.5 sm:p-3 rounded-2xl border", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("flex flex-nowrap items-center gap-1.5 p-1 rounded-xl border w-full sm:w-fit max-w-full overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-full sm:w-fit max-w-full", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+          innerClassName="flex-nowrap gap-1.5"
+        >
           <button
             onClick={() => setActiveTab("vouchers")}
             className={cn(
@@ -768,7 +773,7 @@ export default function AdminVouchersPage() {
               {promoBanners.length}
             </span>
           </button>
-        </div>
+        </HorizontalScrollRow>
       </div>
 
       {loading ? (

@@ -1,6 +1,7 @@
 "use client";
 import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 import { useState, useEffect } from "react";
 import { Users, Trash2, ShieldAlert, CheckCircle, Eye, Ban, Play, Activity, Search , RefreshCw, Gift, X, Wallet, ShieldCheck, Wifi } from "lucide-react";
@@ -476,9 +477,13 @@ export default function AdminCustomersPage() {
         isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
       )}>
         {/* Status Tab switch */}
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-        )}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-fit max-w-full self-start",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+          innerClassName="gap-1"
+        >
           {[
             { id: "all", label: "All Users", count: users.length },
             { id: "online", label: "Online Now", count: onlineCount },
@@ -513,7 +518,7 @@ export default function AdminCustomersPage() {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         {/* Search & Bulk delete */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">

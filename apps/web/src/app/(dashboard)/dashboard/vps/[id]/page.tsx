@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Select } from "@/components/ui/Select";
@@ -1685,7 +1686,11 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
           </div>
 
           {/* Tabs Navigation */}
-          <div className={cn("border transition-colors shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90", "flex gap-1.5 p-1.5 rounded-2xl overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] w-full")}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn("border transition-colors shadow-2xs p-1.5 rounded-2xl w-full", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}
+            innerClassName="gap-1.5"
+          >
             {[
               { id: "overview", label: "Overview", icon: Activity },
               { id: "graphs", label: "Graphs", icon: Activity },
@@ -1702,7 +1707,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-xs transition-all whitespace-nowrap cursor-pointer",
+                  "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer",
                   activeTab === tab.id
                     ? (isDark ? "bg-cyan-500/10 text-cyan-400 font-bold border border-cyan-500/25 shadow-2xs" : "bg-cyan-50 text-cyan-800 font-bold border border-cyan-200 shadow-2xs")
                     : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/[0.04] border border-transparent font-medium" : "text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100/60 border border-transparent")
@@ -1711,7 +1716,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {tab.label}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
 
           {/* Suspension Grace Period Alert Banner */}
           {vps.status === 'SUSPENDED' && (
@@ -3648,7 +3653,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         </div>
 
                         {/* Category Filter Pills */}
-                        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                        <HorizontalScrollRow isDark={isDark} className="pb-2" innerClassName="gap-2">
                           {APP_CATEGORIES.map((cat) => {
                             const isActive = reinstallAppCategory === cat;
                             const count = cat === "All Apps"
@@ -3683,7 +3688,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                               </button>
                             );
                           })}
-                        </div>
+                        </HorizontalScrollRow>
 
                         {/* App Cards Grid */}
                         {paginatedApps.length === 0 ? (

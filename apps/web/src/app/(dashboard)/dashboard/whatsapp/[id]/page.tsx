@@ -38,6 +38,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useTheme } from "@/components/ThemeProvider";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Select } from "@/components/ui/Select";
@@ -794,11 +795,13 @@ resp, _ := http.DefaultClient.Do(req)`,
           isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
         )}
       >
-        <div
+        <HorizontalScrollRow
+          isDark={isDark}
           className={cn(
-            "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            "p-1 rounded-xl border w-fit max-w-full",
             isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
           )}
+          innerClassName="gap-1"
         >
           {[
             { id: "devices", label: `Devices & Pairing (${service.sessions?.length || 0}/${service.maxDevices})`, icon: QrCode },
@@ -830,7 +833,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
         <div className={cn("hidden lg:flex items-center gap-2 text-[11px] font-mono px-2 shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           <span>ID-SDA • {connectedSessions.length}/{service.maxDevices} Online</span>
@@ -1476,7 +1479,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                 </div>
-                <div className="flex items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <HorizontalScrollRow isDark={isDark} className="flex-1 min-w-0" innerClassName="gap-1">
                   {(["curl", "laravel", "node", "php", "python", "go"] as const).map((l) => (
                     <button
                       key={l}
@@ -1494,7 +1497,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                       {l}
                     </button>
                   ))}
-                </div>
+                </HorizontalScrollRow>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className={cn("h-4 w-px shrink-0", isDark ? "bg-white/10" : "bg-slate-200")} aria-hidden="true" />

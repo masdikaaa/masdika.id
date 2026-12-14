@@ -1,5 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 import { useState, useEffect } from "react";
 import { MessageCircle, Reply, Trash2, ExternalLink, ShieldAlert, ShieldBan, ShieldCheck, CheckCircle, Mail, Check , RefreshCw , MessageSquare, Search, Clock } from "lucide-react";
@@ -399,9 +400,13 @@ export default function AdminCommentsPage() {
         isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
       )}>
         {/* Status Tab switch */}
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-        )}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-fit max-w-full self-start",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+          innerClassName="gap-1"
+        >
           {[
             { id: "all", label: "All Comments", count: comments.length },
             { id: "verified", label: "Verified", count: totalVerified },
@@ -433,7 +438,7 @@ export default function AdminCommentsPage() {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         {/* Search & Actions */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">

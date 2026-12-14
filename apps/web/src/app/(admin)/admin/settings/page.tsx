@@ -1,6 +1,7 @@
 "use client";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 import { useState, useEffect } from "react";
 import { User, Shield, Key, Save, Camera, CheckCircle2, XCircle, Trash2, X, Share2, Layout, Phone, FileText, Search, Check, CheckCircle, Settings, RefreshCw, Info, HardDrive, Cloud, Eye, EyeOff, Server, AlertCircle, ArrowLeftRight, Rocket, Database, Boxes, Globe, Mail, Smartphone, Terminal } from "lucide-react";
@@ -1141,7 +1142,11 @@ export default function SettingsPage() {
       <div className="flex flex-col md:flex-row gap-5 md:gap-8">
         {/* Navigation Sidebar */}
         <div className="w-full md:w-60 lg:w-64 shrink-0 sticky top-0 md:top-4 z-20 min-w-0 py-2 -my-2 md:py-0 md:my-0 bg-[#f8fafb]/95 dark:bg-[#000000]/95 md:bg-transparent md:dark:bg-transparent backdrop-blur-md md:backdrop-blur-none transition-all">
-          <div className={cn("border rounded-2xl p-1.5 sm:p-2 flex flex-row md:flex-col gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn("border rounded-2xl p-1.5 sm:p-2", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}
+            innerClassName="flex-row md:flex-col md:items-stretch gap-1.5 md:overflow-visible"
+          >
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -1171,7 +1176,7 @@ export default function SettingsPage() {
                 </button>
               );
             })}
-          </div>
+          </HorizontalScrollRow>
         </div>
 
         {/* Content Area */}

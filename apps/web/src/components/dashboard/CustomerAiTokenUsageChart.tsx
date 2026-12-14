@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { useTheme } from '@/components/ThemeProvider';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { Activity, Zap, ArrowDownLeft, ArrowUpRight, Database } from 'lucide-react';
 
 export interface CustomerTokenTimelineEntry {
@@ -91,7 +92,11 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
         </div>
 
         {/* View Toggle - Strictly Cyan & Smooth horizontal swipe with hidden scrollbar */}
-        <div className="flex items-center gap-1 w-full sm:w-auto bg-slate-100 dark:bg-white/[0.04] p-1 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <HorizontalScrollRow
+          isDark={isDark}
+          className="w-full sm:w-auto bg-slate-100 dark:bg-white/[0.04] p-1 rounded-xl border border-slate-200 dark:border-white/[0.08]"
+          innerClassName="gap-1"
+        >
           <button
             type="button"
             onClick={() => setMetric('total')}
@@ -120,7 +125,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
           >
             Breakdown
           </button>
-        </div>
+        </HorizontalScrollRow>
       </div>
 
       {/* Quick Summary Badges - Cyan Monochromatic Theme */}

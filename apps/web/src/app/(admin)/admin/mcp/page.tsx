@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { toast } from "sonner";
 import {
   Bot,
@@ -324,7 +325,11 @@ export default function AdminMcpPage() {
       </div>
 
       {/* ── 3. TAB CONTROLS ── */}
-      <div className={cn("flex items-center gap-1 border-b pb-3 overflow-x-auto [scrollbar-width:none]", isDark ? "border-white/10" : "border-slate-200")}>
+      <HorizontalScrollRow
+        isDark={isDark}
+        className={cn("border-b pb-3", isDark ? "border-white/10" : "border-slate-200")}
+        innerClassName="gap-1"
+      >
         {[
           { id: "keys", label: `Client API Keys (${keys.length})`, icon: Key },
           { id: "tools", label: `Platform Tools (${MASDIKA_MCP_TOOLS.length})`, icon: Bot },
@@ -352,7 +357,7 @@ export default function AdminMcpPage() {
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollRow>
 
       {/* ── 4. TAB CONTENT ── */}
       {activeTab === "keys" && (

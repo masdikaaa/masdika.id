@@ -8,6 +8,7 @@ import {
   CheckCircle, Sparkles, X, Terminal, Cpu, HardDrive, Clock, Globe
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { VPS_APPS, APP_CATEGORIES, AppCategory, VpsAppDefinition } from "@/lib/vps-apps";
 import { Pagination } from "@/components/ui/Pagination";
 
@@ -112,7 +113,7 @@ export default function CatalogAppsPage() {
       </div>
 
       {/* Category Filter Pills - Razor-Sharp Standalone Pills (No outer blurry capsule) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <HorizontalScrollRow isDark={isDark} className="pb-1" innerClassName="gap-2">
         {APP_CATEGORIES.map((cat) => {
           const isActive = selectedCategory === cat;
           const count = cat === "All Apps"
@@ -147,7 +148,7 @@ export default function CatalogAppsPage() {
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollRow>
 
       {/* Applications Grid - Full Space 4 Columns on XL / 3 on LG / 2 on MD / 1 on Mobile */}
       {filteredApps.length > 0 ? (

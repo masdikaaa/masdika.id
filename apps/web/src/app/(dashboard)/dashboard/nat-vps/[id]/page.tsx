@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -11,7 +11,6 @@ const PodInteractiveTerminal = dynamic(
 );
 import {
   ChevronLeft,
-  ChevronRight,
   Server,
   Play,
   Square,
@@ -42,6 +41,10 @@ import {
   FileText,
   Download,
   Sparkles,
+  Pencil,
+  Search,
+  Calendar,
+  Clock,
 } from "lucide-react";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
@@ -59,6 +62,7 @@ import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import NatVpsFirewallPanel from "@/components/nat-vps/NatVpsFirewallPanel";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { toast } from "sonner";
 
 type TabId = "overview" | "monitoring" | "domains" | "ports" | "firewall" | "security" | "logs" | "terminal";
@@ -107,40 +111,6 @@ export default function NatVpsDetailPage() {
   const [vps, setVps] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const [terminalKeepAlive, setTerminalKeepAlive] = useState(false);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [canScrollTabsLeft, setCanScrollTabsLeft] = useState(false);
-  const [canScrollTabsRight, setCanScrollTabsRight] = useState(false);
-
-  const updateTabScrollState = useCallback(() => {
-    const el = tabsRef.current;
-    if (!el) return;
-    setCanScrollTabsLeft(el.scrollLeft > 4);
-    setCanScrollTabsRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    updateTabScrollState();
-    window.addEventListener("resize", updateTabScrollState);
-    return () => window.removeEventListener("resize", updateTabScrollState);
-  }, [updateTabScrollState, vps]);
-
-  useEffect(() => {
-    const el = tabsRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth) return;
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY;
-      }
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [vps]);
-
-  const scrollTabsBy = useCallback((delta: number) => {
-    tabsRef.current?.scrollBy({ left: delta, behavior: "smooth" });
-  }, []);
 
   useEffect(() => {
     const nextTab = searchParams?.get("tab") as TabId | null;
@@ -151,6 +121,9 @@ export default function NatVpsDetailPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [renaming, setRenaming] = useState(false);
 
   // Metrics history for graphs
   const [metricsRange, setMetricsRange] = useState<"live" | "1h" | "12h" | "24h">("live");
@@ -184,7 +157,11 @@ export default function NatVpsDetailPage() {
 
   // Activity Logs Pagination
   const [logsPage, setLogsPage] = useState(1);
-  const LOGS_PER_PAGE = 10;
+  const [logsPerPage, setLogsPerPage] = useState(10);
+  const [logsSearch, setLogsSearch] = useState("");
+  const [logsStatusFilter, setLogsStatusFilter] = useState<"ALL" | "SUCCESS" | "FAILED">("ALL");
+  const [logsDateFrom, setLogsDateFrom] = useState("");
+  const [logsDateTo, setLogsDateTo] = useState("");
 
   // Modals
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -700,9 +677,120 @@ export default function NatVpsDetailPage() {
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
-                {vps.name}
-              </h1>
+              {isEditingName ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const cleaned = draftName.trim().replace(/\s+/g, " ");
+                    if (cleaned.length < 2 || cleaned.length > 48) {
+                      toast.error("Server name must be between 2 and 48 characters.");
+                      return;
+                    }
+                    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,46}[a-zA-Z0-9]$/.test(cleaned)) {
+                      toast.error("Use only letters, numbers, spaces, '-', '_', or '.' (start and end with a letter or number).");
+                      return;
+                    }
+                    if (cleaned === vps.name) {
+                      setIsEditingName(false);
+                      return;
+                    }
+                    setRenaming(true);
+                    const toastId = toast.loading("Renaming server...");
+                    try {
+                      const res = await fetch(`/api/user/nat-vps/${vpsId}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "rename", name: cleaned }),
+                      });
+                      const json = await res.json().catch(() => ({}));
+                      if (!res.ok) {
+                        toast.error(json.error || "Failed to rename server", { id: toastId });
+                        return;
+                      }
+                      const finalName = json.data?.name || cleaned;
+                      setVps((prev: any) => (prev ? { ...prev, name: finalName } : prev));
+                      setIsEditingName(false);
+                      toast.success("Server renamed successfully", { id: toastId });
+                      fetchDetail();
+                    } catch {
+                      toast.error("Failed to rename server", { id: toastId });
+                    } finally {
+                      setRenaming(false);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 flex-wrap"
+                >
+                  <input
+                    type="text"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setIsEditingName(false);
+                      }
+                    }}
+                    maxLength={48}
+                    autoFocus
+                    disabled={renaming}
+                    aria-label="New server name"
+                    placeholder="Enter server name"
+                    className={cn(
+                      "h-8 px-2.5 rounded-lg border text-sm font-bold outline-none transition-colors w-48 sm:w-60",
+                      isDark
+                        ? "bg-black/60 border-cyan-500/40 text-white focus:border-cyan-400"
+                        : "bg-white border-cyan-400 text-slate-900 focus:border-cyan-600"
+                    )}
+                  />
+                  <button
+                    type="submit"
+                    disabled={renaming}
+                    aria-label="Save server name"
+                    className="h-8 px-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    {renaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>Save</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={renaming}
+                    onClick={() => setIsEditingName(false)}
+                    aria-label="Cancel rename"
+                    className={cn(
+                      "h-8 px-2 rounded-lg border text-xs font-semibold inline-flex items-center cursor-pointer disabled:opacity-50",
+                      isDark
+                        ? "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5"
+                        : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    )}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight truncate", isDark ? "text-white" : "text-slate-900")}>
+                    {vps.name}
+                  </h1>
+                  {vps.status !== "TERMINATED" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftName(vps.name || "");
+                        setIsEditingName(true);
+                      }}
+                      title="Rename server"
+                      aria-label="Rename server"
+                      className={cn(
+                        "p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0",
+                        isDark
+                          ? "border-white/[0.08] text-zinc-400 hover:text-cyan-400 hover:border-cyan-500/30 hover:bg-cyan-500/10"
+                          : "border-slate-200 text-slate-500 hover:text-cyan-700 hover:border-cyan-300 hover:bg-cyan-50"
+                      )}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
+              )}
               <span
                 className={cn(
                   "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border inline-flex items-center gap-1.5",
@@ -1049,94 +1137,46 @@ export default function NatVpsDetailPage() {
       )}
 
       {/* Navigation Tabs - Horizontal Scrollable Strip (Scrollbar Hidden + Arrow & Wheel Scroll) */}
-      <div className="relative w-fit max-w-full">
-        {canScrollTabsLeft && (
-          <div className={cn(
-            "absolute left-0 top-0 bottom-0 z-10 flex items-center pl-1 pr-3 rounded-l-2xl pointer-events-none",
-            isDark
-              ? "bg-gradient-to-r from-[#09090b] via-[#09090b]/90 to-transparent"
-              : "bg-gradient-to-r from-slate-100 via-slate-100/90 to-transparent"
-          )}>
+      <HorizontalScrollRow
+        isDark={isDark}
+        className={cn(
+          "w-fit max-w-full rounded-2xl border p-1.5",
+          isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+        )}
+        innerClassName="gap-1.5 whitespace-nowrap"
+      >
+        {[
+          { id: "overview" as const, label: "Overview & SSH", icon: Server },
+          { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
+          { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
+          { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
+          { id: "firewall" as const, label: `Firewall (${vps.firewallRules?.length || 0})`, icon: Shield },
+          { id: "security" as const, label: `Security & SSH Keys (${vps.sshKeys?.length || 0})`, icon: ShieldCheck },
+          { id: "logs" as const, label: `Activity & Logs (${vps.logs?.length || 0})`, icon: FileText },
+          { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
             <button
-              type="button"
-              onClick={() => scrollTabsBy(-220)}
-              aria-label="Scroll tabs left"
+              key={tab.id}
+              onClick={(e) => {
+                setActiveTab(tab.id);
+                e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+              }}
               className={cn(
-                "pointer-events-auto w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shadow-sm",
-                isDark
-                  ? "bg-zinc-900/95 border-white/15 text-zinc-200 hover:bg-zinc-800 hover:text-white"
-                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap border",
+                active
+                  ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/25"
+                  : isDark ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white"
               )}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{tab.label}</span>
             </button>
-          </div>
-        )}
-
-        <div
-          ref={tabsRef}
-          onScroll={updateTabScrollState}
-          className={cn(
-            "flex w-full items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap no-scrollbar",
-            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-          )}
-        >
-          {[
-            { id: "overview" as const, label: "Overview & SSH", icon: Server },
-            { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
-            { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
-            { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
-            { id: "firewall" as const, label: `Firewall (${vps.firewallRules?.length || 0})`, icon: Shield },
-            { id: "security" as const, label: `Security & SSH Keys (${vps.sshKeys?.length || 0})`, icon: ShieldCheck },
-            { id: "logs" as const, label: `Activity & Logs (${vps.logs?.length || 0})`, icon: FileText },
-            { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={(e) => {
-                  setActiveTab(tab.id);
-                  e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-                }}
-                className={cn(
-                  "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap border",
-                  active
-                    ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/25"
-                    : isDark ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white"
-                )}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {canScrollTabsRight && (
-          <div className={cn(
-            "absolute right-0 top-0 bottom-0 z-10 flex items-center pr-1 pl-3 rounded-r-2xl pointer-events-none",
-            isDark
-              ? "bg-gradient-to-l from-[#09090b] via-[#09090b]/90 to-transparent"
-              : "bg-gradient-to-l from-slate-100 via-slate-100/90 to-transparent"
-          )}>
-            <button
-              type="button"
-              onClick={() => scrollTabsBy(220)}
-              aria-label="Scroll tabs right"
-              className={cn(
-                "pointer-events-auto w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shadow-sm",
-                isDark
-                  ? "bg-zinc-900/95 border-white/15 text-zinc-200 hover:bg-zinc-800 hover:text-white"
-                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-              )}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
+          );
+        })}
+      </HorizontalScrollRow>
 
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" && (
@@ -2183,119 +2223,387 @@ export default function NatVpsDetailPage() {
       {/* TAB: ACTIVITY LOGS */}
       {activeTab === "logs" && (() => {
         const allLogs: any[] = Array.isArray(vps.logs) ? vps.logs : [];
-        const totalLogs = allLogs.length;
-        const totalPages = Math.max(1, Math.ceil(totalLogs / LOGS_PER_PAGE));
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayCount = allLogs.filter((l) => new Date(l.createdAt).toISOString().slice(0, 10) === todayStr).length;
+        const successCount = allLogs.filter((l) => l.status !== "FAILED").length;
+        const failedCount = allLogs.filter((l) => l.status === "FAILED").length;
+        const successRate = allLogs.length > 0 ? Math.round((successCount / allLogs.length) * 100) : 100;
+        const latestLogAt = allLogs[0]?.createdAt
+          ? new Date(allLogs[0].createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+          : "—";
+
+        const q = logsSearch.trim().toLowerCase();
+        const filteredLogs = allLogs.filter((l) => {
+          if (logsStatusFilter === "SUCCESS" && l.status === "FAILED") return false;
+          if (logsStatusFilter === "FAILED" && l.status !== "FAILED") return false;
+          if (logsDateFrom) {
+            const d = new Date(l.createdAt).toISOString().slice(0, 10);
+            if (d < logsDateFrom) return false;
+          }
+          if (logsDateTo) {
+            const d = new Date(l.createdAt).toISOString().slice(0, 10);
+            if (d > logsDateTo) return false;
+          }
+          if (q) {
+            const hay = `${l.id} ${l.action} ${l.actor} ${l.detail || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const totalLogs = filteredLogs.length;
+        const totalPages = Math.max(1, Math.ceil(totalLogs / logsPerPage));
         const safePage = Math.min(logsPage, totalPages);
-        const startIdx = (safePage - 1) * LOGS_PER_PAGE;
-        const pageLogs = allLogs.slice(startIdx, startIdx + LOGS_PER_PAGE);
+        const startIdx = (safePage - 1) * logsPerPage;
+        const pageLogs = filteredLogs.slice(startIdx, startIdx + logsPerPage);
+        const hasFilters = Boolean(q || logsStatusFilter !== "ALL" || logsDateFrom || logsDateTo);
+
+        const getActionIcon = (action: string) => {
+          if (action === "START" || action === "UNSUSPEND" || action === "CREATE") return <Play className="w-3 h-3" />;
+          if (action === "STOP" || action === "SUSPEND") return <Square className="w-3 h-3" />;
+          if (action === "RESTART" || action === "REINSTALL") return <RotateCw className="w-3 h-3" />;
+          if (action === "RENAME") return <Pencil className="w-3 h-3" />;
+          if (action.startsWith("SSH_") || action === "PASSWORD_CHANGE") return <KeyRound className="w-3 h-3" />;
+          if (action === "FIREWALL_UPDATE") return <Shield className="w-3 h-3" />;
+          return <Activity className="w-3 h-3" />;
+        };
 
         return (
-          <div className={cn(cardClass, "overflow-hidden")}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div className="min-w-0">
-                <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-                  <FileText className="w-4 h-4 text-cyan-400 shrink-0" /> Power &amp; Lifecycle Activity Logs
-                </h2>
-                <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Audit trail of Start, Stop, Restart, Reinstall, Upgrade, Suspend, and SSH security events (30-day retention).
-                </p>
+          <div className="space-y-4">
+            {/* Top 4 KPI Summary Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
+                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                  <Activity className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className={cn("text-lg font-black leading-none", isDark ? "text-white" : "text-slate-900")}>{allLogs.length}</div>
+                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Total Operations</div>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => fetchDetail({ force: true })}
-                className={cn(
-                  "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 w-full sm:w-auto",
-                  isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                )}
-              >
-                <RefreshCw className="w-3.5 h-3.5 shrink-0" /> Refresh
-              </button>
+
+              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
+                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-indigo-500/15 border-indigo-500/25 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-600")}>
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className={cn("text-lg font-black leading-none", isDark ? "text-white" : "text-slate-900")}>{todayCount}</div>
+                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Operations Today</div>
+                </div>
+              </div>
+
+              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
+                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600")}>
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className={cn("text-lg font-black leading-none", isDark ? "text-white" : "text-slate-900")}>{successRate}%</div>
+                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Success Rate</div>
+                </div>
+              </div>
+
+              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
+                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-amber-500/15 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600")}>
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className={cn("text-sm font-bold leading-none truncate", isDark ? "text-white" : "text-slate-900")}>{latestLogAt}</div>
+                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Latest Activity</div>
+                </div>
+              </div>
             </div>
 
-            {totalLogs === 0 ? (
-              <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                No lifecycle events recorded in the last 30 days. Actions like Start, Stop, Restart, and SSH changes will appear here.
-              </p>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  {pageLogs.map((log: any) => {
-                    const badgeColor =
-                      log.action === "STOP" || log.action === "SUSPEND"
-                        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                        : log.action === "START" || log.action === "UNSUSPEND" || log.action === "CREATE"
-                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                        : log.action.startsWith("SSH_") || log.action === "PASSWORD_CHANGE"
-                        ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                        : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
+            <div className={cn(cardClass, "overflow-hidden space-y-4")}>
+              {/* Header & Search Controls */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                    <FileText className="w-4 h-4 text-cyan-400 shrink-0" /> Power &amp; Lifecycle Activity Logs
+                  </h2>
+                  <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Audit trail of Start, Stop, Restart, Rename, Reinstall, Upgrade, and SSH security events (30-day retention).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchDetail({ force: true })}
+                  className={cn(
+                    "h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 w-full sm:w-auto",
+                    isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                  )}
+                >
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" /> Refresh
+                </button>
+              </div>
+
+              {/* Search + Date Filters */}
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+                <div className="relative flex-1 min-w-0">
+                  <Search className={cn("w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2", isDark ? "text-zinc-500" : "text-slate-400")} />
+                  <input
+                    type="text"
+                    value={logsSearch}
+                    onChange={(e) => {
+                      setLogsSearch(e.target.value);
+                      setLogsPage(1);
+                    }}
+                    placeholder="Search action, actor, or details..."
+                    className={cn(
+                      "w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none transition-colors",
+                      isDark ? "bg-black/40 border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500/40" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-cyan-400"
+                    )}
+                  />
+                </div>
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                  <input
+                    type="date"
+                    value={logsDateFrom}
+                    onChange={(e) => {
+                      setLogsDateFrom(e.target.value);
+                      setLogsPage(1);
+                    }}
+                    aria-label="From date"
+                    className={cn(
+                      "h-9 px-2.5 rounded-xl border text-xs outline-none",
+                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700"
+                    )}
+                  />
+                  <span className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-400")}>to</span>
+                  <input
+                    type="date"
+                    value={logsDateTo}
+                    onChange={(e) => {
+                      setLogsDateTo(e.target.value);
+                      setLogsPage(1);
+                    }}
+                    aria-label="To date"
+                    className={cn(
+                      "h-9 px-2.5 rounded-xl border text-xs outline-none",
+                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700"
+                    )}
+                  />
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogsSearch("");
+                        setLogsStatusFilter("ALL");
+                        setLogsDateFrom("");
+                        setLogsDateTo("");
+                        setLogsPage(1);
+                      }}
+                      className={cn(
+                        "h-9 px-3 rounded-xl border text-xs font-semibold cursor-pointer",
+                        isDark ? "border-white/[0.1] text-zinc-300 hover:bg-white/[0.06]" : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                      )}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Status Filter Pills */}
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+                  {[
+                    { id: "ALL" as const, label: "All", count: allLogs.length },
+                    { id: "SUCCESS" as const, label: "Completed", count: successCount },
+                    { id: "FAILED" as const, label: "Failed", count: failedCount },
+                  ].map((pill) => {
+                    const active = logsStatusFilter === pill.id;
                     return (
-                      <div
-                        key={log.id}
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => {
+                          setLogsStatusFilter(pill.id);
+                          setLogsPage(1);
+                        }}
                         className={cn(
-                          "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0",
-                          isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                          "px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all",
+                          active
+                            ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+                            : isDark ? "text-zinc-400 hover:text-white border border-transparent" : "text-slate-600 hover:text-slate-900 border border-transparent"
                         )}
                       >
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0 flex-1">
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border uppercase shrink-0", badgeColor)}>
-                              {log.action}
-                            </span>
-                            <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0", isDark ? "bg-white/[0.05] text-zinc-400" : "bg-slate-200 text-slate-600")}>
-                              {log.actor}
-                            </span>
-                          </div>
-                          <span className={cn("text-xs break-all min-w-0", isDark ? "text-zinc-200" : "text-slate-800")}>
-                            {log.detail || log.action}
-                          </span>
-                        </div>
-                        <span className={cn("text-[11px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-500")}>
-                          {new Date(log.createdAt).toLocaleString()}
+                        <span>{pill.label}</span>
+                        <span className={cn("px-1.5 py-0.2 rounded text-[10px] font-mono", active ? "bg-cyan-500/20 text-cyan-300" : isDark ? "bg-white/[0.06] text-zinc-400" : "bg-slate-200 text-slate-600")}>
+                          {pill.count}
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
+                <span className={cn("text-xs font-mono", isDark ? "text-zinc-500" : "text-slate-400")}>
+                  Page {safePage} of {totalPages}
+                </span>
+              </div>
 
-                {totalPages > 1 && (
+              {totalLogs === 0 ? (
+                <div className={cn("py-10 text-center text-xs rounded-xl border border-dashed", isDark ? "border-white/[0.08] text-zinc-400" : "border-slate-200 text-slate-500")}>
+                  {hasFilters
+                    ? "No activity logs match your current search or filters."
+                    : "No lifecycle events recorded in the last 30 days. Actions like Start, Stop, Restart, Rename, and SSH changes will appear here."}
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto rounded-xl border border-white/[0.06]">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className={cn("border-b text-[10px] font-bold uppercase tracking-wider", isDark ? "bg-white/[0.02] border-white/[0.06] text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-500")}>
+                          <th className="py-2.5 px-3">ID</th>
+                          <th className="py-2.5 px-3">ACTOR</th>
+                          <th className="py-2.5 px-3">ACTION</th>
+                          <th className="py-2.5 px-3">DETAILS</th>
+                          <th className="py-2.5 px-3">STATUS</th>
+                          <th className="py-2.5 px-3 text-right">TIMESTAMP</th>
+                        </tr>
+                      </thead>
+                      <tbody className={cn("divide-y", isDark ? "divide-white/[0.05]" : "divide-slate-200")}>
+                        {pageLogs.map((log: any) => {
+                          const isFailed = log.status === "FAILED";
+                          const badgeColor =
+                            log.action === "STOP" || log.action === "SUSPEND"
+                              ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                              : log.action === "START" || log.action === "UNSUSPEND" || log.action === "CREATE"
+                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                              : log.action.startsWith("SSH_") || log.action === "PASSWORD_CHANGE" || log.action === "RENAME"
+                              ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+                              : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
+                          return (
+                            <tr key={log.id} className={isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50"}>
+                              <td className="py-3 px-3 font-mono text-[11px] text-zinc-500">#{log.id}</td>
+                              <td className="py-3 px-3">
+                                <span className={cn("px-2 py-0.5 rounded text-[10px] font-mono font-semibold", isDark ? "bg-white/[0.06] text-zinc-300" : "bg-slate-100 text-slate-700")}>
+                                  {log.actor}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3">
+                                <span className={cn("px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase inline-flex items-center gap-1.5 whitespace-nowrap", badgeColor)}>
+                                  {getActionIcon(log.action)}
+                                  <span>{log.action.replace(/_/g, " ")}</span>
+                                </span>
+                              </td>
+                              <td className={cn("py-3 px-3 max-w-md truncate", isDark ? "text-zinc-200" : "text-slate-700")} title={log.detail || log.action}>
+                                {log.detail || log.action}
+                              </td>
+                              <td className="py-3 px-3">
+                                <span className={cn(
+                                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                  isFailed
+                                    ? "bg-rose-500/10 text-rose-400 border-rose-500/25"
+                                    : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                                )}>
+                                  <span className={cn("w-1.5 h-1.5 rounded-full", isFailed ? "bg-rose-400" : "bg-emerald-400")} />
+                                  {isFailed ? "Failed" : "Completed"}
+                                </span>
+                              </td>
+                              <td className={cn("py-3 px-3 text-right font-mono text-[11px] whitespace-nowrap", isDark ? "text-zinc-400" : "text-slate-500")}>
+                                {new Date(log.createdAt).toLocaleString()}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Card List */}
+                  <div className="md:hidden space-y-2">
+                    {pageLogs.map((log: any) => {
+                      const isFailed = log.status === "FAILED";
+                      return (
+                        <div
+                          key={log.id}
+                          className={cn(
+                            "p-3 rounded-xl border space-y-2",
+                            isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200"
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400">
+                              {getActionIcon(log.action)}
+                              <span>{log.action.replace(/_/g, " ")}</span>
+                            </span>
+                            <span className={cn(
+                              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                              isFailed ? "bg-rose-500/10 text-rose-400 border-rose-500/25" : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                            )}>
+                              {isFailed ? "Failed" : "Completed"}
+                            </span>
+                          </div>
+                          <p className={cn("text-xs break-words", isDark ? "text-zinc-200" : "text-slate-800")}>
+                            {log.detail || log.action}
+                          </p>
+                          <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                            <span>#{log.id} • {log.actor}</span>
+                            <span>{new Date(log.createdAt).toLocaleString()}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Pagination Footer */}
                   <div className={cn(
-                    "mt-4 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs",
+                    "pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs",
                     isDark ? "border-white/[0.08] text-zinc-400" : "border-slate-200 text-slate-600"
                   )}>
-                    <span>
-                      Showing {startIdx + 1}–{Math.min(startIdx + LOGS_PER_PAGE, totalLogs)} of {totalLogs} events
-                    </span>
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => setLogsPage((p) => Math.max(1, p - 1))}
+                      <span>Show</span>
+                      <select
+                        value={logsPerPage}
+                        onChange={(e) => {
+                          setLogsPerPage(Number(e.target.value));
+                          setLogsPage(1);
+                        }}
+                        aria-label="Entries per page"
                         className={cn(
-                          "h-8 px-3 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-                          isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          "h-8 px-2 rounded-lg border text-xs font-semibold outline-none cursor-pointer",
+                          isDark ? "bg-black/40 border-white/[0.1] text-white" : "bg-white border-slate-300 text-slate-700"
                         )}
                       >
-                        Previous
-                      </button>
-                      <span className="font-mono text-[11px] px-2">
-                        Page {safePage} / {totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setLogsPage((p) => Math.min(totalPages, p + 1))}
-                        className={cn(
-                          "h-8 px-3 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-                          isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                        )}
-                      >
-                        Next
-                      </button>
+                        <option value={10}>10</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                      </select>
+                      <span>entries • Showing {startIdx + 1}–{Math.min(startIdx + logsPerPage, totalLogs)} of {totalLogs}</span>
                     </div>
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setLogsPage((p) => Math.max(1, p - 1))}
+                          className={cn(
+                            "h-8 px-3 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                            isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          )}
+                        >
+                          Previous
+                        </button>
+                        <span className="font-mono text-[11px] px-2">
+                          {safePage} / {totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setLogsPage((p) => Math.min(totalPages, p + 1))}
+                          className={cn(
+                            "h-8 px-3 rounded-lg border font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                            isDark ? "border-white/[0.1] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          )}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         );
       })()}

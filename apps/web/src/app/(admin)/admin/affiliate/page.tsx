@@ -1,6 +1,7 @@
 "use client";
 import { useUrlString } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 import { useState, useEffect } from "react";
 import { Check, X, Clock, RefreshCw, Gift, CheckCircle, Wallet, Search, AlertCircle } from "lucide-react";
@@ -224,9 +225,14 @@ export default function AdminAffiliatePage() {
         isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-sm" : "bg-white border-slate-200 shadow-sm"
       )}>
         {/* Status Tab switch */}
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-lg border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-        )}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn(
+            "p-1 rounded-lg border w-fit max-w-full self-start",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+          innerClassName="gap-1"
+        >
           {[
             { id: "ALL", label: "All Requests", count: totalRequests },
             { id: "PENDING", label: "Pending", count: pendingCount },
@@ -258,7 +264,7 @@ export default function AdminAffiliatePage() {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         {/* Search */}
         <div className="relative w-full sm:w-64 md:w-72 shrink-0">

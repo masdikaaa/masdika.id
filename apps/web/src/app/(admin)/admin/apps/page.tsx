@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
 import {
@@ -311,7 +312,7 @@ export default function AdminManagedAppsPage() {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto overflow-hidden">
           {/* App Stack Pill Filters */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar py-0.5 max-w-full">
+          <HorizontalScrollRow isDark={isDark} className="py-0.5 max-w-full" innerClassName="gap-1.5">
             <button
               type="button"
               onClick={() => setSelectedType("ALL")}
@@ -339,13 +340,17 @@ export default function AdminManagedAppsPage() {
                 {cat.name}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
 
           {/* Status Pill Filters */}
-          <div className={cn(
-            "flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar py-0.5 max-w-full sm:pl-2.5 sm:border-l border-t sm:border-t-0 pt-2 sm:pt-0 shrink-0",
-            isDark ? "border-white/10" : "border-slate-200"
-          )}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn(
+              "py-0.5 max-w-full sm:pl-2.5 sm:border-l border-t sm:border-t-0 pt-2 sm:pt-0 shrink-0",
+              isDark ? "border-white/10" : "border-slate-200"
+            )}
+            innerClassName="gap-1.5"
+          >
             {["ALL", "RUNNING", "STOPPED"].map((st) => (
               <button
                 key={st}
@@ -361,7 +366,7 @@ export default function AdminManagedAppsPage() {
                 {st === "ALL" ? "All Status" : st}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
         </div>
       </div>
 

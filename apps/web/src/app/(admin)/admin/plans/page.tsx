@@ -2,6 +2,7 @@
 
 import { useUpdateEffect, useUrlNumber, useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import {
@@ -850,7 +851,11 @@ export default function AdminPlansPage() {
       <div className={cn("p-4 rounded-2xl border flex flex-col gap-4", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-xs")}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Service Tabs */}
-          <div className={cn("inline-flex items-center gap-1.5 p-1 rounded-xl border max-w-full overflow-x-auto no-scrollbar", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn("p-1 rounded-xl border w-fit max-w-full", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+            innerClassName="gap-1.5"
+          >
             {VALID_SERVICES.map((srv) => {
               const count = srv === "ALL" ? plans.length : plans.filter(p => p.service === srv).length;
               const label = SERVICE_LABELS[srv] || srv;
@@ -873,7 +878,7 @@ export default function AdminPlansPage() {
                 </button>
               );
             })}
-          </div>
+          </HorizontalScrollRow>
 
           {/* Right Actions: Search + View Switcher + Bulk Delete */}
           <div className="flex items-center gap-3">

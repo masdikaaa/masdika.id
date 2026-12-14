@@ -1,6 +1,7 @@
 "use client";
 import { useUrlNumber, useUrlString, useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useState, useEffect } from "react";
 import { Globe, Trash2, Search, RefreshCw, Server, CheckCircle, Shield, Network } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
@@ -204,7 +205,11 @@ export default function AdminCloudflaredPage() {
 
       {/* Filter and Tab Bar (GAMBAR 1 Style) */}
       <div className={cn("p-4 rounded-2xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-fit max-w-full self-start", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+          innerClassName="gap-1"
+        >
           <button
             onClick={() => setActiveTab('domains')}
             className={cn(
@@ -235,7 +240,7 @@ export default function AdminCloudflaredPage() {
               {data.tunnels.length}
             </span>
           </button>
-        </div>
+        </HorizontalScrollRow>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="w-full md:w-72 relative">

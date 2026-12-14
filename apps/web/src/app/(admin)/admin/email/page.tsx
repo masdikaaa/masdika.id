@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useUrlNumber, useUrlString } from '@/lib/useUrlTab';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
 import { formatEmailStorageLabel } from '@/lib/email-service-plans';
@@ -477,10 +478,12 @@ export default function AdminEmailSmtpPage() {
           isDark ? 'bg-[#0c0c0e] border-white/[0.08]' : 'bg-white border-slate-200 shadow-sm'
         )}
       >
-        <div
-          className={cn('inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn('p-1 rounded-xl border w-fit max-w-full self-start',
             isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
+          innerClassName="gap-1"
         >
           {[
             { id: 'all', label: 'All Services', count: customerStats.totalServices },
@@ -519,7 +522,7 @@ export default function AdminEmailSmtpPage() {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         <div className="relative w-full md:w-72">
           <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -975,14 +978,14 @@ export default function AdminEmailSmtpPage() {
             {/* Workspace Header */}
             <div className={cn('px-5 py-4 border-b space-y-3', isDark ? 'bg-[#111116] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
               {managingService.planName === 'MAIL-UNLIMITED' && adminEmailServices.length > 1 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <HorizontalScrollRow isDark={isDark} className="pb-1" innerClassName="gap-1.5">
                   {adminEmailServices.map((admSvc) => (
                     <button
                       key={admSvc.id}
                       type="button"
                       onClick={() => openWorkspace(admSvc, workspaceTab)}
                       className={cn(
-                        'px-3 py-1 rounded-lg text-[11px] font-bold border whitespace-nowrap cursor-pointer transition-colors',
+                        'px-3 py-1 rounded-lg text-[11px] font-bold border whitespace-nowrap shrink-0 cursor-pointer transition-colors',
                         admSvc.id === managingService.id
                           ? 'bg-cyan-400 border-cyan-400 text-slate-950'
                           : isDark
@@ -993,7 +996,7 @@ export default function AdminEmailSmtpPage() {
                       {admSvc.name} ({admSvc.mailboxes?.length || 0})
                     </button>
                   ))}
-                </div>
+                </HorizontalScrollRow>
               )}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start justify-between gap-3 min-w-0 flex-1">

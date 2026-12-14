@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 export default function AdminInvoicesPage() {
   const { theme } = useTheme();
@@ -293,9 +294,13 @@ export default function AdminInvoicesPage() {
         isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
       )}>
         {/* Status Tab switch */}
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-          isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
-        )}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-fit max-w-full self-start",
+            isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+          innerClassName="gap-1"
+        >
           {[
             { id: "all", label: "All Invoices", count: invoices.length },
             { id: "PAID", label: "Paid", count: totalPaidCount },
@@ -330,7 +335,7 @@ export default function AdminInvoicesPage() {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         {/* Search & Bulk delete */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">

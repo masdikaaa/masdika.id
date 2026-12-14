@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BookOpen, Check, ChevronLeft, Code2, Copy, KeyRound, ShieldCheck, Smartphone, Webhook } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 
@@ -165,7 +166,7 @@ export default function WhatsAppApiDocsPage() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
               </div>
-              <div className="flex items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <HorizontalScrollRow isDark={isDark} className="flex-1 min-w-0" innerClassName="gap-1">
                 {(["laravel", "curl", "node", "php", "python", "go"] as const).map((l) => (
                   <button
                     key={l}
@@ -183,7 +184,7 @@ export default function WhatsAppApiDocsPage() {
                     {l}
                   </button>
                 ))}
-              </div>
+              </HorizontalScrollRow>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className={cn("h-4 w-px shrink-0", isDark ? "bg-white/10" : "bg-slate-200")} aria-hidden="true" />

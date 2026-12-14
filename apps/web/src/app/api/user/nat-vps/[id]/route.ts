@@ -47,6 +47,7 @@ import { recordNatVpsLog } from '@/lib/nat-vps-log';
 export const dynamic = 'force-dynamic';
 
 const DOMAIN_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const SERVER_NAME_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,46}[a-zA-Z0-9]$/;
 
 export async function GET(
   req: NextRequest,
@@ -1021,6 +1022,55 @@ export async function POST(
         detail: `Removed SSH key "${targetKey.name}" (${targetKey.fingerprint}).`,
       });
       return NextResponse.json({ success: true, message: `SSH key "${targetKey.name}" removed.` });
+    }
+
+    if (action === 'rename') {
+      if (typeof body.name !== 'string') {
+        return NextResponse.json({ error: 'Server name must be a valid string.' }, { status: 400 });
+      }
+      const nextName = body.name.trim().replace(/\s+/g, ' ');
+      if (nextName.length < 2 || nextName.length > 48) {
+        return NextResponse.json(
+          { error: 'Server name must be between 2 and 48 characters.' },
+          { status: 400 }
+        );
+      }
+      if (!SERVER_NAME_REGEX.test(nextName)) {
+        return NextResponse.json(
+          {
+            error:
+              'Server name can only contain letters, numbers, spaces, hyphens, underscores, and dots, and must start and end with a letter or number.',
+          },
+          { status: 400 }
+        );
+      }
+      if (nextName === vps.name) {
+        return NextResponse.json({
+          success: true,
+          message: 'Server name is unchanged.',
+          data: { name: vps.name },
+        });
+      }
+
+      const updated = await prisma.natVpsService.update({
+        where: { id: vps.id },
+        data: { name: nextName },
+        select: { id: true, name: true },
+      });
+
+      await recordNatVpsLog({
+        natVpsId: vps.id,
+        action: 'RENAME',
+        status: 'SUCCESS',
+        actor: actorRole,
+        detail: `Renamed instance from "${vps.name}" to "${nextName}".`,
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: 'Server renamed successfully.',
+        data: updated,
+      });
     }
 
     if (action === 'toggle-password-auth') {

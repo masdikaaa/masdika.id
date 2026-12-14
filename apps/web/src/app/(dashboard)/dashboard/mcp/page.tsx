@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { Select } from "@/components/ui/Select";
 import { Pagination } from "@/components/ui/Pagination";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -782,7 +783,11 @@ export default function McpDashboardPage() {
             </div>
 
             {/* Client Tabs */}
-            <div className={cn("flex items-center gap-1.5 border-b pb-3 overflow-x-auto [scrollbar-width:none]", isDark ? "border-white/10" : "border-slate-200")}>
+            <HorizontalScrollRow
+              isDark={isDark}
+              className={cn("border-b pb-3", isDark ? "border-white/10" : "border-slate-200")}
+              innerClassName="gap-1.5"
+            >
               {[
                 { id: "cursor", label: "Cursor IDE" },
                 { id: "claude", label: "Claude Desktop" },
@@ -807,7 +812,7 @@ export default function McpDashboardPage() {
                   {tab.label}
                 </button>
               ))}
-            </div>
+            </HorizontalScrollRow>
 
             {/* Instruction description */}
             <p className={cn("text-xs font-medium", isDark ? "text-zinc-300" : "text-slate-600")}>
@@ -1037,7 +1042,7 @@ export default function McpDashboardPage() {
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] pb-1">
+        <HorizontalScrollRow isDark={isDark} className="pb-1" innerClassName="gap-1.5">
           {(["All", "Billing", "Cloud VPS", "Database", "Storage & CDN", "Applications", "AI Gateway", "Network", "Support"] as ToolCategory[]).map((cat) => {
             const count = cat === "All"
               ? MASDIKA_MCP_TOOLS.length
@@ -1073,7 +1078,7 @@ export default function McpDashboardPage() {
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
 
         {/* Tools Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">

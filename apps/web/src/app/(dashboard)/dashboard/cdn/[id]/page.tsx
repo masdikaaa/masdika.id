@@ -4,6 +4,7 @@ import { useState, useEffect, use, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { formatRupiah } from '@/lib/billing';
 import { useTheme } from '@/components/ThemeProvider';
 import { toast } from 'sonner';
@@ -1017,11 +1018,13 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
 
       {/* Outlined Cyan Segmented Tabs + Summary Bar */}
       <div ref={workspaceRef} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div
+        <HorizontalScrollRow
+          isDark={isDark}
           className={cn(
-            'flex items-center gap-1 p-1 rounded-2xl border overflow-x-auto max-w-full sm:w-fit [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+            'p-1 rounded-2xl border max-w-full sm:w-fit',
             isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
+          innerClassName="gap-1"
         >
           {[
             { id: 'files', label: 'Files & Folders', icon: Folder, count: media.length },
@@ -1069,7 +1072,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
 
         <div className="hidden sm:flex items-center gap-2.5">
           <span className={cn('px-3 py-1.5 rounded-xl border text-[11px] font-medium', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-400' : 'bg-white border-slate-200 text-slate-600 shadow-2xs')}>

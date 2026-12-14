@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useUrlNumber, useUrlString } from '@/lib/useUrlTab';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
 import { formatWaPlanName } from '@/lib/wa-plans';
@@ -245,11 +246,13 @@ export default function AdminWhatsAppOtpPage() {
           isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs'
         )}
       >
-        <div
+        <HorizontalScrollRow
+          isDark={isDark}
           className={cn(
-            'inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            'p-1 rounded-xl border w-fit max-w-full',
             isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
+          innerClassName="gap-1"
         >
           {(
             [
@@ -293,7 +296,7 @@ export default function AdminWhatsAppOtpPage() {
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
 
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

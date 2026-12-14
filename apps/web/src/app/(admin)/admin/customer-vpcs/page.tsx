@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect, useMemo } from "react";
 import {
@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
 import { motion, AnimatePresence } from "framer-motion";
@@ -784,7 +785,11 @@ export default function AdminCustomerVpcsPage() {
       </div>
 
       {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 overflow-x-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <HorizontalScrollRow
+        isDark={isDark}
+        className="border-b border-slate-200 dark:border-white/[0.08] pb-2"
+        innerClassName="gap-2"
+      >
         <button
           onClick={() => setActiveTab("vpcs")}
           className={cn(
@@ -829,7 +834,7 @@ export default function AdminCustomerVpcsPage() {
           <Server className="w-4 h-4 shrink-0" />
           <span>Attached VMs Overview ({allConnectedVms.length})</span>
         </button>
-      </div>
+      </HorizontalScrollRow>
 
       {/* Content Area */}
       {loading ? (

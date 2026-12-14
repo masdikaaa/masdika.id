@@ -21,7 +21,22 @@ import {
   RotateCw,
   Settings,
   Activity,
+  Gauge,
+  CreditCard,
+  Shield,
+  Network,
+  ListTodo,
+  Clock,
 } from "lucide-react";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux } from "react-icons/si";
 import { useTheme } from "@/components/ThemeProvider";
 import { getOsIconUrl } from "@/lib/vps-os";
@@ -60,6 +75,37 @@ export default function NatVpsDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [services, setServices] = useState<any[]>([]);
+  const [accountStatus, setAccountStatus] = useState<"Active" | "Suspended">("Active");
+  const [overview, setOverview] = useState<{
+    totalBandwidthGb: number;
+    bandwidthSeries: Array<{ label: string; gb: number }>;
+    totalCpuShares: number;
+    avgCpuPercent: number;
+    totalMemoryMb: number;
+    usedMemoryMb: number;
+    totalStorageGb: number;
+    usedStorageGb: number;
+  }>({
+    totalBandwidthGb: 0,
+    bandwidthSeries: [],
+    totalCpuShares: 0,
+    avgCpuPercent: 0,
+    totalMemoryMb: 0,
+    usedMemoryMb: 0,
+    totalStorageGb: 0,
+    usedStorageGb: 0,
+  });
+  const [recentActivity, setRecentActivity] = useState<
+    Array<{
+      id: number;
+      natVpsId: number;
+      serverName: string;
+      action: string;
+      status: string;
+      detail?: string | null;
+      createdAt: string;
+    }>
+  >([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "RUNNING" | "STOPPED">("ALL");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -81,6 +127,9 @@ export default function NatVpsDashboardPage() {
       const json = await res.json();
       if (json.success) {
         setServices(json.data.services || []);
+        if (json.data.accountStatus) setAccountStatus(json.data.accountStatus);
+        if (json.data.overview) setOverview(json.data.overview);
+        if (Array.isArray(json.data.recentActivity)) setRecentActivity(json.data.recentActivity);
       } else {
         toast.error(json.error || "Failed to load NAT VPS instances");
       }
@@ -337,84 +386,304 @@ export default function NatVpsDashboardPage() {
         </div>
       </div>
 
-      {/* Summary Stat Cards - Consistent 4-KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
-              NAT VPS
-            </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-              <Server className="w-4 h-4" />
-            </div>
+      {/* Summary Stat Cards - 5-KPI Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600")}>
+            <Play className="w-4 h-4 fill-current" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className={cn("text-2xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-              {services.length}
-            </span>
-            <span className={cn("text-xs font-semibold", isDark ? "text-cyan-400" : "text-cyan-600")}>
-              Instances
-            </span>
-          </div>
-        </div>
-
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
-              RUNNING STATUS
-            </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-              <Terminal className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className={cn("text-2xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+          <div className="min-w-0">
+            <div className={cn("text-xl font-black tracking-tight leading-none", isDark ? "text-white" : "text-slate-900")}>
               {runningCount}
-            </span>
-            <span className={cn("text-xs font-semibold", isDark ? "text-cyan-400" : "text-cyan-600")}>
-              Online
-            </span>
+            </div>
+            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Running VPS
+            </div>
           </div>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
-              CLUSTER &amp; REGION
-            </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-              <Globe className="w-4 h-4" />
-            </div>
+        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-blue-500/15 border-blue-500/25 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-600")}>
+            <Server className="w-4 h-4" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className={cn("text-xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-              Sidoarjo
-            </span>
-            <span className={cn("text-xs font-semibold", isDark ? "text-cyan-400" : "text-cyan-600")}>
-              ID-SDA
-            </span>
+          <div className="min-w-0">
+            <div className={cn("text-xl font-black tracking-tight leading-none", isDark ? "text-white" : "text-slate-900")}>
+              {services.length}
+            </div>
+            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Total VPS
+            </div>
           </div>
         </div>
 
-        <div className={cn("rounded-2xl border p-5 transition-all shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
-          <div className="flex items-center justify-between mb-3">
-            <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
-              MONTHLY COMMITMENT
-            </span>
-            <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-              <ShieldCheck className="w-4 h-4" />
+        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+            <Gauge className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className={cn("text-xl font-black tracking-tight leading-none", isDark ? "text-white" : "text-slate-900")}>
+              {overview.totalBandwidthGb} <span className="text-xs font-bold text-cyan-400">GB</span>
+            </div>
+            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Bandwidth Used
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className={cn("text-2xl font-black tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-              {formatRupiah(totalMonthlySpend)}
+        </div>
+
+        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-amber-500/15 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600")}>
+            <CreditCard className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className={cn("text-lg font-black tracking-tight leading-none truncate", isDark ? "text-white" : "text-slate-900")}>
+              {totalMonthlySpend > 0 ? formatRupiah(totalMonthlySpend) : "—"}
+            </div>
+            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Monthly Cost
+            </div>
+          </div>
+        </div>
+
+        <div className={cn("col-span-2 sm:col-span-1 rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+          <div className={cn(
+            "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+            accountStatus === "Active"
+              ? isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600"
+              : isDark ? "bg-rose-500/15 border-rose-500/25 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-600"
+          )}>
+            <Shield className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <span className={cn(
+              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold border",
+              accountStatus === "Active"
+                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                : "bg-rose-500/10 text-rose-400 border-rose-500/25"
+            )}>
+              <span className={cn("w-1.5 h-1.5 rounded-full", accountStatus === "Active" ? "bg-emerald-400" : "bg-rose-400")} />
+              {accountStatus}
             </span>
-            <span className={cn("text-xs font-semibold", isDark ? "text-cyan-400" : "text-cyan-600")}>
-              /mo
-            </span>
+            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Account Status
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Resource Overview + Quick Actions */}
+      {!loading && services.length > 0 && (() => {
+        const primaryVps = services.find((s) => s.status === "RUNNING") || services[0];
+        const totalRamGb = overview.totalMemoryMb >= 1024
+          ? `${(overview.totalMemoryMb / 1024).toFixed(1).replace(/\.0$/, "")} GB`
+          : `${overview.totalMemoryMb} MB`;
+        const usedRamPct = overview.totalMemoryMb > 0 ? Math.min(100, Math.round((overview.usedMemoryMb / overview.totalMemoryMb) * 100)) : 0;
+        const usedStoragePct = overview.totalStorageGb > 0 ? Math.min(100, Math.round((overview.usedStorageGb / overview.totalStorageGb) * 100)) : 0;
+        const cpuPct = Math.min(100, Math.round(overview.avgCpuPercent || 0));
+
+        const quickActions = [
+          {
+            label: "Firewall",
+            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=firewall` : "/dashboard/nat-vps",
+            icon: Shield,
+            tone: isDark ? "bg-rose-500/15 border-rose-500/25 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-600",
+          },
+          {
+            label: "Domains",
+            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=domains` : "/dashboard/nat-vps",
+            icon: Globe,
+            tone: isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700",
+          },
+          {
+            label: "Port Forward",
+            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=ports` : "/dashboard/nat-vps",
+            icon: Network,
+            tone: isDark ? "bg-indigo-500/15 border-indigo-500/25 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-600",
+          },
+          {
+            label: "Web Terminal",
+            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=terminal` : "/dashboard/nat-vps",
+            icon: Terminal,
+            tone: isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600",
+          },
+          {
+            label: "Activity Logs",
+            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=logs` : "/dashboard/nat-vps",
+            icon: ListTodo,
+            tone: isDark ? "bg-amber-500/15 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600",
+          },
+          {
+            label: "Deploy New",
+            href: "/dashboard/nat-vps/new",
+            icon: Plus,
+            tone: isDark ? "bg-white/[0.06] border-white/[0.12] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700",
+          },
+        ];
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Resource Overview */}
+            <div className={cn(cardClass, "lg:col-span-8 p-5 space-y-4")}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  Resource Overview
+                </h2>
+                <span className={cn("text-[11px] font-semibold px-2.5 py-1 rounded-lg border", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+                  Last 14 Days
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                {/* Bandwidth Area Chart */}
+                <div className="md:col-span-7 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                      <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                      Bandwidth Usage
+                    </span>
+                    <span className="font-mono font-bold text-cyan-400">
+                      {overview.totalBandwidthGb} GB <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-400")}>/ Unmetered</span>
+                    </span>
+                  </div>
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={overview.bandwidthSeries} margin={{ top: 8, right: 6, left: -24, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="natVpsBwGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.32} />
+                            <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"} vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }} tickLine={false} axisLine={false} minTickGap={20} />
+                        <YAxis tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v} GB`} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: isDark ? "#09090b" : "#ffffff",
+                            borderColor: isDark ? "rgba(255,255,255,0.1)" : "#e2e8f0",
+                            borderRadius: "0.75rem",
+                            fontSize: "11px",
+                          }}
+                          formatter={(val: any) => [`${val} GB`, "Bandwidth"]}
+                        />
+                        <Area type="monotone" dataKey="gb" stroke="#22d3ee" strokeWidth={2} fillOpacity={1} fill="url(#natVpsBwGrad)" />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                {/* Resource Allocation Bars */}
+                <div className="md:col-span-5 space-y-3.5">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                        <span className="w-2 h-2 rounded-full bg-blue-400" />
+                        vCPU
+                      </span>
+                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {overview.totalCpuShares} cores
+                      </span>
+                    </div>
+                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                      <div className="h-full rounded-full bg-blue-400 transition-all" style={{ width: `${Math.max(4, cpuPct)}%` }} />
+                    </div>
+                    <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      {cpuPct}% average load
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        Memory
+                      </span>
+                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {totalRamGb}
+                      </span>
+                    </div>
+                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                      <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.max(4, usedRamPct)}%` }} />
+                    </div>
+                    <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      {overview.usedMemoryMb} MB / {overview.totalMemoryMb} MB used
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                        <span className="w-2 h-2 rounded-full bg-amber-400" />
+                        Storage
+                      </span>
+                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {overview.totalStorageGb} GB
+                      </span>
+                    </div>
+                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                      <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, usedStoragePct)}%` }} />
+                    </div>
+                    <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      {overview.usedStorageGb} GB / {overview.totalStorageGb} GB XFS quota
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                        Bandwidth
+                      </span>
+                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
+                        {overview.totalBandwidthGb} GB / ∞
+                      </span>
+                    </div>
+                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: overview.totalBandwidthGb > 0 ? "35%" : "6%" }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className={cn(cardClass, "lg:col-span-4 p-5 flex flex-col justify-between gap-4")}>
+              <div className="flex items-center justify-between">
+                <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  Quick Actions
+                </h2>
+                {primaryVps && (
+                  <span className={cn("text-[11px] font-mono truncate max-w-[130px]", isDark ? "text-zinc-500" : "text-slate-400")}>
+                    {primaryVps.name}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 my-auto">
+                {quickActions.map((qa) => {
+                  const Icon = qa.icon;
+                  return (
+                    <Link
+                      key={qa.label}
+                      href={qa.href}
+                      className={cn(
+                        "p-3 rounded-xl border flex flex-col items-center justify-center gap-2 text-center transition-all hover:scale-[1.02]",
+                        isDark ? "bg-white/[0.02] border-white/[0.06] hover:border-white/[0.15]" : "bg-slate-50/70 border-slate-200/80 hover:border-slate-300"
+                      )}
+                    >
+                      <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", qa.tone)}>
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className={cn("text-[11px] font-semibold leading-tight", isDark ? "text-zinc-300" : "text-slate-700")}>
+                        {qa.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Instance List */}
       {loading ? (
@@ -444,7 +713,8 @@ export default function NatVpsDashboardPage() {
           </Link>
         </div>
       ) : (
-        <div className={cn("rounded-2xl border overflow-hidden shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className={cn("lg:col-span-8 rounded-2xl border overflow-hidden shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
           {/* Filter Tabs & Selection Bar */}
           <div className={cn("p-4 border-b flex flex-wrap items-center justify-between gap-3", isDark ? "border-white/[0.06]" : "border-slate-200")}>
             <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
@@ -890,6 +1160,77 @@ export default function NatVpsDashboardPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+          {/* Recent Activity Feed */}
+          <div className={cn(cardClass, "lg:col-span-4 p-5 space-y-4")}>
+            <div className="flex items-center justify-between">
+              <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                Recent Activity
+              </h2>
+              {services[0] && (
+                <Link
+                  href={`/dashboard/nat-vps/${services[0].id}?tab=logs`}
+                  className="text-xs font-semibold text-cyan-400 hover:underline"
+                >
+                  View All
+                </Link>
+              )}
+            </div>
+
+            {recentActivity.length === 0 ? (
+              <div className={cn("py-8 text-center text-xs", isDark ? "text-zinc-500" : "text-slate-400")}>
+                No recent container activity yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentActivity.slice(0, 6).map((act) => {
+                  const isFailed = act.status === "FAILED";
+                  const dateLabel = new Date(act.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  });
+                  const timeLabel = new Date(act.createdAt).toLocaleTimeString("en-US", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  });
+                  return (
+                    <Link
+                      key={act.id}
+                      href={`/dashboard/nat-vps/${act.natVpsId}?tab=logs`}
+                      className={cn(
+                        "flex items-center justify-between gap-3 p-2.5 rounded-xl border transition-colors",
+                        isDark ? "bg-white/[0.02] border-white/[0.05] hover:border-white/[0.12]" : "bg-slate-50/70 border-slate-200/70 hover:border-slate-300"
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={cn(
+                          "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0",
+                          isFailed
+                            ? "bg-rose-500/10 border-rose-500/20 text-rose-400"
+                            : isDark ? "bg-white/[0.04] border-white/[0.08] text-cyan-400" : "bg-white border-slate-200 text-cyan-600"
+                        )}>
+                          <Clock className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className={cn("text-xs font-bold truncate capitalize", isDark ? "text-zinc-100" : "text-slate-900")}>
+                            {act.action.toLowerCase().replace(/_/g, " ")}
+                          </div>
+                          <div className={cn("text-[11px] truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                            {act.serverName}
+                          </div>
+                        </div>
+                      </div>
+                      <span className={cn("text-[10px] font-mono shrink-0", isDark ? "text-zinc-500" : "text-slate-400")}>
+                        {dateLabel}, {timeLabel}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}

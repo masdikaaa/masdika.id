@@ -50,7 +50,8 @@ export async function GET() {
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const user = auth.user!;
 
-    const [services, clusterConfig, capacity, dbUser, commitment, dynamicPlans] = await Promise.all([
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const [services, clusterConfig, capacity, dbUser, commitment, dynamicPlans, recentLogs, metricSamples] = await Promise.all([
       prisma.natVpsService.findMany({
         where: { userId: user.id, status: { not: 'TERMINATED' } },
         orderBy: { createdAt: 'desc' },
@@ -62,9 +63,29 @@ export async function GET() {
       }),
       getNatVpsClusterConfig().catch(() => null),
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
-      prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
+      prisma.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true } }),
       getUserServicesCommitment(user.id).catch(() => ({ totalMonthly: 0 })),
       getDynamicNatVpsPlans(),
+      prisma.natVpsLog.findMany({
+        where: { natVps: { userId: user.id } },
+        orderBy: { createdAt: 'desc' },
+        take: 8,
+        include: { natVps: { select: { id: true, name: true } } },
+      }).catch(() => []),
+      prisma.natVpsMetric.findMany({
+        where: { natVps: { userId: user.id, status: { not: 'TERMINATED' } }, createdAt: { gte: thirtyDaysAgo } },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          natVpsId: true,
+          cpuPercent: true,
+          memoryPercent: true,
+          memoryUsedMb: true,
+          diskPercent: true,
+          rxBytes: true,
+          txBytes: true,
+          createdAt: true,
+        },
+      }).catch(() => []),
     ]);
 
     const syncedServices = await Promise.all(
@@ -107,6 +128,65 @@ export async function GET() {
 
     const safeServices = syncedServices;
 
+    // Aggregate latest resource metrics per instance and daily bandwidth series (last 30d)
+    const latestByVps = new Map<number, (typeof metricSamples)[number]>();
+    const maxBytesByVpsDay = new Map<string, number>();
+    for (const sample of metricSamples) {
+      latestByVps.set(sample.natVpsId, sample);
+      const dayKey = new Date(sample.createdAt).toISOString().slice(0, 10);
+      const key = `${sample.natVpsId}:${dayKey}`;
+      const totalBytes = Number(sample.rxBytes || 0) + Number(sample.txBytes || 0);
+      const prev = maxBytesByVpsDay.get(key) || 0;
+      if (totalBytes > prev) maxBytesByVpsDay.set(key, totalBytes);
+    }
+
+    const dailyBytes = new Map<string, number>();
+    for (const [key, bytes] of maxBytesByVpsDay.entries()) {
+      const dayKey = key.split(':')[1];
+      dailyBytes.set(dayKey, (dailyBytes.get(dayKey) || 0) + bytes);
+    }
+
+    const bandwidthSeries: Array<{ label: string; gb: number }> = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const dayKey = d.toISOString().slice(0, 10);
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const bytes = dailyBytes.get(dayKey) || 0;
+      bandwidthSeries.push({ label, gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(2)) });
+    }
+
+    const totalBandwidthBytes = Array.from(latestByVps.values()).reduce(
+      (sum, s) => sum + Number(s.rxBytes || 0) + Number(s.txBytes || 0),
+      0
+    );
+    const totalBandwidthGb = Number((totalBandwidthBytes / (1024 * 1024 * 1024)).toFixed(2));
+
+    const totalCpuShares = safeServices.reduce((sum, s) => sum + Number(s.cpuShares || 0), 0);
+    const totalMemoryMb = safeServices.reduce((sum, s) => sum + Number(s.memoryMb || 0), 0);
+    const totalStorageGb = safeServices.reduce((sum, s) => sum + Number(s.storageGb || 0), 0);
+    const runningServices = safeServices.filter((s) => s.status === 'RUNNING');
+    const avgCpuPercent =
+      runningServices.length > 0
+        ? Number(
+            (
+              runningServices.reduce((sum, s) => sum + Number(latestByVps.get(s.id)?.cpuPercent || 0), 0) /
+              runningServices.length
+            ).toFixed(1)
+          )
+        : 0;
+    const usedMemoryMb = runningServices.reduce(
+      (sum, s) => sum + Number(latestByVps.get(s.id)?.memoryUsedMb || 0),
+      0
+    );
+    const usedStorageGb = Number(
+      safeServices
+        .reduce((sum, s) => {
+          const pct = Number(latestByVps.get(s.id)?.diskPercent || 0);
+          return sum + (Number(s.storageGb || 0) * pct) / 100;
+        }, 0)
+        .toFixed(1)
+    );
+
     return NextResponse.json({
       success: true,
       data: {
@@ -116,7 +196,27 @@ export async function GET() {
         maxBandwidthMbps: clusterConfig?.maxBandwidthMbps || 300,
         bandwidthOptions: getNatVpsBandwidthOptions(clusterConfig?.maxBandwidthMbps || 300),
         userBalance: dbUser?.balance ?? 0,
+        accountStatus: dbUser?.isSuspended ? 'Suspended' : 'Active',
         servicesCommitment: commitment?.totalMonthly ?? 0,
+        overview: {
+          totalBandwidthGb,
+          bandwidthSeries,
+          totalCpuShares,
+          avgCpuPercent,
+          totalMemoryMb,
+          usedMemoryMb,
+          totalStorageGb,
+          usedStorageGb,
+        },
+        recentActivity: recentLogs.map((log) => ({
+          id: log.id,
+          natVpsId: log.natVpsId,
+          serverName: log.natVps?.name || `NAT VPS #${log.natVpsId}`,
+          action: log.action,
+          status: log.status,
+          detail: log.detail,
+          createdAt: log.createdAt,
+        })),
         cluster: {
           publicDomain: clusterConfig?.publicDomain || 'nat.masdika.id',
         },

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Server, HardDrive, Cpu, MemoryStick, Network, Activity, ShieldCheck, ArrowRight, Shield, XCircle, CheckCircle, Clock, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useTheme } from "@/components/ThemeProvider";
 import { formatRupiah } from "@/lib/billing";
 import { motion } from "framer-motion";
@@ -1097,7 +1098,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                 return (
                   <div className="space-y-4">
                     {/* Category Pills Header */}
-                    <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                    <HorizontalScrollRow isDark={isDark} className="pb-2" innerClassName="gap-2">
                       {APP_CATEGORIES.map((cat) => {
                         const isActive = selectedAppCategory === cat;
                         return (
@@ -1121,7 +1122,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                           </button>
                         );
                       })}
-                    </div>
+                    </HorizontalScrollRow>
 
                     {/* App Cards Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">

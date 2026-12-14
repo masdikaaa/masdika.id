@@ -4,6 +4,7 @@ import { useState, useEffect, use, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { useTheme } from '@/components/ThemeProvider';
 import { toast } from 'sonner';
 import { Pagination } from '@/components/ui/Pagination';
@@ -1181,11 +1182,13 @@ s3 = boto3.client(
 
       {/* Segmented Navigation Tabs + Workspace Summary Bar */}
       <div ref={workspaceRef} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div
+        <HorizontalScrollRow
+          isDark={isDark}
           className={cn(
-            'flex items-center gap-1 p-1 rounded-2xl border overflow-x-auto max-w-full sm:w-fit [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+            'p-1 rounded-2xl border max-w-full sm:w-fit',
             isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
           )}
+          innerClassName="gap-1"
         >
           {[
             { id: 'buckets', label: 'Buckets & Objects', icon: Database, count: service.buckets?.length },
@@ -1232,7 +1235,7 @@ s3 = boto3.client(
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
 
         <div className="hidden sm:flex items-center gap-2.5">
           <span

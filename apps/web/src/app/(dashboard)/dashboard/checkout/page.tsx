@@ -15,6 +15,7 @@ import { formatRupiah } from "@/lib/billing";
 import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { Pagination } from "@/components/ui/Pagination";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import VpsCheckoutFlow from "@/components/VpsCheckoutFlow";
@@ -416,11 +417,13 @@ function CheckoutContent() {
               </div>
 
               {/* Segmented Category Control */}
-              <div
+              <HorizontalScrollRow
+                isDark={isDark}
                 className={cn(
-                  "p-1 rounded-xl border flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto",
+                  "p-1 rounded-xl border w-full sm:w-auto",
                   isDark ? "bg-[#09090b] border-white/[0.06]" : "bg-slate-100/90 border-slate-200/80"
                 )}
+                innerClassName="gap-1 sm:gap-1.5"
               >
                 {CATEGORIES.map(cat => {
                   const CatIcon = cat.icon;
@@ -466,7 +469,7 @@ function CheckoutContent() {
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollRow>
             </div>
 
             {/* Service Cards Grid */}

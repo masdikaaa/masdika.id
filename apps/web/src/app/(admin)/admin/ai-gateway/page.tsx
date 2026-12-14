@@ -33,6 +33,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { AdminCheckbox } from '@/components/ui/AdminCheckbox';
 import { useTheme } from '@/components/ThemeProvider';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { AiTokenUsageChart, TokenTimelineEntry } from '@/components/admin/AiTokenUsageChart';
 import { AiTopModelsRanking, type TopModelRankingItem } from '@/components/admin/AiTopModelsRanking';
 
@@ -585,7 +586,11 @@ export default function AdminAiGatewayPage() {
       <AiTokenUsageChart data={tokenUsageTimeline} />
 
       {/* Navigation Tabs - Smooth horizontal swipe with hidden scrollbar */}
-      <div className={cn("flex items-center gap-1.5 overflow-x-auto pb-1 border-b [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "border-white/[0.07]" : "border-slate-200")}>
+      <HorizontalScrollRow
+        isDark={isDark}
+        className={cn("pb-1 border-b", isDark ? "border-white/[0.07]" : "border-slate-200")}
+        innerClassName="gap-1.5"
+      >
         {[
           { id: 'settings', label: 'Gateway Settings & Upstream', icon: Sliders },
           { id: 'rankings', label: `Top Models Ranking (${topModelRankings.length})`, icon: Trophy },
@@ -611,7 +616,7 @@ export default function AdminAiGatewayPage() {
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollRow>
 
       {/* TAB 1: SETTINGS */}
       {activeTab === 'settings' && (

@@ -31,6 +31,7 @@ import { Select, SelectOption } from "@/components/ui/Select";
 import { Pagination } from "@/components/ui/Pagination";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { toast } from "sonner";
 import type { K8sResourceItem, K8sResourceSummary } from "@/app/api/admin/resource-finding/k8s/route";
 import type { K8sNodeLiveMetric } from "@/lib/k8s-metrics";
@@ -548,7 +549,7 @@ export function K8sResourceMonitor({
 
       {/* Filter Tabs & Search / Sort Bar */}
       <div className={cn("p-4 rounded-2xl border space-y-4 relative z-20", isDark ? "bg-[#0c0c0e] border-white/10" : "bg-white border-slate-200")}>
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 scrollbar-none">
+        <HorizontalScrollRow isDark={isDark} className="pb-1 -mx-2 px-2 sm:mx-0 sm:px-0" innerClassName="gap-2">
           {[
             { id: "ALL", label: isDb ? "All Databases" : isPaaS ? "All Deployments" : "All Apps", count: summary.totalCount },
             { id: "CRITICAL", label: "Critical / OOM", count: summary.criticalCount },
@@ -594,7 +595,7 @@ export function K8sResourceMonitor({
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-white/5">
           <div className="relative flex-1">

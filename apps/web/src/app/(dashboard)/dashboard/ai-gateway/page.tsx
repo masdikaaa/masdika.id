@@ -1735,7 +1735,11 @@ aider --model openai/glm-5.3
 
       {/* Masdika 7-Tab Navigation Bar */}
       <div className={cn('w-fit max-w-full rounded-2xl border p-1.5', isDark ? 'bg-[#09090b] border-white/[0.08]' : 'bg-white border-slate-200 shadow-2xs')}>
-        <div className={cn('flex items-center gap-1.5 p-1.5 rounded-xl border overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200')}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn('p-1.5 rounded-xl border', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-100 border-slate-200')}
+          innerClassName="gap-1.5"
+        >
           {([
             { id: 'overview', label: 'Overview', icon: Wallet },
             { id: 'keys', label: 'API Keys', icon: Key, count: keys.length },
@@ -1770,7 +1774,7 @@ aider --model openai/glm-5.3
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
       </div>
 
       {/* ==================================================================== */}
@@ -3792,7 +3796,7 @@ aider --model openai/glm-5.3
 
             {/* Capability Filter Bar & Sorter matching media_1794902772036_da127c35.jpg */}
             <div className={cn('px-4 sm:px-5 py-2.5 sm:py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3', isDark ? 'border-white/[0.08] bg-[#0c0d12]' : 'border-slate-200 bg-slate-50/60')}>
-              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none flex-nowrap">
+              <HorizontalScrollRow isDark={isDark} innerClassName="gap-1.5 sm:gap-2 flex-nowrap">
                 <span className={cn('text-[11px] sm:text-xs font-semibold mr-0.5 sm:mr-1 shrink-0', isDark ? 'text-zinc-400' : 'text-slate-600')}>Capabilities:</span>
                 {(['Vision', 'Reasoning', 'Tools', 'JSON'] as const).map((cap) => {
                   const isSelected = selectedCapability === cap;
@@ -3824,12 +3828,12 @@ aider --model openai/glm-5.3
                       setSelectedCapability(null);
                       setModelCatalogPage(1);
                     }}
-                    className="text-[11px] text-zinc-500 hover:text-zinc-300 underline cursor-pointer ml-1"
+                    className="text-[11px] text-zinc-500 hover:text-zinc-300 underline cursor-pointer ml-1 shrink-0"
                   >
                     Reset
                   </button>
                 )}
-              </div>
+              </HorizontalScrollRow>
 
               <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <span className={cn('text-xs font-medium shrink-0', isDark ? 'text-zinc-400' : 'text-slate-600')}>Sort by</span>

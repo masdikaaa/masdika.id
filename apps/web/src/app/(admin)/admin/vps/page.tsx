@@ -6,6 +6,7 @@ import { Plus, Server, HardDrive, Edit, Trash2, Cpu, MemoryStick, RefreshCw, Net
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { Reorder } from "framer-motion";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Select } from "@/components/ui/Select";
@@ -1052,7 +1053,11 @@ export default function VpsManagementPage() {
 
       {/* Tabs (GAMBAR 1 Filter Bar Style) */}
       <div className={cn("p-4 rounded-2xl border flex items-center justify-between gap-4", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-fit max-w-full self-start", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+          innerClassName="gap-1"
+        >
           {[
             { id: "settings", label: "Proxmox Settings", icon: Settings },
             { id: "pools", label: "IP Pools", icon: Network },
@@ -1077,7 +1082,7 @@ export default function VpsManagementPage() {
               <span>{tab.label}</span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
       </div>
 
       {/* Settings Tab */}

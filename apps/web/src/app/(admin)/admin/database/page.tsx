@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
 import {
@@ -422,7 +423,11 @@ export default function AdminDatabasePage() {
         {/* Filter Pills */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-full overflow-hidden">
           {/* Engine Selector */}
-          <div className={cn("p-1 rounded-xl border flex items-center gap-1 overflow-x-auto scrollbar-none no-scrollbar max-w-full", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn("p-1 rounded-xl border w-fit max-w-full", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+            innerClassName="gap-1"
+          >
             {["ALL", "MYSQL", "POSTGRES", "MONGODB", "MARIADB", "REDIS"].map((eng) => (
               <button
                 key={eng}
@@ -438,10 +443,14 @@ export default function AdminDatabasePage() {
                 {eng === "ALL" ? "All Engines" : eng === "POSTGRES" ? "Postgres" : eng === "REDIS" ? "Redis" : eng}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
 
           {/* Tier Selector */}
-          <div className={cn("p-1 rounded-xl border flex items-center gap-1 overflow-x-auto scrollbar-none no-scrollbar shrink-0", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn("p-1 rounded-xl border w-fit max-w-full shrink-0", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+            innerClassName="gap-1"
+          >
             {["ALL", "DEDICATED", "SHARED"].map((tier) => (
               <button
                 key={tier}
@@ -457,7 +466,7 @@ export default function AdminDatabasePage() {
                 {tier === "ALL" ? "All Tiers" : tier === "DEDICATED" ? "Dedicated" : "Shared"}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
         </div>
       </div>
 

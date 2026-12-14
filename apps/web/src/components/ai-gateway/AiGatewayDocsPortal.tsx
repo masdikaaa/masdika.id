@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { AiToolIcon, type QuickstartDocId } from './AiToolIcons';
 
 export type DocPageId =
@@ -338,7 +339,7 @@ function CodeBox({
           </div>
 
           {tabs && tabs.length > 0 ? (
-            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <HorizontalScrollRow isDark={isDark} className="flex-1 min-w-0" innerClassName="gap-1">
               {tabs.map((t) => {
                 const active = t.id === (currentTab?.id || activeTabId);
                 return (
@@ -347,7 +348,7 @@ function CodeBox({
                     type="button"
                     onClick={() => setActiveTabId(t.id)}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer outline-none focus:outline-none',
+                      'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer outline-none focus:outline-none',
                       active
                         ? 'bg-cyan-400 text-slate-950 font-bold shadow-2xs'
                         : isDark
@@ -359,7 +360,7 @@ function CodeBox({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollRow>
           ) : (
             <span className={cn('text-[11px] font-mono font-semibold truncate', isDark ? 'text-zinc-400' : 'text-slate-600')}>
               terminal
@@ -1228,7 +1229,7 @@ HERMES_MODEL="glm-5.3"`,
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <HorizontalScrollRow isDark={isDark} innerClassName="gap-1.5">
                   {(
                     [
                       { id: 'ALL', label: `All (${Object.keys(codingToolSnippets).length})` },
@@ -1242,7 +1243,7 @@ HERMES_MODEL="glm-5.3"`,
                       type="button"
                       onClick={() => setCodingToolCategory(cat.id)}
                       className={cn(
-                        'px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap cursor-pointer',
+                        'px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
                         codingToolCategory === cat.id
                           ? 'bg-cyan-400 text-slate-950 font-bold'
                           : isDark
@@ -1253,7 +1254,7 @@ HERMES_MODEL="glm-5.3"`,
                       {cat.label}
                     </button>
                   ))}
-                </div>
+                </HorizontalScrollRow>
               </div>
 
               {/* Clean Responsive Tool Card Grid */}

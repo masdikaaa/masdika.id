@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { formatRupiah } from "@/lib/billing";
 import { formatEmailStorageLabel, OFFICIAL_EMAIL_SERVICE_PLANS } from "@/lib/email-service-plans";
 import { toast } from "sonner";
@@ -679,11 +680,13 @@ function EmailServiceDetailContent() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm"
         )}
       >
-        <div
+        <HorizontalScrollRow
+          isDark={isDark}
           className={cn(
-            "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none",
+            "p-1 rounded-xl border w-fit max-w-full",
             isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
           )}
+          innerClassName="gap-1"
         >
           {[
             { id: "domains", label: "Domains & DNS", icon: Globe, count: service.domains?.length ?? 0 },
@@ -727,7 +730,7 @@ function EmailServiceDetailContent() {
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
 
         <div className={cn("hidden lg:flex items-center gap-2 text-[11px] font-mono px-2", isDark ? "text-zinc-400" : "text-slate-500")}>
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -1506,11 +1509,13 @@ function EmailServiceDetailContent() {
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               {/* Segmented Filter Pills */}
-              <div
+              <HorizontalScrollRow
+                isDark={isDark}
                 className={cn(
-                  "inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start",
+                  "p-1 rounded-xl border w-fit max-w-full self-start",
                   isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200"
                 )}
+                innerClassName="gap-1"
               >
                 {[
                   { id: "all", label: "All Events", count: logs.length },
@@ -1548,7 +1553,7 @@ function EmailServiceDetailContent() {
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollRow>
 
               {/* Search Input */}
               <div className="relative w-full md:w-72">

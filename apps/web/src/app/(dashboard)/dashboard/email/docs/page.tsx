@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { useTheme } from "@/components/ThemeProvider";
 
 type Lang = "curl" | "node" | "python";
@@ -508,7 +509,7 @@ export default function EmailApiDocsPage() {
                       <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ffbd2e] shrink-0" />
                       <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#27c93f] shrink-0" />
                     </div>
-                    <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <HorizontalScrollRow isDark={isDark} className="flex-1 min-w-0" innerClassName="gap-1">
                       {(
                         [
                           { id: "curl", label: "cURL" },
@@ -532,7 +533,7 @@ export default function EmailApiDocsPage() {
                           {l.label}
                         </button>
                       ))}
-                    </div>
+                    </HorizontalScrollRow>
                   </div>
                   <button
                     type="button"

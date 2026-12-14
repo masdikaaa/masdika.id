@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { cn } from '@/lib/utils';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { toast } from 'sonner';
 import { Pagination } from '@/components/ui/Pagination';
 
@@ -418,7 +419,11 @@ export function AiTopModelsRanking({
             </div>
 
             {/* Sort Toggle - Smooth horizontal scroll with hidden scrollbar */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/[0.04] p-1 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden w-full sm:w-auto">
+            <HorizontalScrollRow
+              isDark={isDark}
+              className="bg-slate-100 dark:bg-white/[0.04] p-1 rounded-xl border border-slate-200 dark:border-white/[0.08] w-full sm:w-auto"
+              innerClassName="gap-1"
+            >
               {(
                 [
                   { id: 'requests', label: 'Requests', icon: Flame },
@@ -449,7 +454,7 @@ export function AiTopModelsRanking({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollRow>
           </div>
         </div>
 

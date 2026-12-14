@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { MacCodeEditor } from "@/components/ui/MacCodeEditor";
 
 const PodInteractiveTerminal = dynamic(
@@ -943,13 +944,15 @@ export default function AppPlatformDetailPage({
       </div>
 
       {/* Navigation Tabs */}
-      <div
+      <HorizontalScrollRow
+        isDark={isDark}
         className={cn(
-          "rounded-2xl border p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto transition-colors [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]",
+          "rounded-2xl border p-1.5 shadow-2xs transition-colors",
           isDark
             ? "bg-[#09090b] border-white/[0.08]"
             : "bg-white border-slate-200/90"
         )}
+        innerClassName="gap-1.5"
       >
         {[
           { id: "overview", label: "Overview", icon: Layers },
@@ -981,7 +984,7 @@ export default function AppPlatformDetailPage({
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollRow>
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (

@@ -43,6 +43,7 @@ import {
   SiGo,
 } from "react-icons/si";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
@@ -513,7 +514,7 @@ func main() {
                   <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#27c93f] shrink-0" />
                 </div>
 
-                <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <HorizontalScrollRow isDark={isDark} className="flex-1 min-w-0" innerClassName="gap-1">
                   {[
                     { id: "env", label: "Laravel / .env", icon: SiLaravel },
                     { id: "nodejs", label: "Node.js", icon: SiNodedotjs },
@@ -530,7 +531,7 @@ func main() {
                         type="button"
                         onClick={() => setLang(item.id as LangTab)}
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer",
                           active
                             ? "bg-cyan-400 text-slate-950 font-bold shadow-2xs"
                             : isDark
@@ -543,7 +544,7 @@ func main() {
                       </button>
                     );
                   })}
-                </div>
+                </HorizontalScrollRow>
               </div>
 
               <button
@@ -1246,7 +1247,7 @@ curl_close($ch);`,
                       <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#27c93f] shrink-0" />
                     </div>
 
-                    <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <HorizontalScrollRow isDark={isDark} className="flex-1 min-w-0" innerClassName="gap-1">
                       {(
                         [
                           { id: "curl", label: "cURL" },
@@ -1271,7 +1272,7 @@ curl_close($ch);`,
                           {l.label}
                         </button>
                       ))}
-                    </div>
+                    </HorizontalScrollRow>
                   </div>
 
                   <button

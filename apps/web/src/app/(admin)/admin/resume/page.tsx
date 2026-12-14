@@ -1,6 +1,7 @@
 "use client";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 import { useState, useEffect } from "react";
 import {
@@ -279,7 +280,7 @@ export default function AdminResumePage() {
           isDark ? "border-white/10" : "border-slate-200"
         )}
       >
-        <div className="flex gap-2 sm:gap-4 overflow-x-auto scrollbar-none scrollbar-hide w-full sm:w-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <HorizontalScrollRow isDark={isDark} className="w-full sm:w-auto pb-1" innerClassName="gap-2 sm:gap-4">
           <button
             onClick={() => setActiveTab("experience")}
             className={cn(
@@ -325,7 +326,7 @@ export default function AdminResumePage() {
           >
             <Award className="w-4 h-4 shrink-0" /> Certifications
           </button>
-        </div>
+        </HorizontalScrollRow>
 
         <div className="shrink-0 w-full sm:w-auto flex justify-end">
           {activeTab === "experience" && (

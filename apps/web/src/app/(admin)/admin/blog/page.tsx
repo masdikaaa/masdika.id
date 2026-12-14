@@ -1,6 +1,7 @@
 "use client";
 import { useUpdateEffect, useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 
 import { useState, useEffect } from "react";
 import { Plus, Edit2, Trash2, Search, ExternalLink, Tag, CheckCircle, Check, FileText, RefreshCw } from "lucide-react";
@@ -232,7 +233,11 @@ export default function AdminBlogPage() {
 
       {/* Filter and Control Bar (GAMBAR 1 Style) */}
       <div className={cn("p-4 rounded-2xl border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
-        <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none self-start [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+        <HorizontalScrollRow
+          isDark={isDark}
+          className={cn("p-1 rounded-xl border w-fit max-w-full self-start", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+          innerClassName="gap-1"
+        >
           {[
             { key: 'all', label: 'All Articles', count: totalCount },
             { key: 'published', label: 'Published', count: publishedCount },
@@ -254,7 +259,7 @@ export default function AdminBlogPage() {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
           {filteredArticles.length > 0 && (

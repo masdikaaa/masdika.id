@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -469,11 +470,13 @@ export default function AdminAppPlatformPage() {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto overflow-hidden">
           {/* Source Pill Filters */}
-          <div
+          <HorizontalScrollRow
+            isDark={isDark}
             className={cn(
-              "flex items-center gap-1 p-1 rounded-xl border overflow-x-auto scrollbar-none no-scrollbar max-w-full shrink-0",
+              "p-1 rounded-xl border w-fit max-w-full shrink-0",
               isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200"
             )}
+            innerClassName="gap-1"
           >
             {(
               [
@@ -498,14 +501,16 @@ export default function AdminAppPlatformPage() {
                 {opt.label}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
 
           {/* Status Pill Filters */}
-          <div
+          <HorizontalScrollRow
+            isDark={isDark}
             className={cn(
-              "flex items-center gap-1 p-1 rounded-xl border overflow-x-auto scrollbar-none no-scrollbar max-w-full shrink-0",
+              "p-1 rounded-xl border w-fit max-w-full shrink-0",
               isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200"
             )}
+            innerClassName="gap-1"
           >
             {["ALL", "RUNNING", "BUILDING", "STOPPED", "SUSPENDED"].map((st) => (
               <button
@@ -524,7 +529,7 @@ export default function AdminAppPlatformPage() {
                 {st === "ALL" ? "All Status" : st}
               </button>
             ))}
-          </div>
+          </HorizontalScrollRow>
         </div>
       </div>
 
