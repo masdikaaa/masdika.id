@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 export interface NatVpsKpiItem {
   label: string;
   value: React.ReactNode;
+  suffix?: React.ReactNode;
   icon: LucideIcon;
   tone?: "cyan" | "danger";
 }
@@ -17,11 +18,11 @@ interface NatVpsKpiGridProps {
 }
 
 /**
- * Shared 4-card Masdika Cyan KPI summary strip for NAT VPS management tabs.
+ * Shared 4-card Masdika Cyan KPI summary strip matching the standard Masdika Cloud card layout.
  */
 export function NatVpsKpiGrid({ items, isDark }: NatVpsKpiGridProps) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {items.map((item) => {
         const Icon = item.icon;
         const isDanger = item.tone === "danger";
@@ -29,39 +30,51 @@ export function NatVpsKpiGrid({ items, isDark }: NatVpsKpiGridProps) {
           <div
             key={item.label}
             className={cn(
-              "rounded-2xl border p-4 flex items-center gap-3 min-w-0 transition-all shadow-2xs",
+              "rounded-2xl border p-5 transition-all shadow-2xs min-w-0",
               isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
             )}
           >
-            <div
-              className={cn(
-                "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
-                isDanger
-                  ? "bg-rose-500/15 border-rose-500/25 text-rose-400"
-                  : isDark
-                  ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400"
-                  : "bg-cyan-50 border-cyan-200 text-cyan-700"
-              )}
-            >
-              <Icon className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div
+            <div className="flex items-center justify-between mb-3 gap-2">
+              <span
                 className={cn(
-                  "text-base sm:text-lg font-black leading-tight truncate",
-                  isDark ? "text-white" : "text-slate-900"
-                )}
-              >
-                {item.value}
-              </div>
-              <div
-                className={cn(
-                  "text-[11px] mt-0.5 truncate",
+                  "text-[11px] font-bold uppercase tracking-wider truncate",
                   isDark ? "text-zinc-400" : "text-slate-500"
                 )}
               >
                 {item.label}
+              </span>
+              <div
+                className={cn(
+                  "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
+                  isDanger
+                    ? "bg-rose-500/15 border-rose-500/25 text-rose-400"
+                    : isDark
+                    ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400"
+                    : "bg-cyan-50 border-cyan-200 text-cyan-700"
+                )}
+              >
+                <Icon className="w-4 h-4" />
               </div>
+            </div>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span
+                className={cn(
+                  "text-2xl font-black tracking-tight truncate",
+                  isDark ? "text-white" : "text-slate-900"
+                )}
+              >
+                {item.value}
+              </span>
+              {item.suffix && (
+                <span
+                  className={cn(
+                    "text-xs font-semibold shrink-0",
+                    isDark ? "text-cyan-400" : "text-cyan-600"
+                  )}
+                >
+                  {item.suffix}
+                </span>
+              )}
             </div>
           </div>
         );

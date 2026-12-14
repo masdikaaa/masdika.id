@@ -43,6 +43,7 @@ import { getOsIconUrl } from "@/lib/vps-os";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { NatVpsKpiGrid } from "@/components/nat-vps/NatVpsKpiGrid";
 import { toast } from "sonner";
 
 interface NatVpsPlan {
@@ -386,89 +387,21 @@ export default function NatVpsDashboardPage() {
         </div>
       </div>
 
-      {/* Summary Stat Cards - 5-KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-            <Play className="w-4 h-4 fill-current" />
-          </div>
-          <div className="min-w-0">
-            <div className={cn("text-xl font-black tracking-tight leading-none", isDark ? "text-white" : "text-slate-900")}>
-              {runningCount}
-            </div>
-            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Running VPS
-            </div>
-          </div>
-        </div>
-
-        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-            <Server className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className={cn("text-xl font-black tracking-tight leading-none", isDark ? "text-white" : "text-slate-900")}>
-              {services.length}
-            </div>
-            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Total VPS
-            </div>
-          </div>
-        </div>
-
-        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-            <Gauge className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className={cn("text-xl font-black tracking-tight leading-none", isDark ? "text-white" : "text-slate-900")}>
-              {overview.totalBandwidthGb} <span className="text-xs font-bold text-cyan-400">GB</span>
-            </div>
-            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Bandwidth Used
-            </div>
-          </div>
-        </div>
-
-        <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-            <CreditCard className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className={cn("text-lg font-black tracking-tight leading-none truncate", isDark ? "text-white" : "text-slate-900")}>
-              {totalMonthlySpend > 0 ? formatRupiah(totalMonthlySpend) : "—"}
-            </div>
-            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Monthly Cost
-            </div>
-          </div>
-        </div>
-
-        <div className={cn("col-span-2 sm:col-span-1 rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn(
-            "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
-            accountStatus === "Active"
-              ? isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
-              : isDark ? "bg-rose-500/15 border-rose-500/25 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-600"
-          )}>
-            <Shield className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <span className={cn(
-              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold border",
-              accountStatus === "Active"
-                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
-                : "bg-rose-500/10 text-rose-400 border-rose-500/25"
-            )}>
-              <span className={cn("w-1.5 h-1.5 rounded-full", accountStatus === "Active" ? "bg-emerald-400" : "bg-rose-400")} />
-              {accountStatus}
-            </span>
-            <div className={cn("text-[11px] font-medium mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
-              Account Status
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Summary Stat Cards - Standard 4-KPI Grid (Matches Managed Database) */}
+      <NatVpsKpiGrid
+        isDark={isDark}
+        items={[
+          { label: "NAT VPS", value: services.length, suffix: "Instances", icon: Server },
+          { label: "Running Status", value: runningCount, suffix: "Online", icon: Terminal },
+          { label: "Bandwidth Used", value: overview.totalBandwidthGb, suffix: "GB", icon: Gauge },
+          {
+            label: "Monthly Cost",
+            value: totalMonthlySpend > 0 ? formatRupiah(totalMonthlySpend) : "Rp 0",
+            suffix: "/mo",
+            icon: CreditCard,
+          },
+        ]}
+      />
 
       {/* Resource Overview + Quick Actions */}
       {!loading && services.length > 0 && (() => {

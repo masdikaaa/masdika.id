@@ -97,6 +97,8 @@ function resolveUpgradeModalDefaults(item: any) {
   };
 }
 
+const getNowMs = () => Date.now();
+
 export default function NatVpsDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -476,13 +478,14 @@ export default function NatVpsDetailPage() {
   const runAction = async (action: string, payload: Record<string, any> = {}, successMsg?: string) => {
     setActionLoading(action);
     const triggersRebuild = ["reinstall", "restart", "scale", "start"].includes(action);
-    const nextGuardUntil = triggersRebuild ? Date.now() + 8000 : 0;
+    const nowMs = triggersRebuild ? getNowMs() : 0;
+    const nextGuardUntil = triggersRebuild ? nowMs + 8000 : 0;
     if (triggersRebuild) {
       setRebuildGuardUntil(nextGuardUntil);
       setLastRebuildAction(action);
       setWasBuilding(true);
       setSawServerBuilding(false);
-      setRebuildStartedAt(Date.now());
+      setRebuildStartedAt(nowMs);
       const actionMeta = ACTION_PROGRESS_META[action];
       setVps((prev: any) =>
         prev
