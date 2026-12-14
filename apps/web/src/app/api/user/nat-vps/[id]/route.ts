@@ -238,7 +238,7 @@ export async function POST(
           return NextResponse.json(
             {
               error:
-                'Suspended due to resource limits (CPU >= 95% or RAM >= 90%). Please upgrade to a higher NAT VPS plan to reactivate.',
+                'Suspended due to resource limits (CPU >= 99% or RAM >= 99%). Please upgrade to a higher NAT VPS plan to reactivate.',
             },
             { status: 403 }
           );

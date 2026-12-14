@@ -402,11 +402,11 @@ export const sendNatVpsResourceSuspendedEmail = async ({
         ) + '/mo'
       : null;
 
-  const cpuHit = cpuPercent >= 95;
-  const ramHit = ramPercent >= 95;
+  const cpuHit = cpuPercent >= 99;
+  const ramHit = ramPercent >= 99;
   const limitSummary = [
-    cpuHit ? `CPU reached ${cpuPercent}% (limit 95%)` : null,
-    ramHit ? `RAM reached ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB, limit 95%)` : null,
+    cpuHit ? `CPU reached ${cpuPercent}% (limit 99%)` : null,
+    ramHit ? `RAM reached ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB, limit 99%)` : null,
   ]
     .filter(Boolean)
     .join(' & ');
@@ -479,6 +479,133 @@ export const sendNatVpsResourceSuspendedEmail = async ({
     from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
     to: decEmail,
     subject: `[ACTION REQUIRED] NAT VPS ${safeVpsName} Suspended (Resource Full - Upgrade Plan) - Masdika Cloud`,
+    html: getBaseHtml(content),
+  });
+};
+
+export interface NatVpsHighResourceWarningEmailParams {
+  email: string;
+  userName: string;
+  vpsId: number;
+  vpsName: string;
+  currentPlanLabel: string;
+  recommendedPlanLabel?: string | null;
+  recommendedMonthlyPrice?: number | null;
+  cpuPercent: number;
+  ramPercent: number;
+  memoryUsedMb: number;
+  memoryLimitMb: number;
+  offender?: string | null;
+}
+
+export const sendNatVpsHighResourceWarningEmail = async ({
+  email,
+  userName,
+  vpsId,
+  vpsName,
+  currentPlanLabel,
+  recommendedPlanLabel,
+  recommendedMonthlyPrice,
+  cpuPercent,
+  ramPercent,
+  memoryUsedMb,
+  memoryLimitMb,
+  offender,
+}: NatVpsHighResourceWarningEmailParams) => {
+  const decEmail = decryptDeterministic(email) || email;
+  const decName = decryptDeterministic(userName) || userName;
+
+  const safeName = escapeEmailHtml(decName);
+  const safeVpsName = escapeEmailHtml(vpsName);
+  const safeCurrentPlan = escapeEmailHtml(currentPlanLabel);
+  const safeRecommendedPlan = recommendedPlanLabel ? escapeEmailHtml(recommendedPlanLabel) : null;
+  const safeOffender = offender ? escapeEmailHtml(offender) : null;
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
+  const formattedNextPrice =
+    recommendedMonthlyPrice && recommendedMonthlyPrice > 0
+      ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(
+          recommendedMonthlyPrice
+        ) + '/mo'
+      : null;
+
+  const cpuWarn = cpuPercent >= 85;
+  const ramWarn = ramPercent >= 85;
+  const warnSummary = [
+    cpuWarn ? `CPU at ${cpuPercent}%` : null,
+    ramWarn ? `RAM at ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB)` : null,
+  ]
+    .filter(Boolean)
+    .join(' & ');
+
+  const content = `
+    <div style="margin-bottom: 20px;">
+      <span style="display: inline-block; background-color: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; text-transform: uppercase;">
+        High Resource Usage Warning (&ge; 85%)
+      </span>
+    </div>
+
+    <h2 style="color: #f59e0b; margin-top: 0; margin-bottom: 16px; font-size: 22px;">High Resource Usage Detected on Your NAT VPS</h2>
+
+    <p style="color: #e2e8f0; font-size: 15px; line-height: 1.6;">
+      Hello <strong>${safeName}</strong>,
+    </p>
+
+    <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+      Your NAT VPS container <strong style="color: #38bdf8; font-family: monospace;">${safeVpsName}</strong> is currently experiencing high resource utilization (${escapeEmailHtml(warnSummary || `CPU ${cpuPercent}% / RAM ${ramPercent}%`)}). Your server is still <strong>ONLINE</strong>, but sustained usage at <strong>99% or higher</strong> can trigger automatic suspension to protect cluster stability.
+    </p>
+
+    <div style="background-color: #030712; padding: 20px 24px; border-radius: 12px; margin: 25px 0; border: 1px solid #1e293b; border-left: 4px solid #06b6d4;">
+      <h3 style="color: #06b6d4; margin-top: 0; margin-bottom: 14px; font-size: 15px; font-weight: 700; text-transform: uppercase;">Live Resource Telemetry</h3>
+      <table width="100%" cellpadding="0" cellspacing="0" style="color: #e2e8f0; font-size: 14px;">
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;" width="175">Instance Name:</td>
+          <td style="padding: 6px 0; color: #38bdf8; font-weight: 700; font-family: monospace;">${safeVpsName}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Current Plan:</td>
+          <td style="padding: 6px 0; color: #e2e8f0; font-weight: 600;">${safeCurrentPlan}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Current Load:</td>
+          <td style="padding: 6px 0; color: #fbbf24; font-weight: 700;">CPU ${cpuPercent}% &bull; RAM ${ramPercent}% (${memoryUsedMb} / ${memoryLimitMb} MB)</td>
+        </tr>
+        ${
+          safeOffender
+            ? `<tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Top Process:</td>
+          <td style="padding: 6px 0; color: #fbbf24; font-family: monospace; font-size: 13px;">${safeOffender}</td>
+        </tr>`
+            : ''
+        }
+        ${
+          safeRecommendedPlan
+            ? `<tr>
+          <td style="padding: 6px 0; color: #94a3b8;">Recommended Upgrade:</td>
+          <td style="padding: 6px 0; color: #22d3ee; font-weight: 700;">${safeRecommendedPlan}${formattedNextPrice ? ` (${formattedNextPrice})` : ''}</td>
+        </tr>`
+            : ''
+        }
+      </table>
+    </div>
+
+    <div style="background-color: #0c1a2e; border: 1px solid #1e3a8a; border-radius: 10px; padding: 18px 20px; margin: 25px 0;">
+      <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 10px; font-size: 15px;">Recommended Actions</h3>
+      <ul style="color: #cbd5e1; font-size: 13.5px; line-height: 1.6; margin: 0; padding-left: 20px;">
+        <li style="margin-bottom: 8px;"><strong>Inspect Running Processes:</strong> Open your Web Terminal or SSH and run <code style="color: #38bdf8;">htop</code> or <code style="color: #38bdf8;">ps aux --sort=-%mem</code> to check if a stuck or runaway process is consuming CPU/RAM.</li>
+        <li style="margin-bottom: 8px;"><strong>Upgrade Your Spec (Zero Data Loss):</strong> If your workload legitimately requires more compute or memory, upgrade to a higher NAT VPS plan before usage hits 99% and triggers auto-suspension.</li>
+      </ul>
+    </div>
+
+    <div style="text-align: center; margin: 35px 0;">
+      <a href="${appUrl}/dashboard/nat-vps/${vpsId}?upgrade=1" style="background-color: #06b6d4; color: #0f172a; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 800; font-size: 15px; display: inline-block;">Check &amp; Upgrade NAT VPS</a>
+    </div>
+  `;
+
+  await getTransporter().sendMail({
+    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+    to: decEmail,
+    subject: `[WARNING] High Resource Usage (${Math.max(cpuPercent, ramPercent).toFixed(0)}%) on ${vpsName} — Check or Upgrade - Masdika Cloud`,
     html: getBaseHtml(content),
   });
 };

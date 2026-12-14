@@ -8,12 +8,15 @@ import {
 import { getNatVpsPlan, getNextNatVpsUpgradePlan } from './nat-vps-plans';
 import { recordNatVpsLog } from './nat-vps-log';
 
-export const NAT_VPS_CPU_ABUSE_THRESHOLD = 95;
-export const NAT_VPS_RAM_ABUSE_THRESHOLD = 95;
-export const NAT_VPS_SUSTAINED_ABUSE_MS = 10 * 60 * 1000; // 10 consecutive minutes at >=95% CPU
-export const NAT_VPS_RAM_SUSTAINED_MS = 5 * 60 * 1000; // 5 consecutive minutes at >=95% RAM (prevents OOMKill)
+export const NAT_VPS_RESOURCE_WARN_THRESHOLD = 85;
+export const NAT_VPS_CPU_ABUSE_THRESHOLD = 99;
+export const NAT_VPS_RAM_ABUSE_THRESHOLD = 99;
+export const NAT_VPS_SUSTAINED_ABUSE_MS = 10 * 60 * 1000; // 10 consecutive minutes at >=99% CPU
+export const NAT_VPS_RAM_SUSTAINED_MS = 5 * 60 * 1000; // 5 consecutive minutes at >=99% RAM (prevents OOMKill)
+export const NAT_VPS_WARN_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6-hour cooldown between high-resource warning emails
 const STREAK_GAP_RESET_MS = 3 * 60 * 1000; // Reset if not high within 3m window
 const STREAKS_SETTING_KEY = 'nat_vps_abuse_streaks';
+const WARNINGS_SETTING_KEY = 'nat_vps_high_resource_warnings';
 const AUTO_SUSPEND_SETTING_KEY = 'nat_vps_auto_suspend_enabled';
 
 export interface NatVpsAbuseStreak {
@@ -76,8 +79,9 @@ export async function evaluateNatVpsAbuseStreaks(
   autoSuspendEnabled: boolean;
   autoSuspendedIds: number[];
 }> {
-  const [streakSetting, autoSuspendEnabled] = await Promise.all([
+  const [streakSetting, warningSetting, autoSuspendEnabled] = await Promise.all([
     prisma.setting.findUnique({ where: { key: STREAKS_SETTING_KEY } }).catch(() => null),
+    prisma.setting.findUnique({ where: { key: WARNINGS_SETTING_KEY } }).catch(() => null),
     getNatVpsAutoSuspendEnabled(),
   ]);
 
@@ -93,10 +97,23 @@ export async function evaluateNatVpsAbuseStreaks(
     }
   }
 
+  let warnings: Record<string, number> = {};
+  if (warningSetting?.value) {
+    try {
+      const parsed = JSON.parse(warningSetting.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        warnings = parsed;
+      }
+    } catch {
+      warnings = {};
+    }
+  }
+
   const now = options?.nowMs ?? Date.now();
   const autoSuspendedIds: number[] = [];
   const activeIds = new Set<string>();
   let dirty = false;
+  let warningsDirty = false;
 
   for (const svc of services) {
     const key = String(svc.id);
@@ -120,6 +137,60 @@ export async function evaluateNatVpsAbuseStreaks(
 
     const highCpu = cpuPercent >= NAT_VPS_CPU_ABUSE_THRESHOLD;
     const highRam = ramPercent >= NAT_VPS_RAM_ABUSE_THRESHOLD;
+    const warnCpu = cpuPercent >= NAT_VPS_RESOURCE_WARN_THRESHOLD;
+    const warnRam = ramPercent >= NAT_VPS_RESOURCE_WARN_THRESHOLD;
+
+    // Early warning email when CPU or RAM >= 85% (with 6h cooldown, skipped if about to suspend)
+    if ((warnCpu || warnRam) && !(highCpu || highRam) && svc.user?.email) {
+      const lastWarnedAt = Number(warnings[key] || 0);
+      if (!lastWarnedAt || now - lastWarnedAt >= NAT_VPS_WARN_COOLDOWN_MS) {
+        let offender: string | null = null;
+        try {
+          const inspection = await inspectNatVpsPod(svc);
+          offender = inspection.topOffender;
+        } catch {
+          // Non-fatal if pod exec fails
+        }
+        const nextPlan = getNextNatVpsUpgradePlan(svc.planName || '', svc.cpuShares, ramLimitMb);
+        const currentPlan = getNatVpsPlan(svc.planName || '');
+        const currentPlanLabel = currentPlan
+          ? `${currentPlan.name} (${svc.cpuShares} vCPU / ${ramLimitMb >= 1024 ? `${ramLimitMb / 1024} GB` : `${ramLimitMb} MB`} RAM)`
+          : `${svc.planName || 'NAT VPS'} (${svc.cpuShares} vCPU / ${ramLimitMb} MB RAM)`;
+        const recommendedPlanLabel = nextPlan
+          ? `${nextPlan.name} (${nextPlan.cpuShares} vCPU / ${nextPlan.memoryMb >= 1024 ? `${nextPlan.memoryMb / 1024} GB` : `${nextPlan.memoryMb} MB`} RAM)`
+          : null;
+
+        try {
+          const { sendNatVpsHighResourceWarningEmail } = await import('./email');
+          await sendNatVpsHighResourceWarningEmail({
+            email: svc.user.email,
+            userName: svc.user.name || 'Customer',
+            vpsId: svc.id,
+            vpsName: svc.name,
+            currentPlanLabel,
+            recommendedPlanLabel,
+            recommendedMonthlyPrice: nextPlan?.monthlyPrice ?? null,
+            cpuPercent,
+            ramPercent,
+            memoryUsedMb: usage.memoryUsedMb,
+            memoryLimitMb: ramLimitMb,
+            offender,
+          });
+          warnings[key] = now;
+          warningsDirty = true;
+          await recordNatVpsLog({
+            natVpsId: svc.id,
+            action: 'RESOURCE_WARNING',
+            actor: 'SYSTEM',
+            detail: `Sent high resource warning email (CPU ${cpuPercent}%, RAM ${ramPercent}% >= ${NAT_VPS_RESOURCE_WARN_THRESHOLD}%).${
+              offender ? ` Top process: ${offender}.` : ''
+            }`,
+          });
+        } catch (err) {
+          console.error(`[NAT VPS] Failed sending high-resource warning email for #${svc.id}:`, err);
+        }
+      }
+    }
 
     if (!highCpu && !highRam) {
       if (streaks[key]) {
@@ -227,12 +298,29 @@ export async function evaluateNatVpsAbuseStreaks(
     }
   }
 
+  for (const existingKey of Object.keys(warnings)) {
+    if (!activeIds.has(existingKey) || now - Number(warnings[existingKey] || 0) > 24 * 60 * 60 * 1000) {
+      delete warnings[existingKey];
+      warningsDirty = true;
+    }
+  }
+
   if (dirty) {
     await prisma.setting
       .upsert({
         where: { key: STREAKS_SETTING_KEY },
         update: { value: JSON.stringify(streaks) },
         create: { key: STREAKS_SETTING_KEY, value: JSON.stringify(streaks) },
+      })
+      .catch(() => {});
+  }
+
+  if (warningsDirty) {
+    await prisma.setting
+      .upsert({
+        where: { key: WARNINGS_SETTING_KEY },
+        update: { value: JSON.stringify(warnings) },
+        create: { key: WARNINGS_SETTING_KEY, value: JSON.stringify(warnings) },
       })
       .catch(() => {});
   }

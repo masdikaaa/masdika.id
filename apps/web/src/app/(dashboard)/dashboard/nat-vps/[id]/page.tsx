@@ -1125,7 +1125,7 @@ export default function NatVpsDetailPage() {
                 High Resource Load Warning (CPU {currentMetrics.cpuPercent ?? 0}% / RAM {currentMetrics.memoryPercent ?? 0}%)
               </p>
               <p>
-                Sustained usage at &ge;95% CPU or &ge;90% RAM automatically suspends the container to protect stability. Upgrade to a higher package now to avoid interruption.
+                Sustained usage at &ge;99% CPU or &ge;99% RAM automatically suspends the container to protect stability. Upgrade to a higher package now to avoid interruption.
               </p>
             </div>
           </div>
@@ -2308,6 +2308,7 @@ export default function NatVpsDetailPage() {
           SSH_KEY_REMOVE: { dark: "bg-pink-500/15 text-pink-400 border-pink-500/25", light: "bg-pink-50 text-pink-700 border-pink-200" },
           SSH_AUTH_MODE: { dark: "bg-purple-500/15 text-purple-400 border-purple-500/25", light: "bg-purple-50 text-purple-700 border-purple-200" },
           FIREWALL_UPDATE: { dark: "bg-blue-500/15 text-blue-400 border-blue-500/25", light: "bg-blue-50 text-blue-700 border-blue-200" },
+          RESOURCE_WARNING: { dark: "bg-amber-500/15 text-amber-400 border-amber-500/25", light: "bg-amber-50 text-amber-700 border-amber-200" },
         };
         const getActionBadgeClass = (action: string) => {
           const entry = ACTION_BADGE_MAP[action];
@@ -2694,7 +2695,7 @@ export default function NatVpsDetailPage() {
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {isResourceSuspended && (
                   <div className={cn("p-3 rounded-xl border text-xs", isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-200" : "bg-amber-50 border-amber-300 text-amber-900")}>
-                    Your container reached full CPU (&ge;95%) or RAM (&ge;90%) capacity. Select a higher tier below to upgrade resources and reactivate immediately with zero data loss.
+                    Your container reached full CPU (&ge;99%) or RAM (&ge;99%) capacity. Select a higher tier below to upgrade resources and reactivate immediately with zero data loss.
                   </div>
                 )}
                 {(vps.plans || []).map((p: any) => {

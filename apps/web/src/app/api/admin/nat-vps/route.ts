@@ -97,9 +97,9 @@ export async function GET() {
       const streak = abuseResult.streaks[String(rest.id)];
       const cpuStreakStart = streak?.firstHighCpuAt ?? (streak && !streak.firstHighRamAt ? streak.firstHighAt : undefined);
       const cpuStreakMinutes =
-        cpuPercent >= 95 && cpuStreakStart ? Math.max(0, Math.floor((nowTs - cpuStreakStart) / 60000)) : 0;
+        cpuPercent >= 99 && cpuStreakStart ? Math.max(0, Math.floor((nowTs - cpuStreakStart) / 60000)) : 0;
       const ramStreakMinutes =
-        memoryPercent >= 95 && streak?.firstHighRamAt
+        memoryPercent >= 99 && streak?.firstHighRamAt
           ? Math.max(0, Math.floor((nowTs - streak.firstHighRamAt) / 60000))
           : 0;
       const abuseStreakMinutes = Math.max(cpuStreakMinutes, ramStreakMinutes);
@@ -193,8 +193,8 @@ export async function POST(req: NextRequest) {
         success: true,
         autoSuspendEnabled: enabled,
         message: enabled
-          ? 'Auto-suspend (CPU >=95% for 10m or RAM >=95% for 5m) enabled.'
-          : 'Auto-suspend (CPU >=95% for 10m or RAM >=95% for 5m) paused.',
+          ? 'Auto-suspend (CPU >=99% for 10m or RAM >=99% for 5m) enabled.'
+          : 'Auto-suspend (CPU >=99% for 10m or RAM >=99% for 5m) paused.',
       });
     }
 
