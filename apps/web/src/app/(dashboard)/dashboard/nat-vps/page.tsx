@@ -389,7 +389,7 @@ export default function NatVpsDashboardPage() {
       {/* Summary Stat Cards - 5-KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
             <Play className="w-4 h-4 fill-current" />
           </div>
           <div className="min-w-0">
@@ -403,7 +403,7 @@ export default function NatVpsDashboardPage() {
         </div>
 
         <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-blue-500/15 border-blue-500/25 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-600")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
             <Server className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -431,7 +431,7 @@ export default function NatVpsDashboardPage() {
         </div>
 
         <div className={cn("rounded-2xl border p-4 transition-all shadow-2xs flex items-center gap-3.5", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90")}>
-          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-amber-500/15 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600")}>
+          <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
             <CreditCard className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -448,7 +448,7 @@ export default function NatVpsDashboardPage() {
           <div className={cn(
             "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
             accountStatus === "Active"
-              ? isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600"
+              ? isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
               : isDark ? "bg-rose-500/15 border-rose-500/25 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-600"
           )}>
             <Shield className="w-4 h-4" />
@@ -480,42 +480,46 @@ export default function NatVpsDashboardPage() {
         const usedStoragePct = overview.totalStorageGb > 0 ? Math.min(100, Math.round((overview.usedStorageGb / overview.totalStorageGb) * 100)) : 0;
         const cpuPct = Math.min(100, Math.round(overview.avgCpuPercent || 0));
 
+        const masdikaIconTone = isDark
+          ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400"
+          : "bg-cyan-50 border-cyan-200 text-cyan-700";
+
         const quickActions = [
           {
             label: "Firewall",
             href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=firewall` : "/dashboard/nat-vps",
             icon: Shield,
-            tone: isDark ? "bg-rose-500/15 border-rose-500/25 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-600",
+            tone: masdikaIconTone,
           },
           {
             label: "Domains",
             href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=domains` : "/dashboard/nat-vps",
             icon: Globe,
-            tone: isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700",
+            tone: masdikaIconTone,
           },
           {
             label: "Port Forward",
             href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=ports` : "/dashboard/nat-vps",
             icon: Network,
-            tone: isDark ? "bg-indigo-500/15 border-indigo-500/25 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-600",
+            tone: masdikaIconTone,
           },
           {
             label: "Web Terminal",
             href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=terminal` : "/dashboard/nat-vps",
             icon: Terminal,
-            tone: isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600",
+            tone: masdikaIconTone,
           },
           {
             label: "Activity Logs",
             href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=logs` : "/dashboard/nat-vps",
             icon: ListTodo,
-            tone: isDark ? "bg-amber-500/15 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600",
+            tone: masdikaIconTone,
           },
           {
             label: "Deploy New",
             href: "/dashboard/nat-vps/new",
             icon: Plus,
-            tone: isDark ? "bg-white/[0.06] border-white/[0.12] text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700",
+            tone: masdikaIconTone,
           },
         ];
 
@@ -546,7 +550,7 @@ export default function NatVpsDashboardPage() {
                   </div>
                   <div className="h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={overview.bandwidthSeries} margin={{ top: 8, right: 6, left: -24, bottom: 0 }}>
+                      <AreaChart data={overview.bandwidthSeries} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
                         <defs>
                           <linearGradient id="natVpsBwGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.32} />
@@ -555,7 +559,18 @@ export default function NatVpsDashboardPage() {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"} vertical={false} />
                         <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }} tickLine={false} axisLine={false} minTickGap={20} />
-                        <YAxis tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v} GB`} />
+                        <YAxis
+                          width={54}
+                          tick={{ fontSize: 10, fill: isDark ? "#71717a" : "#64748b" }}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(v: number) => {
+                            if (v === 0) return "0 GB";
+                            if (v < 0.01) return `${(v * 1024).toFixed(1)} MB`;
+                            if (v < 1) return `${v.toFixed(2)} GB`;
+                            return `${v.toFixed(1)} GB`;
+                          }}
+                        />
                         <Tooltip
                           contentStyle={{
                             backgroundColor: isDark ? "#09090b" : "#ffffff",
@@ -576,7 +591,7 @@ export default function NatVpsDashboardPage() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-blue-400" />
+                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
                         vCPU
                       </span>
                       <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -584,7 +599,7 @@ export default function NatVpsDashboardPage() {
                       </span>
                     </div>
                     <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-blue-400 transition-all" style={{ width: `${Math.max(4, cpuPct)}%` }} />
+                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, cpuPct)}%` }} />
                     </div>
                     <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
                       {cpuPct}% average load
@@ -594,7 +609,7 @@ export default function NatVpsDashboardPage() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
                         Memory
                       </span>
                       <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -602,7 +617,7 @@ export default function NatVpsDashboardPage() {
                       </span>
                     </div>
                     <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.max(4, usedRamPct)}%` }} />
+                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, usedRamPct)}%` }} />
                     </div>
                     <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
                       {overview.usedMemoryMb} MB / {overview.totalMemoryMb} MB used
@@ -612,7 +627,7 @@ export default function NatVpsDashboardPage() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-amber-400" />
+                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
                         Storage
                       </span>
                       <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -620,7 +635,7 @@ export default function NatVpsDashboardPage() {
                       </span>
                     </div>
                     <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, usedStoragePct)}%` }} />
+                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, usedStoragePct)}%` }} />
                     </div>
                     <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
                       {overview.usedStorageGb} GB / {overview.totalStorageGb} GB XFS quota
@@ -895,16 +910,16 @@ export default function NatVpsDashboardPage() {
                           </span>
                         </div>
                       </td>
-                      <td className="py-4 px-3">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                      <td className="py-4 px-3 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 whitespace-nowrap">
                           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
                           {nv.node || "ID-SDA"}
                         </span>
                       </td>
-                      <td className="py-4 px-3">
+                      <td className="py-4 px-3 whitespace-nowrap">
                         <span
                           className={cn(
-                            "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border inline-flex items-center gap-1.5",
+                            "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border inline-flex items-center gap-1.5 whitespace-nowrap",
                             isRunning
                               ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
                               : isProvisioning

@@ -636,19 +636,33 @@ export async function checkNsDelegation(domain: string): Promise<{
   const cleanDomain = normalizeDomain(domain);
 
   try {
-    const resolver = new dns.promises.Resolver();
-    resolver.setServers(["1.1.1.1", "8.8.8.8", "9.9.9.9"]);
-    const timeoutPromise = new Promise<string[]>((_, reject) =>
-      setTimeout(() => reject(new Error("DNS timeout")), 4000)
+    const queryNsFromServer = async (serverIp: string): Promise<string[]> => {
+      const resolver = new dns.promises.Resolver();
+      resolver.setServers([serverIp]);
+      const timeoutPromise = new Promise<string[]>((_, reject) =>
+        setTimeout(() => reject(new Error("DNS timeout")), 3500)
+      );
+      const nsList = await Promise.race([
+        resolver.resolveNs(cleanDomain),
+        timeoutPromise,
+      ]);
+      return nsList.map((n) => n.toLowerCase().replace(/\.+$/, "")).filter(Boolean);
+    };
+
+    const settled = await Promise.allSettled(
+      ["1.1.1.1", "8.8.8.8", "9.9.9.9"].map((ip) => queryNsFromServer(ip))
     );
-    const nsList = await Promise.race([
-      resolver.resolveNs(cleanDomain),
-      timeoutPromise,
-    ]);
-    const normalized = nsList.map((n) => n.toLowerCase().replace(/\.+$/, ""));
-    if (normalized.length > 0) {
-      const delegated = normalized.some((ns) => expected.has(ns));
-      return { delegated, detectedNs: normalized, lookupFailed: false };
+
+    const results = settled
+      .filter((r): r is PromiseFulfilledResult<string[]> => r.status === "fulfilled" && r.value.length > 0)
+      .map((r) => r.value);
+
+    const delegatedResult = results.find((nsList) => nsList.some((ns) => expected.has(ns)));
+    if (delegatedResult) {
+      return { delegated: true, detectedNs: delegatedResult, lookupFailed: false };
+    }
+    if (results.length > 0) {
+      return { delegated: false, detectedNs: results[0], lookupFailed: false };
     }
   } catch {
     // Fallback to Cloudflare DoH if UDP/53 from pod timed out

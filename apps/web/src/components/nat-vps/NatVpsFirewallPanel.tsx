@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
+  Shield,
   ShieldCheck,
   ShieldAlert,
   Plus,
@@ -10,13 +11,16 @@ import {
   Settings2,
   X,
   CheckCircle,
+  CheckCircle2,
   Lock,
   Unlock,
   Sparkles,
   Power,
+  Globe,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { NatVpsKpiGrid } from "@/components/nat-vps/NatVpsKpiGrid";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -309,8 +313,22 @@ export default function NatVpsFirewallPanel({
     isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
   );
 
+  const enabledRuleCount = rules.filter((r) => r.enabled).length;
+  const inboundRuleCount = rules.filter((r) => r.direction === "in").length;
+  const outboundRuleCount = rules.filter((r) => r.direction === "out").length;
+
   return (
     <div className="space-y-5">
+      <NatVpsKpiGrid
+        isDark={isDark}
+        items={[
+          { label: "Firewall Status", value: firewallEnabled ? "Active" : "Disabled", icon: Shield },
+          { label: "Total Rules", value: rules.length, icon: ShieldCheck },
+          { label: "Enabled Rules", value: enabledRuleCount, icon: CheckCircle2 },
+          { label: "In / Out Rules", value: `${inboundRuleCount} / ${outboundRuleCount}`, icon: Globe },
+        ]}
+      />
+
       {/* Master Kubernetes Host Firewall Status & Controls */}
       <div
         className={cn(

@@ -62,6 +62,7 @@ import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import NatVpsFirewallPanel from "@/components/nat-vps/NatVpsFirewallPanel";
+import { NatVpsKpiGrid } from "@/components/nat-vps/NatVpsKpiGrid";
 import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { toast } from "sonner";
 
@@ -1502,8 +1503,21 @@ export default function NatVpsDetailPage() {
       })()}
 
       {/* TAB: DOMAINS & WEB ROUTES */}
-      {activeTab === "domains" && (
-        <div className="space-y-6">
+      {activeTab === "domains" && (() => {
+        const domainList: any[] = Array.isArray(vps.domains) ? vps.domains : [];
+        const sslReadyCount = domainList.filter((d) => d.sslReady).length;
+        const pendingDnsCount = domainList.filter((d) => !d.dnsResolved).length;
+        return (
+        <div className="space-y-5">
+          <NatVpsKpiGrid
+            isDark={isDark}
+            items={[
+              { label: "Active Domains", value: domainList.length, icon: Globe },
+              { label: "Domain Quota", value: `${domainList.length} / ${vps.maxDomains || 5}`, icon: Layers },
+              { label: "HTTPS Ready", value: sslReadyCount, icon: ShieldCheck },
+              { label: "Pending DNS", value: pendingDnsCount, icon: Clock },
+            ]}
+          />
           <div className={cardClass}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
               <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
@@ -1711,11 +1725,25 @@ export default function NatVpsDetailPage() {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB: PORT FORWARDING */}
-      {activeTab === "ports" && (
-        <div className="space-y-6">
+      {activeTab === "ports" && (() => {
+        const pfList: any[] = Array.isArray(vps.portForwards) ? vps.portForwards : [];
+        const tcpCount = pfList.filter((p) => (p.protocol || "TCP").toUpperCase() === "TCP").length;
+        const udpCount = pfList.filter((p) => (p.protocol || "").toUpperCase() === "UDP").length;
+        return (
+        <div className="space-y-5">
+          <NatVpsKpiGrid
+            isDark={isDark}
+            items={[
+              { label: "Active Forwards", value: pfList.length, icon: Network },
+              { label: "Port Quota", value: `${pfList.length} / ${vps.maxPortForwards || 20}`, icon: Layers },
+              { label: "TCP Rules", value: tcpCount, icon: Terminal },
+              { label: "UDP Rules", value: udpCount, icon: Activity },
+            ]}
+          />
           <div className={cardClass}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
               <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
@@ -1856,7 +1884,8 @@ export default function NatVpsDetailPage() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB: FIREWALL */}
       {activeTab === "firewall" && (
@@ -1920,8 +1949,19 @@ export default function NatVpsDetailPage() {
       )}
 
       {/* TAB: SECURITY & SSH KEYS */}
-      {activeTab === "security" && (
-        <div className="space-y-6">
+      {activeTab === "security" && (() => {
+        const keyList: any[] = Array.isArray(vps.sshKeys) ? vps.sshKeys : [];
+        return (
+        <div className="space-y-5">
+          <NatVpsKpiGrid
+            isDark={isDark}
+            items={[
+              { label: "Registered SSH Keys", value: keyList.length, icon: KeyRound },
+              { label: "Password Auth", value: vps.disablePasswordAuth ? "Disabled" : "Enabled", icon: Shield },
+              { label: "Auth Mode", value: vps.disablePasswordAuth ? "Key-Only" : "Key + Password", icon: ShieldCheck },
+              { label: "SSH Port", value: vps.sshPort, icon: Terminal },
+            ]}
+          />
           <div className={cardClass}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
@@ -2218,7 +2258,8 @@ export default function NatVpsDetailPage() {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB: ACTIVITY LOGS */}
       {activeTab === "logs" && (() => {
@@ -2271,47 +2312,15 @@ export default function NatVpsDetailPage() {
         return (
           <div className="space-y-4">
             {/* Top 4 KPI Summary Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
-                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-                  <Activity className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className={cn("text-lg font-black leading-none", isDark ? "text-white" : "text-slate-900")}>{allLogs.length}</div>
-                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Total Operations</div>
-                </div>
-              </div>
-
-              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
-                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-indigo-500/15 border-indigo-500/25 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-600")}>
-                  <Calendar className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className={cn("text-lg font-black leading-none", isDark ? "text-white" : "text-slate-900")}>{todayCount}</div>
-                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Operations Today</div>
-                </div>
-              </div>
-
-              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
-                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-600")}>
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className={cn("text-lg font-black leading-none", isDark ? "text-white" : "text-slate-900")}>{successRate}%</div>
-                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Success Rate</div>
-                </div>
-              </div>
-
-              <div className={cn(cardClass, "p-4 flex items-center gap-3")}>
-                <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-amber-500/15 border-amber-500/25 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600")}>
-                  <Clock className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className={cn("text-sm font-bold leading-none truncate", isDark ? "text-white" : "text-slate-900")}>{latestLogAt}</div>
-                  <div className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-400" : "text-slate-500")}>Latest Activity</div>
-                </div>
-              </div>
-            </div>
+            <NatVpsKpiGrid
+              isDark={isDark}
+              items={[
+                { label: "Total Operations", value: allLogs.length, icon: Activity },
+                { label: "Operations Today", value: todayCount, icon: Calendar },
+                { label: "Success Rate", value: `${successRate}%`, icon: CheckCircle2 },
+                { label: "Latest Activity", value: latestLogAt, icon: Clock },
+              ]}
+            />
 
             <div className={cn(cardClass, "overflow-hidden space-y-4")}>
               {/* Header & Search Controls */}
@@ -2354,7 +2363,7 @@ export default function NatVpsDetailPage() {
                     )}
                   />
                 </div>
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
                   <input
                     type="date"
                     value={logsDateFrom}
@@ -2364,11 +2373,11 @@ export default function NatVpsDetailPage() {
                     }}
                     aria-label="From date"
                     className={cn(
-                      "h-9 px-2.5 rounded-xl border text-xs outline-none",
-                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700"
+                      "w-full sm:w-auto min-w-0 h-9 px-2.5 rounded-xl border text-xs outline-none",
+                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
                     )}
                   />
-                  <span className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-400")}>to</span>
+                  <span className={cn("text-xs text-center", isDark ? "text-zinc-500" : "text-slate-400")}>to</span>
                   <input
                     type="date"
                     value={logsDateTo}
@@ -2378,8 +2387,8 @@ export default function NatVpsDetailPage() {
                     }}
                     aria-label="To date"
                     className={cn(
-                      "h-9 px-2.5 rounded-xl border text-xs outline-none",
-                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700"
+                      "w-full sm:w-auto min-w-0 h-9 px-2.5 rounded-xl border text-xs outline-none",
+                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
                     )}
                   />
                   {hasFilters && (
@@ -2393,7 +2402,7 @@ export default function NatVpsDetailPage() {
                         setLogsPage(1);
                       }}
                       className={cn(
-                        "h-9 px-3 rounded-xl border text-xs font-semibold cursor-pointer",
+                        "col-span-3 sm:col-span-1 h-9 px-3 rounded-xl border text-xs font-semibold cursor-pointer",
                         isDark ? "border-white/[0.1] text-zinc-300 hover:bg-white/[0.06]" : "border-slate-200 text-slate-600 hover:bg-slate-100"
                       )}
                     >
