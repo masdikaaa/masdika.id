@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Server,
   Terminal,
@@ -143,8 +142,6 @@ const NAT_VPS_FAQS = [
 ];
 
 export default function NatVpsClient() {
-  const [billingView, setBillingView] = useState<"PAYG" | "MONTHLY">("PAYG");
-
   return (
     <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
@@ -388,23 +385,9 @@ export default function NatVpsClient() {
               </p>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] w-fit shrink-0">
-              {(["PAYG", "MONTHLY"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setBillingView(mode)}
-                  className={cn(
-                    "px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                    billingView === mode
-                      ? "bg-cyan-400 text-slate-950 shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  {mode === "PAYG" ? "Hourly PAYG" : "Monthly Estimate"}
-                </button>
-              ))}
-            </div>
+            <span className="inline-flex items-center px-3.5 py-2 rounded-xl border border-cyan-500/25 bg-cyan-500/10 text-xs font-bold text-cyan-600 dark:text-cyan-400 w-fit shrink-0">
+              100% Pay-As-You-Go (Hourly)
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -430,15 +413,13 @@ export default function NatVpsClient() {
 
                   <div>
                     <div className="text-2xl font-black text-cyan-600 dark:text-cyan-400">
-                      {billingView === "MONTHLY" ? formatRupiah(plan.monthlyPrice) : formatRupiah(plan.hourlyRate)}
+                      {formatRupiah(plan.monthlyPrice)}
                       <span className="text-xs font-medium text-[var(--text-secondary)]">
-                        {billingView === "MONTHLY" ? "/mo" : "/hr"}
+                        /month
                       </span>
                     </div>
-                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                      {billingView === "MONTHLY"
-                        ? `~${formatRupiah(plan.hourlyRate)}/hour Pay-As-You-Go`
-                        : `${formatRupiah(plan.monthlyPrice)}/month equivalent`}
+                    <p className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">
+                      ~{formatRupiah(plan.hourlyRate)} / hr (PAYG)
                     </p>
                   </div>
 

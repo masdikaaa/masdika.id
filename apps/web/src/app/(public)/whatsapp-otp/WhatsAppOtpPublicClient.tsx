@@ -588,7 +588,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
                 Choose Your WhatsApp OTP Gateway Plan
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-secondary)]">
-                Zero per-message markup. Every plan supports both flat Monthly billing and hourly Pay-As-You-Go.
+                Zero per-message markup. 100% Pay-As-You-Go hourly billing with transparent monthly accumulation estimates.
               </p>
             </div>
 

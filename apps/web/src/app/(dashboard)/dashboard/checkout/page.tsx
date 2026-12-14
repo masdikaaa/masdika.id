@@ -914,12 +914,22 @@ function CheckoutContent() {
                     isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200/80"
                   )}
                 >
-                  <span className={cn("text-xs font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
-                    Due Now (1st Hour)
-                  </span>
-                  <span className={cn("text-xl sm:text-2xl font-bold font-mono tracking-tight", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                    {formatRupiah(total)}
-                  </span>
+                  <div>
+                    <span className={cn("text-sm font-bold block", isDark ? "text-white" : "text-slate-900")}>
+                      Total
+                    </span>
+                    <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      Due now (1st hr): {formatRupiah(appliedVoucher ? Math.max(0, appliedVoucher.discountedHourlyRate - creditAmount) + fee : total)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <div className={cn("text-xl sm:text-2xl font-bold font-mono tracking-tight", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                      {formatRupiah(appliedVoucher ? appliedVoucher.discountedMonthlyPrice : Math.max(total, (selectedPlan?.hourlyPrice || 0) * 730, selectedPlan?.price || 0))}/month
+                    </div>
+                    <div className={cn("text-[11px] font-mono", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      ~{formatRupiah(appliedVoucher ? appliedVoucher.discountedHourlyRate : (selectedPlan?.hourlyPrice || 0))} / hr (PAYG)
+                    </div>
+                  </div>
                 </div>
 
                 <div className="mb-5">

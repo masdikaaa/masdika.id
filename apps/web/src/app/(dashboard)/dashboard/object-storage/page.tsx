@@ -490,16 +490,21 @@ export default function ObjectStoragePage() {
                   />
                 </div>
 
-                <div className={cn('p-3.5 rounded-xl border text-xs flex items-center justify-between', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+                <div className={cn('p-3.5 rounded-xl border text-xs flex items-baseline justify-between gap-2', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
                   <div>
-                    <span className={cn('block font-bold', isDark ? 'text-zinc-200' : 'text-slate-800')}>Pay-As-You-Go (Hourly)</span>
+                    <span className={cn('block font-bold', isDark ? 'text-zinc-200' : 'text-slate-800')}>Total</span>
                     <span className={cn('text-[11px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
-                      Est. Rp {estimatedMonthly.toLocaleString('id-ID')}/mo · Deducted hourly
+                      100% Pay-As-You-Go (Hourly)
                     </span>
                   </div>
-                  <span className={cn('font-bold font-mono', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
-                    Rp {estimatedHourly.toLocaleString('id-ID')}/hr
-                  </span>
+                  <div className="text-right">
+                    <div className={cn('text-base font-extrabold font-mono', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                      Rp {estimatedMonthly.toLocaleString('id-ID')}/month
+                    </div>
+                    <div className={cn('text-[11px] font-mono', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                      ~Rp {estimatedHourly.toLocaleString('id-ID')} / hr (PAYG)
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex gap-3 pt-2">

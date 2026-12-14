@@ -674,7 +674,7 @@ export default function ManagedAppsClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {plans.map((p) => {
                   const isSelected = selectedPlanId === p.id;
-                  const priceDisplay = `${formatCurrency(p.hourlyPrice)}/hr`;
+                  const priceDisplay = `${formatCurrency(p.monthlyPrice)}/mo`;
 
                   return (
                     <button
@@ -712,9 +712,14 @@ export default function ManagedAppsClient({
                       </div>
 
                       <div className="mt-4 pt-2 border-t border-[var(--border-primary)] flex items-baseline justify-between w-full gap-2">
-                        <span className="text-base sm:text-lg font-black text-cyan-600 dark:text-cyan-400 shrink-0">
-                          {priceDisplay}
-                        </span>
+                        <div>
+                          <span className="text-base sm:text-lg font-black text-cyan-600 dark:text-cyan-400 shrink-0 block leading-tight">
+                            {priceDisplay}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                            ~{formatCurrency(p.hourlyPrice)}/hr PAYG
+                          </span>
+                        </div>
                         <span className="text-[10px] text-[var(--text-muted)] font-mono shrink-0 px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
                           {p.planCode}
                         </span>
@@ -738,10 +743,10 @@ export default function ManagedAppsClient({
                 </div>
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
-                    {formatCurrency(activePlan.hourlyPrice)}
+                    {formatCurrency(activePlan.monthlyPrice)}
                   </span>
                   <span className="text-xs text-[var(--text-muted)] font-medium">
-                    /hr (~{formatCurrency(activePlan.monthlyPrice)}/month est.)
+                    /month (~{formatCurrency(activePlan.hourlyPrice)} / hr PAYG)
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mt-1.5">

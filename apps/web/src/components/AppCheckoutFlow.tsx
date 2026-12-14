@@ -157,6 +157,7 @@ export default function AppCheckoutFlow() {
   const currentCost = selectedPlan.monthlyPrice;
   const currentHourlyRate = selectedPlan.hourlyPrice || Math.max(1, Math.ceil(currentCost / 730));
   const effectiveCost = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : currentCost;
+  const effectiveHourlyRate = appliedVoucher ? appliedVoucher.discountedHourlyRate : currentHourlyRate;
   const totalRequiredBalance = activeCommitment + effectiveCost;
   const isBalanceInsufficient = !loadingBalance && userBalance < totalRequiredBalance;
   const shortfall = Math.max(0, totalRequiredBalance - userBalance);
@@ -621,16 +622,23 @@ export default function AppCheckoutFlow() {
             </div>
 
             <div className={cn("pt-4 border-t space-y-2", isDark ? "border-white/[0.08]" : "border-slate-100")}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-baseline justify-between gap-2">
                 <span className={cn("text-sm font-bold", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Estimated Cost
+                  Total
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-cyan-400 font-mono tracking-tight">
-                  {formatRupiah(currentCost)}/month
-                </span>
+                <div className="text-right">
+                  {appliedVoucher && effectiveCost !== currentCost && (
+                    <div className={cn("text-xs font-mono line-through", isDark ? "text-zinc-500" : "text-slate-400")}>
+                      {formatRupiah(currentCost)}/month
+                    </div>
+                  )}
+                  <span className="text-xl sm:text-2xl font-black text-cyan-400 font-mono tracking-tight">
+                    {formatRupiah(effectiveCost)}/month
+                  </span>
+                </div>
               </div>
-              <div className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-400")}>
-                Billed hourly · ~{formatRupiah(currentHourlyRate)}/hr (PAYG)
+              <div className={cn("text-[11px] text-right font-mono", isDark ? "text-zinc-500" : "text-slate-400")}>
+                ~{formatRupiah(effectiveHourlyRate)} / hr (PAYG)
               </div>
             </div>
 

@@ -290,7 +290,7 @@ export default function AppPlatformClient({
               All App Platform Compute Plans
             </h2>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
-              Every plan supports Monthly commitment or hourly Pay-As-You-Go billing, with BuildKit, SSL, custom domains, and live Linux PTY included.
+              100% Pay-As-You-Go hourly billing with transparent monthly accumulation estimates, BuildKit, SSL, custom domains, and live Linux PTY included.
             </p>
           </div>
 

@@ -2793,22 +2793,22 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
               )}
             </div>
 
-            <div className={cn("rounded-xl p-4 mb-5 border flex items-center justify-between", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200/80")}>
+            <div className={cn("rounded-xl p-4 mb-5 border flex items-baseline justify-between gap-2", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200/80")}>
               <div>
-                <div className={cn("text-xs font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>Estimated Rate</div>
-                <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-400")}>Billed hourly (PAYG)</div>
+                <div className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>Total</div>
+                <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-500" : "text-slate-400")}>Est. monthly accumulation</div>
               </div>
               <div className="text-right">
-                {appliedVoucher && effectiveVpsHourly !== baseVpsHourly && (
-                  <div className={cn("text-[11px] font-mono line-through opacity-75", isDark ? "text-zinc-500" : "text-slate-400")}>
-                    Rp {baseVpsHourly.toLocaleString('id-ID')}/hr
+                {appliedVoucher && newVpsMonthly !== baseVpsMonthly && (
+                  <div className={cn("text-xs font-mono line-through opacity-75", isDark ? "text-zinc-500" : "text-slate-400")}>
+                    {formatRupiah(baseVpsMonthly)}/month
                   </div>
                 )}
-                <div className="text-cyan-400 font-bold font-mono text-lg sm:text-xl leading-tight">
-                  Rp {effectiveVpsHourly.toLocaleString('id-ID')}<span className="text-xs font-normal opacity-80">/hr</span>
+                <div className="text-cyan-400 font-extrabold font-mono text-xl leading-tight">
+                  {formatRupiah(newVpsMonthly)}/month
                 </div>
                 <div className={cn("text-[11px] font-mono mt-0.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  ≈ Rp {newVpsMonthly.toLocaleString('id-ID')}/mo
+                  ~{formatRupiah(effectiveVpsHourly)} / hr (PAYG)
                 </div>
               </div>
             </div>
