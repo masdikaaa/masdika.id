@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -11,6 +11,7 @@ const PodInteractiveTerminal = dynamic(
 );
 import {
   ChevronLeft,
+  ChevronRight,
   Server,
   Play,
   Square,
@@ -106,6 +107,40 @@ export default function NatVpsDetailPage() {
   const [vps, setVps] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const [terminalKeepAlive, setTerminalKeepAlive] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [canScrollTabsLeft, setCanScrollTabsLeft] = useState(false);
+  const [canScrollTabsRight, setCanScrollTabsRight] = useState(false);
+
+  const updateTabScrollState = useCallback(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    setCanScrollTabsLeft(el.scrollLeft > 4);
+    setCanScrollTabsRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateTabScrollState();
+    window.addEventListener("resize", updateTabScrollState);
+    return () => window.removeEventListener("resize", updateTabScrollState);
+  }, [updateTabScrollState, vps]);
+
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [vps]);
+
+  const scrollTabsBy = useCallback((delta: number) => {
+    tabsRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  }, []);
 
   useEffect(() => {
     const nextTab = searchParams?.get("tab") as TabId | null;
@@ -1013,36 +1048,94 @@ export default function NatVpsDetailPage() {
         </div>
       )}
 
-      {/* Navigation Tabs - Horizontal Scrollable Strip (Scrollbar Hidden) */}
-      <div className={cn("flex w-fit max-w-full items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
-        {[
-          { id: "overview" as const, label: "Overview & SSH", icon: Server },
-          { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
-          { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
-          { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
-          { id: "firewall" as const, label: `Firewall (${vps.firewallRules?.length || 0})`, icon: Shield },
-          { id: "security" as const, label: `Security & SSH Keys (${vps.sshKeys?.length || 0})`, icon: ShieldCheck },
-          { id: "logs" as const, label: `Activity & Logs (${vps.logs?.length || 0})`, icon: FileText },
-          { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
+      {/* Navigation Tabs - Horizontal Scrollable Strip (Scrollbar Hidden + Arrow & Wheel Scroll) */}
+      <div className="relative w-fit max-w-full">
+        {canScrollTabsLeft && (
+          <div className={cn(
+            "absolute left-0 top-0 bottom-0 z-10 flex items-center pl-1 pr-3 rounded-l-2xl pointer-events-none",
+            isDark
+              ? "bg-gradient-to-r from-[#09090b] via-[#09090b]/90 to-transparent"
+              : "bg-gradient-to-r from-slate-100 via-slate-100/90 to-transparent"
+          )}>
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              type="button"
+              onClick={() => scrollTabsBy(-220)}
+              aria-label="Scroll tabs left"
               className={cn(
-                "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap border",
-                active
-                  ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/25"
-                  : isDark ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white"
+                "pointer-events-auto w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shadow-sm",
+                isDark
+                  ? "bg-zinc-900/95 border-white/15 text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
               )}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{tab.label}</span>
+              <ChevronLeft className="w-4 h-4" />
             </button>
-          );
-        })}
+          </div>
+        )}
+
+        <div
+          ref={tabsRef}
+          onScroll={updateTabScrollState}
+          className={cn(
+            "flex w-full items-center gap-1.5 p-1.5 rounded-2xl border overflow-x-auto whitespace-nowrap no-scrollbar",
+            isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-100 border-slate-200"
+          )}
+        >
+          {[
+            { id: "overview" as const, label: "Overview & SSH", icon: Server },
+            { id: "monitoring" as const, label: "Monitoring & Bandwidth", icon: Activity },
+            { id: "domains" as const, label: `Domains & Web Routes (${vps.domains?.length || 0})`, icon: Globe },
+            { id: "ports" as const, label: `Port Forwarding (${vps.portForwards?.length || 0})`, icon: Network },
+            { id: "firewall" as const, label: `Firewall (${vps.firewallRules?.length || 0})`, icon: Shield },
+            { id: "security" as const, label: `Security & SSH Keys (${vps.sshKeys?.length || 0})`, icon: ShieldCheck },
+            { id: "logs" as const, label: `Activity & Logs (${vps.logs?.length || 0})`, icon: FileText },
+            { id: "terminal" as const, label: "Web Terminal", icon: Terminal },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={(e) => {
+                  setActiveTab(tab.id);
+                  e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+                }}
+                className={cn(
+                  "h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap border",
+                  active
+                    ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/25"
+                    : isDark ? "border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white"
+                )}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {canScrollTabsRight && (
+          <div className={cn(
+            "absolute right-0 top-0 bottom-0 z-10 flex items-center pr-1 pl-3 rounded-r-2xl pointer-events-none",
+            isDark
+              ? "bg-gradient-to-l from-[#09090b] via-[#09090b]/90 to-transparent"
+              : "bg-gradient-to-l from-slate-100 via-slate-100/90 to-transparent"
+          )}>
+            <button
+              type="button"
+              onClick={() => scrollTabsBy(220)}
+              aria-label="Scroll tabs right"
+              className={cn(
+                "pointer-events-auto w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shadow-sm",
+                isDark
+                  ? "bg-zinc-900/95 border-white/15 text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* TAB: OVERVIEW */}
