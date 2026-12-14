@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { decryptDeterministic } from '@/lib/encryption';
 import { upsertPaygRunningInvoice, type PaygServiceInvoiceType, type ServiceIdField } from '@/lib/payg-invoice';
 import { formatEmailStorageLabel } from '@/lib/email-service-plans';
+import { loadActivePlanCatalogSnapshot, resolveNextCycleRates } from '@/lib/plan-rate-sync';
 import {
   sendAdminServiceSuspendedEmail,
   sendAppSuspendedGracePeriodEmail,
@@ -306,6 +307,7 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
   let renewed = 0;
   let suspended = 0;
   let invoicesGenerated = 0;
+  const planCatalog = await loadActivePlanCatalogSnapshot();
 
   for (const adapter of ADAPTERS) {
     const delegate = (prisma as any)[adapter.modelKey];
@@ -348,7 +350,10 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
             return 'SKIP';
           }
 
-          const hourlyCost = Math.max(0, Number(fresh.hourlyRate || 0));
+          const syncedRates = resolveNextCycleRates(planCatalog, adapter.modelKey, fresh);
+          const hourlyCost = syncedRates
+            ? syncedRates.hourlyRate
+            : Math.max(0, Number(fresh.hourlyRate || 0));
           chargedHourly = hourlyCost;
 
           if (hourlyCost > 0) {
@@ -365,6 +370,9 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
                   status: 'SUSPENDED',
                   suspendReason: 'Insufficient balance for Pay-As-You-Go hourly billing.',
                   terminationDate: graceDeadline,
+                  ...(syncedRates
+                    ? { monthlyPrice: syncedRates.monthlyPrice, hourlyRate: syncedRates.hourlyRate }
+                    : {}),
                 },
               });
               return 'INSUFFICIENT';
@@ -382,6 +390,9 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
               billingMode: 'PAYG',
               lastBilledAt: now,
               terminationDate: null,
+              ...(syncedRates
+                ? { monthlyPrice: syncedRates.monthlyPrice, hourlyRate: syncedRates.hourlyRate }
+                : {}),
               ...(hourlyCost > 0 ? { accumulatedCost: { increment: hourlyCost } } : {}),
             },
           });
