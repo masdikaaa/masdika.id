@@ -2347,34 +2347,39 @@ export default function NatVpsDetailPage() {
                     )}
                   />
                 </div>
-                <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
-                  <input
-                    type="date"
-                    value={logsDateFrom}
-                    onChange={(e) => {
-                      setLogsDateFrom(e.target.value);
-                      setLogsPage(1);
-                    }}
-                    aria-label="From date"
-                    className={cn(
-                      "w-full sm:w-auto min-w-0 h-9 px-2.5 rounded-xl border text-xs outline-none",
-                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
-                    )}
-                  />
-                  <span className={cn("text-xs text-center", isDark ? "text-zinc-500" : "text-slate-400")}>to</span>
-                  <input
-                    type="date"
-                    value={logsDateTo}
-                    onChange={(e) => {
-                      setLogsDateTo(e.target.value);
-                      setLogsPage(1);
-                    }}
-                    aria-label="To date"
-                    className={cn(
-                      "w-full sm:w-auto min-w-0 h-9 px-2.5 rounded-xl border text-xs outline-none",
-                      isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
-                    )}
-                  />
+                <div className="grid grid-cols-1 sm:flex items-center gap-2 w-full md:w-auto min-w-0">
+                  <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+                    <span className={cn("text-[11px] font-semibold w-9 sm:w-auto shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>From</span>
+                    <input
+                      type="date"
+                      value={logsDateFrom}
+                      onChange={(e) => {
+                        setLogsDateFrom(e.target.value);
+                        setLogsPage(1);
+                      }}
+                      aria-label="From date"
+                      className={cn(
+                        "w-full sm:w-36 max-w-full min-w-0 appearance-none h-9 px-2.5 rounded-xl border text-xs outline-none",
+                        isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
+                      )}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+                    <span className={cn("text-[11px] font-semibold w-9 sm:w-auto shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>To</span>
+                    <input
+                      type="date"
+                      value={logsDateTo}
+                      onChange={(e) => {
+                        setLogsDateTo(e.target.value);
+                        setLogsPage(1);
+                      }}
+                      aria-label="To date"
+                      className={cn(
+                        "w-full sm:w-36 max-w-full min-w-0 appearance-none h-9 px-2.5 rounded-xl border text-xs outline-none",
+                        isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
+                      )}
+                    />
+                  </div>
                   {hasFilters && (
                     <button
                       type="button"
@@ -2386,7 +2391,7 @@ export default function NatVpsDetailPage() {
                         setLogsPage(1);
                       }}
                       className={cn(
-                        "col-span-3 sm:col-span-1 h-9 px-3 rounded-xl border text-xs font-semibold cursor-pointer",
+                        "h-9 px-3 rounded-xl border text-xs font-semibold cursor-pointer w-full sm:w-auto",
                         isDark ? "border-white/[0.1] text-zinc-300 hover:bg-white/[0.06]" : "border-slate-200 text-slate-600 hover:bg-slate-100"
                       )}
                     >
