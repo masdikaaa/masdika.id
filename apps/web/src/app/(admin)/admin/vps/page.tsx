@@ -1024,10 +1024,10 @@ export default function VpsManagementPage() {
             Manage Proxmox hypervisor integration, IP pools, OS templates, and customer instances.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-          <div className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 h-10 px-3.5 rounded-xl justify-center font-semibold text-xs flex items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <div className={cn("h-10 px-3.5 rounded-xl justify-center font-semibold text-xs flex items-center gap-1.5 border whitespace-nowrap flex-1 sm:flex-initial", isDark ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" : "bg-cyan-50 text-cyan-700 border-cyan-200")}>
             <span>Proxmox Node:</span>
-            <span className="font-bold text-white">{settings.name || "Default Node"}</span>
+            <span className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>{settings.name || "Default Node"}</span>
           </div>
           <button
             onClick={() => {

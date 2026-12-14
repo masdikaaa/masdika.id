@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import { Pagination } from "@/components/ui/Pagination";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { NatVpsKpiGrid } from "@/components/nat-vps/NatVpsKpiGrid";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
 
@@ -422,6 +423,27 @@ export default function MyVpsPage() {
           </Link>
         </div>
       </motion.div>
+
+      {/* Summary Stat Cards - Consistent 4-KPI Grid */}
+      <NatVpsKpiGrid
+        isDark={isDark}
+        items={[
+          { label: "Cloud VPS", value: vpsList.length, suffix: "Instances", icon: Server },
+          { label: "Running Status", value: runningCount, suffix: "Online", icon: Activity },
+          {
+            label: "Compute Allocation",
+            value: `${vpsList.reduce((s, v) => s + Number(v.cpuCores || 0), 0)} vCPU`,
+            suffix: `${vpsList.reduce((s, v) => s + Number(v.ramGb || 0), 0)} GB RAM`,
+            icon: Cpu,
+          },
+          {
+            label: "Storage Allocation",
+            value: `${vpsList.reduce((s, v) => s + Number(v.diskGb || 0), 0)} GB`,
+            suffix: "SSD",
+            icon: HardDrive,
+          },
+        ]}
+      />
 
       {vpsList.length === 0 ? (
         <motion.div
