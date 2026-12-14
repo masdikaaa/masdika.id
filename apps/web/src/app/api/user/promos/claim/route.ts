@@ -30,11 +30,11 @@ export async function POST(req: NextRequest) {
 
     // Wrap the claim process in a transaction to prevent race conditions
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Fetch promo and lock the row for update
+      await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${auth.user.id} FOR UPDATE`;
+
+      // 1. Fetch promo and verify status/limits
       const promo = await tx.promo.findUnique({
         where: { id: promoId }
-        // Prisma doesn't natively support pessimistic locks in findUnique easily for all DBs without raw SQL,
-        // but we can check constraints. For better concurrency, we can use an update statement with conditions.
       });
 
       if (!promo) {
@@ -71,11 +71,12 @@ export async function POST(req: NextRequest) {
         throw new Error("You have already claimed this reward");
       }
 
-      // 3. Atomically attempt to claim a slot (prevents global race conditions)
+      // 3. Atomically attempt to claim a slot while verifying active state
       if (promo.maxClaims > 0) {
         const updateResult = await tx.promo.updateMany({
           where: {
             id: promoId,
+            isActive: true,
             currentClaims: { lt: promo.maxClaims } // Crucial atomic condition
           },
           data: {
@@ -87,13 +88,16 @@ export async function POST(req: NextRequest) {
           throw new Error("This reward has been fully claimed");
         }
       } else {
-        // Unlimited claims
-        await tx.promo.update({
-          where: { id: promoId },
+        // Unlimited claims (still enforce isActive atomically)
+        const activeUpdate = await tx.promo.updateMany({
+          where: { id: promoId, isActive: true },
           data: {
             currentClaims: { increment: 1 }
           }
         });
+        if (activeUpdate.count === 0) {
+          throw new Error("Promo is not active");
+        }
       }
 
       // 4. Create the claim (if concurrent requests bypass the check, this unique constraint will throw and rollback the transaction)
@@ -109,18 +113,31 @@ export async function POST(req: NextRequest) {
         throw new Error("Invalid promo reward configuration");
       }
 
-      // 5. Add balance to user (guarded against 32-bit INT overflow)
-      const currentUser = await tx.user.findUnique({ where: { id: auth.user.id }, select: { balance: true } });
-      if ((currentUser?.balance || 0) + promo.rewardAmount > MAX_WALLET_BALANCE) {
+      // 5. Add balance atomically (guarded against suspended accounts & 32-bit INT overflow)
+      const currentUser = await tx.user.findUnique({
+        where: { id: auth.user.id },
+        select: { balance: true, isSuspended: true, role: true },
+      });
+      if (!currentUser || (currentUser.role !== "ADMIN" && currentUser.role !== "SUPER_ADMIN" && currentUser.isSuspended)) {
+        throw new Error("ACCOUNT_SUSPENDED");
+      }
+      if ((currentUser.balance || 0) + promo.rewardAmount > MAX_WALLET_BALANCE) {
         throw new Error("Maximum wallet balance limit reached");
       }
 
-      await tx.user.update({
-        where: { id: auth.user.id },
+      const balUpdate = await tx.user.updateMany({
+        where: {
+          id: auth.user.id,
+          ...(currentUser.role !== "ADMIN" && currentUser.role !== "SUPER_ADMIN" ? { isSuspended: false } : {}),
+          balance: { lte: MAX_WALLET_BALANCE - promo.rewardAmount },
+        },
         data: {
           balance: { increment: promo.rewardAmount }
         }
       });
+      if (balUpdate.count === 0) {
+        throw new Error("Maximum wallet balance limit reached");
+      }
 
       const rewardInvoiceId = `RWD-${Date.now()}-${auth.user.id}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
       await tx.invoice.create({
@@ -144,6 +161,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
 
   } catch (err: any) {
+    if (err?.message === "ACCOUNT_SUSPENDED") {
+      return NextResponse.json({ success: false, error: "Your account is currently suspended." }, { status: 403 });
+    }
     if (err?.code === "P2002") {
       return NextResponse.json({ success: false, error: "You have already claimed this reward" }, { status: 400 });
     }

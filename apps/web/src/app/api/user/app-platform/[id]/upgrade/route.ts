@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -54,8 +55,8 @@ export async function POST(
     }
 
     const { id } = await context.params;
-    const appId = parseInt(id, 10);
-    if (isNaN(appId) || appId <= 0) {
+    const appId = Number(id);
+    if (!Number.isSafeInteger(appId) || appId <= 0) {
       return NextResponse.json({ error: "Invalid app ID" }, { status: 400 });
     }
 
@@ -94,6 +95,18 @@ export async function POST(
       );
     }
 
+    const currentAppMonthlyPreCheck = app.monthlyPrice || Math.round((app.hourlyRate || 0) * 720);
+    if (
+      targetPlan.cpuShares < app.cpuShares ||
+      targetPlan.memoryMb < app.memoryMb ||
+      targetPlan.monthlyPrice < currentAppMonthlyPreCheck
+    ) {
+      return NextResponse.json(
+        { error: "Downgrading compute tier or monthly plan price is not allowed." },
+        { status: 400 }
+      );
+    }
+
     if (
       app.planName.toUpperCase() === targetPlan.planCode.toUpperCase() &&
       Math.abs(app.cpuShares - targetPlan.cpuShares) < 0.05 &&
@@ -118,18 +131,162 @@ export async function POST(
       }
     }
 
-    // Commitment balance check if scaling up
-    if (targetPlan.monthlyPrice > app.monthlyPrice) {
-      const commitment = await getUserServicesCommitment(user.id);
-      const newRequired = commitment.totalMonthly - app.monthlyPrice + targetPlan.monthlyPrice;
-      if (user.balance < newRequired) {
+    // Serialize commitment check, lock app row, check freshUser & freshApp, and debit MONTHLY upgrade diff atomically
+    let previousStatus = app.status;
+    let monthlyChargeAmount = 0;
+    let upgradeInvoiceId: number | null = null;
+    const shortfallState = { required: 0, available: 0 };
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${app.userId} FOR UPDATE`;
+
+        const freshUser = await tx.user.findUnique({
+          where: { id: app.userId },
+          select: { balance: true, isSuspended: true },
+        });
+        if (!freshUser || (user.role !== "ADMIN" && freshUser.isSuspended)) {
+          throw new Error("USER_SUSPENDED");
+        }
+
+        const freshApp = await tx.appPlatformService.findUnique({ where: { id: app.id } });
+        if (!freshApp || ["PROVISIONING", "BUILDING", "TERMINATED", "SUSPENDED"].includes(freshApp.status)) {
+          throw new Error("APP_LOCKED");
+        }
+
+        const currentMonthly = freshApp.monthlyPrice || Math.round((freshApp.hourlyRate || 0) * 720);
+        if (
+          targetPlan.cpuShares < freshApp.cpuShares ||
+          targetPlan.memoryMb < freshApp.memoryMb ||
+          targetPlan.monthlyPrice < currentMonthly
+        ) {
+          throw new Error("INVALID_DOWNGRADE");
+        }
+
+        previousStatus = freshApp.status;
+        const diffMonthly = Math.max(0, targetPlan.monthlyPrice - currentMonthly);
+        const txMonthlyCharge = freshApp.billingMode === "MONTHLY" && diffMonthly > 0 ? diffMonthly : 0;
+        monthlyChargeAmount = txMonthlyCharge;
+
+        if (diffMonthly > 0) {
+          const commitment = await getUserServicesCommitment(app.userId, tx);
+          const newRequired = Math.max(commitment.totalMonthly - currentMonthly + targetPlan.monthlyPrice, txMonthlyCharge);
+          if (freshUser.balance < newRequired) {
+            shortfallState.required = newRequired;
+            shortfallState.available = freshUser.balance;
+            throw new Error("INSUFFICIENT_COMMITMENT");
+          }
+
+          if (txMonthlyCharge > 0) {
+            const debited = await tx.user.updateMany({
+              where: {
+                id: app.userId,
+                ...(user.role !== "ADMIN" ? { isSuspended: false } : {}),
+                balance: { gte: newRequired },
+              },
+              data: { balance: { decrement: txMonthlyCharge } },
+            });
+            if (debited.count === 0) {
+              shortfallState.required = newRequired;
+              shortfallState.available = freshUser.balance;
+              throw new Error("INSUFFICIENT_COMMITMENT");
+            }
+
+            const upgInvNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+            const inv = await tx.invoice.create({
+              data: {
+                invoiceNumber: upgInvNo,
+                merchantOrderId: upgInvNo,
+                userId: app.userId,
+                appPlatformServiceId: freshApp.id,
+                amount: txMonthlyCharge,
+                status: "PAID",
+                type: "APP_PLATFORM",
+                paymentMethod: "Account Balance",
+                reference: "MONTHLY_UPGRADE",
+                paidAt: new Date(),
+                details: JSON.stringify({
+                  appPlatformServiceId: freshApp.id,
+                  name: freshApp.name,
+                  previousPlan: freshApp.planName,
+                  planName: targetPlan.planCode,
+                  billingMode: "MONTHLY",
+                }),
+              },
+            });
+            upgradeInvoiceId = inv.id;
+          }
+        }
+
+        const locked = await tx.appPlatformService.updateMany({
+          where: { id: app.id, status: { notIn: ["PROVISIONING", "BUILDING", "TERMINATED", "SUSPENDED"] } },
+          data: { status: "PROVISIONING" },
+        });
+        if (locked.count === 0) {
+          throw new Error("APP_LOCKED");
+        }
+      });
+    } catch (txErr: any) {
+      if (txErr?.message === "USER_SUSPENDED") {
+        return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
+      }
+      if (txErr?.message === "INVALID_DOWNGRADE") {
+        return NextResponse.json({ error: "Downgrading compute tier is not allowed." }, { status: 400 });
+      }
+      if (txErr?.message === "INSUFFICIENT_COMMITMENT") {
         return NextResponse.json(
           {
-            error: `Insufficient balance for upgrade commitment. Required: Rp ${newRequired.toLocaleString("id-ID")}, Available: Rp ${user.balance.toLocaleString("id-ID")}.`,
+            error: `Insufficient balance for upgrade commitment. Required: Rp ${shortfallState.required.toLocaleString("id-ID")}, Available: Rp ${shortfallState.available.toLocaleString("id-ID")}.`,
           },
           { status: 402 }
         );
       }
+      return NextResponse.json(
+        { error: "Application is currently busy or locked by another upgrade request." },
+        { status: 409 }
+      );
+    }
+
+    // Apply new CPU/RAM limits in Kubernetes using existing imageTag and keeping PVC intact (zero data loss)
+    const lastSuccess = await prisma.appPlatformDeployment.findFirst({
+      where: { appId: app.id, status: "SUCCESS", imageTag: { not: null } },
+      orderBy: { createdAt: "desc" },
+    });
+
+    try {
+      await applyAppPlatformResources(
+        {
+          ...app,
+          planName: targetPlan.planCode,
+          cpuShares: targetPlan.cpuShares,
+          memoryMb: targetPlan.memoryMb,
+          storageGb: targetPlan.storageGb,
+        } as any,
+        lastSuccess?.imageTag || "latest"
+      );
+    } catch (k8sErr: any) {
+      await prisma.$transaction(async (tx) => {
+        if (monthlyChargeAmount > 0) {
+          await tx.user.update({
+            where: { id: app.userId },
+            data: { balance: { increment: monthlyChargeAmount } },
+          });
+        }
+        if (upgradeInvoiceId) {
+          await tx.invoice.update({
+            where: { id: upgradeInvoiceId },
+            data: { status: "CANCELLED", reference: "UPGRADE_ROLLBACK" },
+          });
+        }
+        await tx.appPlatformService.update({
+          where: { id: app.id },
+          data: { status: previousStatus },
+        });
+      }).catch(() => {});
+      return NextResponse.json(
+        { error: `Failed to scale application in cluster: ${k8sErr?.message || "Cluster error"}` },
+        { status: 500 }
+      );
     }
 
     const updated = await prisma.appPlatformService.update({
@@ -141,16 +298,10 @@ export async function POST(
         storageGb: targetPlan.storageGb,
         monthlyPrice: targetPlan.monthlyPrice,
         hourlyRate: targetPlan.hourlyRate,
+        ...(monthlyChargeAmount > 0 ? { accumulatedCost: { increment: monthlyChargeAmount } } : {}),
+        status: previousStatus === "STOPPED" ? "STOPPED" : "RUNNING",
       },
     });
-
-    // Apply new CPU/RAM limits in Kubernetes using existing imageTag and keeping PVC intact (zero data loss)
-    const lastSuccess = await prisma.appPlatformDeployment.findFirst({
-      where: { appId: app.id, status: "SUCCESS", imageTag: { not: null } },
-      orderBy: { createdAt: "desc" },
-    });
-
-    await applyAppPlatformResources(updated as any, lastSuccess?.imageTag || "latest");
 
     await logClientActivity({
       userId: user.id,

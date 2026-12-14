@@ -6,6 +6,8 @@ import { createDuitkuTransaction } from "@/lib/duitku";
 import { decryptDeterministic } from "@/lib/encryption";
 import { getBandwidthOptions, bandwidthUpgradeHourlyCost, bandwidthToProxmoxRate, BASE_BANDWIDTH_MBPS } from "@/lib/vps-bandwidth";
 import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-ip";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -19,7 +21,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Invalid VPS ID" }, { status: 400 });
     }
 
-    const body = await req.json();
+    if (!(await checkRateLimit("VPS_UPGRADE", `${user.id}:${vpsId}:${getClientIp(req)}`, 10, 60))) {
+      return NextResponse.json({ error: "Too many upgrade requests. Please wait a moment." }, { status: 429 });
+    }
+
+    const accountUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { isSuspended: true, suspendReason: true },
+    });
+    if (!accountUser || (user.role !== "ADMIN" && accountUser.isSuspended)) {
+      return NextResponse.json(
+        { error: accountUser?.suspendReason || "Your account is currently suspended." },
+        { status: 403 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     const { cpuCores, ramGb, diskGb, backupGb, bandwidthMbps, addIpv4Count = 0, addIpv6Count = 0 } = body;
 
     const rawAddIpv4 = Number(addIpv4Count ?? 0);
@@ -48,12 +68,30 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: `VPS is ${vps.status}. Upgrade is not allowed.` }, { status: 403 });
     }
 
-    // Security: Validate and sanitize resource inputs
+    // Security: Validate resource inputs strictly (reject floats, negatives, NaN, Infinity, or out-of-bounds values)
     const currentBandwidth = vps.bandwidthMbps || BASE_BANDWIDTH_MBPS;
-    const safeCpu = Math.min(Math.max(Math.floor(Number(cpuCores) || vps.cpuCores), 1), 32);
-    const safeRam = Math.min(Math.max(Math.floor(Number(ramGb) || vps.ramGb), 1), 128);
-    const safeDisk = Math.min(Math.max(Math.floor(Number(diskGb) || vps.diskGb), 10), 2000);
-    const safeBackup = Math.min(Math.max(Math.floor(Number(backupGb) || vps.backupGb || 0), 0), 2000);
+    const parseOptionalInt = (raw: unknown, fallback: number, min: number, max: number, label: string) => {
+      if (raw === undefined || raw === null || raw === "") return { ok: true as const, value: fallback };
+      const n = Number(raw);
+      if (!Number.isSafeInteger(n) || n < min || n > max) {
+        return { ok: false as const, error: `Invalid ${label} (must be an integer between ${min} and ${max}).` };
+      }
+      return { ok: true as const, value: n };
+    };
+
+    const cpuCheck = parseOptionalInt(cpuCores, vps.cpuCores, 1, 32, "CPU cores");
+    if (!cpuCheck.ok) return NextResponse.json({ error: cpuCheck.error }, { status: 400 });
+    const ramCheck = parseOptionalInt(ramGb, vps.ramGb, 1, 128, "RAM GB");
+    if (!ramCheck.ok) return NextResponse.json({ error: ramCheck.error }, { status: 400 });
+    const diskCheck = parseOptionalInt(diskGb, vps.diskGb, 10, 2000, "Disk GB");
+    if (!diskCheck.ok) return NextResponse.json({ error: diskCheck.error }, { status: 400 });
+    const backupCheck = parseOptionalInt(backupGb, vps.backupGb || 0, 0, 2000, "Backup GB");
+    if (!backupCheck.ok) return NextResponse.json({ error: backupCheck.error }, { status: 400 });
+
+    const safeCpu = cpuCheck.value;
+    const safeRam = ramCheck.value;
+    const safeDisk = diskCheck.value;
+    const safeBackup = backupCheck.value;
 
     // Security: bandwidth target must be the current value (no change) or an admin-approved tier
     let safeBandwidth = currentBandwidth;
@@ -116,8 +154,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       additionalStorageRate += addedDiskHourly;
     }
     if (safeBackup > (vps.backupGb || 0)) {
-      additionalHourlyRate += (safeBackup - (vps.backupGb || 0)) * (pricing.backup || 0);
-      additionalStorageRate += (safeBackup - (vps.backupGb || 0)) * (pricing.backup || 0);
+      if (!Number.isSafeInteger(pricing.backup) || pricing.backup <= 0) {
+        return NextResponse.json({ error: "Backup storage pricing is not configured." }, { status: 503 });
+      }
+      additionalHourlyRate += (safeBackup - (vps.backupGb || 0)) * pricing.backup;
+      additionalStorageRate += (safeBackup - (vps.backupGb || 0)) * pricing.backup;
     }
     if (safeBandwidth > currentBandwidth) {
       // Charged as full-tier difference so splitting upgrades can never skip payment
@@ -168,7 +209,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     try {
       await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-        const freshUser = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+        const freshUser = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true } });
+        if (!freshUser || (user.role !== "ADMIN" && freshUser.isSuspended)) {
+          throw new Error("USER_SUSPENDED");
+        }
+
+        const freshVps = await tx.vpsService.findFirst({ where: { id: vpsId, userId: user.id } });
+        if (
+          !freshVps ||
+          freshVps.status !== vps.status ||
+          freshVps.cpuCores !== vps.cpuCores ||
+          freshVps.ramGb !== vps.ramGb ||
+          freshVps.diskGb !== vps.diskGb ||
+          (freshVps.backupGb || 0) !== (vps.backupGb || 0) ||
+          (freshVps.bandwidthMbps || BASE_BANDWIDTH_MBPS) !== currentBandwidth ||
+          freshVps.hourlyRate !== vps.hourlyRate
+        ) {
+          throw new Error("VPS_LOCKED");
+        }
 
         let txRequiredBalance = requiredBalance;
         if (additionalHourlyRate > 0) {
@@ -187,7 +245,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
 
         const lockResult = await tx.vpsService.updateMany({
-          where: { id: vpsId, userId: user.id, status: vps.status },
+          where: { id: vpsId, userId: user.id, status: freshVps.status },
           data: { status: 'PROVISIONING' }
         });
         if (lockResult.count === 0) {
@@ -195,7 +253,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
 
         const deductResult = await tx.user.updateMany({
-          where: { id: user.id, balance: { gte: txRequiredBalance } },
+          where: { id: user.id, ...(user.role !== "ADMIN" ? { isSuspended: false } : {}), balance: { gte: txRequiredBalance } },
           data: {
             ...(additionalHourlyRate > 0 ? { balance: { decrement: additionalHourlyRate } } : {})
           }
@@ -205,6 +263,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
       });
     } catch (lockErr: any) {
+      if (lockErr.message === "USER_SUSPENDED") {
+        return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
+      }
       if (lockErr.message?.startsWith("COMMITMENT_ERROR:")) {
         return NextResponse.json({ error: lockErr.message.slice("COMMITMENT_ERROR:".length) }, { status: 400 });
       }

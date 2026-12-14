@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -100,7 +101,19 @@ export async function POST(
       );
     }
 
-    // Check if new specs are identical to current specs
+    // Reject compute/price downgrades and identical specifications
+    const currentAppMonthlyPreCheck = app.monthlyPrice || Math.round((app.hourlyRate || 0) * 720);
+    if (
+      targetPlan.cpuShares < app.cpuShares ||
+      targetPlan.memoryMb < app.memoryMb ||
+      targetPlan.monthlyPrice < currentAppMonthlyPreCheck
+    ) {
+      return NextResponse.json(
+        { error: "Downgrading compute tier or monthly plan price is not allowed." },
+        { status: 400 }
+      );
+    }
+
     if (
       app.planName.toUpperCase() === targetPlan.planCode.toUpperCase() &&
       Math.abs(app.cpuShares - targetPlan.cpuShares) < 0.05 &&
@@ -135,8 +148,10 @@ export async function POST(
       }
     }
 
-    // 5.5 Serialize commitment check + Atomic Concurrency Lock (Prevents parallel race condition scaling)
-    const previousStatus = app.status;
+    // 5.5 Serialize commitment check + Atomic Concurrency Lock + MONTHLY upgrade diff charge
+    let previousStatus = app.status;
+    let monthlyChargeAmount = 0;
+    let upgradeInvoiceId: number | null = null;
     const shortfallState: { requiredBalance: number; currentBalance: number } = {
       requiredBalance: 0,
       currentBalance: 0,
@@ -161,16 +176,64 @@ export async function POST(
         }
 
         const currentAppMonthly = freshApp.monthlyPrice || Math.round((freshApp.hourlyRate || 0) * 720);
-        const diffMonthly = monthlyPrice - currentAppMonthly;
+        if (
+          targetPlan.cpuShares < freshApp.cpuShares ||
+          targetPlan.memoryMb < freshApp.memoryMb ||
+          monthlyPrice < currentAppMonthly
+        ) {
+          throw new Error("INVALID_DOWNGRADE");
+        }
+
+        previousStatus = freshApp.status;
+        const diffMonthly = Math.max(0, monthlyPrice - currentAppMonthly);
+        const txMonthlyCharge = freshApp.billingMode === "MONTHLY" && diffMonthly > 0 ? diffMonthly : 0;
+        monthlyChargeAmount = txMonthlyCharge;
 
         if (diffMonthly > 0) {
           const commitment = await getUserServicesCommitment(user.id, tx);
-          const requiredBalance = commitment.totalMonthly - currentAppMonthly + monthlyPrice;
+          const requiredBalance = Math.max(commitment.totalMonthly - currentAppMonthly + monthlyPrice, txMonthlyCharge);
 
           if (freshUser.balance < requiredBalance) {
             shortfallState.requiredBalance = requiredBalance;
             shortfallState.currentBalance = freshUser.balance;
             throw new Error("INSUFFICIENT_COMMITMENT");
+          }
+
+          if (txMonthlyCharge > 0) {
+            const debited = await tx.user.updateMany({
+              where: { id: user.id, isSuspended: false, balance: { gte: requiredBalance } },
+              data: { balance: { decrement: txMonthlyCharge } },
+            });
+            if (debited.count === 0) {
+              shortfallState.requiredBalance = requiredBalance;
+              shortfallState.currentBalance = freshUser.balance;
+              throw new Error("INSUFFICIENT_COMMITMENT");
+            }
+
+            const upgInvNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+            const inv = await tx.invoice.create({
+              data: {
+                invoiceNumber: upgInvNo,
+                merchantOrderId: upgInvNo,
+                userId: user.id,
+                appServiceId: freshApp.id,
+                amount: txMonthlyCharge,
+                status: "PAID",
+                type: "MANAGED_APP",
+                paymentMethod: "Account Balance",
+                reference: "MONTHLY_UPGRADE",
+                paidAt: new Date(),
+                details: JSON.stringify({
+                  appServiceId: freshApp.id,
+                  appType: freshApp.appType,
+                  name: freshApp.name,
+                  previousPlan: freshApp.planName,
+                  planName: targetPlan.planCode,
+                  billingMode: "MONTHLY",
+                }),
+              },
+            });
+            upgradeInvoiceId = inv.id;
           }
         }
 
@@ -190,6 +253,9 @@ export async function POST(
         return NextResponse.json({ error: "Application is currently busy." }, { status: 409 });
       }
     } catch (txErr: any) {
+      if (txErr?.message === "INVALID_DOWNGRADE") {
+        return NextResponse.json({ error: "Downgrading compute tier is not allowed." }, { status: 400 });
+      }
       if (txErr?.message === "INSUFFICIENT_COMMITMENT") {
         const { requiredBalance, currentBalance } = shortfallState;
         return NextResponse.json(
@@ -211,15 +277,29 @@ export async function POST(
       );
     }
 
-    // 6. Execute Zero-Data-Loss Scaling in Kubernetes (with status rollback on failure)
+    // 6. Execute Zero-Data-Loss Scaling in Kubernetes (with status + charge rollback on failure)
     const newTemplateName = `${catalogItem?.name || app.appType} (${targetPlan.planCode})`;
 
     try {
       await scaleAppService(app as any, targetPlan.cpuShares, targetPlan.memoryMb);
     } catch (scaleErr: any) {
-      await prisma.appService.update({
-        where: { id: app.id },
-        data: { status: previousStatus },
+      await prisma.$transaction(async (tx) => {
+        if (monthlyChargeAmount > 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: monthlyChargeAmount } },
+          });
+        }
+        if (upgradeInvoiceId) {
+          await tx.invoice.update({
+            where: { id: upgradeInvoiceId },
+            data: { status: "CANCELLED", reference: "UPGRADE_ROLLBACK" },
+          });
+        }
+        await tx.appService.update({
+          where: { id: app.id },
+          data: { status: previousStatus },
+        });
       }).catch(() => {});
       return NextResponse.json(
         { error: `Failed to scale application pod in cluster: ${scaleErr?.message || "Cluster error"}` },
@@ -237,6 +317,7 @@ export async function POST(
         memoryMb: targetPlan.memoryMb,
         monthlyPrice,
         hourlyRate,
+        ...(monthlyChargeAmount > 0 ? { accumulatedCost: { increment: monthlyChargeAmount } } : {}),
         status: previousStatus === "STOPPED" ? "STOPPED" : "RUNNING",
       },
     });

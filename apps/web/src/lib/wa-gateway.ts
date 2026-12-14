@@ -81,12 +81,14 @@ export const WA_GATEWAY_PLANS: WaGatewayPlan[] = [
   },
 ];
 
-export function getWaPlanByIdOrName(input?: string | null): WaGatewayPlan {
+export function findStrictWaPlanByIdOrName(input?: string | null): WaGatewayPlan | null {
   const key = (input || '').trim().toLowerCase();
-  return (
-    WA_GATEWAY_PLANS.find((p) => p.id === key || p.name.toLowerCase() === key) ||
-    WA_GATEWAY_PLANS[0]
-  );
+  if (!key) return null;
+  return WA_GATEWAY_PLANS.find((p) => p.id === key || p.name.toLowerCase() === key) || null;
+}
+
+export function getWaPlanByIdOrName(input?: string | null): WaGatewayPlan {
+  return findStrictWaPlanByIdOrName(input) || WA_GATEWAY_PLANS[0];
 }
 
 export interface WaGatewayRuntimeConfig {

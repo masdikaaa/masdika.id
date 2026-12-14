@@ -37,8 +37,23 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const requestedBucket = searchParams.get('bucket');
     const rawSubId = searchParams.get('subscriptionId');
-    const subscriptionId = rawSubId ? parseInt(rawSubId, 10) : undefined;
-    const validSubId = subscriptionId && !isNaN(subscriptionId) ? subscriptionId : undefined;
+    let validSubId: number | undefined = undefined;
+    if (rawSubId !== null && rawSubId.trim() !== '') {
+      const parsedSubId = Number(rawSubId);
+      if (!Number.isSafeInteger(parsedSubId) || parsedSubId <= 0) {
+        return NextResponse.json({ error: "Invalid subscriptionId parameter" }, { status: 400 });
+      }
+      if (!isAdmin) {
+        const ownedSub = await prisma.subscription.findFirst({
+          where: { id: parsedSubId, userId, plan: { service: "CDN" } },
+          select: { id: true },
+        });
+        if (!ownedSub) {
+          return NextResponse.json({ error: "File CDN subscription not found or access denied" }, { status: 403 });
+        }
+      }
+      validSubId = parsedSubId;
+    }
     const folderPath = sanitizeCdnFolderPath(searchParams.get('folder') || '/');
     if (!folderPath) {
       return NextResponse.json({ error: "Invalid folder path" }, { status: 400 });
@@ -154,11 +169,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "You don't have an active File CDN subscription." }, { status: 403 });
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     const { action } = body;
     const rawSubId = body.subscriptionId;
-    const subscriptionId = rawSubId ? parseInt(String(rawSubId), 10) : undefined;
-    const validSubId = subscriptionId && !isNaN(subscriptionId) ? subscriptionId : undefined;
+    let validSubId: number | undefined = undefined;
+    if (rawSubId !== undefined && rawSubId !== null && rawSubId !== '') {
+      const parsedSubId = Number(rawSubId);
+      if (!Number.isSafeInteger(parsedSubId) || parsedSubId <= 0) {
+        return NextResponse.json({ error: "Invalid subscriptionId" }, { status: 400 });
+      }
+      if (!isAdmin) {
+        const ownedSub = await prisma.subscription.findFirst({
+          where: { id: parsedSubId, userId, plan: { service: "CDN" } },
+          select: { id: true },
+        });
+        if (!ownedSub) {
+          return NextResponse.json({ error: "File CDN subscription not found or access denied" }, { status: 403 });
+        }
+      }
+      validSubId = parsedSubId;
+    }
 
     if (action === 'createBucket') {
       const { bucketName } = body;
@@ -236,8 +269,8 @@ export async function POST(req: NextRequest) {
 
     if (action === 'rename') {
       const { id, newName } = body;
-      const mediaId = parseInt(String(id), 10);
-      if (isNaN(mediaId)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
+      const mediaId = Number(id);
+      if (!Number.isSafeInteger(mediaId) || mediaId <= 0) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
       const sanitizedName = typeof newName === "string" ? newName.replace(/[/\\\0]/g, "").trim().slice(0, 255) : "";
       if (!sanitizedName || sanitizedName === "." || sanitizedName === "..") {
         return NextResponse.json({ error: "Invalid name" }, { status: 400 });
@@ -275,8 +308,8 @@ export async function POST(req: NextRequest) {
 
     if (action === 'move') {
       const { id, newFolderPath } = body;
-      const mediaId = parseInt(String(id), 10);
-      if (isNaN(mediaId)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
+      const mediaId = Number(id);
+      if (!Number.isSafeInteger(mediaId) || mediaId <= 0) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
       const safeFolderPath = sanitizeCdnFolderPath(newFolderPath);
       if (!safeFolderPath) return NextResponse.json({ error: "Invalid destination folder path" }, { status: 400 });
       
@@ -302,15 +335,17 @@ export async function POST(req: NextRequest) {
 
     if (action === 'toggleVisibility') {
       const { id, isPublic } = body;
+      const mediaId = Number(id);
+      if (!Number.isSafeInteger(mediaId) || mediaId <= 0) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
       
       const existing = await prisma.secureMedia.findFirst({
-        where: { id: parseInt(id), userId }
+        where: { id: mediaId, userId }
       });
       if (!existing) return NextResponse.json({ error: "Media not found" }, { status: 404 });
       
       const nextPublic = typeof isPublic === 'boolean' ? isPublic : !existing.isPublic;
       const updated = await prisma.secureMedia.update({
-        where: { id: parseInt(id) },
+        where: { id: mediaId },
         data: { isPublic: nextPublic }
       });
       
@@ -339,17 +374,20 @@ export async function DELETE(req: NextRequest) {
     
     // Check if user has active CDN subscription
     const hasCdn = await hasActiveSubscription(userId, "CDN");
-    if (!hasCdn && auth.user?.role !== 'ADMIN') {
+    const isAdmin = auth.user?.role === 'ADMIN' || auth.user?.role === 'SUPER_ADMIN';
+    if (!hasCdn && !isAdmin) {
       return NextResponse.json({ error: "You don't have an active File CDN subscription." }, { status: 403 });
     }
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
-
-    if (!id) return NextResponse.json({ error: "ID is required" }, { status: 400 });
+    const mediaId = id ? Number(id) : NaN;
+    if (!Number.isSafeInteger(mediaId) || mediaId <= 0) {
+      return NextResponse.json({ error: "Valid ID is required" }, { status: 400 });
+    }
 
     const media = await prisma.secureMedia.findFirst({
-      where: { id: parseInt(id), userId }
+      where: { id: mediaId, userId }
     });
 
     if (!media) return NextResponse.json({ error: "Media not found" }, { status: 404 });
@@ -384,8 +422,8 @@ export async function DELETE(req: NextRequest) {
     }
 
     // Delete from db
-    await prisma.secureMedia.delete({
-      where: { id: parseInt(id) }
+    await prisma.secureMedia.deleteMany({
+      where: { id: mediaId, userId }
     });
 
     return NextResponse.json({ success: true });

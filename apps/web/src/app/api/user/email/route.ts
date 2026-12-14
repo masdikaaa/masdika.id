@@ -127,11 +127,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    if (body.billingMode !== undefined && body.billingMode !== null && typeof body.billingMode !== 'string') {
+      return NextResponse.json({ error: 'Invalid billingMode format.' }, { status: 400 });
+    }
+    const billingModeRaw = typeof body.billingMode === 'string' ? body.billingMode.trim().toUpperCase() : 'PAYG';
+    if (!['PAYG', 'MONTHLY'].includes(billingModeRaw)) {
+      return NextResponse.json({ error: 'Invalid billing mode. Allowed: PAYG, MONTHLY' }, { status: 400 });
+    }
+    const billingMode = billingModeRaw;
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const planId = Number(body.planId);
-    if (!Number.isFinite(planId)) {
-      return NextResponse.json({ error: 'Valid planId is required.' }, { status: 400 });
+    if (!Number.isSafeInteger(planId) || planId <= 0) {
+      return NextResponse.json({ error: 'Valid positive integer planId is required.' }, { status: 400 });
     }
 
     await ensureEmailServicePlansExist();
@@ -216,17 +223,24 @@ export async function POST(req: NextRequest) {
         throw new Error('CLUSTER_CAPACITY_FULL');
       }
 
-      const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+      const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true } });
+      if (!dbUserBal || (user.role !== 'ADMIN' && dbUserBal.isSuspended)) {
+        throw new Error('USER_SUSPENDED');
+      }
       await assertSufficientCommitmentBalance({
         userId: user.id,
-        userBalance: dbUserBal?.balance || 0,
+        userBalance: dbUserBal.balance || 0,
         newServiceMonthly: effectiveMonthly,
         serviceName: `Email & SMTP (${plan.name})`,
         tx,
       });
 
       const dec = await tx.user.updateMany({
-        where: { id: user.id, balance: { gte: effectiveUpfront } },
+        where: {
+          id: user.id,
+          ...(user.role !== 'ADMIN' ? { isSuspended: false } : {}),
+          balance: { gte: effectiveUpfront },
+        },
         data: {
           ...(effectiveUpfront > 0 ? { balance: { decrement: effectiveUpfront } } : {}),
         },

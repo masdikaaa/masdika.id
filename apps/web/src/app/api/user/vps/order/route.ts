@@ -57,6 +57,12 @@ export async function POST(req: NextRequest) {
     const userId = auth.userId!;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (user.role !== "ADMIN" && user.isSuspended) {
+      return NextResponse.json(
+        { error: user.suspendReason || "Your account is currently suspended." },
+        { status: 403 }
+      );
+    }
 
     const targetApp = appId ? getAppById(appId) : undefined;
     if (appId && !targetApp) {
@@ -129,20 +135,56 @@ export async function POST(req: NextRequest) {
     if (useIpv4 !== undefined) ipv4Count = useIpv4 ? 1 : 0;
     if (useIpv6 !== undefined) ipv6Count = useIpv6 ? 1 : 0;
 
-    // Strict Enforcement: 1-Click Applications require Public IPv4 address
-    if (targetApp && !reservedIpId && ipv4Count < 1) {
-      return NextResponse.json({ error: "A dedicated Public IPv4 address is strictly required to deploy 1-Click Applications." }, { status: 400 });
+    // Strict integer validation (reject negatives, floats, NaN, Infinity, or out-of-range specs)
+    const parsedIpv4Count = ipv4Count === undefined || ipv4Count === null || ipv4Count === "" ? 0 : Number(ipv4Count);
+    const parsedIpv6Count = ipv6Count === undefined || ipv6Count === null || ipv6Count === "" ? 0 : Number(ipv6Count);
+    if (
+      !Number.isSafeInteger(parsedIpv4Count) || parsedIpv4Count < 0 || parsedIpv4Count > 5 ||
+      !Number.isSafeInteger(parsedIpv6Count) || parsedIpv6Count < 0 || parsedIpv6Count > 5
+    ) {
+      return NextResponse.json({ error: "Invalid IP count (must be an integer between 0 and 5)." }, { status: 400 });
+    }
+    ipv4Count = parsedIpv4Count;
+    ipv6Count = parsedIpv6Count;
+
+    let validatedReservedIpId: number | undefined = undefined;
+    if (reservedIpId !== undefined && reservedIpId !== null && reservedIpId !== "") {
+      const parsedReservedIpId = Number(reservedIpId);
+      if (!Number.isSafeInteger(parsedReservedIpId) || parsedReservedIpId <= 0) {
+        return NextResponse.json({ error: "Invalid reserved IP identifier." }, { status: 400 });
+      }
+      const ownedReservedIp = await prisma.reservedIp.findFirst({
+        where: { id: parsedReservedIpId, userId, vpsId: null, isAttached: false },
+        include: { ipPool: { select: { version: true } } },
+      });
+      if (!ownedReservedIp) {
+        return NextResponse.json({ error: "Selected Reserved IP is unavailable or does not belong to you." }, { status: 400 });
+      }
+      if (targetApp && ownedReservedIp.ipPool?.version !== 4) {
+        return NextResponse.json({ error: "1-Click Applications require a Reserved Public IPv4 address." }, { status: 400 });
+      }
+      validatedReservedIpId = ownedReservedIp.id;
     }
 
-    ipv4Count = Math.min(5, Math.max(0, Math.floor(Number(ipv4Count) || 0)));
-    ipv6Count = Math.min(5, Math.max(0, Math.floor(Number(ipv6Count) || 0)));
+    // Strict Enforcement: 1-Click Applications require Public IPv4 address
+    if (targetApp && !validatedReservedIpId && ipv4Count < 1) {
+      return NextResponse.json({ error: "A dedicated Public IPv4 address is strictly required to deploy 1-Click Applications." }, { status: 400 });
+    }
 
     const activeTemplates = await prisma.vpsTemplate.findMany({
       where: { isActive: true },
       orderBy: { id: "asc" }
     });
 
-    let template = templateId ? activeTemplates.find(t => t.id === Number(templateId)) || await prisma.vpsTemplate.findUnique({ where: { id: Number(templateId) } }) : null;
+    let parsedTemplateId: number | undefined = undefined;
+    if (templateId !== undefined && templateId !== null && templateId !== "") {
+      const n = Number(templateId);
+      if (!Number.isSafeInteger(n) || n <= 0) {
+        return NextResponse.json({ error: "Invalid OS template identifier." }, { status: 400 });
+      }
+      parsedTemplateId = n;
+    }
+    let template = parsedTemplateId ? activeTemplates.find(t => t.id === parsedTemplateId) || null : null;
 
     // Enforce base OS template for 1-Click Applications based on target app requirements
     if (targetApp) {
@@ -170,11 +212,19 @@ export async function POST(req: NextRequest) {
     const serverConfig = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
     if (!serverConfig) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
     
+    const normalizedDiskType = diskType === undefined || diskType === null || diskType === ""
+      ? "HDD"
+      : String(diskType).trim().toUpperCase();
+    if (normalizedDiskType !== "HDD" && normalizedDiskType !== "SSD") {
+      return NextResponse.json({ error: "Invalid diskType. Allowed values: HDD, SSD." }, { status: 400 });
+    }
+    diskType = normalizedDiskType;
+
     const defaultBridge = serverConfig.networkBridge || "vmbr0";
     const defaultStorage = diskType === "SSD" && serverConfig.mainDiskStorageSsd ? serverConfig.mainDiskStorageSsd : serverConfig.mainDiskStorage;
 
     if (!defaultStorage) {
-      return NextResponse.json({ error: `VPS storage (${diskType || "HDD"}) is not configured by the administrator.` }, { status: 400 });
+      return NextResponse.json({ error: `VPS storage (${diskType}) is not configured by the administrator.` }, { status: 400 });
     }
 
     const pricingItems = await prisma.vpsPricing.findMany();
@@ -183,7 +233,20 @@ export async function POST(req: NextRequest) {
       pricing[item.key] = item.pricePerHour;
     });
 
-    const safeBackup = Math.min(Math.max(Math.floor(Number(backupGb) || 0), 0), 500);
+    const parsedBackup = backupGb === undefined || backupGb === null || backupGb === "" ? 0 : Number(backupGb);
+    if (!Number.isSafeInteger(parsedBackup) || parsedBackup < 0 || parsedBackup > 500) {
+      return NextResponse.json({ error: "Invalid backup size (must be an integer between 0 and 500 GB)." }, { status: 400 });
+    }
+    const safeBackup = parsedBackup;
+    if (safeBackup > 0 && (!Number.isSafeInteger(pricing.backup) || pricing.backup <= 0)) {
+      return NextResponse.json({ error: "Backup storage pricing is not configured." }, { status: 503 });
+    }
+    if (ipv4Count > 0 && (!Number.isSafeInteger(pricing.ipv4) || pricing.ipv4 <= 0)) {
+      return NextResponse.json({ error: "Public IPv4 pricing is not configured." }, { status: 503 });
+    }
+    if (ipv6Count > 0 && (!Number.isSafeInteger(pricing.ipv6) || pricing.ipv6 <= 0)) {
+      return NextResponse.json({ error: "Public IPv6 pricing is not configured." }, { status: 503 });
+    }
     const backupCost = safeBackup * (pricing.backup || 0);
     const ipCost = (ipv4Count > 0 ? ipv4Count * (pricing.ipv4 || 0) : 0)
                  + (ipv6Count > 0 ? ipv6Count * (pricing.ipv6 || 0) : 0);
@@ -233,18 +296,21 @@ export async function POST(req: NextRequest) {
 
     // Security: Validate VPC ownership to prevent IDOR (attaching VPS to another user's VPC)
     // Enforce VPC as mandatory
-    if (!vpcId) {
+    const parsedVpcId = Number(vpcId);
+    if (!vpcId || !Number.isSafeInteger(parsedVpcId) || parsedVpcId <= 0) {
       return NextResponse.json({ error: "Virtual Private Cloud (VPC) is mandatory for deployment. Please select or create a VPC." }, { status: 400 });
     }
+    vpcId = parsedVpcId;
+    vpsData.vpcId = parsedVpcId;
 
     // Enforce Public IPv4 as mandatory for K3s deployments (except worker nodes)
-    if (isKubernetes && action !== "add_node" && !reservedIpId && ipv4Count < 1) {
+    if (isKubernetes && action !== "add_node" && !validatedReservedIpId && ipv4Count < 1) {
       return NextResponse.json({ error: "A Public IPv4 address is strictly required for Kubernetes Master Nodes." }, { status: 400 });
     }
     
-    if (vpcId) {
+    if (parsedVpcId) {
       const vpc = await prisma.vpcNetwork.findUnique({
-        where: { id: Number(vpcId) },
+        where: { id: parsedVpcId },
         include: { 
           vpsServices: { 
             where: { status: { notIn: ["TERMINATED", "TERMINATING"] } },
@@ -284,10 +350,22 @@ export async function POST(req: NextRequest) {
     }
 
 
-      // Security: Validate resource limits to prevent abuse
-      const safeCpu = Math.min(Math.max(Math.floor(Number(cpuCores) || 1), 1), 32);
-      const safeRam = Math.min(Math.max(Math.floor(Number(ramGb) || 1), 1), 128);
-      const safeDisk = Math.min(Math.max(Math.floor(Number(diskGb) || 10), 10), 2000);
+      // Security: Validate resource limits strictly to prevent negative/float/overflow tampering
+      const parsedCpu = Number(cpuCores);
+      const parsedRam = Number(ramGb);
+      const parsedDisk = Number(diskGb);
+      if (!Number.isSafeInteger(parsedCpu) || parsedCpu < 1 || parsedCpu > 32) {
+        return NextResponse.json({ error: "Invalid CPU cores (must be an integer between 1 and 32)." }, { status: 400 });
+      }
+      if (!Number.isSafeInteger(parsedRam) || parsedRam < 1 || parsedRam > 128) {
+        return NextResponse.json({ error: "Invalid RAM size (must be an integer between 1 and 128 GB)." }, { status: 400 });
+      }
+      if (!Number.isSafeInteger(parsedDisk) || parsedDisk < 10 || parsedDisk > 2000) {
+        return NextResponse.json({ error: "Invalid disk size (must be an integer between 10 and 2000 GB)." }, { status: 400 });
+      }
+      const safeCpu = parsedCpu;
+      const safeRam = parsedRam;
+      const safeDisk = parsedDisk;
       // safeBackup is already defined and validated earlier
 
       // Strictly enforce minimum system requirements for 1-Click Applications to avoid OOM kills and install failures
@@ -342,6 +420,9 @@ export async function POST(req: NextRequest) {
       // --- End Node Capacity Check ---
 
       const currentDiskPrice = diskType === "SSD" ? (pricing.diskSsd || pricing.disk || 0) : (pricing.disk || 0);
+      if (!Number.isSafeInteger(pricing.vcpu) || pricing.vcpu <= 0 || !Number.isSafeInteger(pricing.ram) || pricing.ram <= 0 || !Number.isSafeInteger(currentDiskPrice) || currentDiskPrice <= 0) {
+        return NextResponse.json({ error: "VPS compute/storage pricing is not configured by the administrator." }, { status: 503 });
+      }
       const diskCost = safeDisk * currentDiskPrice;
 
       // Continuous Resource Billing: All physical hypervisor resources (CPU, RAM, Disk, Backup, IPs, Bandwidth) remain dedicated and billed even when STOPPED.
@@ -413,8 +494,11 @@ export async function POST(req: NextRequest) {
 
           const freshUser = await tx.user.findUnique({
             where: { id: userId },
-            select: { balance: true }
+            select: { balance: true, isSuspended: true }
           });
+          if (!freshUser || (user.role !== "ADMIN" && freshUser.isSuspended)) {
+            throw new Error("USER_SUSPENDED");
+          }
 
           const commitmentCheck = await assertSufficientCommitmentBalance({
             userId,
@@ -452,7 +536,7 @@ export async function POST(req: NextRequest) {
 
           // SECURITY: Enforce full 730h minimum balance requirement atomically inside transaction
           const updateResult = await tx.user.updateMany({
-            where: { id: userId, balance: { gte: requiredBalance } },
+            where: { id: userId, ...(user.role !== "ADMIN" ? { isSuspended: false } : {}), balance: { gte: requiredBalance } },
             data: {
               ...(effectiveHourly > 0 ? { balance: { decrement: effectiveHourly } } : {})
             }
@@ -503,6 +587,9 @@ export async function POST(req: NextRequest) {
         if (txError instanceof VoucherValidationError) {
           return NextResponse.json({ error: txError.message, code: txError.code }, { status: txError.status });
         }
+        if (txError?.message === "USER_SUSPENDED") {
+          return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
+        }
         if (txError?.message?.startsWith("Insufficient account balance")) {
           return NextResponse.json({ error: txError.message }, { status: 400 });
         }
@@ -518,7 +605,7 @@ export async function POST(req: NextRequest) {
       // Trigger the provisioning via Job Queue (guaranteed persisted before HTTP response)
       await JobQueueService.enqueue('PROVISION_VPS', { 
         vpsId: vpsService.id, 
-        options: { ipv4Count, ipv6Count, reservedIpId, firewallRules, vpcId },
+        options: { ipv4Count, ipv6Count, reservedIpId: validatedReservedIpId, firewallRules, vpcId },
         userId,
         hourlyRate: finalHourlyRate,
         k3sClusterId,

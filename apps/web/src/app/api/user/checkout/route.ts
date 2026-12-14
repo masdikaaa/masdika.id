@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { decryptDeterministic } from "@/lib/encryption";
 import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-ip";
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
@@ -30,17 +32,47 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = auth.userId!;
+    const clientIp = getClientIp(req);
+    if (!(await checkRateLimit("CHECKOUT_ORDER", `${userId}:${clientIp}`, 10, 60))) {
+      return NextResponse.json({ error: "Too many checkout requests. Please wait a moment." }, { status: 429 });
+    }
+
+    const accountUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { isSuspended: true, suspendReason: true, role: true },
+    });
+    if (!accountUser || (accountUser.role !== "ADMIN" && accountUser.role !== "SUPER_ADMIN" && accountUser.isSuspended)) {
+      return NextResponse.json(
+        { error: accountUser?.suspendReason || "Your account is currently suspended." },
+        { status: 403 }
+      );
+    }
+
     const rawEmail = auth.user!.email || '';
     const decryptedEmailVal = decryptDeterministic(rawEmail);
     const userEmail = (decryptedEmailVal && decryptedEmailVal.includes('@')) ? decryptedEmailVal : (rawEmail.includes('@') ? rawEmail : 'customer@masdika.id');
     const rawName = auth.user!.name || '';
     const decryptedName = decryptDeterministic(rawName);
     const userName = decryptedName || rawName || 'Customer';
-    const { planId, paymentMethodCode, upgradeSubscriptionId, serviceName, voucherCode } = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+    const { planId: rawPlanId, paymentMethodCode, upgradeSubscriptionId: rawUpgradeSubId, serviceName, voucherCode } = body;
     const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
-    if (!planId || !paymentMethodCode) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    const planId = Number(rawPlanId);
+    if (!Number.isSafeInteger(planId) || planId <= 0 || !paymentMethodCode) {
+      return NextResponse.json({ error: "Invalid plan or missing required fields" }, { status: 400 });
+    }
+
+    let upgradeSubscriptionId: number | undefined = undefined;
+    if (rawUpgradeSubId !== undefined && rawUpgradeSubId !== null && rawUpgradeSubId !== "") {
+      const parsedSubId = Number(rawUpgradeSubId);
+      if (!Number.isSafeInteger(parsedSubId) || parsedSubId <= 0) {
+        return NextResponse.json({ error: "Invalid upgrade subscription identifier" }, { status: 400 });
+      }
+      upgradeSubscriptionId = parsedSubId;
     }
 
     const plan = await prisma.plan.findUnique({ where: { id: planId } });
@@ -120,11 +152,16 @@ export async function POST(req: NextRequest) {
         currentSub = null;
       }
       
-      // Prevent Downgrade on this specific subscription
-      if (currentSub && currentSub.status === 'ACTIVE' && plan.price < currentSub.plan.price) {
-        return NextResponse.json({ 
-          error: `You cannot downgrade to a cheaper plan while your current ${currentSub.plan.name} plan is active.` 
-        }, { status: 400 });
+      // Prevent cross-service swap, identical plan upgrade, or downgrade on active subscription
+      if (currentSub) {
+        if (plan.service !== currentSub.plan.service) {
+          return NextResponse.json({ error: "Cannot upgrade across different service categories." }, { status: 400 });
+        }
+        if (currentSub.status === 'ACTIVE' && (plan.id === currentSub.planId || plan.price <= currentSub.plan.price)) {
+          return NextResponse.json({ 
+            error: `You must choose a higher-tier plan than your active ${currentSub.plan.name} plan.` 
+          }, { status: 400 });
+        }
       }
     }
 
@@ -176,10 +213,11 @@ export async function POST(req: NextRequest) {
         let effectiveTotalAmount = totalAmount;
 
         if (cleanVoucherCode) {
+          const normalizedServiceType = plan.service === 'VPS' ? ('CLOUD_VPS' as const) : ('CDN' as const);
           redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
             code: cleanVoucherCode,
             userId,
-            serviceType: 'CDN',
+            serviceType: normalizedServiceType,
             planName: plan.name,
             baseMonthlyPrice: plan.price || Math.max(0, effectiveHourly * 730),
             baseHourlyRate: effectiveHourly,
@@ -195,8 +233,11 @@ export async function POST(req: NextRequest) {
         if (isBalancePayment) {
           const freshUser = await tx.user.findUnique({
             where: { id: userId },
-            select: { balance: true }
+            select: { balance: true, isSuspended: true, role: true }
           });
+          if (!freshUser || (freshUser.role !== 'ADMIN' && freshUser.role !== 'SUPER_ADMIN' && freshUser.isSuspended)) {
+            throw new Error("USER_SUSPENDED");
+          }
 
           const commitmentMonthly = Math.max(effectiveTotalAmount, effectiveHourly * 730, effectiveMonthly);
           const commitmentCheck = await assertSufficientCommitmentBalance({
@@ -233,7 +274,11 @@ export async function POST(req: NextRequest) {
         // Enforce 730h requiredBalance atomically inside transaction even when credit reduces totalAmount to 0!
         if (isBalancePayment) {
           const updateResult = await tx.user.updateMany({
-            where: { id: userId, balance: { gte: effectiveRequiredBalance } },
+            where: {
+              id: userId,
+              ...(accountUser.role !== 'ADMIN' && accountUser.role !== 'SUPER_ADMIN' ? { isSuspended: false } : {}),
+              balance: { gte: effectiveRequiredBalance }
+            },
             data: {
               ...(effectiveTotalAmount > 0 ? { balance: { decrement: effectiveTotalAmount } } : {})
             }
@@ -331,6 +376,9 @@ export async function POST(req: NextRequest) {
     } catch (txError: any) {
       if (txError instanceof VoucherValidationError) {
         return NextResponse.json({ error: txError.message, code: txError.code }, { status: txError.status });
+      }
+      if (txError?.message === "USER_SUSPENDED") {
+        return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
       }
       if (txError?.message?.startsWith("Insufficient account balance")) {
         return NextResponse.json({ error: txError.message }, { status: 400 });

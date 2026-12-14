@@ -124,6 +124,9 @@ export async function POST(req: NextRequest) {
     } = body;
     const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
+    if (billingMode !== undefined && billingMode !== null && typeof billingMode !== "string") {
+      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+    }
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "MONTHLY";
     if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
       return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
@@ -140,7 +143,10 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const typeNormalized = (appType || "").toLowerCase().trim();
+    if (typeof appType !== "string" || !appType.trim()) {
+      return NextResponse.json({ error: "Application type is required." }, { status: 400 });
+    }
+    const typeNormalized = appType.toLowerCase().trim();
     const catalogItem = getAppDefinition(typeNormalized);
     if (!catalogItem) {
       return NextResponse.json({
@@ -192,6 +198,7 @@ export async function POST(req: NextRequest) {
     let appRecord: any;
     let subdomain = "";
     let redeemedVoucherId: number | null = null;
+    let effectiveUpfrontPaid = 0;
     try {
       const txOutcome = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
@@ -224,13 +231,25 @@ export async function POST(req: NextRequest) {
           throw new Error(`ACCOUNT_SUSPENDED:${freshUser.suspendReason || "Your account is suspended."}`);
         }
 
-        await assertSufficientCommitmentBalance({
+        const commitmentCheck = await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
           newServiceMonthly: effectiveMonthly,
           serviceName: `Managed App (${catalogItem.name} - ${planCodeFinal})`,
           tx,
         });
+
+        const upfrontCharge = normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0;
+        if (upfrontCharge > 0) {
+          const minRequired = Math.max(commitmentCheck.requiredBalance, upfrontCharge);
+          const deducted = await tx.user.updateMany({
+            where: { id: user.id, isSuspended: false, balance: { gte: minRequired } },
+            data: { balance: { decrement: upfrontCharge } },
+          });
+          if (deducted.count === 0) {
+            throw new Error(`Insufficient account balance (minimum Rp ${minRequired.toLocaleString("id-ID")} required).`);
+          }
+        }
 
         let resolvedSubdomain = "";
         if (cleanSub) {
@@ -307,11 +326,12 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        return { created, resolvedSubdomain, voucherId: redeemedVoucher?.voucherId || null };
+        return { created, resolvedSubdomain, voucherId: redeemedVoucher?.voucherId || null, upfrontCharge };
       });
       appRecord = txOutcome.created;
       subdomain = txOutcome.resolvedSubdomain;
       redeemedVoucherId = txOutcome.voucherId;
+      effectiveUpfrontPaid = txOutcome.upfrontCharge;
     } catch (txErr: any) {
       releaseReservedAppPort(port);
       if (txErr instanceof VoucherValidationError) {
@@ -409,6 +429,12 @@ export async function POST(req: NextRequest) {
       await prisma.$transaction(async (tx) => {
         if (redeemedVoucherId) {
           await releaseRedeemedVoucherTx(tx, user.id, redeemedVoucherId);
+        }
+        if (effectiveUpfrontPaid > 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: effectiveUpfrontPaid } },
+          });
         }
         await tx.invoice.deleteMany({
           where: { userId: user.id, type: 'MANAGED_APP', details: { contains: `"appServiceId":${appRecord.id}` } },

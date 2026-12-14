@@ -5,7 +5,9 @@ import { assertSufficientCommitmentBalance, getUserServicesCommitment } from '@/
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
-import { WA_GATEWAY_PLANS, getWaDailyUsedCount, getWaGatewayRuntimeConfig, getWaPlanByIdOrName } from '@/lib/wa-gateway';
+import { WA_GATEWAY_PLANS, findStrictWaPlanByIdOrName, getWaDailyUsedCount, getWaGatewayRuntimeConfig } from '@/lib/wa-gateway';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/get-ip';
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
@@ -57,6 +59,11 @@ export async function POST(req: NextRequest) {
   if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   const user = authResult.user!;
 
+  const clientIp = getClientIp(req);
+  if (!(await checkRateLimit('WA_DEPLOY', `${user.id}:${clientIp}`, 5, 30))) {
+    return NextResponse.json({ error: 'Too many deployment requests. Please wait a moment.' }, { status: 429 });
+  }
+
   try {
     const cfg = await getWaGatewayRuntimeConfig();
     if (!cfg.configured) {
@@ -79,8 +86,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Service name must be at least 2 characters.' }, { status: 400 });
     }
 
-    const plan = getWaPlanByIdOrName(body.planId || body.planName);
-    const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    const rawPlanKey = body.planId ?? body.planName;
+    if (typeof rawPlanKey !== 'string' || !rawPlanKey.trim()) {
+      return NextResponse.json({ error: 'planId or planName is required.' }, { status: 400 });
+    }
+    const plan = findStrictWaPlanByIdOrName(rawPlanKey);
+    if (!plan) {
+      return NextResponse.json({ error: `Invalid WhatsApp Gateway plan '${rawPlanKey}'.` }, { status: 400 });
+    }
+
+    if (body.billingMode !== undefined && body.billingMode !== null && typeof body.billingMode !== 'string') {
+      return NextResponse.json({ error: 'Invalid billingMode. Allowed: PAYG, MONTHLY.' }, { status: 400 });
+    }
+    const billingModeRaw = typeof body.billingMode === 'string' ? body.billingMode.trim().toUpperCase() : 'PAYG';
+    if (!['PAYG', 'MONTHLY'].includes(billingModeRaw)) {
+      return NextResponse.json({ error: 'Invalid billingMode. Allowed: PAYG, MONTHLY.' }, { status: 400 });
+    }
+    const billingMode = billingModeRaw;
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const monthlyPrice = plan.monthlyPrice;
     const hourlyRate = plan.hourlyRate;
@@ -110,17 +132,20 @@ export async function POST(req: NextRequest) {
         effectiveUpfront = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
       }
 
-      const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+      const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true } });
+      if (!dbUserBal || (user.role !== 'ADMIN' && dbUserBal.isSuspended)) {
+        throw new Error('USER_SUSPENDED');
+      }
       await assertSufficientCommitmentBalance({
         userId: user.id,
-        userBalance: dbUserBal?.balance || 0,
+        userBalance: dbUserBal.balance || 0,
         newServiceMonthly: effectiveMonthly,
         serviceName: `WhatsApp OTP Gateway (${plan.name})`,
         tx,
       });
 
       const dec = await tx.user.updateMany({
-        where: { id: user.id, balance: { gte: effectiveUpfront } },
+        where: { id: user.id, ...(user.role !== 'ADMIN' ? { isSuspended: false } : {}), balance: { gte: effectiveUpfront } },
         data: {
           ...(effectiveUpfront > 0 ? { balance: { decrement: effectiveUpfront } } : {}),
         },

@@ -23,7 +23,7 @@ const {
     setting: { findUnique: vi.fn() },
     promoCode: { findUnique: vi.fn(), findMany: vi.fn() },
     promoRedemption: { count: vi.fn() },
-    invoice: { create: vi.fn(), update: vi.fn() },
+    invoice: { create: vi.fn(), update: vi.fn(), count: vi.fn().mockResolvedValue(0) },
     $transaction: vi.fn(),
   },
 }));

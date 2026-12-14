@@ -1,7 +1,10 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { assertSufficientCommitmentBalance } from '@/lib/billing-commitment';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/get-ip';
 import {
   getCustomerRustFSConfig,
   getCustomerBucketUsage,
@@ -88,9 +91,13 @@ export async function PATCH(
   }
   const user = authResult.user!;
   const { id } = await context.params;
-  const serviceId = parseInt(id, 10);
-  if (isNaN(serviceId)) {
+  const serviceId = Number(id);
+  if (!Number.isSafeInteger(serviceId) || serviceId <= 0) {
     return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
+  }
+
+  if (!(await checkRateLimit('OBJ_MODIFY', `${user.id}:${serviceId}:${getClientIp(req)}`, 10, 60))) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
   }
 
   const service = await prisma.objectStorageService.findFirst({
@@ -119,9 +126,12 @@ export async function PATCH(
   }
 
   if (body.storageGb !== undefined) {
-    const nextGb = parseInt(String(body.storageGb), 10);
-    if (!Number.isInteger(nextGb) || nextGb < 1 || nextGb > 1000) {
-      return NextResponse.json({ error: 'Storage capacity must be between 1 GB and 1,000 GB' }, { status: 400 });
+    const nextGb = Number(body.storageGb);
+    if (!Number.isSafeInteger(nextGb) || nextGb < 1 || nextGb > 1000) {
+      return NextResponse.json({ error: 'Storage capacity must be an integer between 1 GB and 1,000 GB' }, { status: 400 });
+    }
+    if (nextGb === service.storageGb && updates.name === undefined) {
+      return NextResponse.json({ error: 'New storage capacity is identical to the current capacity.' }, { status: 400 });
     }
 
     if (nextGb > service.storageGb) {
@@ -198,33 +208,134 @@ export async function PATCH(
     updates.monthlyPrice = nextMonthly;
     updates.hourlyRate = nextHourly;
 
+    let monthlyChargeAmount = 0;
+    let upgradeInvoiceId: number | null = null;
     try {
       const updated = await prisma.$transaction(async (tx) => {
-        if (nextMonthly > service.monthlyPrice) {
-          await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-          const freshUser = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
-          await assertSufficientCommitmentBalance({
+        await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+
+        const freshUser = await tx.user.findUnique({
+          where: { id: user.id },
+          select: { balance: true, isSuspended: true },
+        });
+        if (!freshUser || (user.role !== 'ADMIN' && freshUser.isSuspended)) {
+          throw new Error('ACCOUNT_SUSPENDED');
+        }
+
+        const freshService = await tx.objectStorageService.findFirst({
+          where: { id: service.id, userId: user.id },
+        });
+        if (!freshService || freshService.status === 'TERMINATED' || freshService.status === 'SUSPENDED') {
+          throw new Error('SERVICE_UNAVAILABLE');
+        }
+
+        const diffMonthly = Math.max(0, nextMonthly - freshService.monthlyPrice);
+        const txMonthlyCharge = freshService.billingMode === 'MONTHLY' && diffMonthly > 0 ? diffMonthly : 0;
+        monthlyChargeAmount = txMonthlyCharge;
+
+        if (diffMonthly > 0) {
+          const commitment = await assertSufficientCommitmentBalance({
             userId: user.id,
-            userBalance: freshUser?.balance || 0,
-            newServiceMonthly: nextMonthly - service.monthlyPrice,
-            serviceName: `Scale ${service.name} to ${nextGb} GB`,
+            userBalance: freshUser.balance || 0,
+            newServiceMonthly: diffMonthly,
+            serviceName: `Scale ${freshService.name} to ${nextGb} GB`,
             tx,
           });
+
+          if (txMonthlyCharge > 0) {
+            const minReq = Math.max(commitment.requiredBalance, txMonthlyCharge);
+            const debited = await tx.user.updateMany({
+              where: {
+                id: user.id,
+                ...(user.role !== 'ADMIN' ? { isSuspended: false } : {}),
+                balance: { gte: minReq },
+              },
+              data: { balance: { decrement: txMonthlyCharge } },
+            });
+            if (debited.count === 0) {
+              throw new Error(`Insufficient account balance (minimum Rp ${minReq.toLocaleString('id-ID')} required).`);
+            }
+
+            const upgInvNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+            const inv = await tx.invoice.create({
+              data: {
+                invoiceNumber: upgInvNo,
+                merchantOrderId: upgInvNo,
+                userId: user.id,
+                objectStorageServiceId: freshService.id,
+                amount: txMonthlyCharge,
+                status: 'PAID',
+                type: 'OBJECT_STORAGE',
+                paymentMethod: 'Account Balance',
+                reference: 'MONTHLY_UPGRADE',
+                paidAt: new Date(),
+                details: JSON.stringify({
+                  objectStorageServiceId: freshService.id,
+                  name: freshService.name,
+                  previousPlan: freshService.planName,
+                  planName: updates.planName,
+                  storageGb: nextGb,
+                  billingMode: 'MONTHLY',
+                }),
+              },
+            });
+            upgradeInvoiceId = inv.id;
+          }
         }
 
         return tx.objectStorageService.update({
           where: { id: service.id },
-          data: updates,
+          data: {
+            ...updates,
+            ...(txMonthlyCharge > 0 ? { accumulatedCost: { increment: txMonthlyCharge } } : {}),
+          },
         });
       });
 
       if (updates.storageGb !== undefined && service.buckets.length > 0) {
         const quotaBytes = updates.storageGb * 1024 * 1024 * 1024;
-        await Promise.all(service.buckets.map((b) => setCustomerBucketQuota(b.name, quotaBytes).catch(() => {})));
+        try {
+          await Promise.all(service.buckets.map((b) => setCustomerBucketQuota(b.name, quotaBytes)));
+        } catch (quotaErr: any) {
+          await prisma.$transaction(async (tx) => {
+            if (monthlyChargeAmount > 0) {
+              await tx.user.update({
+                where: { id: user.id },
+                data: { balance: { increment: monthlyChargeAmount } },
+              });
+            }
+            if (upgradeInvoiceId) {
+              await tx.invoice.update({
+                where: { id: upgradeInvoiceId },
+                data: { status: 'CANCELLED', reference: 'UPGRADE_ROLLBACK' },
+              });
+            }
+            await tx.objectStorageService.update({
+              where: { id: service.id },
+              data: {
+                storageGb: service.storageGb,
+                planName: service.planName,
+                monthlyPrice: service.monthlyPrice,
+                hourlyRate: service.hourlyRate,
+                ...(monthlyChargeAmount > 0 ? { accumulatedCost: { decrement: monthlyChargeAmount } } : {}),
+              },
+            });
+          }).catch(() => {});
+          return NextResponse.json(
+            { error: `Failed to apply storage quota on RustFS cluster: ${quotaErr?.message || 'Storage error'}` },
+            { status: 502 }
+          );
+        }
       }
 
       return NextResponse.json({ success: true, service: updated });
     } catch (balErr: any) {
+      if (balErr?.message === 'ACCOUNT_SUSPENDED') {
+        return NextResponse.json({ error: 'Your account is currently suspended.' }, { status: 403 });
+      }
+      if (balErr?.message === 'SERVICE_UNAVAILABLE') {
+        return NextResponse.json({ error: 'Object Storage service is unavailable.' }, { status: 409 });
+      }
       return NextResponse.json(
         { error: balErr?.message || 'Insufficient account balance for upgrade.' },
         { status: 400 }

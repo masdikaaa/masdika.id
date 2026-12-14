@@ -98,6 +98,9 @@ export async function POST(req: NextRequest) {
     } = body;
     const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
+    if (billingMode !== undefined && billingMode !== null && typeof billingMode !== "string") {
+      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+    }
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "PAYG";
     if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
       return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
@@ -114,7 +117,10 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const typeUpper = (type || "").toUpperCase();
+    if (typeof type !== "string" || !type.trim()) {
+      return NextResponse.json({ error: "Database engine type is required." }, { status: 400 });
+    }
+    const typeUpper = type.trim().toUpperCase();
     const allowedTypes = ["MYSQL", "MARIADB", "POSTGRES", "MONGODB", "REDIS"];
     if (!allowedTypes.includes(typeUpper)) {
       return NextResponse.json({ error: `Invalid database type. Allowed: ${allowedTypes.join(", ")}` }, { status: 400 });
@@ -128,8 +134,14 @@ export async function POST(req: NextRequest) {
       REDIS: ["7.0", "7.2"],
     };
     const validVersions = allowedVersions[typeUpper] || ["latest"];
-    const requestedVersion = String(version || "").trim();
-    const cleanVersion = validVersions.includes(requestedVersion) ? requestedVersion : validVersions[0];
+    if (version !== undefined && version !== null && typeof version !== "string" && typeof version !== "number") {
+      return NextResponse.json({ error: "Invalid database version format." }, { status: 400 });
+    }
+    const requestedVersion = version !== undefined && version !== null ? String(version).trim() : "";
+    if (requestedVersion && !validVersions.includes(requestedVersion)) {
+      return NextResponse.json({ error: `Invalid version for ${typeUpper}. Allowed: ${validVersions.join(", ")}` }, { status: 400 });
+    }
+    const cleanVersion = requestedVersion || validVersions[0];
 
     if (customDbName && typeof customDbName === "string" && customDbName.trim()) {
       const cleanDb = customDbName.trim();
@@ -263,8 +275,9 @@ export async function POST(req: NextRequest) {
 
     // 3. Serialize per-user commitment check, atomic upfront charge, and record creation to eliminate TOCTOU race conditions
     let dbRecord: any;
+    let redeemedVoucherId: number | null = null;
     try {
-      dbRecord = await prisma.$transaction(async (tx) => {
+      const txRes = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
 
         let redeemedVoucher: RedeemedVoucherResult | null = null;
@@ -308,6 +321,7 @@ export async function POST(req: NextRequest) {
         const balanceDeduct = await tx.user.updateMany({
           where: {
             id: user.id,
+            isSuspended: false,
             balance: { gte: commitmentCheck.requiredBalance },
           },
           data: {
@@ -370,8 +384,10 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        return createdDb;
+        return { createdDb, voucherId: redeemedVoucher?.voucherId || null };
       });
+      dbRecord = txRes.createdDb;
+      redeemedVoucherId = txRes.voucherId;
     } catch (txErr: any) {
       releaseReservedDbPort(port);
       if (txErr instanceof VoucherValidationError) {
@@ -494,13 +510,61 @@ export async function POST(req: NextRequest) {
           }
         } else {
           console.error(`[ManagedDB] Deploy failed for DB ${dbRecord.id}:`, deployRes.error);
-          await prisma.databaseService.update({
-            where: { id: dbRecord.id },
-            data: { status: "ERROR", suspendReason: deployRes.error || "Failed to launch Kubernetes pod" },
-          });
+          releaseReservedDbPort(dbRecord.port);
+          await prisma.$transaction(async (tx) => {
+            if (redeemedVoucherId) {
+              const { releaseRedeemedVoucherTx } = await import("@/lib/vouchers");
+              await releaseRedeemedVoucherTx(tx, dbRecord.userId, redeemedVoucherId).catch(() => {});
+            }
+            const upfrontToRefund = dbRecord.billingMode === "MONTHLY" ? dbRecord.monthlyPrice : dbRecord.hourlyRate;
+            if (upfrontToRefund > 0) {
+              await tx.user.update({
+                where: { id: dbRecord.userId },
+                data: { balance: { increment: upfrontToRefund } },
+              });
+            }
+            await tx.invoice.updateMany({
+              where: {
+                userId: dbRecord.userId,
+                databaseServiceId: dbRecord.id,
+                status: "PAID",
+              },
+              data: { status: "CANCELLED", reference: "DEPLOY_FAILED_REFUNDED" },
+            });
+            await tx.databaseService.update({
+              where: { id: dbRecord.id },
+              data: { status: "ERROR", suspendReason: deployRes.error || "Failed to launch Kubernetes pod" },
+            });
+          }).catch((rbErr) => console.error(`[ManagedDB] Rollback failed for DB ${dbRecord.id}:`, rbErr));
         }
       } catch (e: any) {
         console.error(`[ManagedDB] Deployment error for DB ${dbRecord.id}:`, e);
+        releaseReservedDbPort(dbRecord.port);
+        await prisma.$transaction(async (tx) => {
+          if (redeemedVoucherId) {
+            const { releaseRedeemedVoucherTx } = await import("@/lib/vouchers");
+            await releaseRedeemedVoucherTx(tx, dbRecord.userId, redeemedVoucherId).catch(() => {});
+          }
+          const upfrontToRefund = dbRecord.billingMode === "MONTHLY" ? dbRecord.monthlyPrice : dbRecord.hourlyRate;
+          if (upfrontToRefund > 0) {
+            await tx.user.update({
+              where: { id: dbRecord.userId },
+              data: { balance: { increment: upfrontToRefund } },
+            });
+          }
+          await tx.invoice.updateMany({
+            where: {
+              userId: dbRecord.userId,
+              databaseServiceId: dbRecord.id,
+              status: "PAID",
+            },
+            data: { status: "CANCELLED", reference: "DEPLOY_FAILED_REFUNDED" },
+          });
+          await tx.databaseService.update({
+            where: { id: dbRecord.id },
+            data: { status: "ERROR", suspendReason: e?.message || "Failed to launch Kubernetes pod" },
+          });
+        }).catch(() => {});
       }
     })();
 

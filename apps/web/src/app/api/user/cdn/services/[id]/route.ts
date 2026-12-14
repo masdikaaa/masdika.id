@@ -4,6 +4,8 @@ import { requireAuth } from '@/lib/auth-middleware';
 import { ensureDefaultCdnBucket } from '@/lib/cdn-bucket';
 import { ensureCdnPlansExist } from '@/lib/cdn-plans-server';
 import { assertSufficientCommitmentBalance } from '@/lib/billing-commitment';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/get-ip';
 import {
   deleteCustomerBucketCompletely,
   getCustomerRustFSConfig,
@@ -133,8 +135,14 @@ export async function PATCH(
 
   const userId = auth.userId!;
   const { id } = await context.params;
-  const subId = parseInt(id, 10);
-  if (isNaN(subId)) return NextResponse.json({ error: 'Invalid File CDN ID' }, { status: 400 });
+  const subId = Number(id);
+  if (!Number.isSafeInteger(subId) || subId <= 0) {
+    return NextResponse.json({ error: 'Invalid File CDN ID' }, { status: 400 });
+  }
+
+  if (!(await checkRateLimit('CDN_SERVICE_ACTION', `${userId}:${subId}:${getClientIp(req)}`, 10, 60))) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
+  }
 
   const body = await req.json().catch(() => ({}));
   const sub = await prisma.subscription.findFirst({
@@ -165,9 +173,12 @@ export async function PATCH(
       );
     }
 
-    const nextPlanId = parseInt(String(body.planId), 10);
-    if (isNaN(nextPlanId)) {
+    const nextPlanId = Number(body.planId);
+    if (!Number.isSafeInteger(nextPlanId) || nextPlanId <= 0) {
       return NextResponse.json({ error: 'Invalid target plan ID' }, { status: 400 });
+    }
+    if (nextPlanId === sub.planId && updateData.name === undefined) {
+      return NextResponse.json({ error: 'Selected plan is already active.' }, { status: 400 });
     }
 
     await ensureCdnPlansExist();
@@ -225,19 +236,35 @@ export async function PATCH(
 
     try {
       const updated = await prisma.$transaction(async (tx) => {
-        if (nextMonthly > currentMonthly) {
-          await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
-          const freshUser = await tx.user.findUnique({ where: { id: userId }, select: { balance: true } });
+        await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+        const freshUser = await tx.user.findUnique({
+          where: { id: userId },
+          select: { balance: true, isSuspended: true, role: true },
+        });
+        if (!freshUser || (freshUser.role !== 'ADMIN' && freshUser.role !== 'SUPER_ADMIN' && freshUser.isSuspended)) {
+          throw new Error('ACCOUNT_SUSPENDED');
+        }
+
+        const freshSub = await tx.subscription.findFirst({
+          where: { id: sub.id, userId, status: 'ACTIVE', plan: { service: 'CDN' } },
+          include: { plan: true },
+        });
+        if (!freshSub) {
+          throw new Error('SUBSCRIPTION_UNAVAILABLE');
+        }
+
+        const txCurrentMonthly = freshSub.lockedPrice || freshSub.plan?.price || 0;
+        if (nextMonthly > txCurrentMonthly) {
           await assertSufficientCommitmentBalance({
             userId,
-            userBalance: freshUser?.balance || 0,
-            newServiceMonthly: nextMonthly - currentMonthly,
-            serviceName: `Upgrade ${sub.name || 'File CDN'} to ${targetPlan.name}`,
+            userBalance: freshUser.balance || 0,
+            newServiceMonthly: nextMonthly - txCurrentMonthly,
+            serviceName: `Upgrade ${freshSub.name || 'File CDN'} to ${targetPlan.name}`,
             tx,
           });
         }
         return tx.subscription.update({
-          where: { id: sub.id },
+          where: { id: freshSub.id },
           data: updateData,
           include: { plan: true },
         });
@@ -255,6 +282,12 @@ export async function PATCH(
         planName: updated.plan?.name,
       });
     } catch (balErr: any) {
+      if (balErr?.message === 'ACCOUNT_SUSPENDED') {
+        return NextResponse.json({ error: 'Your account is currently suspended.' }, { status: 403 });
+      }
+      if (balErr?.message === 'SUBSCRIPTION_UNAVAILABLE') {
+        return NextResponse.json({ error: 'File CDN subscription is no longer active.' }, { status: 409 });
+      }
       return NextResponse.json(
         { error: balErr?.message || 'Insufficient account balance for upgrade.' },
         { status: 400 }
@@ -281,7 +314,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAuth({ allowedRoles: ['ADMIN', 'USER'] });
@@ -289,17 +322,31 @@ export async function DELETE(
 
   const userId = auth.userId!;
   const { id } = await context.params;
-  const subId = parseInt(id, 10);
-  if (isNaN(subId)) return NextResponse.json({ error: 'Invalid File CDN ID' }, { status: 400 });
+  const subId = Number(id);
+  if (!Number.isSafeInteger(subId) || subId <= 0) {
+    return NextResponse.json({ error: 'Invalid File CDN ID' }, { status: 400 });
+  }
+
+  if (!(await checkRateLimit('CDN_SERVICE_ACTION', `${userId}:${subId}:${getClientIp(req)}`, 10, 60))) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
+  }
 
   const sub = await prisma.subscription.findFirst({
-    where: { id: subId, userId, plan: { service: 'CDN' } },
+    where: { id: subId, userId, status: { notIn: ['TERMINATED', 'TERMINATING'] }, plan: { service: 'CDN' } },
     include: {
       plan: true,
       user: { select: { email: true, name: true } },
     },
   });
   if (!sub) return NextResponse.json({ error: 'File CDN service not found' }, { status: 404 });
+
+  const lock = await prisma.subscription.updateMany({
+    where: { id: sub.id, userId, status: { notIn: ['TERMINATED', 'TERMINATING'] } },
+    data: { status: 'TERMINATING' },
+  });
+  if (lock.count === 0) {
+    return NextResponse.json({ error: 'File CDN termination is already in progress.' }, { status: 409 });
+  }
 
   const { cleanupSubscriptionCdnResources } = await import('@/lib/cdn-bucket');
   await cleanupSubscriptionCdnResources(sub.id, userId);

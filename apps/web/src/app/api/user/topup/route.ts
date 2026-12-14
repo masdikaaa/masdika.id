@@ -6,6 +6,8 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { createDuitkuTransaction } from "@/lib/duitku";
 import { buildPaymentReturnUrl, resolveTrustedRequestOrigin } from "@/lib/request-origin";
 import { sendCustomerInvoiceEmail } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-ip";
 
 const MAX_WALLET_BALANCE = 2_000_000_000;
 
@@ -23,6 +25,21 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = auth.userId!;
+    if (!(await checkRateLimit('TOPUP_CREATE', `${userId}:${getClientIp(req)}`, 10, 60))) {
+      return NextResponse.json({ error: "Too many top-up requests. Please wait a moment." }, { status: 429 });
+    }
+
+    const freshUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { balance: true, isSuspended: true, suspendReason: true, role: true },
+    });
+    if (!freshUser) {
+      return NextResponse.json({ error: "Account not found" }, { status: 404 });
+    }
+    if (freshUser.role !== 'ADMIN' && freshUser.role !== 'SUPER_ADMIN' && freshUser.isSuspended) {
+      return NextResponse.json({ error: freshUser.suspendReason || "Your account is currently suspended." }, { status: 403 });
+    }
+
     const rawEmail = auth.user!.email || '';
     const decryptedEmailVal = decryptDeterministic(rawEmail);
     const userEmail = (decryptedEmailVal && decryptedEmailVal.includes('@')) ? decryptedEmailVal : (rawEmail.includes('@') ? rawEmail : 'customer@masdika.id');
@@ -30,7 +47,10 @@ export async function POST(req: NextRequest) {
     const decryptedName = decryptDeterministic(rawName);
     const userName = decryptedName || rawName || 'Customer';
     
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     
     const amount = Number(body.amount);
     const paymentMethodCode = body.paymentMethodCode;
@@ -54,8 +74,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid amount. Minimum top up is Rp 10.000 and max is Rp 50.000.000 (must be an integer)" }, { status: 400 });
     }
 
-    if ((auth.user!.balance || 0) + amount > MAX_WALLET_BALANCE) {
+    if ((freshUser.balance || 0) + amount > MAX_WALLET_BALANCE) {
       return NextResponse.json({ error: "Maximum wallet balance limit (Rp 2.000.000.000) exceeded." }, { status: 400 });
+    }
+
+    const openPendingTopups = await prisma.invoice.count({
+      where: {
+        userId,
+        type: 'TOP_UP',
+        status: 'PENDING',
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    });
+    if (openPendingTopups >= 15) {
+      return NextResponse.json({ error: "Too many unpaid pending top-up invoices. Please complete or wait for existing invoices to expire." }, { status: 429 });
     }
 
     if (!paymentMethodCode || typeof paymentMethodCode !== 'string') {

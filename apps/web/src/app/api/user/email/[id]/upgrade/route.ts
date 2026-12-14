@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -52,8 +53,8 @@ export async function POST(
 
     // 3. IDOR Protection: Email Service lookup & ownership verification
     const { id: serviceIdStr } = await props.params;
-    const serviceId = parseInt(serviceIdStr, 10);
-    if (isNaN(serviceId) || serviceId <= 0) {
+    const serviceId = Number(serviceIdStr);
+    if (!Number.isSafeInteger(serviceId) || serviceId <= 0) {
       return NextResponse.json({ error: "Invalid email service ID" }, { status: 400 });
     }
 
@@ -101,7 +102,7 @@ export async function POST(
       );
     }
 
-    // Check if new specs are identical to current specs
+    // Check if new specs are identical or downgrade
     if (emailService.planName.toLowerCase() === targetPlan.name.toLowerCase()) {
       return NextResponse.json(
         { error: "Your service is already on this plan." },
@@ -109,11 +110,21 @@ export async function POST(
       );
     }
 
+    const monthlyPrice = targetPlan.price;
+    const hourlyRate = targetPlan.hourlyPrice;
+    const currentMonthlyPreCheck = emailService.monthlyPrice || Math.round((emailService.hourlyRate || 0) * 720);
+    const currentStorageGb = Number(emailService.storageGb || 0.5);
+    const targetStorageGb = Number(targetPlan.limits.storageGb || 1);
+    if (targetStorageGb < currentStorageGb || monthlyPrice < currentMonthlyPreCheck) {
+      return NextResponse.json(
+        { error: "Downgrading email service tier is not allowed." },
+        { status: 400 }
+      );
+    }
+
     // 5. Pre-Flight Email Cluster Capacity Check (Smart capacity protection)
     const { getEmailClusterCapacity } = await import("@/lib/kumo-mail");
     const clusterCapacity = await getEmailClusterCapacity();
-    const currentStorageGb = Number(emailService.storageGb || 0.5);
-    const targetStorageGb = Number(targetPlan.limits.storageGb || 1);
     const additionalStorageGb = Math.max(0, targetStorageGb - currentStorageGb);
 
     if (!clusterCapacity.available) {
@@ -138,41 +149,126 @@ export async function POST(
       );
     }
 
-    // 6. Pricing & Balance Commitment Check
-    const monthlyPrice = targetPlan.price;
-    const hourlyRate = targetPlan.hourlyPrice;
-    const currentMonthly = emailService.monthlyPrice || Math.round((emailService.hourlyRate || 0) * 720);
-    const diffMonthly = monthlyPrice - currentMonthly;
+    // 6. Atomic Transaction: Lock owner, re-read freshService, enforce commitment & debit MONTHLY upgrade diff, and update DB
+    const ownerId = emailService.userId;
+    const shortfallState = { requiredBalance: 0, currentBalance: 0, shortfall: 0 };
+    let updatedService: any;
+    try {
+      updatedService = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${ownerId} FOR UPDATE`;
 
-    if (diffMonthly > 0) {
-      const commitment = await getUserServicesCommitment(user.id);
-      const requiredBalance = commitment.totalMonthly - currentMonthly + monthlyPrice;
+        const freshOwner = await tx.user.findUnique({
+          where: { id: ownerId },
+          select: { balance: true, isSuspended: true },
+        });
+        if (!freshOwner || (user.role !== "ADMIN" && freshOwner.isSuspended)) {
+          throw new Error("USER_SUSPENDED");
+        }
 
-      if (user.balance < requiredBalance) {
+        const freshSvc = await tx.emailService.findUnique({ where: { id: emailService.id } });
+        if (!freshSvc || ["PROVISIONING", "TERMINATED", "SUSPENDED"].includes(freshSvc.status)) {
+          throw new Error("SERVICE_LOCKED");
+        }
+
+        const freshStorageGb = Number(freshSvc.storageGb || 0.5);
+        const currentMonthly = freshSvc.monthlyPrice || Math.round((freshSvc.hourlyRate || 0) * 720);
+        if (targetStorageGb < freshStorageGb || monthlyPrice < currentMonthly) {
+          throw new Error("INVALID_DOWNGRADE");
+        }
+
+        const diffMonthly = Math.max(0, monthlyPrice - currentMonthly);
+        const txMonthlyCharge = freshSvc.billingMode === "MONTHLY" && diffMonthly > 0 ? diffMonthly : 0;
+
+        if (diffMonthly > 0) {
+          const commitment = await getUserServicesCommitment(ownerId, tx);
+          const requiredBalance = Math.max(commitment.totalMonthly - currentMonthly + monthlyPrice, txMonthlyCharge);
+          if (freshOwner.balance < requiredBalance) {
+            shortfallState.requiredBalance = requiredBalance;
+            shortfallState.currentBalance = freshOwner.balance;
+            shortfallState.shortfall = requiredBalance - freshOwner.balance;
+            throw new Error("INSUFFICIENT_COMMITMENT");
+          }
+
+          if (txMonthlyCharge > 0) {
+            const debited = await tx.user.updateMany({
+              where: {
+                id: ownerId,
+                ...(user.role !== "ADMIN" ? { isSuspended: false } : {}),
+                balance: { gte: requiredBalance },
+              },
+              data: { balance: { decrement: txMonthlyCharge } },
+            });
+            if (debited.count === 0) {
+              shortfallState.requiredBalance = requiredBalance;
+              shortfallState.currentBalance = freshOwner.balance;
+              shortfallState.shortfall = requiredBalance - freshOwner.balance;
+              throw new Error("INSUFFICIENT_COMMITMENT");
+            }
+
+            const upgInvNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+            await tx.invoice.create({
+              data: {
+                invoiceNumber: upgInvNo,
+                merchantOrderId: upgInvNo,
+                userId: ownerId,
+                emailServiceId: freshSvc.id,
+                amount: txMonthlyCharge,
+                status: "PAID",
+                type: "EMAIL_SMTP",
+                paymentMethod: "Account Balance",
+                reference: "MONTHLY_UPGRADE",
+                paidAt: new Date(),
+                details: JSON.stringify({
+                  emailServiceId: freshSvc.id,
+                  name: freshSvc.name,
+                  previousPlan: freshSvc.planName,
+                  planName: targetPlan.name,
+                  storageGb: targetPlan.limits.storageGb,
+                  billingMode: "MONTHLY",
+                }),
+              },
+            });
+          }
+        }
+
+        return await tx.emailService.update({
+          where: { id: freshSvc.id },
+          data: {
+            planName: targetPlan.name,
+            storageGb: targetPlan.limits.storageGb,
+            storageMb: targetPlan.limits.storageMb,
+            maxDomains: targetPlan.limits.maxDomains,
+            maxMailboxes: targetPlan.limits.maxMailboxes,
+            dailySendLimit: targetPlan.limits.dailySendLimit,
+            monthlyPrice,
+            hourlyRate,
+            ...(txMonthlyCharge > 0 ? { accumulatedCost: { increment: txMonthlyCharge } } : {}),
+          },
+        });
+      });
+    } catch (txErr: any) {
+      if (txErr?.message === "USER_SUSPENDED") {
+        return NextResponse.json({ error: "Account is currently suspended." }, { status: 403 });
+      }
+      if (txErr?.message === "INVALID_DOWNGRADE") {
+        return NextResponse.json({ error: "Downgrading email service tier is not allowed." }, { status: 400 });
+      }
+      if (txErr?.message === "SERVICE_LOCKED") {
+        return NextResponse.json({ error: "Email service is currently busy or unavailable for upgrade." }, { status: 409 });
+      }
+      if (txErr?.message === "INSUFFICIENT_COMMITMENT") {
         return NextResponse.json(
           {
-            error: `Insufficient account balance for this upgrade. Upgrading to ${targetPlan.name} requires an account balance of at least Rp ${requiredBalance.toLocaleString("id-ID")} to cover your monthly commitment, but your balance is Rp ${user.balance.toLocaleString("id-ID")}. Please top up your balance.`,
-            requiredBalance,
-            currentBalance: user.balance,
-            shortfall: requiredBalance - user.balance,
+            error: `Insufficient account balance for this upgrade. Upgrading to ${targetPlan.name} requires an account balance of at least Rp ${shortfallState.requiredBalance.toLocaleString("id-ID")} to cover your monthly commitment, but your balance is Rp ${shortfallState.currentBalance.toLocaleString("id-ID")}. Please top up your balance.`,
+            requiredBalance: shortfallState.requiredBalance,
+            currentBalance: shortfallState.currentBalance,
+            shortfall: shortfallState.shortfall,
           },
           { status: 400 }
         );
       }
+      throw txErr;
     }
-
-    // 6. Zero-Data-Loss Plan Upgrade (In-place database quota & plan metadata bump)
-    const updatedService = await prisma.emailService.update({
-      where: { id: emailService.id },
-      data: {
-        planName: targetPlan.name,
-        storageGb: targetPlan.limits.storageGb,
-        storageMb: targetPlan.limits.storageMb,
-        dailySendLimit: targetPlan.limits.dailySendLimit,
-        monthlyPrice,
-        hourlyRate,
-      },
-    });
 
     // Sync all existing mailboxes under this service to the new shared pool quota
     const existingMailboxes = await prisma.emailMailbox.findMany({

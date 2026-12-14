@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { sendAdminNotificationEmail } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-ip";
 
 function escapeHtml(val: string): string {
   return val
@@ -25,7 +27,14 @@ export async function POST(req: NextRequest) {
     const userId = auth.userId!;
     const user = auth.user!;
 
-    const body = await req.json();
+    if (!(await checkRateLimit("AFFILIATE_WITHDRAW", `${userId}:${getClientIp(req)}`, 5, 60))) {
+      return NextResponse.json({ error: "Too many withdrawal requests. Please wait a minute." }, { status: 429 });
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     const { amount, bankName, accountNumber, accountName } = body;
 
     const withdrawAmount = Number(amount);
@@ -48,8 +57,20 @@ export async function POST(req: NextRequest) {
 
     // Atomic transaction for withdrawal
     const result = await prisma.$transaction(async (tx) => {
+      const freshUser = await tx.user.findUnique({
+        where: { id: userId },
+        select: { isSuspended: true, role: true },
+      });
+      if (!freshUser || (freshUser.role !== "ADMIN" && freshUser.role !== "SUPER_ADMIN" && freshUser.isSuspended)) {
+        throw new Error("ACCOUNT_SUSPENDED");
+      }
+
       const updateResult = await tx.user.updateMany({
-        where: { id: userId, affiliateBalance: { gte: withdrawAmount } },
+        where: {
+          id: userId,
+          ...(freshUser.role !== "ADMIN" && freshUser.role !== "SUPER_ADMIN" ? { isSuspended: false } : {}),
+          affiliateBalance: { gte: withdrawAmount },
+        },
         data: { affiliateBalance: { decrement: withdrawAmount } }
       });
 
@@ -85,6 +106,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, request: result });
 
   } catch (error: any) {
+    if (error?.message === "ACCOUNT_SUSPENDED") {
+      return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
+    }
     if (error?.message === "INSUFFICIENT_AFFILIATE_BALANCE") {
       return NextResponse.json({ error: "Insufficient affiliate balance" }, { status: 400 });
     }

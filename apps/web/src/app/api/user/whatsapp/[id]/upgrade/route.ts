@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
@@ -95,9 +96,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
       const owner = await tx.user.findUnique({
         where: { id: ownerId },
-        select: { balance: true },
+        select: { balance: true, isSuspended: true },
       });
       if (!owner) throw new Error('NOT_FOUND');
+      if (user.role !== 'ADMIN' && owner.isSuspended) {
+        throw new Error('BAD_REQUEST:Your account is currently suspended.');
+      }
 
       if (diffMonthly > 0) {
         const commitment = await getUserServicesCommitment(ownerId, tx);
@@ -119,7 +123,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
       if (extraCharge > 0) {
         const dec = await tx.user.updateMany({
-          where: { id: ownerId, balance: { gte: extraCharge } },
+          where: { id: ownerId, ...(user.role !== 'ADMIN' ? { isSuspended: false } : {}), balance: { gte: extraCharge } },
           data: { balance: { decrement: extraCharge } },
         });
         if (dec.count === 0) throw new Error('INSUFFICIENT_BALANCE');
@@ -133,13 +137,36 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
           dailySendLimit: targetPlan.dailySendLimit,
           monthlyPrice,
           hourlyRate,
-          ...(waService.billingMode !== 'MONTHLY' && extraCharge > 0
-            ? { accumulatedCost: { increment: extraCharge } }
-            : {}),
+          ...(extraCharge > 0 ? { accumulatedCost: { increment: extraCharge } } : {}),
         },
       });
 
-      if (waService.billingMode !== 'MONTHLY' && extraCharge > 0) {
+      if (waService.billingMode === 'MONTHLY' && extraCharge > 0) {
+        const upgInvNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+        await tx.invoice.create({
+          data: {
+            invoiceNumber: upgInvNo,
+            merchantOrderId: upgInvNo,
+            userId: ownerId,
+            whatsappServiceId: waService.id,
+            amount: extraCharge,
+            status: 'PAID',
+            type: 'WHATSAPP_OTP',
+            paymentMethod: 'Account Balance',
+            reference: 'MONTHLY_UPGRADE',
+            paidAt: new Date(),
+            details: JSON.stringify({
+              whatsappServiceId: waService.id,
+              name: waService.name,
+              previousPlan: waService.planName,
+              planName: targetPlan.name,
+              maxDevices: targetPlan.maxDevices,
+              dailySendLimit: targetPlan.dailySendLimit,
+              billingMode: 'MONTHLY',
+            }),
+          },
+        });
+      } else if (waService.billingMode !== 'MONTHLY' && extraCharge > 0) {
         await upsertPaygRunningInvoice(tx, {
           userId: ownerId,
           type: 'WHATSAPP_OTP',

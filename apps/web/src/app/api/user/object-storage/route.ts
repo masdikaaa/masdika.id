@@ -148,14 +148,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const storageGb = parseInt(String(body.storageGb), 10);
-    if (!Number.isInteger(storageGb) || storageGb < 1 || storageGb > 1000) {
-      return NextResponse.json({ error: 'Storage capacity must be between 1 GB and 1,000 GB.' }, { status: 400 });
+    const parsedStorage = Number(body.storageGb);
+    if (!Number.isSafeInteger(parsedStorage) || parsedStorage < 1 || parsedStorage > 1000) {
+      return NextResponse.json({ error: 'Storage capacity must be an integer between 1 GB and 1,000 GB.' }, { status: 400 });
     }
+    const storageGb = parsedStorage;
 
-    const billingMode = typeof body.billingMode === 'string' && body.billingMode.toUpperCase() === 'MONTHLY'
-      ? 'MONTHLY'
-      : 'PAYG';
+    if (body.billingMode !== undefined && body.billingMode !== null && typeof body.billingMode !== 'string') {
+      return NextResponse.json({ error: 'Invalid billing mode format.' }, { status: 400 });
+    }
+    const billingModeRaw = typeof body.billingMode === 'string' ? body.billingMode.trim().toUpperCase() : 'PAYG';
+    if (!['PAYG', 'MONTHLY'].includes(billingModeRaw)) {
+      return NextResponse.json({ error: 'Invalid billing mode. Allowed: PAYG, MONTHLY.' }, { status: 400 });
+    }
+    const billingMode = billingModeRaw;
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
 
     const isObjEnabled = await isServiceEnabled('object_storage_enabled');
@@ -200,6 +206,13 @@ export async function POST(req: NextRequest) {
         return false;
       }
     });
+
+    if (dbPlans.length > 0 && !matchedPlan) {
+      return NextResponse.json(
+        { error: 'Selected storage capacity does not match an active official Object Storage plan.' },
+        { status: 400 }
+      );
+    }
 
     const monthlyPrice = matchedPlan ? matchedPlan.price : storageGb * Math.max(cfg.ratePerGbMonthly, 2000);
     const hourlyRate = matchedPlan
@@ -252,7 +265,11 @@ export async function POST(req: NextRequest) {
         });
 
         const deduct = await tx.user.updateMany({
-          where: { id: user.id, balance: { gte: commitmentCheck.requiredBalance } },
+          where: {
+            id: user.id,
+            ...(user.role !== 'ADMIN' ? { isSuspended: false } : {}),
+            balance: { gte: commitmentCheck.requiredBalance },
+          },
           data: {
             ...(txUpfront > 0 ? { balance: { decrement: txUpfront } } : {}),
           },

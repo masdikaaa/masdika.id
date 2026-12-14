@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -5,7 +6,7 @@ import {
   scaleDatabase,
   checkDatabaseClusterCapacity,
 } from "@/lib/k8s-database";
-import { OFFICIAL_DATABASE_PLANS } from "@/lib/database-plans";
+import { OFFICIAL_DATABASE_PLANS, parseStrictStorageGb } from "@/lib/database-plans";
 import { getUserServicesCommitment } from "@/lib/billing-commitment";
 import { getClientIp } from "@/lib/get-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -115,19 +116,14 @@ export async function POST(
       (targetPlan.limits.ram.toLowerCase().includes("gb") ? 1024 : 1);
     const isShared = targetPlan.limits.shared;
 
-    // 5. Strict Storage Validation (Integer, Min currentStorage, Max 20 GB, No Shrink)
+    // 5. Strict Storage Validation (Integer, Min currentStorage, Max 20 GB, No Shrink, No float truncation)
     const currentStorage = Math.max(1, Math.min(20, Math.round(db.storageGb || 1)));
-    const requestedStorage = typeof storageGb === "number"
-      ? storageGb
-      : typeof storageGb === "string"
-      ? parseInt(storageGb, 10)
-      : currentStorage;
+    const requestedStorage =
+      storageGb === undefined || storageGb === null
+        ? currentStorage
+        : parseStrictStorageGb(storageGb, currentStorage, currentStorage, 20);
 
-    if (
-      !Number.isInteger(requestedStorage) ||
-      requestedStorage < currentStorage ||
-      requestedStorage > 20
-    ) {
+    if (requestedStorage === null || requestedStorage < currentStorage || requestedStorage > 20) {
       return NextResponse.json(
         {
           error: `Storage capacity must be an integer between ${currentStorage} GB and 20 GB. Storage cannot be decreased.`,
@@ -138,13 +134,18 @@ export async function POST(
 
     const newStorageGb = requestedStorage;
 
-    // 6. Server-side Pricing Calculation (Tamper-proof: client cannot send prices)
+    // 6. Server-side Pricing Calculation (Tamper-proof: client cannot send prices; preserves extension/setting rate)
     let monthlyPrice = 10000;
     let hourlyRate = 14;
     let effectivePlanName = targetPlan.name;
 
     if (isShared) {
-      monthlyPrice = newStorageGb * 10000;
+      const rateSetting = await prisma.setting.findUnique({ where: { key: "database_shared_rate_per_gb" } });
+      const configuredRate = Math.max(10000, Number(rateSetting?.value) || 10000);
+      const currentMonthlyRef = db.monthlyPrice || Math.round((db.hourlyRate || 0) * 720);
+      const existingRatePerGb = currentStorage > 0 ? Math.max(10000, Math.round(currentMonthlyRef / currentStorage)) : 10000;
+      const effectiveRatePerGb = Math.max(configuredRate, existingRatePerGb);
+      monthlyPrice = newStorageGb * effectiveRatePerGb;
       hourlyRate = Math.max(1, Math.ceil(monthlyPrice / 720));
       effectivePlanName = newStorageGb > 1 ? `Shared Database (${newStorageGb} GB)` : "Shared Database";
     } else {
@@ -154,7 +155,18 @@ export async function POST(
       effectivePlanName = `${targetPlan.name} (${newStorageGb} GB)`;
     }
 
-    // 7. Check if new specs are identical to current specs (Prevent redundant restarts)
+    // 7. Reject compute/price downgrades and identical specifications
+    if (
+      cpuShares < db.cpuShares ||
+      memoryMb < db.memoryMb ||
+      monthlyPrice < (db.monthlyPrice || Math.round((db.hourlyRate || 0) * 720))
+    ) {
+      return NextResponse.json(
+        { error: "Downgrading compute tier or monthly plan price is not allowed." },
+        { status: 400 }
+      );
+    }
+
     const isPlanSame =
       db.planName?.toLowerCase().startsWith(targetPlan.name.toLowerCase()) ||
       (isShared && db.planName?.toLowerCase().includes("shared"));
@@ -190,9 +202,11 @@ export async function POST(
       }
     }
 
-    // 9 & 10. Serialize commitment check + Atomic Concurrency Lock (Prevents parallel race condition scaling)
-    const currentDbMonthly = db.monthlyPrice || Math.round((db.hourlyRate || 0) * 720);
-    const diffMonthly = monthlyPrice - currentDbMonthly;
+    // 9 & 10. Serialize commitment check + Atomic Concurrency Lock + MONTHLY upgrade diff charge
+    let currentDbMonthly = db.monthlyPrice || Math.round((db.hourlyRate || 0) * 720);
+    let previousStatus = db.status;
+    let monthlyChargeAmount = 0;
+    let upgradeInvoiceId: number | null = null;
     const shortfallState: { requiredBalance: number; shortfall: number; currentBalance: number } = {
       requiredBalance: 0,
       shortfall: 0,
@@ -211,15 +225,76 @@ export async function POST(
           throw new Error("USER_SUSPENDED");
         }
 
-        if (diffMonthly > 0) {
+        const freshDb = await tx.databaseService.findUnique({
+          where: { id: db.id },
+        });
+        if (!freshDb || ["PROVISIONING", "TERMINATED", "SUSPENDED"].includes(freshDb.status)) {
+          throw new Error("DB_LOCKED");
+        }
+
+        const freshCurrentStorage = Math.max(1, Math.min(20, Math.round(freshDb.storageGb || 1)));
+        if (
+          cpuShares < freshDb.cpuShares ||
+          memoryMb < freshDb.memoryMb ||
+          newStorageGb < freshCurrentStorage ||
+          monthlyPrice < (freshDb.monthlyPrice || 0)
+        ) {
+          throw new Error("INVALID_DOWNGRADE");
+        }
+
+        previousStatus = freshDb.status;
+        currentDbMonthly = freshDb.monthlyPrice || Math.round((freshDb.hourlyRate || 0) * 720);
+        const txDiffMonthly = Math.max(0, monthlyPrice - currentDbMonthly);
+        const txMonthlyCharge = freshDb.billingMode === "MONTHLY" && txDiffMonthly > 0 ? txDiffMonthly : 0;
+        monthlyChargeAmount = txMonthlyCharge;
+
+        if (txDiffMonthly > 0) {
           const commitment = await getUserServicesCommitment(user.id, tx);
-          const requiredBalance = commitment.totalMonthly - currentDbMonthly + monthlyPrice;
+          const requiredBalance = Math.max(commitment.totalMonthly - currentDbMonthly + monthlyPrice, txMonthlyCharge);
 
           if (freshUser.balance < requiredBalance) {
             shortfallState.requiredBalance = requiredBalance;
             shortfallState.shortfall = requiredBalance - freshUser.balance;
             shortfallState.currentBalance = freshUser.balance;
             throw new Error("INSUFFICIENT_COMMITMENT");
+          }
+
+          if (txMonthlyCharge > 0) {
+            const debited = await tx.user.updateMany({
+              where: { id: user.id, isSuspended: false, balance: { gte: requiredBalance } },
+              data: { balance: { decrement: txMonthlyCharge } },
+            });
+            if (debited.count === 0) {
+              shortfallState.requiredBalance = requiredBalance;
+              shortfallState.shortfall = requiredBalance - freshUser.balance;
+              shortfallState.currentBalance = freshUser.balance;
+              throw new Error("INSUFFICIENT_COMMITMENT");
+            }
+
+            const upgInvNo = `INV-UPG-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+            const inv = await tx.invoice.create({
+              data: {
+                invoiceNumber: upgInvNo,
+                merchantOrderId: upgInvNo,
+                userId: user.id,
+                databaseServiceId: freshDb.id,
+                amount: txMonthlyCharge,
+                status: "PAID",
+                type: "MANAGED_DB",
+                paymentMethod: "Account Balance",
+                reference: "MONTHLY_UPGRADE",
+                paidAt: new Date(),
+                details: JSON.stringify({
+                  databaseServiceId: freshDb.id,
+                  name: freshDb.name,
+                  previousPlan: freshDb.planName,
+                  planName: effectivePlanName,
+                  storageGb: newStorageGb,
+                  billingMode: "MONTHLY",
+                }),
+              },
+            });
+            upgradeInvoiceId = inv.id;
           }
         }
 
@@ -238,6 +313,9 @@ export async function POST(
         }
       });
     } catch (txErr: any) {
+      if (txErr?.message === "INVALID_DOWNGRADE") {
+        return NextResponse.json({ error: "Downgrading compute tier or storage is not allowed." }, { status: 400 });
+      }
       if (txErr?.message === "INSUFFICIENT_COMMITMENT") {
         const { requiredBalance, shortfall, currentBalance } = shortfallState;
         return NextResponse.json(
@@ -267,13 +345,27 @@ export async function POST(
       db.k8sNamespace || "managed-db"
     );
 
-    // Rollback atomic lock if Kubernetes API fails
+    // Rollback atomic lock + MONTHLY upgrade debit if Kubernetes API fails
     if (!scaleResult.success) {
-      await prisma.databaseService.update({
-        where: { id: db.id },
-        data: { status: db.status },
+      await prisma.$transaction(async (tx) => {
+        if (monthlyChargeAmount > 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: monthlyChargeAmount } },
+          });
+        }
+        if (upgradeInvoiceId) {
+          await tx.invoice.update({
+            where: { id: upgradeInvoiceId },
+            data: { status: "CANCELLED", reference: "UPGRADE_ROLLBACK" },
+          });
+        }
+        await tx.databaseService.update({
+          where: { id: db.id },
+          data: { status: previousStatus },
+        });
       }).catch((rollbackErr) => {
-        console.error(`[ManagedDB Rollback Error] Failed to revert status for db #${db.id}:`, rollbackErr);
+        console.error(`[ManagedDB Rollback Error] Failed to revert status/charge for db #${db.id}:`, rollbackErr);
       });
 
       return NextResponse.json(
@@ -292,7 +384,8 @@ export async function POST(
         storageGb: newStorageGb,
         monthlyPrice,
         hourlyRate,
-        status: db.status === "STOPPED" ? "STOPPED" : "PROVISIONING",
+        ...(monthlyChargeAmount > 0 ? { accumulatedCost: { increment: monthlyChargeAmount } } : {}),
+        status: previousStatus === "STOPPED" ? "STOPPED" : "PROVISIONING",
       },
     });
 

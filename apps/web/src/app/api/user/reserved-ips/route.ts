@@ -92,7 +92,11 @@ export async function POST(req: NextRequest) {
     // Elastic IP model: client selects protocol version only (4 or 6).
     // Specific IP addresses cannot be hand-picked by the client.
     const body = await req.json().catch(() => ({}));
-    const version = Number(body?.version) === 6 ? 6 : 4;
+    const rawVersion = body?.version === undefined || body?.version === null || body?.version === "" ? 4 : Number(body.version);
+    if (rawVersion !== 4 && rawVersion !== 6) {
+      return NextResponse.json({ error: "Invalid IP protocol version. Allowed values: 4 or 6." }, { status: 400 });
+    }
+    const version = rawVersion;
     const cleanVoucherCode = normalizeVoucherCode(body?.voucherCode);
 
     // Get IP pricing (fail closed if unconfigured)
@@ -139,8 +143,11 @@ export async function POST(req: NextRequest) {
 
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
-          select: { balance: true },
+          select: { balance: true, isSuspended: true },
         });
+        if (!freshUser || (user.role !== "ADMIN" && freshUser.isSuspended)) {
+          throw new Error("USER_SUSPENDED");
+        }
         try {
           const commitmentCheck = await assertSufficientCommitmentBalance({
             userId: user.id,
@@ -246,7 +253,7 @@ export async function POST(req: NextRequest) {
 
         // Enforce full 730h balance requirement atomically while charging 1st hour upfront
         const updateResult = await tx.user.updateMany({
-          where: { id: user.id, balance: { gte: requiredBalance } },
+          where: { id: user.id, ...(user.role !== "ADMIN" ? { isSuspended: false } : {}), balance: { gte: requiredBalance } },
           data: {
             ...(effectiveHourly > 0 ? { balance: { decrement: effectiveHourly } } : {}),
           },
@@ -295,6 +302,9 @@ export async function POST(req: NextRequest) {
     } catch (e: any) {
       if (e instanceof VoucherValidationError) {
         return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
+      }
+      if (e.message === "USER_SUSPENDED") {
+        return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
       }
       if (e.message?.startsWith("COMMITMENT_ERROR:")) {
         return NextResponse.json({ error: e.message.slice("COMMITMENT_ERROR:".length) }, { status: 400 });

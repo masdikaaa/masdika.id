@@ -119,10 +119,16 @@ export const OFFICIAL_APP_PLATFORM_PLANS: AppPlatformPlan[] = [
 
 export const APP_PLATFORM_PLANS = OFFICIAL_APP_PLATFORM_PLANS;
 
-export function getAppPlatformPlan(planCode: string): AppPlatformPlan {
+export function findStrictAppPlatformPlan(planCode: string): AppPlatformPlan | null {
   const norm = (planCode || "").trim().toUpperCase();
-  const found = OFFICIAL_APP_PLATFORM_PLANS.find(
-    (p) => p.planCode.toUpperCase() === norm || p.id.toUpperCase() === norm
+  if (!norm) return null;
+  return (
+    OFFICIAL_APP_PLATFORM_PLANS.find(
+      (p) => p.planCode.toUpperCase() === norm || p.id.toUpperCase() === norm
+    ) || null
   );
-  return found || OFFICIAL_APP_PLATFORM_PLANS[1]; // fallback 1C2G
+}
+
+export function getAppPlatformPlan(planCode: string): AppPlatformPlan {
+  return findStrictAppPlatformPlan(planCode) || OFFICIAL_APP_PLATFORM_PLANS[1]; // fallback 1C2G
 }

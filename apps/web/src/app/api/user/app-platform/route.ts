@@ -241,13 +241,49 @@ export async function POST(req: NextRequest) {
       "REMIX",
       "WORDPRESS",
     ];
-    const normalizedBuildType = (buildType || "DOCKERFILE").toUpperCase().trim();
+    if (typeof buildType !== "string" && buildType !== undefined && buildType !== null) {
+      return NextResponse.json({ error: "Invalid buildType format." }, { status: 400 });
+    }
+    const normalizedBuildType = (typeof buildType === "string" ? buildType : "DOCKERFILE").toUpperCase().trim();
     if (!allowedBuildTypes.includes(normalizedBuildType)) {
       return NextResponse.json({ error: `Invalid build type. Allowed: ${allowedBuildTypes.join(", ")}` }, { status: 400 });
     }
 
-    // Resolve Plan Specs (Dynamic DB plan support with fallback to static catalog)
-    const plan = getAppPlatformPlan(planCode);
+    const allowedBuildModes = ["DOCKERFILE", "NIXPACKS", "BUILDPACKS", "DOCKER", "IMAGE"];
+    if (body.buildMode !== undefined && body.buildMode !== null && typeof body.buildMode !== "string") {
+      return NextResponse.json({ error: "Invalid buildMode format." }, { status: 400 });
+    }
+    const normalizedBuildMode = typeof body.buildMode === "string" ? body.buildMode.toUpperCase().trim() : "DOCKERFILE";
+    if (!allowedBuildModes.includes(normalizedBuildMode)) {
+      return NextResponse.json({ error: `Invalid buildMode. Allowed: ${allowedBuildModes.join(", ")}` }, { status: 400 });
+    }
+
+    if (typeof planCode !== "string" || !planCode.trim()) {
+      return NextResponse.json({ error: "Plan code is required." }, { status: 400 });
+    }
+    const normalizedPlanCode = planCode.trim().toUpperCase();
+    const { findStrictAppPlatformPlan, OFFICIAL_APP_PLATFORM_PLANS } = await import("@/lib/app-platform-plans");
+
+    // Resolve Plan Specs strictly from exact DB plan match or official catalog (never substring match or silent fallback)
+    const dbAppPlans = await prisma.plan.findMany({
+      where: { service: "APP_PLATFORM", isActive: true },
+    });
+    const dbPlan = dbAppPlans.find((p) => {
+      if (p.name.trim().toUpperCase() === normalizedPlanCode) return true;
+      try {
+        const parsed = JSON.parse(p.limits || "{}");
+        return typeof parsed.planCode === "string" && parsed.planCode.trim().toUpperCase() === normalizedPlanCode;
+      } catch {
+        return false;
+      }
+    });
+
+    const catalogPlan = findStrictAppPlatformPlan(normalizedPlanCode);
+    if (!dbPlan && !catalogPlan) {
+      return NextResponse.json({ error: `Invalid App Platform plan code '${normalizedPlanCode}'.` }, { status: 400 });
+    }
+
+    const plan = catalogPlan || OFFICIAL_APP_PLATFORM_PLANS[1];
     let cpuShares = plan.cpuShares;
     let memoryMb = plan.memoryMb;
     let storageGb = plan.storageGb;
@@ -255,17 +291,6 @@ export async function POST(req: NextRequest) {
     let hourlyRate = plan.hourlyRate;
     let planName = plan.name;
     let resolvedPlanCode = plan.planCode;
-
-    const dbPlan = await prisma.plan.findFirst({
-      where: {
-        service: "APP_PLATFORM",
-        isActive: true,
-        OR: [
-          { name: { contains: planCode, mode: "insensitive" } },
-          { limits: { contains: planCode } },
-        ],
-      },
-    });
 
     if (dbPlan) {
       planName = dbPlan.name;
@@ -305,16 +330,33 @@ export async function POST(req: NextRequest) {
     // Port Allocation (Range 30000..32767)
     const port = await allocateAppPlatformPort();
 
-    // Default Container Port based on framework
-    let finalAppPort = Number(appPort) || 3000;
-    if (!appPort || finalAppPort === 3000) {
+    // Strict Container Port & Persistent Volume Validation
+    let finalAppPort = 3000;
+    if (appPort !== undefined && appPort !== null && appPort !== "") {
+      const parsedPort = Number(appPort);
+      if (!Number.isSafeInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
+        return NextResponse.json({ error: "Invalid application port (must be integer 1..65535)." }, { status: 400 });
+      }
+      finalAppPort = parsedPort;
+    } else {
       if (["PHP", "LARAVEL", "WORDPRESS", "STATIC", "VITE"].includes(normalizedBuildType)) finalAppPort = 80;
       else if (["GOLANG", "RUST"].includes(normalizedBuildType)) finalAppPort = 8080;
       else if (["FASTAPI", "DJANGO"].includes(normalizedBuildType)) finalAppPort = 8000;
       else if (normalizedBuildType === "ASTRO") finalAppPort = 4321;
     }
 
+    let safePersistentVolumeGb = 0;
+    if (body.persistentVolumeGb !== undefined && body.persistentVolumeGb !== null && body.persistentVolumeGb !== "") {
+      const parsedPv = Number(body.persistentVolumeGb);
+      if (!Number.isSafeInteger(parsedPv) || parsedPv < 0 || parsedPv > 50) {
+        return NextResponse.json({ error: "Invalid persistent volume size (must be integer 0..50 GB)." }, { status: 400 });
+      }
+      safePersistentVolumeGb = parsedPv;
+    }
+
     let appRecord: any;
+    let redeemedVoucherId: number | null = null;
+    let effectiveUpfrontPaid = 0;
     try {
       const txOutcome = await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
@@ -365,7 +407,7 @@ export async function POST(req: NextRequest) {
         // Deduct upfront balance if Monthly billing
         if (normalizedBillingMode === "MONTHLY" && effectiveMonthly > 0) {
           const deducted = await tx.user.updateMany({
-            where: { id: user.id, balance: { gte: effectiveMonthly } },
+            where: { id: user.id, isSuspended: false, balance: { gte: effectiveMonthly } },
             data: { balance: { decrement: effectiveMonthly } },
           });
           if (deducted.count === 0) throw new Error("INSUFFICIENT_BALANCE");
@@ -406,10 +448,10 @@ export async function POST(req: NextRequest) {
             webhookSecret,
             autoDeploy: !isImageDeploy,
             deployOnPush: !isImageDeploy,
-            buildMode: isImageDeploy ? "IMAGE" : (body.buildMode || "DOCKERFILE").toUpperCase().trim(),
+            buildMode: isImageDeploy ? "IMAGE" : normalizedBuildMode,
             healthCheckPath: typeof body.healthCheckPath === "string" && body.healthCheckPath.trim() ? body.healthCheckPath.trim() : null,
             persistentVolumePath: typeof body.persistentVolumePath === "string" && body.persistentVolumePath.trim() ? body.persistentVolumePath.trim() : null,
-            persistentVolumeGb: Number(body.persistentVolumeGb) > 0 ? Math.min(50, Math.round(Number(body.persistentVolumeGb))) : 0,
+            persistentVolumeGb: safePersistentVolumeGb,
             enableBuildCache: body.enableBuildCache !== false,
             prPreviewEnabled: Boolean(body.prPreviewEnabled),
             node: "cloudapps",
@@ -442,10 +484,16 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        return { created };
+        return {
+          created,
+          voucherId: redeemedVoucher?.voucherId || null,
+          upfrontCharge: normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0,
+        };
       });
 
       appRecord = txOutcome.created;
+      redeemedVoucherId = txOutcome.voucherId;
+      effectiveUpfrontPaid = txOutcome.upfrontCharge;
     } catch (txErr: any) {
       releaseReservedAppPlatformPort(port);
       if (txErr instanceof VoucherValidationError) {
@@ -466,15 +514,28 @@ export async function POST(req: NextRequest) {
         console.error("[AppPlatform] Async build tracking error:", err);
       });
     } catch (buildErr: any) {
-      console.error("[AppPlatform] Failed to trigger build job:", buildErr);
-      await prisma.appPlatformService.update({
-        where: { id: appRecord.id },
-        data: {
-          status: "ERROR",
-          lastBuildStatus: "FAILED",
-          lastBuildLog: `Failed to trigger build job: ${buildErr?.message || "Unknown error"}`,
-        },
-      });
+      console.error("[AppPlatform] Failed to trigger build job, rolling back:", buildErr);
+      releaseReservedAppPlatformPort(port);
+      await prisma.$transaction(async (tx) => {
+        if (redeemedVoucherId) {
+          const { releaseRedeemedVoucherTx } = await import("@/lib/vouchers");
+          await releaseRedeemedVoucherTx(tx, user.id, redeemedVoucherId).catch(() => {});
+        }
+        if (effectiveUpfrontPaid > 0) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: { balance: { increment: effectiveUpfrontPaid } },
+          });
+        }
+        await tx.invoice.deleteMany({
+          where: { userId: user.id, type: "APP_PLATFORM", appPlatformServiceId: appRecord.id },
+        }).catch(() => {});
+        await tx.appPlatformService.delete({ where: { id: appRecord.id } }).catch(() => {});
+      }).catch(() => {});
+      return NextResponse.json(
+        { error: `Failed to trigger build job: ${buildErr?.message || "Cluster error"}` },
+        { status: 500 }
+      );
     }
 
     await logClientActivity({

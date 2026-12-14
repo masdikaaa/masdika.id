@@ -8,6 +8,20 @@ import {
 } from './customer-rustfs';
 
 export async function ensureDefaultCdnBucket(userId: number, subscriptionId?: number) {
+  if (subscriptionId !== undefined) {
+    const ownedSub = await prisma.subscription.findFirst({
+      where: {
+        id: subscriptionId,
+        userId,
+        plan: { service: 'CDN' },
+        status: { in: ['ACTIVE', 'SUSPENDED'] },
+      },
+      select: { id: true },
+    });
+    if (!ownedSub) {
+      throw new Error('Invalid or unauthorized File CDN subscription.');
+    }
+  }
   const subWhere = subscriptionId ? { subscriptionId } : {};
   const existingDefault = await prisma.cdnBucket.findFirst({
     where: { userId, ...subWhere, isDefault: true },
@@ -84,6 +98,20 @@ export async function createCustomerCdnBucket(
   rawName: string,
   subscriptionId?: number
 ) {
+  if (subscriptionId !== undefined) {
+    const ownedSub = await prisma.subscription.findFirst({
+      where: {
+        id: subscriptionId,
+        userId,
+        plan: { service: 'CDN' },
+        status: { in: ['ACTIVE', 'SUSPENDED'] },
+      },
+      select: { id: true },
+    });
+    if (!ownedSub) {
+      throw new Error('Invalid or unauthorized File CDN subscription.');
+    }
+  }
   const name = rawName.trim().toLowerCase();
   const check = validateS3BucketName(name);
   if (!check.valid) {

@@ -3,6 +3,8 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { prisma } from "@/lib/prisma";
 import { ProxmoxClient } from "@/lib/proxmox";
 import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-ip";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let user: any = null;
@@ -17,7 +19,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Invalid VPS ID" }, { status: 400 });
     }
 
-    const body = await req.json();
+    if (!(await checkRateLimit("VPS_ADDON_DISK", `${user.id}:${vpsId}:${getClientIp(req)}`, 10, 60))) {
+      return NextResponse.json({ error: "Too many add-on disk requests. Please wait a moment." }, { status: 429 });
+    }
+
+    const accountUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { isSuspended: true, suspendReason: true },
+    });
+    if (!accountUser || (user.role !== "ADMIN" && accountUser.isSuspended)) {
+      return NextResponse.json(
+        { error: accountUser?.suspendReason || "Your account is currently suspended." },
+        { status: 403 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     const sizeGb = Number(body?.sizeGb);
 
     if (!Number.isSafeInteger(sizeGb) || sizeGb < 1 || sizeGb > 2000) {
@@ -61,7 +81,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     try {
       await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-        const freshUser = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true } });
+        const freshUser = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true } });
+        if (!freshUser || (user.role !== "ADMIN" && freshUser.isSuspended)) {
+          throw new Error("USER_SUSPENDED");
+        }
+
+        const freshVps = await tx.vpsService.findFirst({ where: { id: vpsId, userId: user.id } });
+        if (!freshVps || freshVps.status !== vps.status || freshVps.hourlyRate !== vps.hourlyRate) {
+          throw new Error("VPS_LOCKED");
+        }
 
         let txRequiredBalance = requiredBalance;
         try {
@@ -78,7 +106,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
 
         const lockResult = await tx.vpsService.updateMany({
-          where: { id: vpsId, userId: user.id, status: vps.status },
+          where: { id: vpsId, userId: user.id, status: freshVps.status },
           data: { status: "PROVISIONING" }
         });
         if (lockResult.count === 0) {
@@ -86,7 +114,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
 
         const deductResult = await tx.user.updateMany({
-          where: { id: user.id, balance: { gte: txRequiredBalance } },
+          where: { id: user.id, ...(user.role !== "ADMIN" ? { isSuspended: false } : {}), balance: { gte: txRequiredBalance } },
           data: { balance: { decrement: hourlyCost } }
         });
         if (deductResult.count === 0) {
@@ -94,6 +122,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
       });
     } catch (err: any) {
+      if (err.message === "USER_SUSPENDED") {
+        return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
+      }
       if (err.message?.startsWith("COMMITMENT_ERROR:")) {
         return NextResponse.json({ error: err.message.slice("COMMITMENT_ERROR:".length) }, { status: 400 });
       }
@@ -173,14 +204,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           where: { id: vps.id },
           data: {
             status: vps.status,
-            hourlyRate: newHourlyRate,
-            stoppedRate: newHourlyRate,
+            hourlyRate: { increment: hourlyCost },
+            stoppedRate: { increment: hourlyCost },
             accumulatedCost: { increment: hourlyCost }
           }
         });
       });
     } catch (dbErr) {
       console.error(`CRITICAL: Proxmox successfully created disk for VPS ${vps.id} but billing update failed:`, dbErr);
+      throw dbErr;
     }
 
     return NextResponse.json({ message: "Add-on disk attached successfully", slot: `scsi${nextIndex}` });

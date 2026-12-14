@@ -255,6 +255,13 @@ export function calculateAuthoritativeDatabaseOrder(params: {
   const engineLabel = DB_ENGINE_LABELS[params.typeUpper] || params.typeUpper;
   const reqPlanLower = (params.planName || '').toLowerCase();
 
+  if (params.tier !== undefined && params.tier !== null && String(params.tier).trim() !== '') {
+    const tierNorm = String(params.tier).trim().toUpperCase();
+    if (tierNorm !== 'SHARED' && tierNorm !== 'DEDICATED') {
+      return { ok: false, error: 'Invalid database tier. Allowed values: SHARED, DEDICATED.' };
+    }
+  }
+
   let selectedDbPlan: DbPlanRecordLike | undefined;
   if (params.planId !== undefined && params.planId !== null) {
     selectedDbPlan = params.activeDbPlans.find(
@@ -263,13 +270,13 @@ export function calculateAuthoritativeDatabaseOrder(params: {
     if (!selectedDbPlan) {
       return { ok: false, error: 'Selected database plan does not exist or is no longer active.' };
     }
-  } else if (params.planName) {
+  } else if (params.planName && params.planName.trim()) {
     selectedDbPlan = params.activeDbPlans.find(
       (p) => p.service === 'DATABASE' && p.isActive && p.name.toLowerCase() === reqPlanLower.trim()
     );
   }
 
-  const officialFallbackPlan = !selectedDbPlan && params.planName
+  const officialFallbackPlan = !selectedDbPlan && params.planName && params.planName.trim()
     ? OFFICIAL_DATABASE_PLANS.find((p) => p.name.toLowerCase() === reqPlanLower.trim())
     : undefined;
 
@@ -277,6 +284,10 @@ export function calculateAuthoritativeDatabaseOrder(params: {
     (selectedDbPlan ? !parseSimpleDbPlanLimits(selectedDbPlan.limits).shared : false) ||
     (officialFallbackPlan ? !officialFallbackPlan.limits.shared : false) ||
     (typeof params.tier === 'string' && params.tier.trim().toUpperCase() === 'DEDICATED');
+
+  if (isDedicatedRequested && !selectedDbPlan && !officialFallbackPlan && params.planName && params.planName.trim()) {
+    return { ok: false, error: `Invalid dedicated database plan '${params.planName.trim()}'.` };
+  }
 
   if (isDedicatedRequested) {
     const matchedDedicated =
@@ -292,12 +303,10 @@ export function calculateAuthoritativeDatabaseOrder(params: {
               price: officialFallbackPlan.price,
               ...parseSimpleDbPlanLimits(JSON.stringify(officialFallbackPlan.limits)),
             }
-          : {
-              name: 'Dedicated 1 vCPU / 2 GB',
-              price: 45000,
-              cpuShares: 1.0,
-              memoryMb: 2048,
-            };
+          : null;
+    if (!matchedDedicated) {
+      return { ok: false, error: 'Dedicated database plan selection is required.' };
+    }
 
     const storageCost = params.storageGb * DATABASE_DEDICATED_STORAGE_RATE_PER_GB;
     const monthlyPrice = matchedDedicated.price + storageCost;
