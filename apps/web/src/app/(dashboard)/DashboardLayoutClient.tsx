@@ -11,6 +11,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
 import { formatRupiah, formatCompactRupiah } from "@/lib/billing";
 import { AnimatedBalance } from "@/components/ui/AnimatedBalance";
+import { getBrandLogoSrc } from "@/lib/brand";
 
 const VpcIcon = ({ className }: { className?: string }) => (
   <svg
@@ -307,7 +308,7 @@ export default function DashboardLayoutClient({
         <div className={cn("h-16 flex items-center px-6 border-b shrink-0", isDark ? "border-white/10" : "border-slate-200")}>
           <Link href="/" className="flex items-center group w-fit">
               <img
-                src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
+                src={getBrandLogoSrc(isDark)}
                 alt="Masdika Logo"
                 className="h-8 w-auto"
               />

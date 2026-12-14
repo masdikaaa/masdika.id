@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { getBrandLogoSrc } from "@/lib/brand";
 import {
   Menu,
   X,
@@ -370,7 +371,7 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
               className="flex items-center group w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-lg p-1"
             >
               <img
-                src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
+                src={getBrandLogoSrc(isDark)}
                 alt="Masdika Logo"
                 width={130}
                 height={32}

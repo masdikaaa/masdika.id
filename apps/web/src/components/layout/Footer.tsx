@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, MapPin, Phone, ArrowRight } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+import { getBrandLogoSrc } from "@/lib/brand";
 
 const QUICK_LINKS = [
   { name: "About Me", path: "/resume" },
@@ -119,7 +120,7 @@ export function Footer({ socialLinks }: { socialLinks?: any }) {
           >
             <Link href="/" className="flex items-center group w-fit mb-5">
               <img
-                src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
+                src={getBrandLogoSrc(isDark)}
                 alt="Masdika Logo"
                 width={130}
                 height={32}

@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { motion, LayoutGroup } from "framer-motion";
 import { toast } from "sonner";
+import { getBrandLogoSrc } from "@/lib/brand";
 
 const SIDEBAR_LINKS = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard, color: "text-cyan-400", group: "Overview" },
@@ -267,7 +268,7 @@ export default function AdminLayout({
           <Link href="/" className="flex items-center group w-fit">
               { }
               <img
-                src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
+                src={getBrandLogoSrc(isDark)}
                 alt="Masdika Logo"
                 className="h-8 w-auto"
               />

@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import Link from "next/link";
 import { Suspense } from "react";
+import { getBrandLogoSrc } from "@/lib/brand";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -88,7 +89,7 @@ function ResetPasswordForm() {
         {/* Logo */}
         <Link href="/" className="flex items-center group w-fit mb-6">
           <img
-            src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
+            src={getBrandLogoSrc(isDark)}
             alt="Masdika Logo"
             className="h-8 w-auto"
           />

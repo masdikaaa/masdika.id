@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { getBrandLogoSrc } from "@/lib/brand";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, ArrowLeft, ShieldCheck, Sun, Moon, Zap, Server, CheckCircle2, KeyRound } from "lucide-react";
@@ -110,7 +111,7 @@ export default function ForgotPasswordPage() {
             <div className="flex items-center justify-between mb-6 sm:mb-8 pt-1">
               <Link href="/" className="flex items-center group transition-transform hover:scale-105">
                 <img
-                  src={isDark ? "/images/brand/masdika-logo-dark-mode-new.svg" : "/images/brand/masdika-logo-light-mode-new.svg"}
+                  src={getBrandLogoSrc(isDark)}
                   alt="Masdika Logo"
                   className="h-8 w-auto"
                 />
