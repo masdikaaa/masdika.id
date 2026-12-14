@@ -62,6 +62,11 @@ interface AdminNatVpsItem {
   memoryUsedMb: number;
   memoryLimitMb: number;
   memoryPercent: number;
+  rxKbps?: number;
+  txKbps?: number;
+  rxBytes?: number;
+  txBytes?: number;
+  bandwidthPercent?: number;
   isHighUsage: boolean;
   cpuStreakMinutes?: number;
   ramStreakMinutes?: number;
@@ -134,7 +139,7 @@ export default function AdminNatVpsPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
-  const [sortBy, setSortBy] = useState<"newest" | "cpu" | "ram">("newest");
+  const [sortBy, setSortBy] = useState<"newest" | "cpu" | "ram" | "bw">("newest");
 
   const [poweringId, setPoweringId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -361,6 +366,7 @@ export default function AdminNatVpsPage() {
     .sort((a, b) => {
       if (sortBy === "cpu") return b.cpuPercent - a.cpuPercent || b.cpuMillicores - a.cpuMillicores;
       if (sortBy === "ram") return b.memoryPercent - a.memoryPercent || b.memoryUsedMb - a.memoryUsedMb;
+      if (sortBy === "bw") return (b.bandwidthPercent || 0) - (a.bandwidthPercent || 0) || Math.max(b.rxKbps || 0, b.txKbps || 0) - Math.max(a.rxKbps || 0, a.txKbps || 0);
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
@@ -403,9 +409,18 @@ export default function AdminNatVpsPage() {
     );
   };
 
+  const formatBwRate = (kbps: number) => {
+    if (!kbps || kbps < 1) return "0 Kbps";
+    if (kbps >= 1000) return `${(kbps / 1000).toFixed(1)} Mbps`;
+    return `${Math.round(kbps)} Kbps`;
+  };
+
   const renderResourceMeters = (svc: AdminNatVpsItem) => {
     const cpuTone = getUsageTone(svc.cpuPercent);
     const ramTone = getUsageTone(svc.memoryPercent);
+    const bwPercent = Number(svc.bandwidthPercent || 0);
+    const bwTone = getUsageTone(bwPercent);
+    const peakKbps = Math.max(Number(svc.rxKbps || 0), Number(svc.txKbps || 0));
 
     if (svc.status !== "RUNNING") {
       return (
@@ -442,6 +457,20 @@ export default function AdminNatVpsPage() {
             <div
               className={cn("h-full rounded-full transition-all duration-500", ramTone.bar)}
               style={{ width: `${Math.min(100, Math.max(2, svc.memoryPercent))}%` }}
+            />
+          </div>
+        </div>
+        <div>
+          <div className="flex items-center justify-between text-[11px] mb-1">
+            <span className={cn("font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+              BW ({formatBwRate(peakKbps)} / {svc.bandwidthMbps || 100} Mbps)
+            </span>
+            <span className={cn("font-bold font-mono", bwTone.text)}>{bwPercent}%</span>
+          </div>
+          <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.07]" : "bg-slate-200")}>
+            <div
+              className={cn("h-full rounded-full transition-all duration-500", bwTone.bar)}
+              style={{ width: `${Math.min(100, Math.max(2, bwPercent))}%` }}
             />
           </div>
         </div>
@@ -730,6 +759,7 @@ export default function AdminNatVpsPage() {
               { id: "newest" as const, label: "Newest" },
               { id: "cpu" as const, label: "Top CPU" },
               { id: "ram" as const, label: "Top RAM" },
+              { id: "bw" as const, label: "Top BW" },
             ].map((s) => (
               <button
                 key={s.id}

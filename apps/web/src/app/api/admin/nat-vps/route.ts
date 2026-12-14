@@ -23,7 +23,7 @@ export async function GET() {
     const auth = await requireAuth({ allowedRoles: ['ADMIN'] });
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-    const [services, capacity, cfg, liveUsageMap] = await Promise.all([
+    const [services, capacity, cfg, liveUsageMap, latestMetrics] = await Promise.all([
       prisma.natVpsService.findMany({
         where: { status: { not: 'TERMINATED' } },
         orderBy: { createdAt: 'desc' },
@@ -36,7 +36,24 @@ export async function GET() {
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
       getNatVpsClusterConfig().catch(() => null),
       getAllNatVpsLiveUsage().catch(() => ({} as Record<string, any>)),
+      prisma.natVpsMetric.findMany({
+        where: { createdAt: { gte: new Date(Date.now() - 15 * 60 * 1000) } },
+        orderBy: { createdAt: 'desc' },
+        distinct: ['natVpsId'],
+        select: {
+          natVpsId: true,
+          rxKbps: true,
+          txKbps: true,
+          rxBytes: true,
+          txBytes: true,
+        },
+      }).catch(() => []),
     ]);
+
+    const metricByVpsId = new Map<number, (typeof latestMetrics)[number]>();
+    for (const m of latestMetrics) {
+      metricByVpsId.set(m.natVpsId, m);
+    }
 
     const abuseResult = await evaluateNatVpsAbuseStreaks(services, liveUsageMap).catch(() => ({
       streaks: {} as Record<string, any>,
@@ -67,7 +84,16 @@ export async function GET() {
       const memoryUsedMb = effectiveStatus === 'RUNNING' ? Number(usage?.memoryUsedMb || 0) : 0;
       const cpuPercent = Math.min(100, Number(((cpuMillicores / cpuLimitMillicores) * 100).toFixed(1)));
       const memoryPercent = Math.min(100, Number(((memoryUsedMb / memoryLimitMb) * 100).toFixed(1)));
-      const isHighUsage = effectiveStatus === 'RUNNING' && (cpuPercent >= 80 || memoryPercent >= 80);
+      const netSample = metricByVpsId.get(rest.id);
+      const rxKbps = effectiveStatus === 'RUNNING' ? Number(netSample?.rxKbps || 0) : 0;
+      const txKbps = effectiveStatus === 'RUNNING' ? Number(netSample?.txKbps || 0) : 0;
+      const rxBytes = Number(netSample?.rxBytes || 0);
+      const txBytes = Number(netSample?.txBytes || 0);
+      const bwLimitKbps = Math.max(1000, Number(rest.bandwidthMbps || 100) * 1000);
+      const bandwidthPercent = effectiveStatus === 'RUNNING'
+        ? Math.min(100, Number(((Math.max(rxKbps, txKbps) / bwLimitKbps) * 100).toFixed(1)))
+        : 0;
+      const isHighUsage = effectiveStatus === 'RUNNING' && (cpuPercent >= 80 || memoryPercent >= 80 || bandwidthPercent >= 80);
       const streak = abuseResult.streaks[String(rest.id)];
       const cpuStreakStart = streak?.firstHighCpuAt ?? (streak && !streak.firstHighRamAt ? streak.firstHighAt : undefined);
       const cpuStreakMinutes =
@@ -108,6 +134,11 @@ export async function GET() {
         memoryUsedMb,
         memoryLimitMb,
         memoryPercent,
+        rxKbps,
+        txKbps,
+        rxBytes,
+        txBytes,
+        bandwidthPercent,
         isHighUsage,
         cpuStreakMinutes,
         ramStreakMinutes,
