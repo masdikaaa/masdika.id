@@ -878,12 +878,21 @@ export async function applyNatVpsResources(
               name: 'docker-run',
               emptyDir: {},
             },
+            {
+              name: 'tun-device',
+              hostPath: { path: '/dev/net/tun', type: 'CharDevice' },
+            },
           ],
           containers: [
             {
               name: 'vps',
               image: tpl.image,
               imagePullPolicy: 'IfNotPresent',
+              securityContext: {
+                capabilities: {
+                  add: ['NET_ADMIN'],
+                },
+              },
               command: ['sh', '-c', bootScript],
               env: [
                 { name: 'NAT_ROOT_PASSWORD', value: plainPassword },
@@ -914,6 +923,7 @@ export async function applyNatVpsResources(
                 { name: 'vps-storage', mountPath: '/opt', subPath: 'opt' },
                 { name: 'vps-storage', mountPath: '/srv', subPath: 'srv' },
                 { name: 'docker-run', mountPath: '/var/run/docker-sock' },
+                { name: 'tun-device', mountPath: '/dev/net/tun' },
               ],
               readinessProbe: {
                 tcpSocket: { port: 22 },
