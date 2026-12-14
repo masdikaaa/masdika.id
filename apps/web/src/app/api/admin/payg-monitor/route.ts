@@ -44,7 +44,11 @@ export async function GET(req: NextRequest) {
     const activeSubscriptions = await prisma.subscription.findMany({
       where: {
         status: { in: ['ACTIVE', 'SUSPENDED'] },
-        plan: { hourlyPrice: { gt: 0 } }
+        cycle: 'HOURLY',
+        OR: [
+          { lockedHourlyPrice: { gt: 0 } },
+          { plan: { hourlyPrice: { gt: 0 } } },
+        ],
       },
       include: { 
         plan: true,
@@ -59,6 +63,7 @@ export async function GET(req: NextRequest) {
 
     const activeDatabases = await prisma.databaseService.findMany({
       where: {
+        billingMode: 'PAYG',
         status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
         hourlyRate: { gt: 0 }
       },
@@ -69,6 +74,7 @@ export async function GET(req: NextRequest) {
 
     const activeApps = await prisma.appService.findMany({
       where: {
+        billingMode: 'PAYG',
         status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
         hourlyRate: { gt: 0 }
       },
@@ -79,6 +85,7 @@ export async function GET(req: NextRequest) {
 
     const activeObjectStorage = await prisma.objectStorageService.findMany({
       where: {
+        billingMode: 'PAYG',
         status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
         hourlyRate: { gt: 0 }
       },
@@ -89,6 +96,7 @@ export async function GET(req: NextRequest) {
 
     const activeAppPlatforms = await prisma.appPlatformService.findMany({
       where: {
+        billingMode: 'PAYG',
         status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
         hourlyRate: { gt: 0 }
       },
@@ -99,6 +107,7 @@ export async function GET(req: NextRequest) {
 
     const activeEmailServices = await prisma.emailService.findMany({
       where: {
+        billingMode: 'PAYG',
         status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
         hourlyRate: { gt: 0 }
       },
@@ -110,6 +119,7 @@ export async function GET(req: NextRequest) {
     const activeWaServices = prisma.whatsAppService?.findMany
       ? await prisma.whatsAppService.findMany({
           where: {
+            billingMode: 'PAYG',
             status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
             hourlyRate: { gt: 0 }
           },
@@ -122,6 +132,7 @@ export async function GET(req: NextRequest) {
     const activeNatVps = prisma.natVpsService?.findMany
       ? await prisma.natVpsService.findMany({
           where: {
+            billingMode: 'PAYG',
             status: { in: ['RUNNING', 'STOPPED', 'SUSPENDED'] },
             hourlyRate: { gt: 0 }
           },
@@ -198,12 +209,14 @@ export async function GET(req: NextRequest) {
       // Read accumulated cost from the PAYG_RUNNING invoice (incremented hourly by cron)
       const runningInvoice = sub.invoices[0];
       const accumulatedCost = runningInvoice?.amount || 0;
+      const effectiveSubRate = sub.lockedHourlyPrice > 0 ? sub.lockedHourlyPrice : sub.plan.hourlyPrice;
 
       addServiceToCustomer(sub.user.id, sub.user, {
         id: `sub-${sub.id}`,
         type: 'Subscription',
         name: `${sub.plan.name} (${sub.plan.service})`,
-        hourlyRate: sub.plan.hourlyPrice,
+        hourlyRate: sub.status === 'SUSPENDED' ? 0 : effectiveSubRate,
+        fullHourlyRate: effectiveSubRate,
         accumulatedCost,
         status: sub.status,
         createdAt: sub.createdAt
