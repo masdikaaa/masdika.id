@@ -38,32 +38,18 @@ spec:
             - -c
             - |
               echo "Checking PostgreSQL connection (masdika-db:5432)..."
-              until nc -z -w 3 masdika-db 5432; do
-                echo "PostgreSQL is not ready yet. Retrying in 2 seconds..."
-                sleep 2
+              until nc -z -w 2 masdika-db 5432; do
+                echo "PostgreSQL is not ready yet. Retrying in 1 second..."
+                sleep 1
               done
               echo "PostgreSQL is online and accepting connections!"
 
               echo "Checking Redis connection (masdika-redis:6379)..."
-              until nc -z -w 3 masdika-redis 6379; do
-                echo "Redis is not ready yet. Retrying in 2 seconds..."
-                sleep 2
+              until nc -z -w 2 masdika-redis 6379; do
+                echo "Redis is not ready yet. Retrying in 1 second..."
+                sleep 1
               done
               echo "Redis is online and accepting connections!"
-
-              echo "Checking Elasticsearch connection (elasticsearch:9200)..."
-              until nc -z -w 3 elasticsearch 9200; do
-                echo "Elasticsearch is not ready yet. Retrying in 3 seconds..."
-                sleep 3
-              done
-              echo "Elasticsearch is online and accepting connections!"
-
-              echo "Checking Kafka connection (masdika-kafka:9092)..."
-              until nc -z -w 3 masdika-kafka 9092; do
-                echo "Kafka is not ready yet. Retrying in 2 seconds..."
-                sleep 2
-              done
-              echo "Kafka is online and accepting connections!"
       imagePullSecrets:
         - name: dockerhub-secret
       containers:
@@ -201,32 +187,18 @@ spec:
             - -c
             - |
               echo "Checking PostgreSQL connection (masdika-db:5432)..."
-              until nc -z -w 3 masdika-db 5432; do
-                echo "PostgreSQL is not ready yet. Retrying in 2 seconds..."
-                sleep 2
+              until nc -z -w 2 masdika-db 5432; do
+                echo "PostgreSQL is not ready yet. Retrying in 1 second..."
+                sleep 1
               done
               echo "PostgreSQL is online and accepting connections!"
 
               echo "Checking Redis connection (masdika-redis:6379)..."
-              until nc -z -w 3 masdika-redis 6379; do
-                echo "Redis is not ready yet. Retrying in 2 seconds..."
-                sleep 2
+              until nc -z -w 2 masdika-redis 6379; do
+                echo "Redis is not ready yet. Retrying in 1 second..."
+                sleep 1
               done
               echo "Redis is online and accepting connections!"
-
-              echo "Checking Elasticsearch connection (elasticsearch:9200)..."
-              until nc -z -w 3 elasticsearch 9200; do
-                echo "Elasticsearch is not ready yet. Retrying in 3 seconds..."
-                sleep 3
-              done
-              echo "Elasticsearch is online and accepting connections!"
-
-              echo "Checking Kafka connection (masdika-kafka:9092)..."
-              until nc -z -w 3 masdika-kafka 9092; do
-                echo "Kafka is not ready yet. Retrying in 2 seconds..."
-                sleep 2
-              done
-              echo "Kafka is online and accepting connections!"
       imagePullSecrets:
         - name: dockerhub-secret
       containers:
