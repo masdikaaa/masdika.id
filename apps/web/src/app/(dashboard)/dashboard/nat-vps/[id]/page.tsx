@@ -2348,38 +2348,53 @@ export default function NatVpsDetailPage() {
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:flex items-center gap-2 w-full md:w-auto min-w-0">
-                  <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
-                    <span className={cn("text-[11px] font-semibold w-9 sm:w-auto shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>From</span>
-                    <input
-                      type="date"
-                      value={logsDateFrom}
-                      onChange={(e) => {
-                        setLogsDateFrom(e.target.value);
-                        setLogsPage(1);
-                      }}
-                      aria-label="From date"
-                      className={cn(
-                        "w-full sm:w-36 max-w-full min-w-0 appearance-none h-9 px-2.5 rounded-xl border text-xs outline-none",
-                        isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
-                      )}
-                    />
-                  </div>
-                  <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
-                    <span className={cn("text-[11px] font-semibold w-9 sm:w-auto shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>To</span>
-                    <input
-                      type="date"
-                      value={logsDateTo}
-                      onChange={(e) => {
-                        setLogsDateTo(e.target.value);
-                        setLogsPage(1);
-                      }}
-                      aria-label="To date"
-                      className={cn(
-                        "w-full sm:w-36 max-w-full min-w-0 appearance-none h-9 px-2.5 rounded-xl border text-xs outline-none",
-                        isDark ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]" : "bg-slate-50 border-slate-200 text-slate-700"
-                      )}
-                    />
-                  </div>
+                  {[
+                    { label: "From", val: logsDateFrom, setVal: setLogsDateFrom, aria: "From date" },
+                    { label: "To", val: logsDateTo, setVal: setLogsDateTo, aria: "To date" },
+                  ].map((df) => (
+                    <div key={df.label} className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+                      <span className={cn("text-[11px] font-semibold w-9 sm:w-auto shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        {df.label}
+                      </span>
+                      <div className="relative flex-1 sm:flex-initial sm:w-36 min-w-0">
+                        <input
+                          type="date"
+                          value={df.val}
+                          onChange={(e) => {
+                            df.setVal(e.target.value);
+                            setLogsPage(1);
+                          }}
+                          aria-label={df.aria}
+                          className={cn(
+                            "w-full max-w-full min-w-0 appearance-none h-9 pl-2.5 pr-8 rounded-xl border text-xs outline-none relative z-10 bg-transparent",
+                            "[&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer",
+                            !df.val && "[&::-webkit-datetime-edit]:text-transparent",
+                            isDark
+                              ? "bg-black/40 border-white/[0.08] text-zinc-200 [color-scheme:dark]"
+                              : "bg-slate-50 border-slate-200 text-slate-700"
+                          )}
+                        />
+                        {!df.val && (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs z-20",
+                              isDark ? "text-zinc-400" : "text-slate-500"
+                            )}
+                          >
+                            dd/mm/yyyy
+                          </span>
+                        )}
+                        <Calendar
+                          aria-hidden="true"
+                          className={cn(
+                            "pointer-events-none w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 z-20",
+                            isDark ? "text-zinc-400" : "text-slate-500"
+                          )}
+                        />
+                      </div>
+                    </div>
+                  ))}
                   {hasFilters && (
                     <button
                       type="button"

@@ -439,7 +439,7 @@ export default function MyVpsPage() {
           {
             label: "Storage Allocation",
             value: `${vpsList.reduce((s, v) => s + Number(v.diskGb || 0), 0)} GB`,
-            suffix: "SSD",
+            suffix: "SSD / HDD",
             icon: HardDrive,
           },
         ]}
