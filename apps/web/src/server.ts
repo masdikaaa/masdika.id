@@ -20,6 +20,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import https from "https";
 import { handleVncUpgrade } from "./lib/vnc-proxy-handler";
 import { handlePodShellUpgrade } from "./lib/pod-shell-ws";
+import { redis } from "./lib/redis";
 
 const parseCookie = (str: string) => {
   if (!str) return {};
@@ -493,6 +494,19 @@ app.prepare().then(async () => {
   const setupCronJob = (schedule: string, endpoint: string) => {
     cron.schedule(schedule, async () => {
       if (!cronSecret) return;
+      // Distributed lock via Redis so only 1 replica across the cluster executes each cron tick
+      if (redis) {
+        try {
+          const lockKey = `cron:leader:${endpoint}`;
+          const podId = process.env.HOSTNAME || String(process.pid);
+          const acquired = await redis.set(lockKey, podId, 'EX', 50, 'NX');
+          if (acquired !== 'OK') {
+            return;
+          }
+        } catch {
+          // If Redis lock fails, proceed cautiously only on single-instance setups
+        }
+      }
       try {
         const res = await fetch(`http://localhost:${port}/api/cron/${endpoint}`, {
           headers: {

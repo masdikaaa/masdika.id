@@ -3,12 +3,27 @@ import { prisma } from '@/lib/prisma';
 import { verifyCronSecret } from '@/lib/cron-auth';
 import { getAllNatVpsLiveUsage, getNatVpsQuickProbe } from '@/lib/k8s-nat-vps';
 import { evaluateNatVpsAbuseStreaks } from '@/lib/nat-vps-abuse';
+import { redis } from '@/lib/redis';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   if (!verifyCronSecret(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  let lockAcquired = false;
+  const lockKey = 'cron:exec:nat-vps-monitor';
+  if (redis) {
+    try {
+      const ok = await redis.set(lockKey, process.env.HOSTNAME || '1', 'EX', 50, 'NX');
+      if (ok !== 'OK') {
+        return NextResponse.json({ success: true, skipped: true, reason: 'Already running on another replica' });
+      }
+      lockAcquired = true;
+    } catch {
+      // ignore redis lock failure
+    }
   }
 
   try {
@@ -118,5 +133,9 @@ export async function GET(req: Request) {
   } catch (error: any) {
     console.error('[NAT VPS Monitor Cron] Error:', error);
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  } finally {
+    if (lockAcquired && redis) {
+      await redis.del(lockKey).catch(() => {});
+    }
   }
 }

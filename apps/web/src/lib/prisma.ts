@@ -36,9 +36,9 @@ if (!dbUrlString) {
 // Ensure the connection pool is not re-instantiated on every Next.js HMR
 const pool = globalForPrisma3.pool ?? new Pool({ 
   connectionString: dbUrlString,
-  max: parseInt(process.env.DB_CONNECTION_LIMIT || '50', 10),
+  max: parseInt(process.env.DB_CONNECTION_LIMIT || '15', 10),
   connectionTimeoutMillis: 10_000,
-  idleTimeoutMillis: 30_000,
+  idleTimeoutMillis: 15_000,
 });
 
 const adapter = new PrismaPg(pool);

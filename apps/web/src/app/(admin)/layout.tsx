@@ -30,10 +30,14 @@ async function getCachedProfileImage(): Promise<string | null> {
   if (cachedProfileImage && cachedProfileImage.expiresAt > now) {
     return cachedProfileImage.value;
   }
-  const profileImageSetting = await prisma.setting.findUnique({ where: { key: 'profileImage' } });
-  const value = profileImageSetting?.value || null;
-  cachedProfileImage = { value, expiresAt: now + PROFILE_IMAGE_CACHE_TTL_MS };
-  return value;
+  try {
+    const profileImageSetting = await prisma.setting.findUnique({ where: { key: 'profileImage' } });
+    const value = profileImageSetting?.value || null;
+    cachedProfileImage = { value, expiresAt: now + PROFILE_IMAGE_CACHE_TTL_MS };
+    return value;
+  } catch {
+    return cachedProfileImage?.value ?? null;
+  }
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

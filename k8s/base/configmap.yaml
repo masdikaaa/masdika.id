@@ -20,6 +20,7 @@ data:
   DB_PORT: "5432"
   DB_NAME: "masdika"
   DB_USER: "masdika"
+  DB_CONNECTION_LIMIT: "15"
   ELASTIC_URL: "http://elasticsearch:9200"
   VECTOR_URL: "http://vector:5044"
   LOGSTASH_URL: "http://vector:5044"

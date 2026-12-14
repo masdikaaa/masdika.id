@@ -5,6 +5,17 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { AlertCircle, RotateCcw, Home } from "lucide-react";
 
+function isDeploymentSkewError(error: Error | null | undefined): boolean {
+  const msg = `${error?.name || ""} ${error?.message || ""}`.toLowerCase();
+  return (
+    msg.includes("chunkloaderror") ||
+    msg.includes("loading chunk") ||
+    msg.includes("failed to fetch dynamically imported module") ||
+    msg.includes("failed to find server action") ||
+    msg.includes("css_chunk_load_failed")
+  );
+}
+
 export default function RootError({
   error,
   reset,
@@ -12,9 +23,22 @@ export default function RootError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const skewError = isDeploymentSkewError(error);
+
   useEffect(() => {
     console.error("Route error caught:", error);
-  }, [error]);
+    if (!skewError || typeof window === "undefined") return;
+    try {
+      const key = "masdika_chunk_reload_at";
+      const last = Number(sessionStorage.getItem(key) || 0);
+      if (!last || Date.now() - last > 15_000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [error, skewError]);
 
   return (
     <div className="flex-1 flex items-center justify-center min-h-[60vh] px-4 py-16">
@@ -36,7 +60,13 @@ export default function RootError({
           <Button
             variant="primary"
             size="md"
-            onClick={() => reset()}
+            onClick={() => {
+              if (skewError && typeof window !== "undefined") {
+                window.location.reload();
+                return;
+              }
+              reset();
+            }}
             leftIcon={<RotateCcw className="w-4 h-4" />}
           >
             Try Again
