@@ -101,3 +101,27 @@ export async function deduplicateServicePlans(
 
   return seenNames;
 }
+
+/**
+ * Filters fetched `Plan` rows so cross-service mock leakage or rows without valid metadata
+ * are excluded cleanly when converting to service-specific plan catalogs.
+ */
+export function filterServicePlanRows(
+  rows: unknown,
+  service: string,
+  hasValidUntaggedLimits: (limits: Record<string, any>) => boolean
+): any[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((p: any) => {
+    if (p?.service && p.service !== service) return false;
+    if (!p?.service) {
+      try {
+        const parsed = JSON.parse(p?.limits || '{}');
+        return hasValidUntaggedLimits(parsed && typeof parsed === 'object' ? parsed : {});
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  });
+}

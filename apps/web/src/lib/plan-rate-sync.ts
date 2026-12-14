@@ -1,0 +1,284 @@
+import { prisma } from '@/lib/prisma';
+import {
+  DATABASE_DEDICATED_STORAGE_RATE_PER_GB,
+  DATABASE_SHARED_DEFAULT_RATE_PER_GB,
+  DATABASE_SHARED_EXTENSION_RATE_PER_GB,
+  DATABASE_SHARED_FULL_EXTENSIONS_RATE_PER_GB,
+} from '@/lib/database-plans';
+import { calculateNatVpsPrice, type NatVpsPlan } from '@/lib/nat-vps-plans';
+
+export type SyncableServiceModelKey =
+  | 'databaseService'
+  | 'appService'
+  | 'appPlatformService'
+  | 'objectStorageService'
+  | 'emailService'
+  | 'whatsAppService'
+  | 'natVpsService';
+
+export interface PlanCatalogSnapshot {
+  byService: Map<string, any[]>;
+  sharedDbRatePerGb: number;
+}
+
+function safeParseJson(raw: string | null | undefined): Record<string, any> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Loads active DB plans + Shared DB rate setting once for batch billing cycle rotation.
+ * Returns null cleanly if DB/mock does not provide `prisma.plan.findMany`.
+ */
+export async function loadActivePlanCatalogSnapshot(): Promise<PlanCatalogSnapshot | null> {
+  try {
+    const planDelegate = (prisma as any)?.plan;
+    if (typeof planDelegate?.findMany !== 'function') {
+      return null;
+    }
+
+    const settingDelegate = (prisma as any)?.setting;
+    const [plans, rateSetting] = await Promise.all([
+      planDelegate.findMany({ where: { isActive: true } }),
+      typeof settingDelegate?.findUnique === 'function'
+        ? settingDelegate.findUnique({ where: { key: 'database_shared_rate_per_gb' } }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    if (!Array.isArray(plans)) {
+      return null;
+    }
+
+    const byService = new Map<string, any[]>();
+    for (const plan of plans) {
+      const list = byService.get(plan.service) || [];
+      list.push(plan);
+      byService.set(plan.service, list);
+    }
+
+    const dbPlans = byService.get('DATABASE') || [];
+    const sharedPlan = dbPlans.find((p) => {
+      if (String(p.name || '').trim().toLowerCase() === 'shared database') return true;
+      const limits = safeParseJson(p.limits);
+      return Boolean(limits.shared);
+    });
+
+    const settingRate = rateSetting?.value ? parseInt(String(rateSetting.value), 10) : NaN;
+    const sharedDbRatePerGb =
+      sharedPlan && Number(sharedPlan.price) > 0 && Number(sharedPlan.price) !== DATABASE_SHARED_DEFAULT_RATE_PER_GB
+        ? Number(sharedPlan.price)
+        : Number.isFinite(settingRate) && settingRate > 0
+          ? settingRate
+          : sharedPlan && Number(sharedPlan.price) > 0
+            ? Number(sharedPlan.price)
+            : DATABASE_SHARED_DEFAULT_RATE_PER_GB;
+
+    return { byService, sharedDbRatePerGb };
+  } catch (err) {
+    console.warn('[PlanRateSync] Failed to load active Plan catalog:', err);
+    return null;
+  }
+}
+
+function buildNatVpsPlanFromRow(row: any): NatVpsPlan {
+  const limits = safeParseJson(row.limits);
+  const code = String(
+    limits.planCode ||
+      `NAT-${String(row.name || '').replace(/[^0-9a-zA-Z]/g, '').toUpperCase().slice(0, 10) || row.id}`
+  )
+    .trim()
+    .toUpperCase();
+
+  const cpuShares = Number(limits.cpuShares) || parseFloat(String(limits.cpu || '')) || 1.0;
+  const parsedRamMb = Number(limits.memoryMb);
+  const ramStr = String(limits.ram || '');
+  const ramFromStr = ramStr.toUpperCase().includes('MB')
+    ? parseInt(ramStr, 10)
+    : ramStr.toUpperCase().includes('GB')
+      ? Math.round((parseFloat(ramStr) || 0) * 1024)
+      : NaN;
+  const memoryMb =
+    (Number.isFinite(parsedRamMb) && parsedRamMb > 0 ? parsedRamMb : NaN) ||
+    (Number.isFinite(ramFromStr) && ramFromStr > 0 ? ramFromStr : NaN) ||
+    512;
+  const storageGb = Number(limits.storageGb) || parseInt(String(limits.storage || ''), 10) || 10;
+  const bandwidthMbps = Number(limits.bandwidthMbps) || 100;
+  const maxPortForwards = Number(limits.maxPortForwards) || 20;
+  const maxDomains = Number(limits.maxDomains) || 5;
+  const monthlyPrice = Math.max(0, Number(row.price) || 0);
+  const hourlyRate =
+    Number(row.hourlyPrice) > 0 ? Number(row.hourlyPrice) : Math.max(1, Math.ceil(monthlyPrice / 720));
+
+  return {
+    code,
+    name: row.name,
+    description: row.description || '',
+    cpuShares,
+    memoryMb,
+    storageGb,
+    storageType: 'HDD',
+    bandwidthMbps,
+    monthlyPrice,
+    hourlyRate,
+    maxPortForwards,
+    maxDomains,
+    popular: Boolean(row.isPopular),
+  };
+}
+
+/**
+ * Resolves the latest authoritative monthlyPrice & hourlyRate from active DB Plan rows
+ * when an existing PAYG service rolls over to its NEXT monthly billing cycle.
+ * Returns `null` if no exact matching active plan exists so legacy/custom instances stay untouched.
+ */
+export function resolveNextCycleRates(
+  catalog: PlanCatalogSnapshot | null,
+  modelKey: SyncableServiceModelKey,
+  svc: any
+): { monthlyPrice: number; hourlyRate: number } | null {
+  if (!catalog) return null;
+
+  const planName = String(svc?.planName || '').trim();
+  const planLower = planName.toLowerCase();
+  const planUpper = planName.toUpperCase();
+
+  switch (modelKey) {
+    case 'databaseService': {
+      const storageGb = Math.max(1, Math.round(Number(svc?.storageGb) || 1));
+      if (planLower.startsWith('shared ')) {
+        let ratePerGb = catalog.sharedDbRatePerGb;
+        if (planLower.includes('postgis') && planLower.includes('pgvector')) {
+          ratePerGb = Math.max(ratePerGb, DATABASE_SHARED_FULL_EXTENSIONS_RATE_PER_GB);
+        } else if (planLower.includes('postgis') || planLower.includes('pgvector') || planLower.includes('gis') || planLower.includes('vector')) {
+          ratePerGb = Math.max(ratePerGb, DATABASE_SHARED_EXTENSION_RATE_PER_GB);
+        }
+        if (ratePerGb <= 0) return null;
+        const monthlyPrice = storageGb * ratePerGb;
+        return {
+          monthlyPrice,
+          hourlyRate: Math.max(1, Math.ceil(monthlyPrice / 720)),
+        };
+      }
+
+      const baseNameLower = planName.replace(/\s*\(\s*\d+\s*GB\s*\)\s*$/i, '').trim().toLowerCase();
+      if (!baseNameLower) return null;
+      const dbPlans = catalog.byService.get('DATABASE') || [];
+      const matched = dbPlans.find((p) => String(p.name || '').trim().toLowerCase() === baseNameLower);
+      if (!matched || Number(matched.price) <= 0) return null;
+      const limits = safeParseJson(matched.limits);
+      const perGb = Number(limits.pricePerGb) > 0 ? Number(limits.pricePerGb) : DATABASE_DEDICATED_STORAGE_RATE_PER_GB;
+      const monthlyPrice = Number(matched.price) + storageGb * perGb;
+      return {
+        monthlyPrice,
+        hourlyRate: Math.max(1, Math.ceil(monthlyPrice / 720)),
+      };
+    }
+
+    case 'appService': {
+      const appPlans = catalog.byService.get('APP') || [];
+      const matched = appPlans.find((p) => {
+        const limits = safeParseJson(p.limits);
+        return (
+          String(limits.planCode || '').trim().toUpperCase() === planUpper ||
+          String(p.name || '').trim().toUpperCase() === planUpper
+        );
+      });
+      if (!matched || Number(matched.price) <= 0) return null;
+      const monthlyPrice = Number(matched.price);
+      return {
+        monthlyPrice,
+        hourlyRate: Number(matched.hourlyPrice) > 0 ? Number(matched.hourlyPrice) : Math.max(1, Math.ceil(monthlyPrice / 720)),
+      };
+    }
+
+    case 'appPlatformService': {
+      const platformPlans = catalog.byService.get('APP_PLATFORM') || [];
+      const matched = platformPlans.find((p) => {
+        const limits = safeParseJson(p.limits);
+        return (
+          String(limits.planCode || '').trim().toUpperCase() === planUpper ||
+          String(p.name || '').trim().toUpperCase() === planUpper
+        );
+      });
+      if (!matched || Number(matched.price) <= 0) return null;
+      const monthlyPrice = Number(matched.price);
+      return {
+        monthlyPrice,
+        hourlyRate: Number(matched.hourlyPrice) > 0 ? Number(matched.hourlyPrice) : Math.max(1, Math.ceil(monthlyPrice / 720)),
+      };
+    }
+
+    case 'objectStorageService': {
+      const s3Plans = catalog.byService.get('OBJECT_STORAGE') || [];
+      const svcGb = Number(svc?.storageGb || 0);
+      const matched = s3Plans.find((p) => {
+        const limits = safeParseJson(p.limits);
+        const planGb = Number(limits.storageGb) || parseInt(String(limits.storage || '0'), 10);
+        return (
+          String(p.name || '').trim().toLowerCase() === planLower ||
+          (svcGb > 0 && planGb === svcGb)
+        );
+      });
+      if (!matched || Number(matched.price) <= 0) return null;
+      const monthlyPrice = Number(matched.price);
+      return {
+        monthlyPrice,
+        hourlyRate: Number(matched.hourlyPrice) > 0 ? Number(matched.hourlyPrice) : Math.max(1, Math.ceil(monthlyPrice / 720)),
+      };
+    }
+
+    case 'emailService': {
+      const emailPlans = catalog.byService.get('EMAIL_SMTP') || [];
+      const matched = emailPlans.find((p) => String(p.name || '').trim().toLowerCase() === planLower);
+      if (!matched || Number(matched.price) <= 0) return null;
+      const monthlyPrice = Number(matched.price);
+      return {
+        monthlyPrice,
+        hourlyRate: Number(matched.hourlyPrice) > 0 ? Number(matched.hourlyPrice) : Math.max(1, Math.ceil(monthlyPrice / 720)),
+      };
+    }
+
+    case 'whatsAppService': {
+      const waPlans = catalog.byService.get('WHATSAPP_OTP') || [];
+      const matched = waPlans.find((p) => {
+        const limits = safeParseJson(p.limits);
+        return (
+          String(p.name || '').trim().toLowerCase() === planLower ||
+          (limits.planId && String(limits.planId).trim().toLowerCase() === planLower)
+        );
+      });
+      if (!matched || Number(matched.price) <= 0) return null;
+      const monthlyPrice = Number(matched.price);
+      return {
+        monthlyPrice,
+        hourlyRate: Number(matched.hourlyPrice) > 0 ? Number(matched.hourlyPrice) : Math.max(1, Math.ceil(monthlyPrice / 720)),
+      };
+    }
+
+    case 'natVpsService': {
+      const natPlans = catalog.byService.get('NAT_VPS') || [];
+      const matched = natPlans.find((p) => {
+        const limits = safeParseJson(p.limits);
+        return (
+          String(limits.planCode || '').trim().toUpperCase() === planUpper ||
+          String(p.name || '').trim().toLowerCase() === planLower
+        );
+      });
+      if (!matched || Number(matched.price) <= 0) return null;
+      const natPlan = buildNatVpsPlanFromRow(matched);
+      const effectiveStorage = Math.max(natPlan.storageGb, Math.ceil(Number(svc?.storageGb) || natPlan.storageGb));
+      const effectiveBw = Math.max(natPlan.bandwidthMbps, Number(svc?.bandwidthMbps) || natPlan.bandwidthMbps);
+      const priced = calculateNatVpsPrice(natPlan.code, effectiveStorage, effectiveBw, [natPlan]);
+      if (priced.monthlyPrice <= 0 || priced.hourlyRate <= 0) return null;
+      return {
+        monthlyPrice: priced.monthlyPrice,
+        hourlyRate: priced.hourlyRate,
+      };
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import { OFFICIAL_APP_PLATFORM_PLANS, AppPlatformPlan } from './app-platform-plans';
-import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
+import { deduplicateServicePlans, filterServicePlanRows, withPlanSeedLock } from './plan-seeder-lock';
 
 function extractPlanCode(limitsJson: string): string | null {
   try {
@@ -79,7 +79,13 @@ export async function getDynamicAppPlatformPlans(): Promise<AppPlatformPlan[]> {
       });
     }
 
-    if (dbPlans.length === 0) {
+    const filteredPlans = filterServicePlanRows(
+      dbPlans,
+      'APP_PLATFORM',
+      (l) => Boolean(l.planCode || l.cpuShares !== undefined || l.cpu !== undefined)
+    );
+
+    if (filteredPlans.length === 0) {
       return OFFICIAL_APP_PLATFORM_PLANS;
     }
 
@@ -87,7 +93,7 @@ export async function getDynamicAppPlatformPlans(): Promise<AppPlatformPlan[]> {
     const seenCodes = new Set<string>();
     const mapped: AppPlatformPlan[] = [];
 
-    for (const plan of dbPlans) {
+    for (const plan of filteredPlans) {
       let parsed: any = {};
       try {
         parsed = JSON.parse(plan.limits);

@@ -24,8 +24,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     // Validate JSON
+    let parsedLimits: Record<string, any> = {};
     try {
-      JSON.parse(limits);
+      parsedLimits = JSON.parse(limits);
     } catch(e) {
       return NextResponse.json({ error: "Invalid JSON for limits" }, { status: 400 });
     }
@@ -58,6 +59,18 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         isPopular: Boolean(isPopular)
       }
     });
+
+    if (
+      service === 'DATABASE' &&
+      (cleanName.toLowerCase() === 'shared database' || Boolean(parsedLimits?.shared)) &&
+      Number(price) > 0
+    ) {
+      await prisma.setting.upsert({
+        where: { key: 'database_shared_rate_per_gb' },
+        update: { value: String(Math.round(Number(price))) },
+        create: { key: 'database_shared_rate_per_gb', value: String(Math.round(Number(price))) },
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ success: true, data: plan });
   } catch (error) {

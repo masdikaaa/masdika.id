@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import { NAT_VPS_PLANS, type NatVpsPlan } from './nat-vps-plans';
-import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
+import { deduplicateServicePlans, filterServicePlanRows, withPlanSeedLock } from './plan-seeder-lock';
 
 function extractNatPlanCode(limitsJson: string): string | null {
   try {
@@ -91,7 +91,13 @@ export async function getDynamicNatVpsPlans(): Promise<NatVpsPlan[]> {
       });
     }
 
-    if (!dbPlans || dbPlans.length === 0) {
+    const filteredPlans = filterServicePlanRows(
+      dbPlans,
+      'NAT_VPS',
+      (l) => Boolean(l.planCode || l.cpuShares !== undefined || l.cpu !== undefined)
+    );
+
+    if (filteredPlans.length === 0) {
       return NAT_VPS_PLANS;
     }
 
@@ -99,7 +105,7 @@ export async function getDynamicNatVpsPlans(): Promise<NatVpsPlan[]> {
     const seenNames = new Set<string>();
     const mapped: NatVpsPlan[] = [];
 
-    for (const row of dbPlans) {
+    for (const row of filteredPlans) {
       let parsed: Record<string, any> = {};
       try {
         parsed = JSON.parse(row.limits || '{}');

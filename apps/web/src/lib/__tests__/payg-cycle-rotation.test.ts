@@ -18,6 +18,8 @@ const mockPrisma = vi.hoisted(() => ({
   emailService: { findMany: vi.fn(), update: vi.fn() },
   whatsAppService: { findMany: vi.fn(), update: vi.fn() },
   natVpsService: { findMany: vi.fn(), update: vi.fn() },
+  plan: { findMany: vi.fn() },
+  setting: { findUnique: vi.fn() },
   $transaction: vi.fn(),
 }));
 
@@ -40,6 +42,8 @@ describe('PAYG 30-day cycle rotation & reconciliation safety', () => {
     mockPrisma.vpsService.findMany.mockResolvedValue([]);
     mockPrisma.subscription.findMany.mockResolvedValue([]);
     mockPrisma.reservedIp.findMany.mockResolvedValue([]);
+    mockPrisma.plan.findMany.mockResolvedValue([]);
+    mockPrisma.setting.findUnique.mockResolvedValue(null);
   });
 
   it('rotates PAYG_RUNNING invoice >= 30 days old, resets accumulatedCost, and creates new PAYG_RUNNING invoice at 0', async () => {
@@ -259,5 +263,206 @@ describe('PAYG 30-day cycle rotation & reconciliation safety', () => {
     expect(mockPrisma.invoice.deleteMany).not.toHaveBeenCalled();
     expect(mockPrisma.invoice.update).not.toHaveBeenCalled();
     expect(mockPrisma.invoice.create).not.toHaveBeenCalled();
+  });
+
+  it('syncs existing PAYG service hourlyRate & monthlyPrice to latest admin Plan prices upon 30-day cycle rotation (including extra storage/bandwidth)', async () => {
+    const now = new Date('2026-12-14T12:00:00.000Z');
+    const thirtyOneDaysAgo = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000);
+
+    mockPrisma.plan.findMany.mockResolvedValue([
+      {
+        id: 1,
+        service: 'NAT_VPS',
+        name: 'Starter NAT',
+        price: 15000, // raised from 10.000
+        hourlyPrice: 21,
+        isActive: true,
+        limits: JSON.stringify({
+          planCode: 'NAT-1C512M',
+          cpuShares: 1,
+          memoryMb: 512,
+          storageGb: 10,
+          bandwidthMbps: 100,
+        }),
+      },
+      {
+        id: 2,
+        service: 'WHATSAPP_OTP',
+        name: 'Starter',
+        price: 9000, // raised from 5.000
+        hourlyPrice: 13,
+        isActive: true,
+        limits: JSON.stringify({ planId: 'starter', maxDevices: 1, dailySendLimit: 300 }),
+      },
+      {
+        id: 3,
+        service: 'DATABASE',
+        name: 'Dedicated 1 vCPU / 1 GB',
+        price: 45000, // raised from 30.000
+        hourlyPrice: 63,
+        isActive: true,
+        limits: JSON.stringify({ cpu: '1 vCPU', ram: '1 GB', shared: false, pricePerGb: 5000 }),
+      },
+    ]);
+
+    mockPrisma.natVpsService.findMany.mockResolvedValue([
+      {
+        id: 55,
+        userId: 7,
+        name: 'nat-node-1',
+        planName: 'NAT-1C512M',
+        osTemplate: 'ubuntu-24.04',
+        cpuShares: 1,
+        memoryMb: 512,
+        storageGb: 15, // +5 GB extra HDD (+20.000)
+        bandwidthMbps: 150, // +50 Mbps extra BW (+50.000)
+        billingMode: 'PAYG',
+        status: 'RUNNING',
+        monthlyPrice: 80000,
+        hourlyRate: 112,
+        accumulatedCost: 80000,
+      },
+    ]);
+    mockPrisma.whatsAppService.findMany.mockResolvedValue([
+      {
+        id: 88,
+        userId: 7,
+        name: 'wa-starter',
+        planName: 'Starter',
+        maxDevices: 1,
+        dailySendLimit: 300,
+        billingMode: 'PAYG',
+        status: 'RUNNING',
+        monthlyPrice: 5000,
+        hourlyRate: 7,
+        accumulatedCost: 5000,
+      },
+    ]);
+    mockPrisma.databaseService.findMany.mockResolvedValue([
+      {
+        id: 99,
+        userId: 7,
+        name: 'db-ded',
+        type: 'POSTGRES',
+        version: '16',
+        planName: 'Dedicated 1 vCPU / 1 GB (2 GB)',
+        cpuShares: 1,
+        memoryMb: 1024,
+        storageGb: 2,
+        billingMode: 'PAYG',
+        status: 'RUNNING',
+        monthlyPrice: 40000,
+        hourlyRate: 56,
+        accumulatedCost: 40000,
+      },
+      {
+        id: 100,
+        userId: 7,
+        name: 'db-legacy',
+        type: 'MYSQL',
+        version: '8.0',
+        planName: 'Legacy Custom Tier Deleted',
+        cpuShares: 2,
+        memoryMb: 4096,
+        storageGb: 10,
+        billingMode: 'PAYG',
+        status: 'RUNNING',
+        monthlyPrice: 99000,
+        hourlyRate: 138,
+        accumulatedCost: 99000,
+      },
+    ]);
+
+    mockPrisma.invoice.findMany.mockResolvedValue([
+      {
+        id: 301,
+        userId: 7,
+        type: 'NAT_VPS',
+        invoiceNumber: 'INV-PAYG-NAT',
+        reference: 'PAYG_RUNNING',
+        status: 'PAID',
+        amount: 80000,
+        createdAt: thirtyOneDaysAgo,
+        details: JSON.stringify({ natVpsServiceId: 55, name: 'nat-node-1' }),
+      },
+      {
+        id: 302,
+        userId: 7,
+        type: 'WHATSAPP_OTP',
+        invoiceNumber: 'INV-PAYG-WA',
+        reference: 'PAYG_RUNNING',
+        status: 'PAID',
+        amount: 5000,
+        createdAt: thirtyOneDaysAgo,
+        details: JSON.stringify({ whatsappServiceId: 88, name: 'wa-starter' }),
+      },
+      {
+        id: 303,
+        userId: 7,
+        type: 'MANAGED_DATABASE',
+        invoiceNumber: 'INV-PAYG-DB-DED',
+        reference: 'PAYG_RUNNING',
+        status: 'PAID',
+        amount: 40000,
+        createdAt: thirtyOneDaysAgo,
+        details: JSON.stringify({ databaseServiceId: 99, name: 'db-ded' }),
+      },
+      {
+        id: 304,
+        userId: 7,
+        type: 'MANAGED_DATABASE',
+        invoiceNumber: 'INV-PAYG-DB-LEG',
+        reference: 'PAYG_RUNNING',
+        status: 'PAID',
+        amount: 99000,
+        createdAt: thirtyOneDaysAgo,
+        details: JSON.stringify({ databaseServiceId: 100, name: 'db-legacy' }),
+      },
+    ]);
+
+    mockPrisma.invoice.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.natVpsService.update.mockResolvedValue({});
+    mockPrisma.whatsAppService.update.mockResolvedValue({});
+    mockPrisma.databaseService.update.mockResolvedValue({});
+    mockPrisma.invoice.create.mockResolvedValue({});
+
+    const result = await rotateServicePaygCycleInvoices({
+      cycleMs: PAYG_CRON_CYCLE_MS,
+      now,
+    });
+
+    expect(result.rotated).toBe(4);
+    // NAT VPS: new base 15.000 + 5*4.000 storage (20.000) + 50Mbps BW (50.000) = 85.000/mo -> ceil(85000/720)=119/hr
+    expect(mockPrisma.natVpsService.update).toHaveBeenCalledWith({
+      where: { id: 55 },
+      data: {
+        accumulatedCost: 0,
+        monthlyPrice: 85000,
+        hourlyRate: Math.ceil(85000 / 720),
+      },
+    });
+    // WhatsApp: new Starter 9.000/mo, 13/hr
+    expect(mockPrisma.whatsAppService.update).toHaveBeenCalledWith({
+      where: { id: 88 },
+      data: {
+        accumulatedCost: 0,
+        monthlyPrice: 9000,
+        hourlyRate: 13,
+      },
+    });
+    // Dedicated DB: new 45.000 + 2*5.000 = 55.000/mo -> ceil(55000/720)=77/hr
+    expect(mockPrisma.databaseService.update).toHaveBeenCalledWith({
+      where: { id: 99 },
+      data: {
+        accumulatedCost: 0,
+        monthlyPrice: 55000,
+        hourlyRate: Math.ceil(55000 / 720),
+      },
+    });
+    // Legacy/deleted plan stays completely untouched on rate (only accumulatedCost reset to 0)
+    expect(mockPrisma.databaseService.update).toHaveBeenCalledWith({
+      where: { id: 100 },
+      data: { accumulatedCost: 0 },
+    });
   });
 });

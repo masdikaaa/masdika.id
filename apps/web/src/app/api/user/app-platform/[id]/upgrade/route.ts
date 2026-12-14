@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { checkAppPlatformCapacity, applyAppPlatformResources } from "@/lib/k8s-app-platform";
 import { OFFICIAL_APP_PLATFORM_PLANS } from "@/lib/app-platform-plans";
+import { getDynamicAppPlatformPlans } from "@/lib/app-platform-plans-server";
 import { getUserServicesCommitment } from "@/lib/billing-commitment";
 import { getClientIp } from "@/lib/get-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -84,13 +85,14 @@ export async function POST(
 
     const body = await req.json().catch(() => null);
     const planCode = typeof body?.planCode === "string" ? body.planCode.trim().toUpperCase() : "";
-    const targetPlan = OFFICIAL_APP_PLATFORM_PLANS.find(
-      (p) => p.planCode.toUpperCase() === planCode
+    const dynamicPlans = await getDynamicAppPlatformPlans().catch(() => OFFICIAL_APP_PLATFORM_PLANS);
+    const targetPlan = dynamicPlans.find(
+      (p) => p.planCode.toUpperCase() === planCode || p.name.toUpperCase() === planCode
     );
 
     if (!targetPlan) {
       return NextResponse.json(
-        { error: `Invalid plan code '${planCode}'. Allowed: ${OFFICIAL_APP_PLATFORM_PLANS.map((p) => p.planCode).join(", ")}` },
+        { error: `Invalid plan code '${planCode}'. Allowed: ${dynamicPlans.map((p) => p.planCode).join(", ")}` },
         { status: 400 }
       );
     }

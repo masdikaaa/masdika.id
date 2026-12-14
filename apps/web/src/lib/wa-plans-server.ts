@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import { WA_GATEWAY_PLANS, type WaGatewayPlan } from './wa-plans';
-import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
+import { deduplicateServicePlans, filterServicePlanRows, withPlanSeedLock } from './plan-seeder-lock';
 
 function extractWaPlanId(limitsJson: string): string | null {
   try {
@@ -65,7 +65,13 @@ export async function getDynamicWaPlans(): Promise<WaGatewayPlan[]> {
       });
     }
 
-    if (!dbPlans || dbPlans.length === 0) {
+    const filteredPlans = filterServicePlanRows(
+      dbPlans,
+      'WHATSAPP_OTP',
+      (l) => Boolean(l.planId || l.maxDevices !== undefined || l.dailySendLimit !== undefined)
+    );
+
+    if (filteredPlans.length === 0) {
       return WA_GATEWAY_PLANS;
     }
 
@@ -73,7 +79,7 @@ export async function getDynamicWaPlans(): Promise<WaGatewayPlan[]> {
     const seenNames = new Set<string>();
     const mapped: WaGatewayPlan[] = [];
 
-    for (const row of dbPlans) {
+    for (const row of filteredPlans) {
       let parsed: Record<string, any> = {};
       try {
         parsed = JSON.parse(row.limits || '{}');

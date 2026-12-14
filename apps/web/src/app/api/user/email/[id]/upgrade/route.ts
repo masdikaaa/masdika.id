@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
-import { OFFICIAL_EMAIL_SERVICE_PLANS } from "@/lib/email-service-plans";
+import { OFFICIAL_EMAIL_SERVICE_PLANS, formatEmailStorageLabel } from "@/lib/email-service-plans";
 import { getUserServicesCommitment } from "@/lib/billing-commitment";
 import { getClientIp } from "@/lib/get-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -91,11 +91,67 @@ export async function POST(
       return NextResponse.json({ error: "Target plan name is required for upgrade" }, { status: 400 });
     }
 
-    const targetPlan = OFFICIAL_EMAIL_SERVICE_PLANS.find(
-      (p) => p.name.toLowerCase() === planName.toLowerCase().trim()
-    );
+    const cleanTargetName = planName.toLowerCase().trim();
+    const dbPlan = await Promise.resolve(
+      (prisma as any).plan?.findFirst?.({
+        where: {
+          service: "EMAIL_SMTP",
+          isActive: true,
+          name: { equals: planName.trim(), mode: "insensitive" },
+        },
+      })
+    ).catch(() => null);
 
-    if (!targetPlan) {
+    let targetPlan: {
+      name: string;
+      price: number;
+      hourlyPrice: number;
+      limits: {
+        storage: string;
+        storageGb: number;
+        storageMb: number;
+        maxDomains: number;
+        maxMailboxes: number;
+        dailySendLimit: number;
+      };
+    } | null = null;
+
+    if (dbPlan) {
+      let parsed: Record<string, any> = {};
+      try {
+        parsed = JSON.parse(dbPlan.limits || "{}");
+      } catch {}
+      const fallback = OFFICIAL_EMAIL_SERVICE_PLANS.find(
+        (p) => p.name.toLowerCase() === String(dbPlan.name || "").trim().toLowerCase()
+      );
+      const storageGb = Number(parsed.storageGb) || fallback?.limits.storageGb || 1;
+      const storageMb = Number(parsed.storageMb) || fallback?.limits.storageMb || storageGb * 1024;
+      const storage =
+        (typeof parsed.storage === "string" && parsed.storage.trim()) ||
+        fallback?.limits.storage ||
+        formatEmailStorageLabel(dbPlan.name, storageGb, storageMb);
+      targetPlan = {
+        name: dbPlan.name,
+        price: Number(dbPlan.price) > 0 ? Number(dbPlan.price) : fallback?.price || 0,
+        hourlyPrice:
+          Number(dbPlan.hourlyPrice) > 0
+            ? Number(dbPlan.hourlyPrice)
+            : fallback?.hourlyPrice || Math.max(1, Math.ceil((Number(dbPlan.price) || 0) / 720)),
+        limits: {
+          storage,
+          storageGb,
+          storageMb,
+          maxDomains: Number(parsed.maxDomains) || fallback?.limits.maxDomains || 1,
+          maxMailboxes: Number(parsed.maxMailboxes) || fallback?.limits.maxMailboxes || 5,
+          dailySendLimit: Number(parsed.dailySendLimit) || fallback?.limits.dailySendLimit || 500,
+        },
+      };
+    } else {
+      targetPlan =
+        OFFICIAL_EMAIL_SERVICE_PLANS.find((p) => p.name.toLowerCase() === cleanTargetName) || null;
+    }
+
+    if (!targetPlan || targetPlan.price <= 0) {
       return NextResponse.json(
         { error: `Invalid email plan name: '${planName}'.` },
         { status: 400 }

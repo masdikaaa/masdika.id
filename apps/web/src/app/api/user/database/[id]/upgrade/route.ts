@@ -96,11 +96,46 @@ export async function POST(
       return NextResponse.json({ error: "Plan name is required for scaling" }, { status: 400 });
     }
 
-    // Resolve target plan definition strictly from official catalog
+    // Resolve target plan dynamically from DB Plan table first, falling back to official catalog
     const cleanPlanName = planName.trim().toLowerCase();
-    const targetPlan = OFFICIAL_DATABASE_PLANS.find(
+    const dbPlans = await Promise.resolve(
+      (prisma as any).plan?.findMany?.({ where: { service: "DATABASE", isActive: true } })
+    ).catch(() => []);
+    const dbMatch = Array.isArray(dbPlans)
+      ? dbPlans.find(
+          (p: any) =>
+            (!p.service || p.service === "DATABASE") &&
+            String(p.name || "").trim().toLowerCase() === cleanPlanName
+        )
+      : null;
+    const catalogFallback = OFFICIAL_DATABASE_PLANS.find(
       (p) => p.name.toLowerCase() === cleanPlanName
     );
+
+    let targetPlan: {
+      name: string;
+      price: number;
+      limits: { cpu: string; ram: string; shared: boolean; pricePerGb?: number };
+    } | null = null;
+
+    if (dbMatch) {
+      let parsed: Record<string, any> = {};
+      try {
+        parsed = JSON.parse(dbMatch.limits || "{}");
+      } catch {}
+      targetPlan = {
+        name: dbMatch.name,
+        price: Number(dbMatch.price) > 0 ? Number(dbMatch.price) : catalogFallback?.price || 0,
+        limits: {
+          cpu: String(parsed.cpu || catalogFallback?.limits.cpu || "0.5 vCPU"),
+          ram: String(parsed.ram || catalogFallback?.limits.ram || "1 GB"),
+          shared: parsed.shared !== undefined ? Boolean(parsed.shared) : Boolean(catalogFallback?.limits.shared),
+          pricePerGb: Number(parsed.pricePerGb) || catalogFallback?.limits.pricePerGb || 5000,
+        },
+      };
+    } else if (catalogFallback) {
+      targetPlan = catalogFallback;
+    }
 
     if (!targetPlan) {
       return NextResponse.json(
@@ -109,7 +144,7 @@ export async function POST(
       );
     }
 
-    // Parse compute resource limits from official plan
+    // Parse compute resource limits from resolved plan
     const cpuShares = parseFloat(targetPlan.limits.cpu.replace(/[^0-9.]/g, "")) || 0.5;
     const memoryMb =
       parseInt(targetPlan.limits.ram.replace(/[^0-9]/g, ""), 10) *
@@ -149,7 +184,8 @@ export async function POST(
       hourlyRate = Math.max(1, Math.ceil(monthlyPrice / 720));
       effectivePlanName = newStorageGb > 1 ? `Shared Database (${newStorageGb} GB)` : "Shared Database";
     } else {
-      const storageCost = newStorageGb * 5000;
+      const perGb = Number(targetPlan.limits.pricePerGb) > 0 ? Number(targetPlan.limits.pricePerGb) : 5000;
+      const storageCost = newStorageGb * perGb;
       monthlyPrice = targetPlan.price + storageCost;
       hourlyRate = Math.max(1, Math.ceil(monthlyPrice / 720));
       effectivePlanName = `${targetPlan.name} (${newStorageGb} GB)`;

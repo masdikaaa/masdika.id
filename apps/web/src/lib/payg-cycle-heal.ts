@@ -6,6 +6,10 @@ import {
   type PaygServiceInvoiceType,
   type ServiceIdField,
 } from '@/lib/payg-invoice';
+import {
+  loadActivePlanCatalogSnapshot,
+  resolveNextCycleRates,
+} from '@/lib/plan-rate-sync';
 
 export const PAYG_CRON_CYCLE_MS = 30 * 24 * 60 * 60 * 1000;
 const CYCLE_STALE_MS = 31 * 24 * 60 * 60 * 1000;
@@ -153,6 +157,8 @@ export async function rotateServicePaygCycleInvoices(options?: {
     timeZone: 'Asia/Jakarta',
   });
 
+  const planCatalog = await loadActivePlanCatalogSnapshot();
+
   for (const spec of PAYG_SERVICE_ROTATION_SPECS) {
     const delegate = (prisma as any)[spec.modelKey];
     if (!delegate?.findMany) continue;
@@ -181,6 +187,7 @@ export async function rotateServicePaygCycleInvoices(options?: {
       }
 
       const matchingIds = matchingInvoices.map((inv) => inv.id);
+      const syncedRates = resolveNextCycleRates(planCatalog, spec.modelKey, svc);
 
       try {
         await prisma.$transaction(async (tx) => {
@@ -200,7 +207,15 @@ export async function rotateServicePaygCycleInvoices(options?: {
 
           await (tx as any)[spec.modelKey].update({
             where: { id: svc.id },
-            data: { accumulatedCost: 0 },
+            data: {
+              accumulatedCost: 0,
+              ...(syncedRates
+                ? {
+                    monthlyPrice: syncedRates.monthlyPrice,
+                    hourlyRate: syncedRates.hourlyRate,
+                  }
+                : {}),
+            },
           });
 
           const invoiceNumber = generateInvoiceNumber('INV-PAYG');
@@ -219,6 +234,12 @@ export async function rotateServicePaygCycleInvoices(options?: {
                 [spec.serviceIdField]: svc.id,
                 name: svc.name,
                 ...spec.getExtraDetails(svc),
+                ...(syncedRates
+                  ? {
+                      syncedMonthlyPrice: syncedRates.monthlyPrice,
+                      syncedHourlyRate: syncedRates.hourlyRate,
+                    }
+                  : {}),
                 type: 'PAYG_MONTHLY_CYCLE',
                 cycle: cycleLabel,
               }),

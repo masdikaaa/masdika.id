@@ -300,11 +300,32 @@ export async function GET(req: Request) {
         if (new Date(runningInvoice.createdAt) > thirtyDaysAgo) continue;
 
         await prisma.$transaction(async (tx) => {
-          // Finalize the current running invoice
-          await tx.invoice.update({
-            where: { id: runningInvoice.id },
+          // Finalize the current running invoice atomically
+          const finalized = await tx.invoice.updateMany({
+            where: { id: runningInvoice.id, reference: 'PAYG_RUNNING' },
             data: { reference: 'PAYG_COMPLETED' }
           });
+          if (finalized.count === 0) return;
+
+          // Sync next cycle locked rate to latest active DB Plan pricing
+          let syncedRateMeta: Record<string, any> = {};
+          if (sub.plan && sub.plan.isActive && sub.plan.price > 0) {
+            const nextHourly =
+              sub.plan.hourlyPrice && sub.plan.hourlyPrice > 0
+                ? sub.plan.hourlyPrice
+                : Math.max(1, Math.ceil(sub.plan.price / 730));
+            await tx.subscription.update({
+              where: { id: sub.id },
+              data: {
+                lockedPrice: sub.plan.price,
+                lockedHourlyPrice: nextHourly,
+              },
+            });
+            syncedRateMeta = {
+              syncedPrice: sub.plan.price,
+              syncedHourlyRate: nextHourly,
+            };
+          }
 
           // Create a new running invoice for the next billing cycle
           const merchantOrderId = generateOrderId('INV-PAYG');
@@ -320,7 +341,7 @@ export async function GET(req: Request) {
               type: 'SUBSCRIPTION',
               paidAt: new Date(),
               reference: 'PAYG_RUNNING',
-              details: JSON.stringify({ type: 'PAYG_MONTHLY_CYCLE' })
+              details: JSON.stringify({ type: 'PAYG_MONTHLY_CYCLE', ...syncedRateMeta })
             }
           });
         });
