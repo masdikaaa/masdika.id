@@ -13,16 +13,12 @@ export async function GET(req: NextRequest) {
     }
     const user = auth.user!;
 
-    const isResellerParam = req.nextUrl.searchParams.get("isReseller");
-    const isReseller = isResellerParam === "true";
-
     // 1. Fetch user's VPS from DB (excluding sensitive credential fields)
     const vpsList = await prisma.vpsService.findMany({
       where: {
         userId: Number(user.id),
         kubernetesClusterId: null,
         status: { not: 'TERMINATED' },
-        isReseller: isReseller,
       },
       select: {
         id: true, userId: true, hostname: true, username: true, status: true,

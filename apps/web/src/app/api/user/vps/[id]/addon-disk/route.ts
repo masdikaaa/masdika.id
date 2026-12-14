@@ -50,9 +50,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     if (!vps) return NextResponse.json({ error: "VPS not found" }, { status: 404 });
     if (!vps.vmid) return NextResponse.json({ error: "VPS not provisioned yet" }, { status: 400 });
-    if (vps.isReseller) {
-      return NextResponse.json({ error: "Add-on disks are not supported on fixed-plan Reseller instances" }, { status: 403 });
-    }
     if (vps.status === "SUSPENDED" || vps.status === "TERMINATED" || vps.status === "PROVISIONING") {
       return NextResponse.json({ error: `Cannot attach add-on disk while VPS is ${vps.status}` }, { status: 400 });
     }

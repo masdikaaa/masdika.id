@@ -40,10 +40,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
        return NextResponse.json({ success: true, message: "IP detached successfully." });
     }
 
-    if (vps.isReseller) {
-      return NextResponse.json({ error: "Detaching Reserved IPs is not supported on fixed-plan Reseller instances" }, { status: 403 });
-    }
-
     if (vps.status === "TERMINATED") {
        await prisma.reservedIp.updateMany({
          where: { id: reservedIp.id, userId: user.id, isAttached: true },

@@ -433,9 +433,6 @@ export async function executeMcpTool(
         if (!vps) {
           return { content: [{ type: "text", text: `Cloud VPS with ID ${vpsId} not found.` }], isError: true };
         }
-        if (vps.isReseller) {
-          return { content: [{ type: "text", text: "Reseller VPS plans cannot be resized via this endpoint." }], isError: true };
-        }
         if (vps.status === "TERMINATED" || vps.status === "SUSPENDED" || vps.status === "PROVISIONING") {
           return { content: [{ type: "text", text: `VPS '${vps.hostname || vps.id}' is in ${vps.status} state. Upgrades are only permitted on active instances.` }], isError: true };
         }

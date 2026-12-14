@@ -391,15 +391,12 @@ export async function GET(req: Request) {
     for (const vps of expiredVps) {
       try {
         const hourlyRate = vps.hourlyRate || 0;
-        const hasSufficientBalance = vps.isReseller
-          ? vps.user.balance >= (hourlyRate * 730)
-          : (vps.user.balance >= hourlyRate && vps.user.balance > 0);
+        const hasSufficientBalance = vps.user.balance >= hourlyRate && vps.user.balance > 0;
 
         // A PAYG customer with sufficient balance must have their monthly cycle rotated
         // and keep running smoothly as an existing customer!
-        if (vps.autoRenew || (!vps.isReseller && hasSufficientBalance)) {
+        if (vps.autoRenew || hasSufficientBalance) {
           let paymentSuccess = true;
-          const monthlyCost = vps.isReseller ? (vps.hourlyRate || 0) * 730 : 0;
 
           try {
             await prisma.$transaction(async (tx) => {
@@ -418,16 +415,6 @@ export async function GET(req: Request) {
               });
               if (lockedVps.count === 0) {
                 throw new Error('ALREADY_PROCESSED');
-              }
-
-              if (vps.isReseller && monthlyCost > 0) {
-                const updateResult = await tx.user.updateMany({
-                  where: { id: vps.userId, balance: { gte: monthlyCost } },
-                  data: { balance: { decrement: monthlyCost } }
-                });
-                if (updateResult.count === 0) {
-                  throw new Error('INSUFFICIENT_BALANCE');
-                }
               }
 
               // Finalize the current running invoice
@@ -450,13 +437,12 @@ export async function GET(req: Request) {
 
               // Create a new running invoice for the next billing cycle
               const merchantOrderId = generateOrderId('INV-PAYG');
-              const invoiceAmount = vps.isReseller ? monthlyCost : 0;
               await tx.invoice.create({
                 data: {
                   invoiceNumber: merchantOrderId,
                   userId: vps.userId,
                   vpsServiceId: vps.id,
-                  amount: invoiceAmount,
+                  amount: 0,
                   status: 'PAID',
                   paymentMethod: 'Account Balance',
                   merchantOrderId: merchantOrderId,
@@ -465,7 +451,6 @@ export async function GET(req: Request) {
                   reference: 'PAYG_RUNNING',
                   details: JSON.stringify({
                     type: 'PAYG_MONTHLY_CYCLE',
-                    isReseller: vps.isReseller,
                     _syncedReservedIpCosts: syncedIpCosts
                   })
                 }
@@ -474,48 +459,23 @@ export async function GET(req: Request) {
           } catch (renewErr: any) {
             if (renewErr.message === 'ALREADY_PROCESSED') {
               paymentSuccess = true;
-            } else if (renewErr.message === 'INSUFFICIENT_BALANCE') {
-              paymentSuccess = false;
             } else {
               throw renewErr;
             }
           }
 
           if (!paymentSuccess) {
-            // Insufficient balance for reseller upfront payment -> suspend
             const defaultTermination = new Date(now);
             defaultTermination.setDate(defaultTermination.getDate() + 3);
 
             await prisma.vpsService.update({
               where: { id: vps.id },
-              data: { 
-                status: 'SUSPENDED', 
-                suspendReason: 'Insufficient balance for Reseller monthly renewal',
+              data: {
+                status: 'SUSPENDED',
+                suspendReason: 'Insufficient balance for Pay as You Go monthly renewal',
                 terminationDate: defaultTermination
               }
             });
-            
-            const email = decryptDeterministic(vps.user.email) || vps.user.email;
-            const name = decryptDeterministic(vps.user.name) || vps.user.name;
-            await sendVpsSuspendedGracePeriodEmail({
-              email,
-              userName: name,
-              vpsHostname: vps.hostname || "VPS Server",
-              terminationDate: defaultTermination,
-              reason: 'Insufficient balance for Reseller monthly renewal',
-              vpcName: (vps as any).vpc?.name || null
-            }).catch(e => console.error(e));
-            await sendAdminServiceSuspendedEmail(name, email, vps.hostname || "VPS Server", "VPS").catch(e => console.error(e));
-            
-            try {
-              const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
-              if (server && vps.vmid) {
-                const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
-                await proxmox.stopVm(vps.node, vps.vmid);
-              }
-            } catch (e) {
-              console.error(`Failed to stop VM ${vps.vmid} for suspension:`, e);
-            }
           }
         } else {
           // autoRenew is off AND balance is insufficient → suspend

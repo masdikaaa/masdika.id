@@ -27,9 +27,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     if (!vps) return NextResponse.json({ error: "VPS not found" }, { status: 404 });
     if (!vps.vmid) return NextResponse.json({ error: "VPS not provisioned yet" }, { status: 400 });
-    if (vps.isReseller) {
-      return NextResponse.json({ error: "Add-on disk removal is not supported on fixed-plan Reseller instances" }, { status: 403 });
-    }
     if (vps.status === "SUSPENDED" || vps.status === "TERMINATED" || vps.status === "PROVISIONING") {
       return NextResponse.json({ error: `Cannot modify disks while VPS is ${vps.status}` }, { status: 400 });
     }

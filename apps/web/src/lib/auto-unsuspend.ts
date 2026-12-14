@@ -140,9 +140,7 @@ export async function attemptAutoUnsuspendVps(vpsId: number) {
 
     const hourlyRate = vps.hourlyRate || 0;
     const user = vps.user;
-    const hasSufficientBalance = vps.isReseller
-      ? user.balance >= (hourlyRate * 730)
-      : (user.balance >= hourlyRate && user.balance > 0);
+    const hasSufficientBalance = user.balance >= hourlyRate && user.balance > 0;
 
     if (!vps.autoRenew && !hasSufficientBalance) {
       return { success: false, unsuspended: false, reason: 'AUTORENEW_DISABLED', message: 'Auto-renew is disabled and balance is insufficient' };
@@ -150,76 +148,8 @@ export async function attemptAutoUnsuspendVps(vpsId: number) {
 
     const now = new Date();
 
-    if (vps.isReseller) {
-      const monthlyCost = (vps.hourlyRate || 0) * 730;
-      if (monthlyCost > 0 && user.balance < monthlyCost) {
-        return {
-          success: false,
-          unsuspended: false,
-          reason: 'INSUFFICIENT_BALANCE',
-          requiredBalance: monthlyCost,
-          currentBalance: user.balance,
-          message: 'Insufficient balance for Reseller VPS renewal'
-        };
-      }
-
-      await prisma.$transaction(async (tx) => {
-        const newExpires = new Date(now);
-        newExpires.setMonth(newExpires.getMonth() + 1);
-
-        // Atomically claim SUSPENDED -> RUNNING transition first to prevent concurrent double-deduction
-        const lockedVps = await tx.vpsService.updateMany({
-          where: { id: vps.id, status: 'SUSPENDED' },
-          data: {
-            status: 'RUNNING',
-            suspendReason: null,
-            terminationDate: null,
-            expiresAt: newExpires,
-            accumulatedCost: 0
-          }
-        });
-        if (lockedVps.count === 0) {
-          throw new Error('ALREADY_UNSUSPENDED');
-        }
-
-        if (monthlyCost > 0) {
-          const updateResult = await tx.user.updateMany({
-            where: { id: user.id, balance: { gte: monthlyCost } },
-            data: { balance: { decrement: monthlyCost } }
-          });
-          if (updateResult.count === 0) {
-            throw new Error('INSUFFICIENT_BALANCE');
-          }
-        }
-
-        const runningInvoice = vps.invoices[0];
-        if (runningInvoice) {
-          await tx.invoice.update({
-            where: { id: runningInvoice.id },
-            data: { reference: 'PAYG_COMPLETED' }
-          });
-        }
-
-        const merchantOrderId = generateOrderId('INV-PAYG');
-        await tx.invoice.create({
-          data: {
-            invoiceNumber: merchantOrderId,
-            userId: user.id,
-            vpsServiceId: vps.id,
-            amount: monthlyCost,
-            status: 'PAID',
-            paymentMethod: 'Account Balance',
-            merchantOrderId,
-            type: 'VPS',
-            paidAt: new Date(),
-            reference: 'PAYG_RUNNING',
-            details: JSON.stringify({ type: 'PAYG_MONTHLY_CYCLE_UNSUSPEND', isReseller: true })
-          }
-        });
-      });
-    } else {
-      // Regular PAYG VPS — charge 1st hour upfront on unsuspend to prevent free inter-cron bounce
-      const hourlyRate = Math.max(0, vps.hourlyRate || 0);
+    {
+      // PAYG VPS — charge 1st hour upfront on unsuspend to prevent free inter-cron bounce
       const minRequired = Math.max(hourlyRate, 1);
       if (user.balance < minRequired) {
         return {
@@ -285,7 +215,7 @@ export async function attemptAutoUnsuspendVps(vpsId: number) {
               type: 'VPS',
               paidAt: new Date(),
               reference: 'PAYG_RUNNING',
-              details: JSON.stringify({ type: 'PAYG_MONTHLY_CYCLE_UNSUSPEND', isReseller: false })
+              details: JSON.stringify({ type: 'PAYG_MONTHLY_CYCLE_UNSUSPEND' })
             }
           });
         } else {

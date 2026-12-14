@@ -280,7 +280,7 @@ export default function VpsManagementPage() {
   const [showDeletePlanModal, setShowDeletePlanModal] = useState<number | null>(null);
   const [selectedPlans, setSelectedPlans] = useState<number[]>([]);
   const [showBulkDeletePlanModal, setShowBulkDeletePlanModal] = useState<number[]>([]);
-  const [newPlan, setNewPlan] = useState({ id: 0, name: "", cpuCores: 1, ramGb: 1, diskGb: 20, diskType: "HDD", monthlyPrice: 0, quarterlyPrice: 0, semiAnnuallyPrice: 0, annuallyPrice: 0, isReseller: false, isActive: true });
+  const [newPlan, setNewPlan] = useState({ id: 0, name: "", cpuCores: 1, ramGb: 1, diskGb: 20, diskType: "HDD", monthlyPrice: 0, quarterlyPrice: 0, semiAnnuallyPrice: 0, annuallyPrice: 0, isActive: true });
   const [planCurrentPage, setPlanCurrentPage] = useUrlNumber("planCurrentPage", 1);
   const [planFilterDiskType, setPlanFilterDiskType] = useUrlString<"HDD" | "SSD">("planFilterDiskType", "HDD", ["HDD", "SSD"] as const);
   const plansPerPage = 6;
@@ -1999,7 +1999,7 @@ export default function VpsManagementPage() {
               )}
               <button
                 onClick={() => {
-                  setNewPlan({ id: 0, name: "", cpuCores: 1, ramGb: 1, diskGb: 20, diskType: "HDD", monthlyPrice: 0, quarterlyPrice: 0, semiAnnuallyPrice: 0, annuallyPrice: 0, isReseller: false, isActive: true });
+                  setNewPlan({ id: 0, name: "", cpuCores: 1, ramGb: 1, diskGb: 20, diskType: "HDD", monthlyPrice: 0, quarterlyPrice: 0, semiAnnuallyPrice: 0, annuallyPrice: 0, isActive: true });
                   setShowAddPlan(!showAddPlan);
                 }}
                 className="px-4 py-2 sm:py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all w-full sm:w-auto bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"

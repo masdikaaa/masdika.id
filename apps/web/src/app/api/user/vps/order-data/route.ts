@@ -23,15 +23,12 @@ export async function GET(req: Request) {
       orderBy: { name: "asc" }
     });
 
-    // Fetch plans
     const url = new URL(req.url);
-    const isResellerParam = url.searchParams.get("isReseller");
-    const isReseller = isResellerParam === "true";
 
+    // Fetch plans
     const plans = await prisma.vpsPlan.findMany({
-      where: { 
+      where: {
         isActive: true,
-        isReseller: isReseller
       },
       orderBy: { order: "asc" }
     });

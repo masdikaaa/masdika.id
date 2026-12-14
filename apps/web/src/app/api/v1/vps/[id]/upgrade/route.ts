@@ -55,13 +55,6 @@ export async function POST(
     if (vpsRes.error) return vpsRes.error;
     const { vps } = vpsRes;
 
-    if (vps.isReseller) {
-      return vpsApiError(
-        "PAYG hardware upgrades are not supported on fixed-plan instances.",
-        403
-      );
-    }
-
     if (vps.status !== "RUNNING" && vps.status !== "STOPPED") {
       return vpsApiError(`VPS is ${vps.status}. Upgrade is not allowed.`, 403);
     }

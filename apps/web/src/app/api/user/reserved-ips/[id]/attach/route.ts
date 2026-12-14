@@ -49,10 +49,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "VPS not found" }, { status: 404 });
     }
 
-    if (vps.isReseller) {
-      return NextResponse.json({ error: "Attaching Reserved IPs is not supported on fixed-plan Reseller instances" }, { status: 403 });
-    }
-
     if (vps.status === "TERMINATED" || vps.status === "SUSPENDED" || vps.status === "PROVISIONING") {
       return NextResponse.json({ error: `Cannot attach IP while VPS is ${vps.status}` }, { status: 400 });
     }

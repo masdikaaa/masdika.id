@@ -29,13 +29,13 @@ export async function POST(req: Request) {
     }
     const user = auth.user!;
 
-    const { id, name, cpuCores, ramGb, diskGb, diskType, monthlyPrice, quarterlyPrice, semiAnnuallyPrice, annuallyPrice, isReseller, isActive } = await req.json();
+    const { id, name, cpuCores, ramGb, diskGb, diskType, monthlyPrice, quarterlyPrice, semiAnnuallyPrice, annuallyPrice, isActive } = await req.json();
 
     if (id) {
       // Update
       const plan = await prisma.vpsPlan.update({
         where: { id },
-        data: { name, cpuCores: Number(cpuCores), ramGb: Number(ramGb), diskGb: Number(diskGb), diskType: diskType || "HDD", monthlyPrice: Number(monthlyPrice), quarterlyPrice: Number(quarterlyPrice || 0), semiAnnuallyPrice: Number(semiAnnuallyPrice || 0), annuallyPrice: Number(annuallyPrice || 0), isReseller: Boolean(isReseller), isActive }
+        data: { name, cpuCores: Number(cpuCores), ramGb: Number(ramGb), diskGb: Number(diskGb), diskType: diskType || "HDD", monthlyPrice: Number(monthlyPrice), quarterlyPrice: Number(quarterlyPrice || 0), semiAnnuallyPrice: Number(semiAnnuallyPrice || 0), annuallyPrice: Number(annuallyPrice || 0), isReseller: false, isActive }
       });
       return NextResponse.json({ success: true, plan });
     } else {
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
       const newOrder = maxOrderPlan ? maxOrderPlan.order + 1 : 0;
 
       const plan = await prisma.vpsPlan.create({
-        data: { name, cpuCores: Number(cpuCores), ramGb: Number(ramGb), diskGb: Number(diskGb), diskType: diskType || "HDD", monthlyPrice: Number(monthlyPrice), quarterlyPrice: Number(quarterlyPrice || 0), semiAnnuallyPrice: Number(semiAnnuallyPrice || 0), annuallyPrice: Number(annuallyPrice || 0), isReseller: Boolean(isReseller), isActive, order: newOrder }
+        data: { name, cpuCores: Number(cpuCores), ramGb: Number(ramGb), diskGb: Number(diskGb), diskType: diskType || "HDD", monthlyPrice: Number(monthlyPrice), quarterlyPrice: Number(quarterlyPrice || 0), semiAnnuallyPrice: Number(semiAnnuallyPrice || 0), annuallyPrice: Number(annuallyPrice || 0), isReseller: false, isActive, order: newOrder }
       });
       return NextResponse.json({ success: true, plan });
     }

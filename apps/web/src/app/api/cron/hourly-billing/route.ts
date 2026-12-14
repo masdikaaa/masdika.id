@@ -252,8 +252,7 @@ export async function GET(req: Request) {
     // ----------------------------------------------------
     const activePaygVps = await prisma.vpsService.findMany({
       where: {
-        status: { in: ['RUNNING', 'STOPPED'] },
-        isReseller: false
+        status: { in: ['RUNNING', 'STOPPED'] }
       },
       include: {
         user: true,

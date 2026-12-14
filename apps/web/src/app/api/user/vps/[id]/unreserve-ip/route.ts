@@ -42,10 +42,6 @@ export async function POST(
       return NextResponse.json({ error: "VPS not found" }, { status: 404 });
     }
 
-    if (vps.isReseller) {
-      return NextResponse.json({ error: "Unreserving IPs is not supported on fixed-plan Reseller instances" }, { status: 403 });
-    }
-
     if (vps.status === "SUSPENDED" || vps.status === "TERMINATED" || vps.status === "PROVISIONING") {
       return NextResponse.json({ error: `Cannot modify IPs while VPS is ${vps.status}` }, { status: 400 });
     }

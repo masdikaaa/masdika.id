@@ -236,11 +236,9 @@ export async function rotateServicePaygCycleInvoices(options?: {
 }
 
 /**
- * Self-heal for regular (non-reseller) PAYG VPS whose monthly running invoice was never
+ * Self-heal for PAYG VPS whose monthly running invoice was never
  * rotated (e.g. a missed billing cron). Safe to call repeatedly / concurrently:
  *
- * - Reseller VPS are skipped: their renewal requires an upfront balance charge, which is
- *   handled exclusively by the billing cron.
  * - Rotation only happens when the running invoice is older than 31 days, so it never
  *   double-rotates a cycle the billing cron already handles via `expiresAt`.
  * - The old invoice is finalized with a conditional `updateMany`; if another request already
@@ -288,7 +286,6 @@ export async function healPaygCycleInvoicesForUser(userId: number) {
   const vpsList = await prisma.vpsService.findMany({
     where: {
       userId,
-      isReseller: false,
       status: { in: ['RUNNING', 'STOPPED'] },
       hourlyRate: { gt: 0 }
     },
@@ -354,7 +351,6 @@ export async function healPaygCycleInvoicesForUser(userId: number) {
               type: 'PAYG_MONTHLY_CYCLE',
               cycle: cycleLabel,
               hostname: vps.hostname,
-              isReseller: false,
               _syncedReservedIpCosts: syncedIpCosts
             })
           }
