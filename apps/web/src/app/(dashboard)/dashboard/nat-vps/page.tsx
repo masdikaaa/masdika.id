@@ -43,6 +43,7 @@ import { getOsIconUrl } from "@/lib/vps-os";
 import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Pagination } from "@/components/ui/Pagination";
 import { NatVpsKpiGrid } from "@/components/nat-vps/NatVpsKpiGrid";
 import { toast } from "sonner";
 
@@ -111,6 +112,7 @@ export default function NatVpsDashboardPage() {
   >([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "RUNNING" | "STOPPED">("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [confirmModalLoading, setConfirmModalLoading] = useState(false);
@@ -163,15 +165,23 @@ export default function NatVpsDashboardPage() {
     return true;
   });
 
+  const ITEMS_PER_PAGE = 6;
+  const totalPages = Math.max(1, Math.ceil(filteredServices.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedServices = filteredServices.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
+
   const toggleSelect = (id: number) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const toggleSelectAll = () => {
-    if (filteredServices.length > 0 && selectedIds.length === filteredServices.length) {
+    if (paginatedServices.length > 0 && paginatedServices.every((s) => selectedIds.includes(s.id))) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(filteredServices.map((s) => s.id));
+      setSelectedIds(paginatedServices.map((s) => s.id));
     }
   };
 
@@ -696,6 +706,7 @@ export default function NatVpsDashboardPage() {
                     key={tab.key}
                     onClick={() => {
                       setStatusFilter(tab.key);
+                      setCurrentPage(1);
                       setSelectedIds([]);
                     }}
                     className={cn(
@@ -745,7 +756,7 @@ export default function NatVpsDashboardPage() {
                 </div>
               )}
               <span className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                Showing {filteredServices.length} of {services.length} instances
+                Showing {paginatedServices.length} of {filteredServices.length} instances
               </span>
             </div>
           </div>
@@ -762,14 +773,14 @@ export default function NatVpsDashboardPage() {
                       aria-label="Select all instances"
                       className={cn(
                         "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all border cursor-pointer",
-                        filteredServices.length > 0 && selectedIds.length === filteredServices.length
+                        filteredServices.length > 0 && paginatedServices.every((s) => selectedIds.includes(s.id))
                           ? "bg-cyan-400 border-cyan-400 text-slate-950 shadow-2xs shadow-cyan-500/20"
                           : isDark
                           ? "bg-white/[0.02] border-white/[0.15] hover:border-cyan-400/60"
                           : "bg-white border-slate-300 hover:border-cyan-500"
                       )}
                     >
-                      {filteredServices.length > 0 && selectedIds.length === filteredServices.length && (
+                      {paginatedServices.length > 0 && paginatedServices.every((s) => selectedIds.includes(s.id)) && (
                         <CheckCircle className="w-3.5 h-3.5 text-slate-950" strokeWidth={3} />
                       )}
                     </button>
@@ -782,7 +793,7 @@ export default function NatVpsDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06] text-xs">
-                {filteredServices.map((nv) => {
+                {paginatedServices.map((nv) => {
                   const isSuspended = nv.status === "SUSPENDED";
                   const isProvisioning = nv.status === "PROVISIONING" || (nv.status === "RUNNING" && nv.podReady === false);
                   const transitionStage: string =
@@ -959,7 +970,7 @@ export default function NatVpsDashboardPage() {
 
           {/* Mobile Responsive Card View */}
           <div className="lg:hidden divide-y divide-white/[0.06]">
-            {filteredServices.map((nv) => {
+            {paginatedServices.map((nv) => {
               const isSuspended = nv.status === "SUSPENDED";
               const isProvisioning = nv.status === "PROVISIONING" || (nv.status === "RUNNING" && nv.podReady === false);
               const transitionStage: string =
@@ -1128,6 +1139,23 @@ export default function NatVpsDashboardPage() {
               );
             })}
           </div>
+
+          {totalPages > 1 && (
+            <div className={cn("px-4 py-3 border-t flex items-center justify-between gap-3", isDark ? "border-white/[0.06]" : "border-slate-200")}>
+              <span className={cn("text-xs font-mono", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Page {safePage} / {totalPages}
+              </span>
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={(p) => {
+                  setCurrentPage(p);
+                  setSelectedIds([]);
+                }}
+                compact
+              />
+            </div>
+          )}
         </div>
 
           {/* Recent Activity Feed */}
