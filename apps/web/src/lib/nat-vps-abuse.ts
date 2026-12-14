@@ -11,7 +11,7 @@ import { recordNatVpsLog } from './nat-vps-log';
 export const NAT_VPS_CPU_ABUSE_THRESHOLD = 95;
 export const NAT_VPS_RAM_ABUSE_THRESHOLD = 90;
 export const NAT_VPS_SUSTAINED_ABUSE_MS = 10 * 60 * 1000; // 10 consecutive minutes at >=95% CPU
-export const NAT_VPS_RAM_SUSTAINED_MS = 2 * 60 * 1000; // 2 consecutive minutes at >=90% RAM (prevents OOMKill)
+export const NAT_VPS_RAM_SUSTAINED_MS = 5 * 60 * 1000; // 5 consecutive minutes at >=90% RAM (prevents OOMKill)
 const STREAK_GAP_RESET_MS = 3 * 60 * 1000; // Reset if not high within 3m window
 const STREAKS_SETTING_KEY = 'nat_vps_abuse_streaks';
 const AUTO_SUSPEND_SETTING_KEY = 'nat_vps_auto_suspend_enabled';
@@ -186,7 +186,7 @@ export async function evaluateNatVpsAbuseStreaks(
       }
       if (ramTriggered) {
         triggerDetails.push(
-          `RAM usage ${ramPercent}% (${usage.memoryUsedMb} MB / ${ramLimitMb} MB, limit ${NAT_VPS_RAM_ABUSE_THRESHOLD}% for 2+ min)`
+          `RAM usage ${ramPercent}% (${usage.memoryUsedMb} MB / ${ramLimitMb} MB, limit ${NAT_VPS_RAM_ABUSE_THRESHOLD}% for 5+ min)`
         );
       }
 

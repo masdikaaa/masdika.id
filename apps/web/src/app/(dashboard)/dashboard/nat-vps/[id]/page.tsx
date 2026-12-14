@@ -118,7 +118,10 @@ export default function NatVpsDetailPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Metrics history for graphs
+  const [metricsRange, setMetricsRange] = useState<"live" | "1h" | "12h" | "24h">("live");
   const [metricsHistory, setMetricsHistory] = useState<any[]>([]);
+  const [historicalMetrics, setHistoricalMetrics] = useState<any[]>([]);
+  const [historicalLoading, setHistoricalLoading] = useState(false);
   const latestSample = metricsHistory[metricsHistory.length - 1];
   const liveNetRate = {
     rxKbps: Number(latestSample?.rxKbps || 0),
@@ -257,6 +260,14 @@ export default function NatVpsDetailPage() {
             ...prev,
             {
               time: nowLabel,
+              fullTime: new Date().toLocaleString("en-US", {
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+              }),
               cpuPct: data.metrics.cpuPercent ?? 0,
               ramMb: data.metrics.memoryUsedMb ?? 0,
               ramPct: data.metrics.memoryPercent ?? 0,
@@ -385,14 +396,41 @@ export default function NatVpsDetailPage() {
     fetchDetail();
     const intervalMs = isBuildingState
       ? 3000
-      : activeTab === "monitoring"
+      : activeTab === "monitoring" && metricsRange === "live"
       ? 4000
       : hasPendingDomains
       ? 5000
       : 10000;
     const timer = setInterval(fetchDetail, intervalMs);
     return () => clearInterval(timer);
-  }, [fetchDetail, isBuildingState, hasPendingDomains, activeTab]);
+  }, [fetchDetail, isBuildingState, hasPendingDomains, activeTab, metricsRange]);
+
+  const fetchHistoricalMetrics = useCallback(
+    async (range: "1h" | "12h" | "24h", silent = false) => {
+      if (!silent) setHistoricalLoading(true);
+      try {
+        const res = await fetch(`/api/user/nat-vps/${vpsId}/metrics?range=${range}`);
+        const json = await res.json();
+        if (res.ok && Array.isArray(json.points)) {
+          setHistoricalMetrics(json.points);
+        }
+      } catch {
+        // silent background refresh
+      } finally {
+        if (!silent) setHistoricalLoading(false);
+      }
+    },
+    [vpsId]
+  );
+
+  useEffect(() => {
+    if (activeTab !== "monitoring" || metricsRange === "live") return;
+    fetchHistoricalMetrics(metricsRange, false);
+    const timer = setInterval(() => {
+      fetchHistoricalMetrics(metricsRange, true);
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [activeTab, metricsRange, fetchHistoricalMetrics]);
 
   // Grab a second sample quickly on the Monitoring tab so RX/TX Kbps delta and chart lines appear right away
   useEffect(() => {
@@ -1142,8 +1180,17 @@ export default function NatVpsDetailPage() {
 
       {/* TAB: MONITORING & BANDWIDTH */}
       {activeTab === "monitoring" && (() => {
-        const useMbpsChart = metricsHistory.some((m) => Number(m.rxKbps || 0) >= 1000 || Number(m.txKbps || 0) >= 1000);
+        const activeChartData = metricsRange === "live" ? metricsHistory : historicalMetrics;
+        const useMbpsChart = activeChartData.some((m) => Number(m.rxKbps || 0) >= 1000 || Number(m.txKbps || 0) >= 1000);
         const planBwMbps = vps.bandwidthMbps || 100;
+        const rangeHint =
+          metricsRange === "live"
+            ? "Live Stream (4s interval)"
+            : metricsRange === "1h"
+            ? "Last 1 Hour • 1-min resolution"
+            : metricsRange === "12h"
+            ? "Last 12 Hours • 5-min average"
+            : "Last 24 Hours • 10-min average";
         return (
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1197,20 +1244,71 @@ export default function NatVpsDetailPage() {
             </div>
           </div>
 
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border",
+                metricsRange === "live"
+                  ? isDark ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  : isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+              )}>
+                <span className={cn("w-2 h-2 rounded-full", metricsRange === "live" ? "bg-emerald-400 animate-pulse" : "bg-cyan-400")} />
+                {rangeHint}
+              </span>
+              {metricsRange !== "live" && historicalLoading && (
+                <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+              )}
+            </div>
+
+            <div className={cn("p-1 rounded-xl border flex items-center gap-1 self-start sm:self-auto", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+              {([
+                { id: "live", label: "Live" },
+                { id: "1h", label: "1 Hour" },
+                { id: "12h", label: "12 Hours" },
+                { id: "24h", label: "24 Hours" },
+              ] as const).map((tf) => (
+                <button
+                  key={tf.id}
+                  type="button"
+                  onClick={() => setMetricsRange(tf.id)}
+                  className={cn(
+                    "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    metricsRange === tf.id
+                      ? "bg-cyan-500 text-slate-950 shadow-xs"
+                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                  )}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className={cardClass}>
               <h3 className={cn("text-sm font-bold mb-4", isDark ? "text-white" : "text-slate-900")}>CPU &amp; Memory Utilization (%)</h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 12, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
-                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
-                    <Tooltip contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }} />
-                    <Area type="monotone" dataKey="cpuPct" name="CPU %" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.2} />
-                    <Area type="monotone" dataKey="ramPct" name="RAM %" stroke="#10b981" fill="#10b981" fillOpacity={0.15} />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="h-64 relative">
+                {metricsRange !== "live" && !historicalLoading && activeChartData.length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-center px-6">
+                    <p className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      No historical data recorded for this window yet. Telemetry is sampled every 1 minute.
+                    </p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                    <AreaChart data={activeChartData} margin={{ top: 5, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
+                      <XAxis dataKey="time" minTickGap={24} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                      <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }}
+                        labelFormatter={(label, payload) => String(payload?.[0]?.payload?.fullTime || label || "")}
+                      />
+                      <Area type="monotone" dataKey="cpuPct" name="CPU %" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.2} />
+                      <Area type="monotone" dataKey="ramPct" name="RAM %" stroke="#10b981" fill="#10b981" fillOpacity={0.15} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </div>
 
@@ -1226,34 +1324,43 @@ export default function NatVpsDetailPage() {
                   Limit: {planBwMbps} Mbps
                 </span>
               </div>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                  <AreaChart data={metricsHistory} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
-                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
-                    <YAxis width={48} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }}
-                      formatter={(val: any, name: any) => [`${val} ${useMbpsChart ? "Mbps" : "Kbps"}`, String(name || "")]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey={useMbpsChart ? "rxMbps" : "rxKbps"}
-                      name={useMbpsChart ? "Inbound (RX Mbps)" : "Inbound (RX Kbps)"}
-                      stroke="#38bdf8"
-                      fill="#38bdf8"
-                      fillOpacity={0.2}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey={useMbpsChart ? "txMbps" : "txKbps"}
-                      name={useMbpsChart ? "Outbound (TX Mbps)" : "Outbound (TX Kbps)"}
-                      stroke="#a855f7"
-                      fill="#a855f7"
-                      fillOpacity={0.15}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="h-64 relative">
+                {metricsRange !== "live" && !historicalLoading && activeChartData.length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-center px-6">
+                    <p className={cn("text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      No historical bandwidth data recorded for this window yet. Telemetry is sampled every 1 minute.
+                    </p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                    <AreaChart data={activeChartData} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#27272a" : "#e2e8f0"} />
+                      <XAxis dataKey="time" minTickGap={24} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                      <YAxis width={48} tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#64748b" }} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: isDark ? "#18181b" : "#ffffff", borderColor: isDark ? "#27272a" : "#e2e8f0", borderRadius: 12, fontSize: 12 }}
+                        labelFormatter={(label, payload) => String(payload?.[0]?.payload?.fullTime || label || "")}
+                        formatter={(val: any, name: any) => [`${val} ${useMbpsChart ? "Mbps" : "Kbps"}`, String(name || "")]}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey={useMbpsChart ? "rxMbps" : "rxKbps"}
+                        name={useMbpsChart ? "Inbound (RX Mbps)" : "Inbound (RX Kbps)"}
+                        stroke="#38bdf8"
+                        fill="#38bdf8"
+                        fillOpacity={0.2}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey={useMbpsChart ? "txMbps" : "txKbps"}
+                        name={useMbpsChart ? "Outbound (TX Mbps)" : "Outbound (TX Kbps)"}
+                        stroke="#a855f7"
+                        fill="#a855f7"
+                        fillOpacity={0.15}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </div>
           </div>
@@ -2175,7 +2282,7 @@ export default function NatVpsDetailPage() {
                       disabled={disabledDowngrade}
                       onClick={() => {
                         setUpgradePlanId(p.code);
-                        if (upgradeStorageGb < p.storageGb) setUpgradeStorageGb(p.storageGb);
+                        setUpgradeStorageGb(Math.max(currentDisk, p.storageGb));
                       }}
                       className={cn(
                         "w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3",
@@ -2223,7 +2330,7 @@ export default function NatVpsDetailPage() {
                   type="range"
                   min={minDisk}
                   max={Math.max(minDisk, maxDisk)}
-                  step={5}
+                  step={minDisk % 5 === 0 ? 5 : 1}
                   disabled={maxDisk <= minDisk}
                   value={effDisk}
                   onChange={(e) => setUpgradeStorageGb(Number(e.target.value))}

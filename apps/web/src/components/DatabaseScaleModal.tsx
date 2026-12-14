@@ -67,9 +67,11 @@ export function DatabaseScaleModal({
   const [clusterCapacity, setClusterCapacity] = useState<any>(null);
   const [loadingCapacity, setLoadingCapacity] = useState(true);
 
-  // Fetch billing commitment on modal open
+  // Fetch billing commitment and reset selections on modal open
   useEffect(() => {
     if (!isOpen) return;
+    setSelectedPlanName(initialPlan.name);
+    setSelectedStorageGb(currentStorage);
     setLoadingBilling(true);
     fetch("/api/user/billing")
       .then((res) => (res.ok ? res.json() : null))
@@ -136,16 +138,21 @@ export function DatabaseScaleModal({
       (targetDiffCpu > 0 && (clusterCapacity.totalCpu - clusterCapacity.allocatedCpu) < targetDiffCpu) ||
       (targetDiffRam > 0 && (clusterCapacity.totalMemoryMb - clusterCapacity.allocatedMemoryMb) < targetDiffRam));
 
-  // Check if target specs are identical to current
+  // Check if target specs are identical to current or would downgrade
   const isPlanSame =
     currentPlanName.toLowerCase().startsWith(selectedPlan.name.toLowerCase()) ||
     (isShared && currentPlanName.toLowerCase().includes("shared"));
   const isStorageSame = selectedStorageGb === currentStorage;
   const isIdentical = isPlanSame && isStorageSame;
+  const isDowngrade =
+    targetCpu < database.cpuShares ||
+    targetRamMb < database.memoryMb ||
+    selectedStorageGb < currentStorage ||
+    newMonthlyPrice < currentMonthly;
 
   const handleScaleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isIdentical || isBalanceInsufficient || isTargetOutOfCapacity || submitting) return;
+    if (isIdentical || isDowngrade || isBalanceInsufficient || isTargetOutOfCapacity || submitting) return;
 
     if (isTargetOutOfCapacity) {
       toast.error(clusterCapacity?.userMessage || "Cannot upgrade: Database cluster capacity limit reached.");
@@ -273,6 +280,8 @@ export function DatabaseScaleModal({
                   (plan.limits.ram.toLowerCase().includes("gb") ? 1024 : 1);
                 const diffCpu = Math.max(0, planCpu - database.cpuShares);
                 const diffRam = Math.max(0, planRamMb - database.memoryMb);
+                const isPlanDowngrade =
+                  planCpu < database.cpuShares || planRamMb < database.memoryMb;
                 const isOutOfCapacity =
                   !loadingCapacity &&
                   clusterCapacity !== null &&
@@ -284,7 +293,9 @@ export function DatabaseScaleModal({
                   <button
                     key={plan.name}
                     type="button"
+                    disabled={isPlanDowngrade}
                     onClick={() => {
+                      if (isPlanDowngrade) return;
                       if (isOutOfCapacity) {
                         toast.error("Compute flavor unavailable: Database cluster capacity limit reached.");
                         return;
@@ -293,8 +304,8 @@ export function DatabaseScaleModal({
                     }}
                     className={cn(
                       "p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between",
-                      isOutOfCapacity
-                        ? "opacity-50 cursor-not-allowed bg-black/20 border-white/[0.04]"
+                      isPlanDowngrade || isOutOfCapacity
+                        ? "opacity-45 cursor-not-allowed bg-black/20 border-white/[0.04]"
                         : isSelected
                         ? (isDark
                             ? "cursor-pointer bg-cyan-500/10 border-cyan-400 ring-1 ring-cyan-400/30 text-white"
@@ -550,7 +561,7 @@ export function DatabaseScaleModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || isIdentical || isBalanceInsufficient || isTargetOutOfCapacity}
+              disabled={submitting || isIdentical || isDowngrade || isBalanceInsufficient || isTargetOutOfCapacity}
               className={cn(
                 "px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                 "bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-cyan-500/20"

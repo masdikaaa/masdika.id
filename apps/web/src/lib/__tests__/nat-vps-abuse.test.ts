@@ -75,7 +75,7 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
     expect(fromUltra).toBeNull();
   });
 
-  it('auto-suspends when RAM >= 90% persists for 2+ minutes, sends upgrade email, and blocks billing auto-unsuspend', async () => {
+  it('auto-suspends when RAM >= 90% persists for 5+ minutes, sends upgrade email, and blocks billing auto-unsuspend', async () => {
     const t0 = 1_700_000_000_000;
     let persistedStreaks = '';
 
@@ -107,7 +107,23 @@ describe('NAT VPS CPU (>=95%) & RAM (>=90%) Auto-Suspend & Upgrade Guard', () =>
     expect(first.streaks['101'].lastRam).toBeGreaterThanOrEqual(NAT_VPS_RAM_ABUSE_THRESHOLD);
     expect(mockScaleDeployment).not.toHaveBeenCalled();
 
-    // 2nd check at t0 + 2m: still >= 90% RAM -> SUSPEND & tell user to upgrade!
+    // Intermediate check at t0 + 2.5m (keeps streak alive across 1m cron ticks)
+    const mid = await evaluateNatVpsAbuseStreaks(
+      [baseService],
+      {
+        'masdika-6b98': {
+          podName: 'nat-masdika-6b98-pod',
+          podPhase: 'Running',
+          podReady: true,
+          cpuMillicores: 220,
+          memoryUsedMb: 472,
+        },
+      },
+      { nowMs: t0 + 150_000 }
+    );
+    expect(mid.autoSuspendedIds).toEqual([]);
+
+    // Final check at t0 + 5m: still >= 90% RAM -> SUSPEND & tell user to upgrade!
     const second = await evaluateNatVpsAbuseStreaks(
       [baseService],
       {

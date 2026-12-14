@@ -1699,6 +1699,47 @@ function parseProcNetLine(raw: string): { kernelTimeMs: number; rxBytes: number;
   };
 }
 
+const NAT_VPS_NET_SAMPLE_CMD =
+  'awk \'NR==FNR{u=$1;next} FNR>2{gsub(/:/," "); if($1=="eth0"){e=u" "$2" "$10; exit} if(!f && $1 !~ /^(lo|docker|br-|veth|tunl|sit|ip6tnl|dummy)/){f=u" "$2" "$10}} END{if(e) print e; else if(f) print f; else print "0 0 0"}\' /proc/uptime /proc/net/dev 2>/dev/null';
+const NAT_VPS_CGROUP_MEM_EXPR =
+  'if [ -r /sys/fs/cgroup/memory.current ]; then cur=$(cat /sys/fs/cgroup/memory.current); inact=$(awk \'/^inactive_file /{print $2}\' /sys/fs/cgroup/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then cur=$(cat /sys/fs/cgroup/memory/memory.usage_in_bytes); inact=$(awk \'/^total_inactive_file /{print $2}\' /sys/fs/cgroup/memory/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); else echo 0; fi';
+
+export async function getNatVpsQuickProbe(
+  vps: {
+    subdomain: string;
+    memoryMb: number;
+    k8sNamespace?: string | null;
+  },
+  timeoutMs = 5000
+): Promise<{
+  diskUsedGb: number;
+  cgroupMemMb: number;
+  rxBytes: number;
+  txBytes: number;
+  kernelTimeMs: number;
+}> {
+  const probeCmd = `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; ${NAT_VPS_CGROUP_MEM_EXPR}; ${NAT_VPS_NET_SAMPLE_CMD}`;
+  const { stdout } = await Promise.race([
+    execNatVpsCommand(vps, probeCmd),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('NAT VPS quick probe timeout')), timeoutMs)
+    ),
+  ]);
+  const lines = stdout.trim().split('\n');
+  const diskKb = parseInt(lines[0] || '0', 10);
+  const diskUsedGb = !isNaN(diskKb) ? Number(((diskKb * 1024) / (1024 * 1024 * 1024)).toFixed(2)) : 0;
+  const parsedMem = parseInt(lines[1] || '0', 10);
+  const cgroupMemMb = !isNaN(parsedMem) && parsedMem > 0 ? Math.min(vps.memoryMb, parsedMem) : 0;
+  const sample = parseProcNetLine(lines[2] || '');
+  return {
+    diskUsedGb,
+    cgroupMemMb,
+    rxBytes: sample.rxBytes,
+    txBytes: sample.txBytes,
+    kernelTimeMs: sample.kernelTimeMs,
+  };
+}
+
 export async function getNatVpsMetrics(
   vps: {
     subdomain: string;
@@ -1774,10 +1815,8 @@ export async function getNatVpsMetrics(
         : 0;
     const sleepSec = (sampleWindowMs / 1000).toFixed(2);
     // Prioritize eth0 (pod primary CNI interface) and fallback to first non-loopback/virtual-bridge interface.
-    const netSampleCmd =
-      'awk \'NR==FNR{u=$1;next} FNR>2{gsub(/:/," "); if($1=="eth0"){e=u" "$2" "$10; exit} if(!f && $1 !~ /^(lo|docker|br-|veth|tunl|sit|ip6tnl|dummy)/){f=u" "$2" "$10}} END{if(e) print e; else if(f) print f; else print "0 0 0"}\' /proc/uptime /proc/net/dev 2>/dev/null';
-    const cgroupMemExpr =
-      'if [ -r /sys/fs/cgroup/memory.current ]; then cur=$(cat /sys/fs/cgroup/memory.current); inact=$(awk \'/^inactive_file /{print $2}\' /sys/fs/cgroup/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then cur=$(cat /sys/fs/cgroup/memory/memory.usage_in_bytes); inact=$(awk \'/^total_inactive_file /{print $2}\' /sys/fs/cgroup/memory/memory.stat 2>/dev/null); [ -z "$inact" ] && inact=0; [ "$cur" -gt "$inact" ] && echo $(( (cur - inact) / 1048576 )) || echo $(( cur / 1048576 )); else echo 0; fi';
+    const netSampleCmd = NAT_VPS_NET_SAMPLE_CMD;
+    const cgroupMemExpr = NAT_VPS_CGROUP_MEM_EXPR;
     const probeCmd =
       sampleWindowMs > 0
         ? `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; ${cgroupMemExpr}; ${netSampleCmd}; sleep ${sleepSec}; ${netSampleCmd}`

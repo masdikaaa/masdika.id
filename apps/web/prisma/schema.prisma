@@ -1878,6 +1878,7 @@ model NatVpsService {
   sshKeys         NatVpsSshKey[]
   logs            NatVpsLog[]
   firewallRules   NatVpsFirewallRule[]
+  metrics         NatVpsMetric[]
 
   @@index([userId])
   @@index([status])
@@ -1953,6 +1954,24 @@ model NatVpsFirewallRule {
   natVps    NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
 
   @@index([natVpsId, direction])
+}
+
+model NatVpsMetric {
+  id            Int           @id @default(autoincrement())
+  natVpsId      Int
+  cpuPercent    Float         @default(0)
+  memoryPercent Float         @default(0)
+  memoryUsedMb  Int           @default(0)
+  diskPercent   Float         @default(0)
+  rxKbps        Float         @default(0)
+  txKbps        Float         @default(0)
+  rxBytes       BigInt        @default(0)
+  txBytes       BigInt        @default(0)
+  createdAt     DateTime      @default(now())
+  natVps        NatVpsService @relation(fields: [natVpsId], references: [id], onDelete: Cascade)
+
+  @@index([natVpsId, createdAt])
+  @@index([createdAt])
 }
 
 
