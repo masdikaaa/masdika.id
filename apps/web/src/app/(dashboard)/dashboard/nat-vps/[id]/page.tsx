@@ -129,8 +129,8 @@ export default function NatVpsDetailPage() {
   const [draftName, setDraftName] = useState("");
   const [renaming, setRenaming] = useState(false);
 
-  // Custom resource alert settings
-  const [alertEnabled, setAlertEnabled] = useState(true);
+  // Custom resource alert settings (opt-in: disabled by default)
+  const [alertEnabled, setAlertEnabled] = useState(false);
   const [alertThreshold, setAlertThreshold] = useState("85");
   const [alertCooldownHours, setAlertCooldownHours] = useState("24");
   const [alertPrefsLoaded, setAlertPrefsLoaded] = useState(false);
@@ -1526,7 +1526,7 @@ export default function NatVpsDetailPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
               <div className="md:col-span-4">
                 <label className={cn("block text-[11px] font-bold uppercase tracking-wider mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
                   Email Alert Status
@@ -1535,7 +1535,7 @@ export default function NatVpsDetailPage() {
                   type="button"
                   onClick={() => setAlertEnabled((prev) => !prev)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                    "w-full h-[42px] flex items-center justify-between px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
                     alertEnabled
                       ? isDark
                         ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
@@ -1547,12 +1547,15 @@ export default function NatVpsDetailPage() {
                 >
                   <span>{alertEnabled ? "Alerts Enabled" : "Alerts Disabled"}</span>
                   <span className={cn(
-                    "w-9 h-5 rounded-full p-0.5 transition-colors flex items-center",
+                    "w-9 h-5 rounded-full p-0.5 transition-colors flex items-center shrink-0",
                     alertEnabled ? "bg-cyan-500 justify-end" : isDark ? "bg-zinc-700 justify-start" : "bg-slate-300 justify-start"
                   )}>
                     <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
                   </span>
                 </button>
+                <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-400")}>
+                  Optional opt-in email alert (disabled by default).
+                </p>
               </div>
 
               <div className="md:col-span-3">
@@ -1569,7 +1572,7 @@ export default function NatVpsDetailPage() {
                       value={alertThreshold}
                       onChange={(e) => setAlertThreshold(e.target.value)}
                       className={cn(
-                        "w-full px-3.5 py-2 pr-8 rounded-xl border text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/40",
+                        "w-full h-[42px] px-3.5 pr-8 rounded-xl border text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/40",
                         isDark
                           ? "bg-[#0a0a0c] border-white/[0.1] text-white"
                           : "bg-white border-slate-200 text-slate-900"
@@ -1613,7 +1616,7 @@ export default function NatVpsDetailPage() {
                       value={alertCooldownHours}
                       onChange={(e) => setAlertCooldownHours(e.target.value)}
                       className={cn(
-                        "w-full px-3.5 py-2 pr-12 rounded-xl border text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/40",
+                        "w-full h-[42px] px-3.5 pr-12 rounded-xl border text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/40",
                         isDark
                           ? "bg-[#0a0a0c] border-white/[0.1] text-white"
                           : "bg-white border-slate-200 text-slate-900"
@@ -1643,7 +1646,10 @@ export default function NatVpsDetailPage() {
                 </div>
               </div>
 
-              <div className="md:col-span-2 self-center">
+              <div className="md:col-span-2">
+                <label className="hidden md:block text-[11px] font-bold uppercase tracking-wider mb-1.5 opacity-0 select-none">
+                  Action
+                </label>
                 <button
                   type="button"
                   disabled={savingAlertPrefs}
@@ -1686,7 +1692,7 @@ export default function NatVpsDetailPage() {
                       setSavingAlertPrefs(false);
                     }
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition-all cursor-pointer"
+                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition-all cursor-pointer"
                 >
                   {savingAlertPrefs ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                   Save

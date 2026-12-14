@@ -109,7 +109,7 @@ export async function GET(
       getUserServicesCommitment(vps.userId).catch(() => null),
       getDynamicNatVpsPlans(),
       getNatVpsResourceAlertPref(vps.id).catch(() => ({
-        enabled: true,
+        enabled: false,
         thresholdPercent: 85,
         cooldownHours: NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS,
       })),
@@ -248,7 +248,7 @@ export async function POST(
     };
 
     if (action === 'update-resource-alert') {
-      const enabled = typeof body.enabled === 'boolean' ? body.enabled : true;
+      const enabled = typeof body.enabled === 'boolean' ? body.enabled : false;
       const rawThreshold = Number(body.thresholdPercent);
       const rawCooldown =
         body.cooldownHours !== undefined ? Number(body.cooldownHours) : NAT_VPS_DEFAULT_WARN_COOLDOWN_HOURS;

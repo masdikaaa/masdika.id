@@ -34,7 +34,7 @@ export interface NatVpsResourceAlertPref {
 export function normalizeNatVpsResourceAlertPref(
   input?: Partial<NatVpsResourceAlertPref> | null
 ): NatVpsResourceAlertPref {
-  const enabled = typeof input?.enabled === 'boolean' ? input.enabled : true;
+  const enabled = typeof input?.enabled === 'boolean' ? input.enabled : false;
   const rawThreshold = Number(input?.thresholdPercent);
   const thresholdPercent = Number.isFinite(rawThreshold)
     ? Math.min(NAT_VPS_MAX_WARN_THRESHOLD, Math.max(NAT_VPS_MIN_WARN_THRESHOLD, Math.round(rawThreshold)))
