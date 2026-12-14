@@ -10,6 +10,7 @@ import {
   getCustomerBucketUsage,
   getObjectStorageClusterCapacity,
   setCustomerBucketQuota,
+  syncObjectStorageKeyPolicies,
   terminateObjectStorageInfrastructure,
 } from '@/lib/customer-rustfs';
 import { sendTerminationEmail } from '@/lib/email';
@@ -43,6 +44,11 @@ export async function GET(
 
   if (!service || service.status === 'TERMINATED') {
     return NextResponse.json({ error: 'Object Storage service not found' }, { status: 404 });
+  }
+
+  // Self-heal IAM policies for existing customers so newly created or legacy buckets stay synced
+  if (service.status === 'RUNNING' && service.accessKeys.length > 0 && service.buckets.length > 0) {
+    void syncObjectStorageKeyPolicies(service.id).catch(() => {});
   }
 
   const cfg = await getCustomerRustFSConfig();

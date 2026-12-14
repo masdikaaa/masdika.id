@@ -839,10 +839,10 @@ export async function updateRustFSServiceAccount({
 
   const payload: Record<string, any> = {};
   if (bucketNames !== undefined) {
-    payload.policy = buildIsolatedBucketPolicy(bucketNames, permission);
+    payload.newPolicy = JSON.stringify(buildIsolatedBucketPolicy(bucketNames, permission));
   }
   if (status !== undefined) {
-    payload.status = status;
+    payload.newStatus = status;
   }
 
   const res = await signedRustFSAdminRequest(
@@ -991,13 +991,20 @@ export async function syncObjectStorageKeyPolicies(serviceId: number): Promise<v
   ]);
   const bucketNames = buckets.map((b) => b.name);
   await Promise.all(
-    keys.map((k) =>
-      updateRustFSServiceAccount({
-        accessKey: k.accessKey,
-        bucketNames,
-        permission: k.permission === 'READ_ONLY' ? 'READ_ONLY' : 'READ_WRITE',
-      }).catch((e) => console.warn('[CustomerRustFS] Policy sync failed for key:', k.accessKey, e))
-    )
+    keys.map(async (k) => {
+      try {
+        const res = await updateRustFSServiceAccount({
+          accessKey: k.accessKey,
+          bucketNames,
+          permission: k.permission === 'READ_ONLY' ? 'READ_ONLY' : 'READ_WRITE',
+        });
+        if (!res.success) {
+          console.warn('[CustomerRustFS] Policy sync warning for key:', k.accessKey, res.error);
+        }
+      } catch (e) {
+        console.warn('[CustomerRustFS] Policy sync failed for key:', k.accessKey, e);
+      }
+    })
   );
 }
 

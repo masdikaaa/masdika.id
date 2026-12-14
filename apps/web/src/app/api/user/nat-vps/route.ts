@@ -128,14 +128,18 @@ export async function GET() {
 
     const safeServices = syncedServices;
 
-    // Aggregate latest resource metrics per instance and daily bandwidth series (last 30d)
+    // Aggregate latest resource metrics per instance and daily bandwidth series (last 14d)
     const latestByVps = new Map<number, (typeof metricSamples)[number]>();
+    const peakBytesByVps = new Map<number, number>();
     const maxBytesByVpsDay = new Map<string, number>();
     for (const sample of metricSamples) {
       latestByVps.set(sample.natVpsId, sample);
       const dayKey = new Date(sample.createdAt).toISOString().slice(0, 10);
       const key = `${sample.natVpsId}:${dayKey}`;
       const totalBytes = Number(sample.rxBytes || 0) + Number(sample.txBytes || 0);
+      if (totalBytes > (peakBytesByVps.get(sample.natVpsId) || 0)) {
+        peakBytesByVps.set(sample.natVpsId, totalBytes);
+      }
       const prev = maxBytesByVpsDay.get(key) || 0;
       if (totalBytes > prev) maxBytesByVpsDay.set(key, totalBytes);
     }
@@ -146,17 +150,21 @@ export async function GET() {
       dailyBytes.set(dayKey, (dailyBytes.get(dayKey) || 0) + bytes);
     }
 
-    const bandwidthSeries: Array<{ label: string; gb: number }> = [];
+    const bandwidthSeries: Array<{ label: string; gb: number; mb: number }> = [];
     for (let i = 13; i >= 0; i--) {
       const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
       const dayKey = d.toISOString().slice(0, 10);
       const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const bytes = dailyBytes.get(dayKey) || 0;
-      bandwidthSeries.push({ label, gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(2)) });
+      bandwidthSeries.push({
+        label,
+        gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
+        mb: Number((bytes / (1024 * 1024)).toFixed(2)),
+      });
     }
 
-    const totalBandwidthBytes = Array.from(latestByVps.values()).reduce(
-      (sum, s) => sum + Number(s.rxBytes || 0) + Number(s.txBytes || 0),
+    const totalBandwidthBytes = Array.from(peakBytesByVps.values()).reduce(
+      (sum, bytes) => sum + bytes,
       0
     );
     const totalBandwidthGb = Number((totalBandwidthBytes / (1024 * 1024 * 1024)).toFixed(2));
@@ -199,6 +207,7 @@ export async function GET() {
         accountStatus: dbUser?.isSuspended ? 'Suspended' : 'Active',
         servicesCommitment: commitment?.totalMonthly ?? 0,
         overview: {
+          totalBandwidthBytes,
           totalBandwidthGb,
           bandwidthSeries,
           totalCpuShares,

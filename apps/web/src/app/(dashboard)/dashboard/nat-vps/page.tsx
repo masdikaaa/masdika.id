@@ -78,8 +78,9 @@ export default function NatVpsDashboardPage() {
   const [services, setServices] = useState<any[]>([]);
   const [accountStatus, setAccountStatus] = useState<"Active" | "Suspended">("Active");
   const [overview, setOverview] = useState<{
+    totalBandwidthBytes: number;
     totalBandwidthGb: number;
-    bandwidthSeries: Array<{ label: string; gb: number }>;
+    bandwidthSeries: Array<{ label: string; gb: number; mb?: number }>;
     totalCpuShares: number;
     avgCpuPercent: number;
     totalMemoryMb: number;
@@ -87,6 +88,7 @@ export default function NatVpsDashboardPage() {
     totalStorageGb: number;
     usedStorageGb: number;
   }>({
+    totalBandwidthBytes: 0,
     totalBandwidthGb: 0,
     bandwidthSeries: [],
     totalCpuShares: 0,
@@ -341,6 +343,17 @@ export default function NatVpsDashboardPage() {
     setTimeout(() => setCopiedId(null), 1800);
   };
 
+  const formatBandwidthShort = (bytes: number) => {
+    if (!bytes || bytes <= 0) return { val: "0", unit: "GB" };
+    const gb = bytes / (1024 * 1024 * 1024);
+    if (gb >= 1) return { val: gb.toFixed(2), unit: "GB" };
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 0.1) return { val: mb.toFixed(1), unit: "MB" };
+    const kb = bytes / 1024;
+    return { val: Math.max(1, Math.round(kb)).toString(), unit: "KB" };
+  };
+  const bwDisplay = formatBandwidthShort(overview.totalBandwidthBytes);
+
   const cardClass = cn(
     "rounded-2xl border transition-all shadow-2xs",
     isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs"
@@ -393,7 +406,7 @@ export default function NatVpsDashboardPage() {
         items={[
           { label: "NAT VPS", value: services.length, suffix: "Instances", icon: Server },
           { label: "Running Status", value: runningCount, suffix: "Online", icon: Terminal },
-          { label: "Bandwidth Used", value: overview.totalBandwidthGb, suffix: "GB", icon: Gauge },
+          { label: "Bandwidth Used", value: bwDisplay.val, suffix: bwDisplay.unit, icon: Gauge },
           {
             label: "Monthly Cost",
             value: totalMonthlySpend > 0 ? formatRupiah(totalMonthlySpend) : "Rp 0",
@@ -478,7 +491,7 @@ export default function NatVpsDashboardPage() {
                       Bandwidth Usage
                     </span>
                     <span className={cn("font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                      {overview.totalBandwidthGb} GB <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-500")}>/ Unmetered</span>
+                      {bwDisplay.val} {bwDisplay.unit} <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-500")}>/ Unmetered</span>
                     </span>
                   </div>
                   <div className="h-44 w-full">
@@ -512,7 +525,12 @@ export default function NatVpsDashboardPage() {
                             borderRadius: "0.75rem",
                             fontSize: "11px",
                           }}
-                          formatter={(val: any) => [`${val} GB`, "Bandwidth"]}
+                          formatter={(val: any) => {
+                            const gbVal = Number(val || 0);
+                            if (gbVal === 0) return ["0 GB", "Bandwidth"];
+                            if (gbVal < 0.1) return [`${(gbVal * 1024).toFixed(2)} MB`, "Bandwidth"];
+                            return [`${gbVal.toFixed(2)} GB`, "Bandwidth"];
+                          }}
                         />
                         <Area type="monotone" dataKey="gb" stroke={isDark ? "#22d3ee" : "#0891b2"} strokeWidth={2} fillOpacity={1} fill="url(#natVpsBwGrad)" />
                       </AreaChart>
@@ -583,11 +601,11 @@ export default function NatVpsDashboardPage() {
                         Bandwidth
                       </span>
                       <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        {overview.totalBandwidthGb} GB / ∞
+                        {bwDisplay.val} {bwDisplay.unit} / ∞
                       </span>
                     </div>
                     <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: overview.totalBandwidthGb > 0 ? "35%" : "6%" }} />
+                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: overview.totalBandwidthBytes > 0 ? "35%" : "6%" }} />
                     </div>
                   </div>
                 </div>
