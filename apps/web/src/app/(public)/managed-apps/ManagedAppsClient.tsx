@@ -96,7 +96,7 @@ const APP_FAQS = [
   },
   {
     q: "How does billing work?",
-    a: "Billing is transparent and predictable. You can choose flexible Monthly plans starting at Rp 20.000/month or hourly Pay-As-You-Go rates deducted from your deposit balance. There are no lock-in contracts or setup fees."
+    a: "All plans use 100% Pay-As-You-Go hourly billing (starting at Rp 28/hour, ~Rp 20.000/month equivalent) deducted from your deposit balance. There are no monthly lock-in contracts or setup fees.",
   },
   {
     q: "Can I upgrade or scale my application resources later?",
@@ -126,7 +126,6 @@ export default function ManagedAppsClient({
   // Interactive Configurator State
   const [selectedAppId, setSelectedAppId] = useState<string>("hermes");
   const [selectedPlanId, setSelectedPlanId] = useState<string>("1c2g");
-  const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "HOURLY">("MONTHLY");
 
   const activeApp = catalog.find((a) => a.id === selectedAppId) || catalog[0];
   const activePlan = plans.find((p) => p.id === selectedPlanId) || plans[1] || plans[0];
@@ -667,41 +666,15 @@ export default function ManagedAppsClient({
                   <span>Select Compute Specification</span>
                 </label>
 
-                {/* Billing Cycle Toggle */}
-                <div className="inline-flex items-center p-1 rounded-lg border border-[var(--border-primary)] bg-[var(--surface-secondary)] self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle("MONTHLY")}
-                    className={cn(
-                      "px-3 py-1 rounded-md text-xs font-bold transition-all",
-                      billingCycle === "MONTHLY"
-                        ? "bg-cyan-500 text-slate-950 shadow-sm"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    )}
-                  >
-                    Monthly
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle("HOURLY")}
-                    className={cn(
-                      "px-3 py-1 rounded-md text-xs font-bold transition-all",
-                      billingCycle === "HOURLY"
-                        ? "bg-cyan-500 text-slate-950 shadow-sm"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    )}
-                  >
-                    Pay-As-You-Go
-                  </button>
-                </div>
+                <span className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25 self-start sm:self-auto">
+                  100% Pay-As-You-Go (Hourly)
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {plans.map((p) => {
                   const isSelected = selectedPlanId === p.id;
-                  const priceDisplay = billingCycle === "MONTHLY" 
-                    ? `${formatCurrency(p.monthlyPrice)}/mo`
-                    : `${formatCurrency(p.hourlyPrice)}/hr`;
+                  const priceDisplay = `${formatCurrency(p.hourlyPrice)}/hr`;
 
                   return (
                     <button
@@ -760,15 +733,15 @@ export default function ManagedAppsClient({
                     ESTIMATED RATE
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-400">
-                    {billingCycle === "MONTHLY" ? "FIXED MONTHLY" : "PAYG HOURLY"}
+                    PAYG HOURLY
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
-                    {formatCurrency(activePlan.monthlyPrice)}
+                    {formatCurrency(activePlan.hourlyPrice)}
                   </span>
                   <span className="text-xs text-[var(--text-muted)] font-medium">
-                    /month (~{formatCurrency(activePlan.hourlyPrice)}/hr)
+                    /hr (~{formatCurrency(activePlan.monthlyPrice)}/month est.)
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mt-1.5">

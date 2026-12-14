@@ -66,8 +66,8 @@ const WA_FAQS = [
     a: "Yes! Depending on your plan (1 up to 20 active devices), you can pair multiple numbers under a single API key and route OTP, Broadcast, or AI Bot traffic across specific sessions.",
   },
   {
-    q: "How does Pay-As-You-Go vs Monthly billing work?",
-    a: "Pay-As-You-Go deducts an hourly rate (starting from Rp 7/hour) from your Masdika wallet balance so you only pay while your gateway is active. Monthly plans lock in a fixed 30-day cycle starting from Rp 5.000/month.",
+    q: "How does Pay-As-You-Go billing work?",
+    a: "All WhatsApp OTP Gateway plans run on 100% Pay-As-You-Go hourly billing (starting from Rp 7/hour, ~Rp 5.000/month equivalent) deducted from your Masdika wallet balance so you only pay while your gateway is active, with no monthly lock-in.",
   },
 ];
 

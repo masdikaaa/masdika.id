@@ -96,11 +96,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (body.billingMode !== undefined && body.billingMode !== null && typeof body.billingMode !== 'string') {
-      return NextResponse.json({ error: 'Invalid billingMode. Allowed: PAYG, MONTHLY.' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid billing mode. Only PAYG is supported.' }, { status: 400 });
     }
     const billingModeRaw = typeof body.billingMode === 'string' ? body.billingMode.trim().toUpperCase() : 'PAYG';
-    if (!['PAYG', 'MONTHLY'].includes(billingModeRaw)) {
-      return NextResponse.json({ error: 'Invalid billingMode. Allowed: PAYG, MONTHLY.' }, { status: 400 });
+    if (billingModeRaw !== 'PAYG') {
+      return NextResponse.json({ error: 'Monthly billing is discontinued. Only Pay-As-You-Go (PAYG) hourly billing is supported.' }, { status: 400 });
     }
     const billingMode = billingModeRaw;
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);

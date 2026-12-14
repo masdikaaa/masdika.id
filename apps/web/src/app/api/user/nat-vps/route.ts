@@ -172,7 +172,14 @@ export async function POST(req: NextRequest) {
     if (osTemplate.deprecated) {
       return NextResponse.json({ error: 'Selected OS template is deprecated and unavailable for new orders.' }, { status: 400 });
     }
-    const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
+    if (body.billingMode !== undefined && body.billingMode !== null && typeof body.billingMode !== 'string') {
+      return NextResponse.json({ error: 'Invalid billing mode. Only PAYG is supported.' }, { status: 400 });
+    }
+    const billingModeRaw = typeof body.billingMode === 'string' ? body.billingMode.trim().toUpperCase() : 'PAYG';
+    if (billingModeRaw !== 'PAYG') {
+      return NextResponse.json({ error: 'Monthly billing is discontinued. Only Pay-As-You-Go (PAYG) hourly billing is supported.' }, { status: 400 });
+    }
+    const billingMode = billingModeRaw;
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const requestedStorageGb = body.storageGb !== undefined ? Number(body.storageGb) : 0;
     if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0 || requestedStorageGb > 100_000) {

@@ -143,7 +143,7 @@ const NAT_VPS_FAQS = [
 ];
 
 export default function NatVpsClient() {
-  const [billingView, setBillingView] = useState<"MONTHLY" | "PAYG">("MONTHLY");
+  const [billingView, setBillingView] = useState<"PAYG" | "MONTHLY">("PAYG");
 
   return (
     <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden">
@@ -384,12 +384,12 @@ export default function NatVpsClient() {
                 Choose Your NAT VPS Plan
               </h2>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
-                Flexible Hourly Pay-As-You-Go or Monthly commitment. All plans include 100 Mbps bandwidth &amp; 20 extra port forwards.
+                100% Hourly Pay-As-You-Go billing with no monthly lock-in. All plans include 100 Mbps bandwidth &amp; 20 extra port forwards.
               </p>
             </div>
 
             <div className="inline-flex p-1 rounded-xl border border-[var(--border-primary)] bg-[var(--surface)] w-fit shrink-0">
-              {(["MONTHLY", "PAYG"] as const).map((mode) => (
+              {(["PAYG", "MONTHLY"] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
@@ -401,7 +401,7 @@ export default function NatVpsClient() {
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   )}
                 >
-                  {mode === "MONTHLY" ? "Monthly Estimate" : "Hourly PAYG"}
+                  {mode === "PAYG" ? "Hourly PAYG" : "Monthly Estimate"}
                 </button>
               ))}
             </div>

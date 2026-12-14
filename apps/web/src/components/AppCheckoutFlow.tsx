@@ -53,7 +53,7 @@ export default function AppCheckoutFlow() {
   const [selectedPlan, setSelectedPlan] = useState<ManagedAppPlanDefinition>(MANAGED_APP_PLANS[1]); // Default 1C2G
   const [appName, setAppName] = useState(`${MANAGED_APPS_CATALOG[0].name} Instance`);
   const [customSubdomain, setCustomSubdomain] = useState("");
-  const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "PAYG">("MONTHLY");
+  const billingCycle = "PAYG" as const;
   const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
 

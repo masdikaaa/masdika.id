@@ -2270,9 +2270,12 @@ export async function executeMcpTool(
         }
 
         const plan = getWaPlanByIdOrName(String(args.planId || ""));
-        const billingMode = String(args.billingMode || "PAYG").toUpperCase() === "MONTHLY" ? "MONTHLY" : "PAYG";
-        const upfrontCost = billingMode === "MONTHLY" ? plan.monthlyPrice : plan.hourlyRate;
-        const terminationDate = billingMode === "MONTHLY" ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null;
+        if (args.billingMode && String(args.billingMode).trim().toUpperCase() !== "PAYG") {
+          return { content: [{ type: "text", text: "Monthly billing is discontinued. All services use Pay-As-You-Go (PAYG) hourly billing." }], isError: true };
+        }
+        const billingMode = "PAYG";
+        const upfrontCost = plan.hourlyRate;
+        const terminationDate = null;
 
         const created = await prisma.$transaction(async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;

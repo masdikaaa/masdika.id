@@ -1,11 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { decryptDeterministic } from '@/lib/encryption';
-import { generateInvoiceNumber, type PaygServiceInvoiceType, type ServiceIdField } from '@/lib/payg-invoice';
+import { upsertPaygRunningInvoice, type PaygServiceInvoiceType, type ServiceIdField } from '@/lib/payg-invoice';
 import { formatEmailStorageLabel } from '@/lib/email-service-plans';
 import {
   sendAdminServiceSuspendedEmail,
   sendAppSuspendedGracePeriodEmail,
-  sendCustomerPaymentSuccessEmail,
   sendDatabaseSuspendedGracePeriodEmail,
   sendPaygSuspendedEmail,
 } from '@/lib/email';
@@ -43,7 +42,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
       cpuShares: db.cpuShares,
       memoryMb: db.memoryMb,
       storageGb: db.storageGb,
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (db) => {
       const { stopDatabase } = await import('@/lib/k8s-database');
@@ -59,7 +58,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         dbType: `${db.type} ${db.version}`,
         terminationDate: graceDeadline,
         hourlyRate: db.hourlyRate || 0,
-        reason: 'Insufficient balance for monthly database renewal',
+        reason: 'Insufficient balance for Pay-As-You-Go hourly billing',
       });
       await sendAdminServiceSuspendedEmail(name, email, db.name, 'Managed Database').catch(() => {});
     },
@@ -75,7 +74,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
       cpuShares: app.cpuShares,
       memoryMb: app.memoryMb,
       storageGb: app.storageGb,
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (app) => {
       const { stopAppService } = await import('@/lib/k8s-app');
@@ -91,7 +90,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         appType: app.appType,
         terminationDate: graceDeadline,
         hourlyRate: app.hourlyRate || 0,
-        reason: 'Insufficient balance for monthly application renewal',
+        reason: 'Insufficient balance for Pay-As-You-Go hourly billing',
       });
       await sendAdminServiceSuspendedEmail(name, email, app.name, 'Managed Application').catch(() => {});
     },
@@ -109,7 +108,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
       cpuShares: app.cpuShares,
       memoryMb: app.memoryMb,
       storageGb: app.storageGb,
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (app) => {
       const { scaleAppPlatform } = await import('@/lib/k8s-app-platform');
@@ -125,7 +124,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         appType: 'App Platform',
         terminationDate: graceDeadline,
         hourlyRate: app.hourlyRate || 0,
-        reason: 'Insufficient balance for monthly App Platform renewal',
+        reason: 'Insufficient balance for Pay-As-You-Go hourly billing',
       });
       await sendAdminServiceSuspendedEmail(name, email, app.name, 'App Platform').catch(() => {});
     },
@@ -138,7 +137,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
     buildDetails: (obj) => ({
       planName: obj.planName,
       storageGb: obj.storageGb,
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (obj) => {
       const { suspendObjectStorageInfrastructure } = await import('@/lib/customer-rustfs');
@@ -154,7 +153,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         appType: `Object Storage (${obj.storageGb} GB)`,
         terminationDate: graceDeadline,
         hourlyRate: obj.hourlyRate || 0,
-        reason: 'Insufficient balance for monthly Object Storage renewal',
+        reason: 'Insufficient balance for Pay-As-You-Go hourly billing',
       });
       await sendAdminServiceSuspendedEmail(name, email, obj.name, 'Object Storage').catch(() => {});
     },
@@ -168,7 +167,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
       planName: mailSvc.planName,
       storageGb: mailSvc.storageGb,
       storage: formatEmailStorageLabel(mailSvc.planName, mailSvc.storageGb),
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (mailSvc) => {
       const mailboxes = await prisma.emailMailbox.findMany({
@@ -191,7 +190,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         email,
         name,
         `${mailSvc.name} (${mailSvc.planName})`,
-        'Insufficient balance for monthly renewal billing'
+        'Insufficient balance for Pay-As-You-Go hourly billing'
       );
       await sendAdminServiceSuspendedEmail(name, email, mailSvc.name, 'Email & SMTP Relay').catch(() => {});
     },
@@ -205,7 +204,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
       planName: waSvc.planName,
       maxDevices: waSvc.maxDevices,
       dailySendLimit: waSvc.dailySendLimit,
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (waSvc) => {
       const sessions = await prisma.whatsAppSession.findMany({
@@ -228,7 +227,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         email,
         name,
         `${waSvc.name} (${waSvc.planName})`,
-        'Insufficient balance for monthly WhatsApp Gateway renewal'
+        'Insufficient balance for Pay-As-You-Go hourly billing'
       );
       await sendAdminServiceSuspendedEmail(name, email, waSvc.name, 'WhatsApp OTP Gateway').catch(() => {});
     },
@@ -245,7 +244,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
       memoryMb: nv.memoryMb,
       storageGb: nv.storageGb,
       bandwidthMbps: nv.bandwidthMbps,
-      billingMode: 'MONTHLY',
+      billingMode: 'PAYG',
     }),
     stopInfrastructure: async (nv) => {
       const { scaleNatVpsDeployment } = await import('@/lib/k8s-nat-vps');
@@ -255,7 +254,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         natVpsId: nv.id,
         action: 'SUSPEND',
         actor: 'SYSTEM',
-        detail: 'Suspended due to insufficient balance for monthly renewal (3-day grace period).',
+        detail: 'Suspended due to insufficient balance for Pay-As-You-Go hourly billing (3-day grace period).',
       }).catch(() => {});
     },
     notifySuspended: async (nv, graceDeadline) => {
@@ -268,7 +267,7 @@ const ADAPTERS: MonthlyServiceAdapter[] = [
         appType: `NAT VPS (${nv.osTemplate})`,
         terminationDate: graceDeadline,
         hourlyRate: nv.hourlyRate || 0,
-        reason: 'Insufficient balance for monthly NAT VPS renewal billing',
+        reason: 'Insufficient balance for Pay-As-You-Go hourly billing',
       });
       await sendAdminServiceSuspendedEmail(name, email, nv.name, 'NAT VPS').catch(() => {});
     },
@@ -291,11 +290,13 @@ export function resolveMonthlyRenewalDueDate(svc: {
 }
 
 /**
- * Processes 30-day MONTHLY renewals for all K8s/SaaS services (Managed DB, Managed Apps,
- * App Platform, Object Storage, Email/SMTP, WhatsApp Gateway, NAT VPS).
- * - Preserves already-paid active cycles (`now < dueAt`).
- * - Charges `monthlyPrice` atomically when due and extends `terminationDate` + 30 days.
- * - Suspends with 3-day grace period and stops physical workload when balance is insufficient.
+ * Transitions legacy 30-day MONTHLY K8s/SaaS services (Managed DB, Managed Apps,
+ * App Platform, Object Storage, Email/SMTP, WhatsApp Gateway, NAT VPS) into 100% PAYG
+ * once their already-paid 30-day period finishes:
+ * - Preserves already-paid active cycles (`now < dueAt` is untouched and never double-charged).
+ * - When `dueAt` expires, switches `billingMode` to `'PAYG'`, clears `terminationDate: null`,
+ *   deducts only the hourly rate (never a lump-sum monthly charge), and opens a `PAYG_RUNNING` invoice.
+ * - Suspends with a 3-day grace period and stops physical workload when balance < `hourlyRate`.
  */
 export async function processMonthlyServiceRenewals(now: Date = new Date()): Promise<{
   renewed: number;
@@ -314,7 +315,6 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
       where: {
         status: { in: ['RUNNING', 'STOPPED'] },
         billingMode: 'MONTHLY',
-        monthlyPrice: { gt: 0 },
       },
       include: { user: true },
     });
@@ -325,10 +325,9 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
         continue;
       }
 
-      const nextExpiry = new Date(now.getTime() + MONTHLY_CYCLE_MS);
       const graceDeadline = new Date(now.getTime() + GRACE_PERIOD_MS);
-      let invoiceNumber = '';
       let outcome: 'RENEWED' | 'INSUFFICIENT' | 'SKIP' = 'SKIP';
+      let chargedHourly = 0;
 
       try {
         outcome = await prisma.$transaction(async (tx): Promise<'RENEWED' | 'INSUFFICIENT' | 'SKIP'> => {
@@ -339,8 +338,7 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
           if (
             !fresh ||
             fresh.billingMode !== 'MONTHLY' ||
-            !['RUNNING', 'STOPPED'].includes(fresh.status) ||
-            fresh.monthlyPrice <= 0
+            !['RUNNING', 'STOPPED'].includes(fresh.status)
           ) {
             return 'SKIP';
           }
@@ -350,93 +348,78 @@ export async function processMonthlyServiceRenewals(now: Date = new Date()): Pro
             return 'SKIP';
           }
 
-          const cost = fresh.monthlyPrice;
-          const debited = await tx.user.updateMany({
-            where: { id: fresh.userId, balance: { gte: cost } },
-            data: { balance: { decrement: cost } },
-          });
+          const hourlyCost = Math.max(0, Number(fresh.hourlyRate || 0));
+          chargedHourly = hourlyCost;
 
-          if (debited.count === 0) {
-            await txDelegate.update({
-              where: { id: fresh.id },
-              data: {
-                status: 'SUSPENDED',
-                suspendReason: 'Insufficient balance for monthly renewal billing.',
-                terminationDate: graceDeadline,
-              },
+          if (hourlyCost > 0) {
+            const debited = await tx.user.updateMany({
+              where: { id: fresh.userId, balance: { gte: hourlyCost } },
+              data: { balance: { decrement: hourlyCost } },
             });
-            return 'INSUFFICIENT';
+
+            if (debited.count === 0) {
+              await txDelegate.update({
+                where: { id: fresh.id },
+                data: {
+                  billingMode: 'PAYG',
+                  status: 'SUSPENDED',
+                  suspendReason: 'Insufficient balance for Pay-As-You-Go hourly billing.',
+                  terminationDate: graceDeadline,
+                },
+              });
+              return 'INSUFFICIENT';
+            }
           }
 
           const updatedCount = await txDelegate.updateMany({
             where: {
               id: fresh.id,
               status: fresh.status,
+              billingMode: 'MONTHLY',
               lastBilledAt: fresh.lastBilledAt,
             },
             data: {
+              billingMode: 'PAYG',
               lastBilledAt: now,
-              terminationDate: nextExpiry,
-              accumulatedCost: { increment: cost },
+              terminationDate: null,
+              ...(hourlyCost > 0 ? { accumulatedCost: { increment: hourlyCost } } : {}),
             },
           });
           if (updatedCount.count === 0) {
             throw new Error('CONCURRENT_RENEWAL');
           }
 
-          invoiceNumber = generateInvoiceNumber('INV-REN');
-          await tx.invoice.create({
-            data: {
-              invoiceNumber,
-              merchantOrderId: invoiceNumber,
+          if (hourlyCost > 0) {
+            await upsertPaygRunningInvoice(tx, {
               userId: fresh.userId,
-              amount: cost,
-              status: 'PAID',
-              paymentMethod: 'Account Balance',
+              serviceIdField: adapter.serviceIdField,
+              serviceId: fresh.id,
               type: adapter.invoiceType,
-              reference: 'MONTHLY_PAID',
-              paidAt: now,
-              details: JSON.stringify({
-                [adapter.serviceIdField]: fresh.id,
-                name: fresh.name,
-                renewal: true,
-                ...adapter.buildDetails(fresh),
-              }),
-            },
-          });
+              amountToAdd: hourlyCost,
+              fallbackAmount: hourlyCost,
+              serviceName: fresh.name,
+              extraDetails: adapter.buildDetails(fresh),
+            });
+          }
 
           return 'RENEWED';
         });
       } catch (err: any) {
         if (err?.message === 'CONCURRENT_RENEWAL') continue;
-        console.error(`[MonthlyRenewal] Failed processing ${adapter.modelKey}#${svc.id}:`, err);
+        console.error(`[MonthlyToPaygTransition] Failed processing ${adapter.modelKey}#${svc.id}:`, err);
         continue;
       }
 
       if (outcome === 'RENEWED') {
         renewed++;
-        invoicesGenerated++;
-        const email = decryptDeterministic(svc.user?.email) || svc.user?.email;
-        const name = decryptDeterministic(svc.user?.name) || svc.user?.name || 'Customer';
-        if (email) {
-          sendCustomerPaymentSuccessEmail({
-            toEmail: email,
-            customerName: name,
-            type: 'SUBSCRIPTION',
-            planName: svc.planName || svc.name,
-            serviceName: `${adapter.label} (${svc.name})`,
-            amount: svc.monthlyPrice,
-            invoiceNumber,
-            expiresAt: nextExpiry,
-          }).catch(() => {});
-        }
+        if (chargedHourly > 0) invoicesGenerated++;
       } else if (outcome === 'INSUFFICIENT') {
         suspended++;
         await adapter.stopInfrastructure(svc).catch((stopErr) => {
-          console.error(`[MonthlyRenewal] Failed stopping ${adapter.modelKey}#${svc.id}:`, stopErr);
+          console.error(`[MonthlyToPaygTransition] Failed stopping ${adapter.modelKey}#${svc.id}:`, stopErr);
         });
         await adapter.notifySuspended(svc, graceDeadline).catch((mailErr) => {
-          console.error(`[MonthlyRenewal] Failed notifying ${adapter.modelKey}#${svc.id}:`, mailErr);
+          console.error(`[MonthlyToPaygTransition] Failed notifying ${adapter.modelKey}#${svc.id}:`, mailErr);
         });
       }
     }

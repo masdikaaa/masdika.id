@@ -253,7 +253,18 @@ describe('All Other Services Anti-Tamper & Anti-Manipulation Safeguards', () => 
     }));
   });
 
-  it('Managed Apps POST: atomically deducts MONTHLY price instead of creating free MONTHLY invoice', async () => {
+  it('Managed Apps POST: rejects MONTHLY billing and deploys PAYG without lump-sum upfront charge', async () => {
+    const monthlyRes = await createManagedApp(
+      reqJson('http://localhost/api/user/apps', {
+        name: 'my-n8n',
+        appType: 'n8n',
+        planCode: '1C2G',
+        billingMode: 'MONTHLY',
+      })
+    );
+    expect(monthlyRes.status).toBe(400);
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+
     mockCheckAppClusterCapacity.mockResolvedValue({ available: true });
     mockResolveAuthoritativeAppPlan.mockResolvedValue({
       planCode: '1C2G',
@@ -274,15 +285,15 @@ describe('All Other Services Anti-Tamper & Anti-Manipulation Safeguards', () => 
         name: 'my-n8n',
         appType: 'n8n',
         planCode: '1C2G',
-        billingMode: 'MONTHLY',
       })
     );
 
     expect(res.status).toBe(200);
-    expect(mockTx.user.updateMany).toHaveBeenCalledWith(
+    expect(mockTx.appService.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: 42, isSuspended: false, balance: { gte: 120_000 } }),
-        data: { balance: { decrement: 120_000 } },
+        data: expect.objectContaining({
+          billingMode: 'PAYG',
+        }),
       })
     );
   });
@@ -357,7 +368,7 @@ describe('All Other Services Anti-Tamper & Anti-Manipulation Safeguards', () => 
       reqJson('http://localhost/api/user/object-storage', {
         name: 's3-box',
         storageGb: '10.9',
-        billingMode: 'MONTHLY',
+        billingMode: 'PAYG',
       })
     );
     expect(floatRes.status).toBe(400);
@@ -367,7 +378,7 @@ describe('All Other Services Anti-Tamper & Anti-Manipulation Safeguards', () => 
       reqJson('http://localhost/api/user/object-storage', {
         name: 's3-box',
         storageGb: 2,
-        billingMode: 'MONTHLY',
+        billingMode: 'PAYG',
       })
     );
     expect(arbRes.status).toBe(400);
@@ -542,7 +553,7 @@ describe('All Other Services Anti-Tamper & Anti-Manipulation Safeguards', () => 
       reqJson('http://localhost/api/user/whatsapp', {
         name: 'wa-bot',
         planId: 'wa-unlimited-hacked',
-        billingMode: 'MONTHLY',
+        billingMode: 'PAYG',
       })
     );
 

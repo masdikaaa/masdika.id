@@ -559,7 +559,7 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
       properties: {
         name: { type: "string", description: "Gateway display name (e.g. 'Auth OTP Prod')." },
         planId: { type: "string", description: "Plan ID or name (e.g. 'wa-nano', 'wa-starter', 'wa-pro', 'wa-enterprise')." },
-        billingMode: { type: "string", enum: ["PAYG", "MONTHLY"], description: "Billing mode: 'PAYG' (hourly) or 'MONTHLY' (default: 'PAYG')." },
+        billingMode: { type: "string", enum: ["PAYG"], description: "Billing mode: 'PAYG' (hourly Pay-As-You-Go)." },
       },
       required: ["name", "planId"],
     },

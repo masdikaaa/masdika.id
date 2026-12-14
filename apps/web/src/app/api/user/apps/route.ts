@@ -118,18 +118,18 @@ export async function POST(req: NextRequest) {
       name,
       appType,
       planCode = "1C2G",
-      billingMode = "MONTHLY",
+      billingMode = "PAYG",
       customSubdomain,
       voucherCode,
     } = body;
     const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
     if (billingMode !== undefined && billingMode !== null && typeof billingMode !== "string") {
-      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid billing mode. Only PAYG is supported." }, { status: 400 });
     }
-    const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "MONTHLY";
-    if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
-      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+    const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "PAYG";
+    if (normalizedBillingMode !== "PAYG") {
+      return NextResponse.json({ error: "Monthly billing is discontinued. Only Pay-As-You-Go (PAYG) hourly billing is supported." }, { status: 400 });
     }
 
     // 3. Strict Input Validation
@@ -239,17 +239,7 @@ export async function POST(req: NextRequest) {
           tx,
         });
 
-        const upfrontCharge = normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0;
-        if (upfrontCharge > 0) {
-          const minRequired = Math.max(commitmentCheck.requiredBalance, upfrontCharge);
-          const deducted = await tx.user.updateMany({
-            where: { id: user.id, isSuspended: false, balance: { gte: minRequired } },
-            data: { balance: { decrement: upfrontCharge } },
-          });
-          if (deducted.count === 0) {
-            throw new Error(`Insufficient account balance (minimum Rp ${minRequired.toLocaleString("id-ID")} required).`);
-          }
-        }
+        const upfrontCharge = 0;
 
         let resolvedSubdomain = "";
         if (cleanSub) {
@@ -311,7 +301,7 @@ export async function POST(req: NextRequest) {
           serviceIdField: 'appServiceId',
           serviceId: created.id,
           type: 'MANAGED_APP',
-          amount: normalizedBillingMode === 'MONTHLY' ? effectiveMonthly : 0,
+          amount: 0,
           billingMode: normalizedBillingMode,
           serviceName: cleanName,
           extraDetails: {

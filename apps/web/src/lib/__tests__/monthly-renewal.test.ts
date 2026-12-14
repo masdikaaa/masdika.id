@@ -24,7 +24,10 @@ const {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     invoice: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({ id: 900 }),
+      update: vi.fn().mockResolvedValue({ id: 900 }),
     },
     databaseService: emptyDelegate(),
     appService: emptyDelegate(),
@@ -120,7 +123,7 @@ describe('30-Day MONTHLY Service Renewal & Auto-Unsuspend Integrity', () => {
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('charges due MONTHLY service after 30 days, creates INV-REN PAID invoice, and extends +30d', async () => {
+  it('transitions due legacy MONTHLY service cleanly to PAYG after 30 days, charging only 1x hourlyRate (not monthlyPrice)', async () => {
     const now = new Date('2026-12-14T12:00:00Z');
     const dueNat = {
       id: 11,
@@ -147,31 +150,32 @@ describe('30-Day MONTHLY Service Renewal & Auto-Unsuspend Integrity', () => {
     const res = await processMonthlyServiceRenewals(now);
     expect(res).toEqual({ renewed: 1, suspended: 0, invoicesGenerated: 1 });
     expect(mockTx.user.updateMany).toHaveBeenCalledWith({
-      where: { id: 42, balance: { gte: 40_000 } },
-      data: { balance: { decrement: 40_000 } },
+      where: { id: 42, balance: { gte: 56 } },
+      data: { balance: { decrement: 56 } },
     });
     expect(mockTx.natVpsService.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: {
+          billingMode: 'PAYG',
           lastBilledAt: now,
-          terminationDate: new Date(now.getTime() + MONTHLY_CYCLE_MS),
-          accumulatedCost: { increment: 40_000 },
+          terminationDate: null,
+          accumulatedCost: { increment: 56 },
         },
       })
     );
     expect(mockTx.invoice.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          amount: 40_000,
+          amount: 56,
           status: 'PAID',
-          reference: 'MONTHLY_PAID',
-          invoiceNumber: expect.stringMatching(/^INV-REN-/),
+          reference: 'PAYG_RUNNING',
+          invoiceNumber: expect.stringMatching(/^INV-PAYG-/),
         }),
       })
     );
   });
 
-  it('suspends due MONTHLY service with 3-day grace and stops pod when balance is insufficient', async () => {
+  it('suspends due legacy MONTHLY service with 3-day grace, switches it to PAYG, and stops pod when balance < hourlyRate', async () => {
     const now = new Date('2026-12-14T12:00:00Z');
     const dueNat = {
       id: 12,
@@ -197,8 +201,9 @@ describe('30-Day MONTHLY Service Renewal & Auto-Unsuspend Integrity', () => {
     expect(mockTx.natVpsService.update).toHaveBeenCalledWith({
       where: { id: 12 },
       data: expect.objectContaining({
+        billingMode: 'PAYG',
         status: 'SUSPENDED',
-        suspendReason: 'Insufficient balance for monthly renewal billing.',
+        suspendReason: 'Insufficient balance for Pay-As-You-Go hourly billing.',
       }),
     });
     expect(mockScaleNatVps).toHaveBeenCalledWith(dueNat, 0);

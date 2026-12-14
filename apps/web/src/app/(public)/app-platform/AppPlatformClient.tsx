@@ -101,7 +101,7 @@ const PAAS_FAQS = [
   },
   {
     q: "How does billing work?",
-    a: "Every plan supports both predictable Monthly billing and flexible hourly Pay-As-You-Go rates deducted from your account balance. Upgrade or scale compute resources at any time without losing persistent storage.",
+    a: "Every plan uses transparent hourly Pay-As-You-Go (PAYG) billing deducted from your account balance — no monthly lock-in contracts or setup fees. Upgrade or scale compute resources at any time without losing persistent storage.",
   },
 ];
 

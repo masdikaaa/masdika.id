@@ -45,7 +45,7 @@ export default function ObjectStoragePage() {
   const [showDeploy, setShowDeploy] = useState(false);
   const [deployName, setDeployName] = useState('');
   const [deployStorageGb, setDeployStorageGb] = useState(10);
-  const [deployBillingMode, setDeployBillingMode] = useState<'PAYG' | 'MONTHLY'>('PAYG');
+  const deployBillingMode = 'PAYG' as const;
   const [deploying, setDeploying] = useState(false);
 
   const [initialCreds, setInitialCreds] = useState<{
@@ -490,33 +490,15 @@ export default function ObjectStoragePage() {
                   />
                 </div>
 
-                <div>
-                  <label className={cn('block text-xs font-bold mb-1.5', isDark ? 'text-zinc-300' : 'text-slate-700')}>Billing Mode</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['PAYG', 'MONTHLY'] as const).map((m) => (
-                      <button
-                        type="button"
-                        key={m}
-                        onClick={() => setDeployBillingMode(m)}
-                        className={cn(
-                          'py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer',
-                          deployBillingMode === m
-                            ? isDark ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300' : 'bg-cyan-50 border-cyan-500 text-cyan-700'
-                            : isDark
-                              ? 'bg-[#0a0a0c] border-white/[0.08] text-zinc-400'
-                              : 'bg-slate-50 border-slate-200 text-slate-600'
-                        )}
-                      >
-                        {m === 'PAYG' ? `Pay-As-You-Go (Rp ${estimatedHourly.toLocaleString('id-ID')}/hr)` : `Monthly (Rp ${estimatedMonthly.toLocaleString('id-ID')}/mo)`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 <div className={cn('p-3.5 rounded-xl border text-xs flex items-center justify-between', isDark ? 'bg-[#0a0a0c] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
-                  <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>Upfront Charge Now</span>
-                  <span className={cn('font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
-                    Rp {(deployBillingMode === 'MONTHLY' ? estimatedMonthly : estimatedHourly).toLocaleString('id-ID')}
+                  <div>
+                    <span className={cn('block font-bold', isDark ? 'text-zinc-200' : 'text-slate-800')}>Pay-As-You-Go (Hourly)</span>
+                    <span className={cn('text-[11px]', isDark ? 'text-zinc-400' : 'text-slate-500')}>
+                      Est. Rp {estimatedMonthly.toLocaleString('id-ID')}/mo · Deducted hourly
+                    </span>
+                  </div>
+                  <span className={cn('font-bold font-mono', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
+                    Rp {estimatedHourly.toLocaleString('id-ID')}/hr
                   </span>
                 </div>
 

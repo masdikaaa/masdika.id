@@ -95,7 +95,7 @@ const EMAIL_FAQS = [
   },
   {
     q: "How does billing work for Email & SMTP Relay?",
-    a: "Billing is completely transparent. You can choose flexible Monthly plans starting at Rp 7.500/month or hourly Pay-As-You-Go rates (starting at Rp 11/hour) deducted from your balance. There are no lock-in contracts or setup fees.",
+    a: "All plans use 100% Pay-As-You-Go hourly billing (starting at Rp 11/hour, ~Rp 7.500/month equivalent) deducted from your wallet balance. There are no lock-in monthly contracts or setup fees.",
   },
 ];
 

@@ -269,7 +269,7 @@ describe('NAT VPS Anti-Tamper & Anti-Manipulation Safeguards', () => {
           planCode: 'NAT-1C512M',
           hostname: 'zero-disk-check',
           osTemplate: 'ubuntu-24.04',
-          billingMode: 'MONTHLY',
+          billingMode: 'PAYG',
           storageGb: 0,
         })
       );
@@ -324,12 +324,22 @@ describe('NAT VPS Anti-Tamper & Anti-Manipulation Safeguards', () => {
         createdAt: new Date(),
       }));
 
-      const res = await createNatVps(
+      const monthlyRejected = await createNatVps(
         makeJsonReq('http://localhost/api/user/nat-vps', {
           planCode: 'NAT-1C512M',
           hostname: 'math-check',
           osTemplate: 'ubuntu-24.04',
           billingMode: 'MONTHLY',
+        })
+      );
+      expect(monthlyRejected.status).toBe(400);
+
+      const res = await createNatVps(
+        makeJsonReq('http://localhost/api/user/nat-vps', {
+          planCode: 'NAT-1C512M',
+          hostname: 'math-check',
+          osTemplate: 'ubuntu-24.04',
+          billingMode: 'PAYG',
           storageGb: 10.1,
           bandwidthMbps: 101,
           monthlyPrice: 1,

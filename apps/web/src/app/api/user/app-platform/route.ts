@@ -141,9 +141,12 @@ export async function POST(req: NextRequest) {
     } = body;
     const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
+    if (billingMode !== undefined && billingMode !== null && typeof billingMode !== "string") {
+      return NextResponse.json({ error: "Invalid billing mode. Only PAYG is supported." }, { status: 400 });
+    }
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "PAYG";
-    if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
-      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+    if (normalizedBillingMode !== "PAYG") {
+      return NextResponse.json({ error: "Monthly billing is discontinued. Only Pay-As-You-Go (PAYG) hourly billing is supported." }, { status: 400 });
     }
 
     // Strict Name Validation
@@ -404,15 +407,6 @@ export async function POST(req: NextRequest) {
         }
         resolvedSubdomain = candidate;
 
-        // Deduct upfront balance if Monthly billing
-        if (normalizedBillingMode === "MONTHLY" && effectiveMonthly > 0) {
-          const deducted = await tx.user.updateMany({
-            where: { id: user.id, isSuspended: false, balance: { gte: effectiveMonthly } },
-            data: { balance: { decrement: effectiveMonthly } },
-          });
-          if (deducted.count === 0) throw new Error("INSUFFICIENT_BALANCE");
-        }
-
         const webhookSecret = crypto.randomBytes(24).toString("hex");
 
         const created = await tx.appPlatformService.create({
@@ -442,7 +436,7 @@ export async function POST(req: NextRequest) {
             billingMode: normalizedBillingMode,
             monthlyPrice: effectiveMonthly,
             hourlyRate: effectiveHourly,
-            accumulatedCost: normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0,
+            accumulatedCost: 0,
             status: "PROVISIONING",
             lastBuildStatus: "QUEUED",
             webhookSecret,
@@ -468,7 +462,7 @@ export async function POST(req: NextRequest) {
           serviceIdField: "appPlatformServiceId",
           serviceId: created.id,
           type: "APP_PLATFORM",
-          amount: normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0,
+          amount: 0,
           billingMode: normalizedBillingMode,
           serviceName: cleanName,
           extraDetails: {
@@ -487,7 +481,7 @@ export async function POST(req: NextRequest) {
         return {
           created,
           voucherId: redeemedVoucher?.voucherId || null,
-          upfrontCharge: normalizedBillingMode === "MONTHLY" ? effectiveMonthly : 0,
+          upfrontCharge: 0,
         };
       });
 

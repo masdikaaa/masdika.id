@@ -99,11 +99,11 @@ export async function POST(req: NextRequest) {
     const cleanVoucherCode = normalizeVoucherCode(voucherCode);
 
     if (billingMode !== undefined && billingMode !== null && typeof billingMode !== "string") {
-      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid billing mode. Only PAYG is supported." }, { status: 400 });
     }
     const normalizedBillingMode = typeof billingMode === "string" ? billingMode.trim().toUpperCase() : "PAYG";
-    if (!["PAYG", "MONTHLY"].includes(normalizedBillingMode)) {
-      return NextResponse.json({ error: "Invalid billing mode. Allowed: PAYG, MONTHLY" }, { status: 400 });
+    if (normalizedBillingMode !== "PAYG") {
+      return NextResponse.json({ error: "Monthly billing is discontinued. Only Pay-As-You-Go (PAYG) hourly billing is supported." }, { status: 400 });
     }
 
     // Strict Input Validation & Shell Metacharacter Protection
@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
       hourlyRate,
     } = orderSpec.data;
 
-    const upfrontCharge = normalizedBillingMode === "MONTHLY" ? monthlyPrice : hourlyRate;
+    const upfrontCharge = hourlyRate;
     const newDbMonthly = monthlyPrice;
 
     // 1. Pre-flight Cluster Resource Capacity Check (prevents charging or errors if server is full)
@@ -296,7 +296,7 @@ export async function POST(req: NextRequest) {
           });
           effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
           effectiveHourly = redeemedVoucher.discountedHourlyRate;
-          effectiveUpfrontCharge = normalizedBillingMode === "MONTHLY" ? effectiveMonthly : effectiveHourly;
+          effectiveUpfrontCharge = effectiveHourly;
         }
 
         const freshUser = await tx.user.findUnique({
