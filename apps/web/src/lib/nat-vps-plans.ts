@@ -346,10 +346,11 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
   },
 ];
 
-export function getNatVpsPlan(planCode: string): NatVpsPlan {
+export function getNatVpsPlan(planCode: string, catalogPlans: NatVpsPlan[] = NAT_VPS_PLANS): NatVpsPlan {
+  const pool = catalogPlans.length > 0 ? catalogPlans : NAT_VPS_PLANS;
   return (
-    NAT_VPS_PLANS.find((p) => p.code.toUpperCase() === (planCode || '').toUpperCase()) ||
-    NAT_VPS_PLANS[0]
+    pool.find((p) => p.code.toUpperCase() === (planCode || '').toUpperCase()) ||
+    pool[0]
   );
 }
 
@@ -359,15 +360,17 @@ export function getNatVpsPlan(planCode: string): NatVpsPlan {
 export function getNextNatVpsUpgradePlan(
   currentPlanCode: string,
   currentCpuShares?: number,
-  currentMemoryMb?: number
+  currentMemoryMb?: number,
+  catalogPlans: NatVpsPlan[] = NAT_VPS_PLANS
 ): NatVpsPlan | null {
-  const currentPlan = NAT_VPS_PLANS.find(
+  const pool = catalogPlans.length > 0 ? catalogPlans : NAT_VPS_PLANS;
+  const currentPlan = pool.find(
     (p) => p.code.toUpperCase() === (currentPlanCode || '').toUpperCase()
   );
   const baseCpu = Number(currentCpuShares ?? currentPlan?.cpuShares ?? 1);
   const baseRam = Number(currentMemoryMb ?? currentPlan?.memoryMb ?? 512);
 
-  const candidates = [...NAT_VPS_PLANS]
+  const candidates = [...pool]
     .filter(
       (p) =>
         p.cpuShares >= baseCpu &&
@@ -390,8 +393,13 @@ export function getNatVpsOsTemplate(osId: string): NatVpsOsTemplate {
   );
 }
 
-export function calculateNatVpsPrice(planCode: string, storageGb: number, bandwidthMbps?: number) {
-  const plan = getNatVpsPlan(planCode);
+export function calculateNatVpsPrice(
+  planCode: string,
+  storageGb: number,
+  bandwidthMbps?: number,
+  catalogPlans: NatVpsPlan[] = NAT_VPS_PLANS
+) {
+  const plan = getNatVpsPlan(planCode, catalogPlans);
   const extraGb = Math.max(0, storageGb - plan.storageGb);
   const requestedBw = Number(bandwidthMbps || plan.bandwidthMbps);
   const snappedBw = Math.max(

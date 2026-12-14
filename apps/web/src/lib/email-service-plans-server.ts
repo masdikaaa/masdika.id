@@ -1,33 +1,33 @@
-import { prisma } from './prisma';
 import { OFFICIAL_EMAIL_SERVICE_PLANS } from './email-service-plans';
+import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
 
-let ensurePromise: Promise<void> | null = null;
-
-async function runEnsureEmailServicePlans(): Promise<void> {
-  try {
+/**
+ * Ensures the 6 official Email & SMTP Relay plans (500 MB - 100 GB) exist without duplicates.
+ */
+export async function ensureEmailServicePlansExist(): Promise<void> {
+  await withPlanSeedLock('EMAIL_SMTP', async (db) => {
     const officialNames = new Set(OFFICIAL_EMAIL_SERVICE_PLANS.map((p) => p.name));
-    const existingAll = await prisma.plan.findMany({
+    const existingAll = await db.plan.findMany({
       where: { service: 'EMAIL_SMTP' },
       orderBy: { id: 'asc' },
     });
 
-    const seenNames = new Set<string>();
     for (const row of existingAll) {
-      if (!officialNames.has(row.name) || seenNames.has(row.name)) {
-        const subCount = await prisma.subscription.count({ where: { planId: row.id } });
+      if (!officialNames.has(row.name)) {
+        const subCount = await db.subscription.count({ where: { planId: row.id } });
         if (subCount === 0) {
-          await prisma.plan.delete({ where: { id: row.id } });
+          await db.plan.delete({ where: { id: row.id } });
         } else {
-          await prisma.plan.update({ where: { id: row.id }, data: { isActive: false } });
+          await db.plan.update({ where: { id: row.id }, data: { isActive: false } });
         }
-      } else {
-        seenNames.add(row.name);
       }
     }
 
+    const seenNames = await deduplicateServicePlans(db, 'EMAIL_SMTP');
+
     for (const def of OFFICIAL_EMAIL_SERVICE_PLANS) {
-      if (!seenNames.has(def.name)) {
-        await prisma.plan.create({
+      if (!seenNames.has(def.name.trim().toLowerCase())) {
+        await db.plan.create({
           data: {
             name: def.name,
             service: def.service,
@@ -43,19 +43,5 @@ async function runEnsureEmailServicePlans(): Promise<void> {
       // When existing already exists in DB, do NOT overwrite it:
       // This preserves any dynamic price/limit/isPopular/isActive updates made by the admin in /admin/plans!
     }
-  } catch (err) {
-    console.error('Failed to ensure Email & SMTP plans:', err);
-  }
-}
-
-/**
- * Ensures the 6 official Email & SMTP Relay plans (500 MB - 100 GB) exist without duplicates.
- */
-export async function ensureEmailServicePlansExist(): Promise<void> {
-  if (!ensurePromise) {
-    ensurePromise = runEnsureEmailServicePlans().finally(() => {
-      ensurePromise = null;
-    });
-  }
-  return ensurePromise;
+  });
 }

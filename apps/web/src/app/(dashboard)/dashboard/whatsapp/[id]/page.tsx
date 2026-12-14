@@ -45,7 +45,7 @@ import { AdminCheckbox } from "@/components/ui/AdminCheckbox";
 import { Pagination } from "@/components/ui/Pagination";
 import { WaGroupAvatar } from "@/components/whatsapp/WaGroupAvatar";
 import { formatRupiah } from "@/lib/billing";
-import { WA_GATEWAY_PLANS, formatWaPlanName } from "@/lib/wa-plans";
+import { WA_GATEWAY_PLANS, formatWaPlanName, type WaGatewayPlan } from "@/lib/wa-plans";
 import { WhatsAppSendBroadcastTab } from "@/components/whatsapp/WhatsAppSendBroadcastTab";
 import { WhatsAppAutoReplyTab } from "@/components/whatsapp/WhatsAppAutoReplyTab";
 import { toast } from "sonner";
@@ -109,6 +109,7 @@ export default function WhatsAppDetailPage() {
   const [tab, setTab] = useState<TabKey>("devices");
   const [loading, setLoading] = useState(true);
   const [service, setService] = useState<any>(null);
+  const [plans, setPlans] = useState<WaGatewayPlan[]>(WA_GATEWAY_PLANS);
   const [showTerminateModal, setShowTerminateModal] = useState(false);
   const [terminating, setTerminating] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -193,6 +194,9 @@ export default function WhatsAppDetailPage() {
       }
       const svc = json.service;
       setService(svc);
+      if (Array.isArray(json.plans) && json.plans.length > 0) {
+        setPlans(json.plans);
+      }
       if (Array.isArray(json.availableAiModels)) {
         setAvailableAiModels(json.availableAiModels);
       }
@@ -743,8 +747,8 @@ resp, _ := http.DefaultClient.Do(req)`,
             <button
               type="button"
               onClick={() => {
-                const nextHigher = WA_GATEWAY_PLANS.find((p) => p.monthlyPrice > (service.monthlyPrice || 0));
-                setSelectedUpgradePlanId(nextHigher?.id || WA_GATEWAY_PLANS[WA_GATEWAY_PLANS.length - 1].id);
+                const nextHigher = plans.find((p) => p.monthlyPrice > (service.monthlyPrice || 0));
+                setSelectedUpgradePlanId(nextHigher?.id || plans[plans.length - 1]?.id || "");
                 setShowUpgradeModal(true);
               }}
               className="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm"
@@ -1902,7 +1906,7 @@ resp, _ := http.DefaultClient.Do(req)`,
 
       {/* Zero-Data-Loss Scale / Upgrade Plan Modal matching EmailScaleModal */}
       {showUpgradeModal && (() => {
-        const targetPlan = WA_GATEWAY_PLANS.find((p) => p.id === selectedUpgradePlanId) || WA_GATEWAY_PLANS[0];
+        const targetPlan = plans.find((p) => p.id === selectedUpgradePlanId) || plans[0];
         const currentMonthly = service.monthlyPrice || 0;
         const netDelta = targetPlan.monthlyPrice - currentMonthly;
         const isTargetCurrent =
@@ -1953,7 +1957,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                     SELECT TARGET RESOURCE TIER
                   </div>
-                  {WA_GATEWAY_PLANS.map((plan) => {
+                  {plans.map((plan) => {
                     const isCurrent =
                       plan.name.toLowerCase() === String(service.planName || "").toLowerCase() ||
                       String(service.planName || "").toLowerCase().startsWith(plan.name.toLowerCase());

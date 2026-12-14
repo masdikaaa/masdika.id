@@ -29,6 +29,7 @@ export interface ManagedAppPlanDefinition {
   hourlyPrice: number; // in IDR
   remainingStock: number;
   isPopular?: boolean;
+  planId?: number;
 }
 
 export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [

@@ -1,5 +1,17 @@
 import { prisma } from './prisma';
 import { MANAGED_APP_PLANS, ManagedAppPlanDefinition } from './app-catalog';
+import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
+
+function extractAppPlanCode(limitsJson: string): string | null {
+  try {
+    const parsed = JSON.parse(limitsJson || '{}');
+    return typeof parsed?.planCode === 'string' && parsed.planCode.trim()
+      ? parsed.planCode.trim().toUpperCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export const OFFICIAL_APP_PLANS = [
   {
@@ -142,9 +154,11 @@ export const OFFICIAL_APP_PLANS = [
  * Never overwrites existing plans so admin customizations made in /admin/plans persist dynamically.
  */
 export async function ensureAppPlansExist(): Promise<void> {
-  try {
+  await withPlanSeedLock('APP', async (db) => {
+    await deduplicateServicePlans(db, 'APP', (row) => extractAppPlanCode(row.limits));
+
     for (const def of OFFICIAL_APP_PLANS) {
-      const existing = await prisma.plan.findFirst({
+      const existing = await db.plan.findFirst({
         where: {
           service: 'APP',
           OR: [
@@ -155,7 +169,7 @@ export async function ensureAppPlansExist(): Promise<void> {
       });
 
       if (!existing) {
-        await prisma.plan.create({
+        await db.plan.create({
           data: {
             name: def.name,
             service: def.service,
@@ -169,9 +183,7 @@ export async function ensureAppPlansExist(): Promise<void> {
         });
       }
     }
-  } catch (error) {
-    console.error('[AppPlans] Failed to ensure app plans:', error);
-  }
+  });
 }
 
 /**
@@ -197,7 +209,11 @@ export async function getDynamicAppPlans(): Promise<ManagedAppPlanDefinition[]> 
       return MANAGED_APP_PLANS;
     }
 
-    return dbPlans.map((plan) => {
+    const seenNames = new Set<string>();
+    const seenCodes = new Set<string>();
+    const mapped: ManagedAppPlanDefinition[] = [];
+
+    for (const plan of dbPlans) {
       let parsed: any = {};
       try {
         parsed = JSON.parse(plan.limits);
@@ -205,12 +221,21 @@ export async function getDynamicAppPlans(): Promise<ManagedAppPlanDefinition[]> 
         parsed = {};
       }
 
-      const planCode = parsed.planCode || plan.name.replace(/[^0-9a-zA-Z]/g, '').slice(-4).toUpperCase() || 'CUSTOM';
+      const planCode = String(
+        parsed.planCode || plan.name.replace(/[^0-9a-zA-Z]/g, '').slice(-4).toUpperCase() || 'CUSTOM'
+      ).toUpperCase();
+      const normName = plan.name.trim().toLowerCase();
+      if (seenNames.has(normName) || (parsed.planCode && seenCodes.has(planCode))) {
+        continue;
+      }
+      seenNames.add(normName);
+      seenCodes.add(planCode);
+
       const cpuVal = Number(parsed.cpuShares) || parseFloat(parsed.cpu || '1') || 1.0;
       const memMb = Number(parsed.memoryMb) || (parsed.ram?.includes('GB') ? parseFloat(parsed.ram) * 1024 : 1024);
       const storageGb = Number(parsed.storageGb) || (parsed.storage ? parseInt(parsed.storage, 10) : 10);
 
-      return {
+      mapped.push({
         id: planCode.toLowerCase(),
         planCode,
         cpuLabel: parsed.cpu || `${cpuVal} CPU`,
@@ -223,8 +248,10 @@ export async function getDynamicAppPlans(): Promise<ManagedAppPlanDefinition[]> 
         remainingStock: 25,
         isPopular: plan.isPopular,
         planId: plan.id,
-      };
-    });
+      });
+    }
+
+    return mapped.length > 0 ? mapped : MANAGED_APP_PLANS;
   } catch (error) {
     console.error('[AppPlans] Error fetching dynamic app plans:', error);
     return MANAGED_APP_PLANS;

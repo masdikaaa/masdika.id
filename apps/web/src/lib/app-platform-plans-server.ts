@@ -1,14 +1,28 @@
 import { prisma } from './prisma';
 import { OFFICIAL_APP_PLATFORM_PLANS, AppPlatformPlan } from './app-platform-plans';
+import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
+
+function extractPlanCode(limitsJson: string): string | null {
+  try {
+    const parsed = JSON.parse(limitsJson || '{}');
+    return typeof parsed?.planCode === 'string' && parsed.planCode.trim()
+      ? parsed.planCode.trim().toUpperCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Ensures all default App Platform plans exist in DB with service='APP_PLATFORM'.
  * Never overwrites existing plans so admin customizations made in /admin/plans persist dynamically.
  */
 export async function ensureAppPlatformPlansExist(): Promise<void> {
-  try {
+  await withPlanSeedLock('APP_PLATFORM', async (db) => {
+    await deduplicateServicePlans(db, 'APP_PLATFORM', (row) => extractPlanCode(row.limits));
+
     for (const def of OFFICIAL_APP_PLATFORM_PLANS) {
-      const existing = await prisma.plan.findFirst({
+      const existing = await db.plan.findFirst({
         where: {
           service: 'APP_PLATFORM',
           OR: [
@@ -19,7 +33,7 @@ export async function ensureAppPlatformPlansExist(): Promise<void> {
       });
 
       if (!existing) {
-        await prisma.plan.create({
+        await db.plan.create({
           data: {
             name: def.name,
             service: 'APP_PLATFORM',
@@ -32,8 +46,8 @@ export async function ensureAppPlatformPlansExist(): Promise<void> {
               cpuShares: def.cpuShares,
               memoryMb: def.memoryMb,
               storageGb: def.storageGb,
-              storage: `${def.storageGb} GB SSD`,
               region: 'Sidoarjo',
+              storage: `${def.storageGb} GB SSD`,
               planCode: def.planCode,
               shared: true,
             }),
@@ -43,9 +57,7 @@ export async function ensureAppPlatformPlansExist(): Promise<void> {
         });
       }
     }
-  } catch (error) {
-    console.error('[AppPlatformPlans] Failed to ensure app platform plans:', error);
-  }
+  });
 }
 
 /**
@@ -71,7 +83,11 @@ export async function getDynamicAppPlatformPlans(): Promise<AppPlatformPlan[]> {
       return OFFICIAL_APP_PLATFORM_PLANS;
     }
 
-    return dbPlans.map((plan) => {
+    const seenNames = new Set<string>();
+    const seenCodes = new Set<string>();
+    const mapped: AppPlatformPlan[] = [];
+
+    for (const plan of dbPlans) {
       let parsed: any = {};
       try {
         parsed = JSON.parse(plan.limits);
@@ -79,10 +95,18 @@ export async function getDynamicAppPlatformPlans(): Promise<AppPlatformPlan[]> {
         parsed = {};
       }
 
-      const planCode =
+      const planCode = String(
         parsed.planCode ||
-        plan.name.replace(/[^0-9a-zA-Z]/g, '').slice(-4).toUpperCase() ||
-        'CUSTOM';
+          plan.name.replace(/[^0-9a-zA-Z]/g, '').slice(-4).toUpperCase() ||
+          'CUSTOM'
+      ).toUpperCase();
+      const normName = plan.name.trim().toLowerCase();
+      if (seenNames.has(normName) || (parsed.planCode && seenCodes.has(planCode))) {
+        continue;
+      }
+      seenNames.add(normName);
+      seenCodes.add(planCode);
+
       const cpuVal = Number(parsed.cpuShares) || parseFloat(parsed.cpu || '1') || 1.0;
       const memMb =
         Number(parsed.memoryMb) ||
@@ -91,7 +115,7 @@ export async function getDynamicAppPlatformPlans(): Promise<AppPlatformPlan[]> {
         Number(parsed.storageGb) ||
         (parsed.storage ? parseInt(parsed.storage, 10) : 10);
 
-      return {
+      mapped.push({
         id: `app-${planCode.toLowerCase()}`,
         name: plan.name,
         planCode,
@@ -106,8 +130,10 @@ export async function getDynamicAppPlatformPlans(): Promise<AppPlatformPlan[]> {
         popular: Boolean(plan.isPopular),
         badge: plan.isPopular ? 'Popular' : undefined,
         planId: plan.id,
-      };
-    });
+      });
+    }
+
+    return mapped.length > 0 ? mapped : OFFICIAL_APP_PLATFORM_PLANS;
   } catch (error) {
     console.error('[AppPlatformPlans] Error fetching dynamic app platform plans:', error);
     return OFFICIAL_APP_PLATFORM_PLANS;

@@ -327,6 +327,14 @@ export default function AdminPlansPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    let prevLimitsObj: Record<string, any> = {};
+    if (editingPlan?.limits) {
+      try {
+        const parsedPrev = JSON.parse(editingPlan.limits);
+        if (parsedPrev && typeof parsedPrev === "object") prevLimitsObj = parsedPrev;
+      } catch {}
+    }
+
     let limitsJsonString = "{}";
     if (isCustomMode) {
       const customObj: Record<string, any> = {};
@@ -349,6 +357,13 @@ export default function AdminPlansPage() {
         cpuShares: cpuVal,
         memoryMb: ramVal,
         storageGb: storageVal,
+        ...(formData.service === "NAT_VPS"
+          ? {
+              bandwidthMbps: Number(prevLimitsObj.bandwidthMbps) || 100,
+              maxPortForwards: Number(prevLimitsObj.maxPortForwards) || 20,
+              maxDomains: Number(prevLimitsObj.maxDomains) || 5,
+            }
+          : {}),
       });
     } else if (formData.service === "CDN") {
       limitsJsonString = JSON.stringify({
@@ -380,8 +395,10 @@ export default function AdminPlansPage() {
       });
     } else if (formData.service === "WHATSAPP_OTP") {
       limitsJsonString = JSON.stringify({
+        ...(prevLimitsObj.planId ? { planId: prevLimitsObj.planId } : {}),
         maxDevices: Math.max(1, Number(whatsappLimits.maxDevices) || 1),
         dailySendLimit: Math.max(50, Number(whatsappLimits.dailySendLimit) || 300),
+        ...(Array.isArray(prevLimitsObj.features) ? { features: prevLimitsObj.features } : {}),
       });
     } else {
       limitsJsonString = JSON.stringify(
@@ -1254,7 +1271,7 @@ export default function AdminPlansPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
-                      Monthly Price (Rp) <span className="text-red-500">*</span>
+                      Monthly Est. (730h) (Rp) <span className="text-red-500">*</span>
                     </label>
                   </div>
                   <div className="relative">

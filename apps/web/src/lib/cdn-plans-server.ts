@@ -1,5 +1,6 @@
 import { prisma } from './prisma';
 import { OFFICIAL_CDN_PLANS } from './cdn-plans';
+import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
 
 const OFFICIAL_CDN_NAMES = new Set(OFFICIAL_CDN_PLANS.map((p) => p.name));
 
@@ -9,29 +10,27 @@ const OFFICIAL_CDN_NAMES = new Set(OFFICIAL_CDN_PLANS.map((p) => p.name));
  * Preserves existing official records if already customized by an administrator.
  */
 export async function ensureCdnPlansExist(): Promise<void> {
-  try {
-    const existingCdnPlans = await prisma.plan.findMany({
+  await withPlanSeedLock('CDN', async (db) => {
+    const existingCdnPlans = await db.plan.findMany({
       where: { service: 'CDN' },
     });
 
     for (const oldPlan of existingCdnPlans) {
       if (!OFFICIAL_CDN_NAMES.has(oldPlan.name)) {
-        const subCount = await prisma.subscription.count({ where: { planId: oldPlan.id } });
+        const subCount = await db.subscription.count({ where: { planId: oldPlan.id } });
         if (subCount === 0) {
-          await prisma.plan.delete({ where: { id: oldPlan.id } });
+          await db.plan.delete({ where: { id: oldPlan.id } });
         } else if (oldPlan.isActive) {
-          await prisma.plan.update({ where: { id: oldPlan.id }, data: { isActive: false } });
+          await db.plan.update({ where: { id: oldPlan.id }, data: { isActive: false } });
         }
       }
     }
 
-    for (const def of OFFICIAL_CDN_PLANS) {
-      const existing = await prisma.plan.findFirst({
-        where: { service: 'CDN', name: def.name },
-      });
+    const seenNames = await deduplicateServicePlans(db, 'CDN');
 
-      if (!existing) {
-        await prisma.plan.create({
+    for (const def of OFFICIAL_CDN_PLANS) {
+      if (!seenNames.has(def.name.trim().toLowerCase())) {
+        await db.plan.create({
           data: {
             name: def.name,
             service: def.service,
@@ -45,7 +44,5 @@ export async function ensureCdnPlansExist(): Promise<void> {
         });
       }
     }
-  } catch (error) {
-    console.error('[CdnPlans] Failed to ensure CDN plans:', error);
-  }
+  });
 }

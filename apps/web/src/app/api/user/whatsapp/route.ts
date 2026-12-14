@@ -5,7 +5,8 @@ import { assertSufficientCommitmentBalance, getUserServicesCommitment } from '@/
 import { createServiceOrderInvoice } from '@/lib/payg-invoice';
 import { decryptDeterministic } from '@/lib/encryption';
 import { sendAdminNewOrderEmail, sendCustomerPaymentSuccessEmail } from '@/lib/email';
-import { WA_GATEWAY_PLANS, findStrictWaPlanByIdOrName, getWaDailyUsedCount, getWaGatewayRuntimeConfig } from '@/lib/wa-gateway';
+import { getWaDailyUsedCount, getWaGatewayRuntimeConfig } from '@/lib/wa-gateway';
+import { findStrictDynamicWaPlan, getDynamicWaPlans } from '@/lib/wa-plans-server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/get-ip';
 import {
@@ -20,7 +21,7 @@ export async function GET() {
   if (authResult.error) return NextResponse.json({ error: authResult.error }, { status: authResult.status });
   const user = authResult.user!;
 
-  const [services, cfg, dbUser, commitment] = await Promise.all([
+  const [services, cfg, dbUser, commitment, dynamicPlans] = await Promise.all([
     prisma.whatsAppService.findMany({
       where: { userId: user.id, status: { not: 'TERMINATED' } },
       include: {
@@ -35,6 +36,7 @@ export async function GET() {
     getWaGatewayRuntimeConfig(),
     prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
     getUserServicesCommitment(user.id),
+    getDynamicWaPlans(),
   ]);
 
   const servicesWithUsage = await Promise.all(
@@ -49,7 +51,7 @@ export async function GET() {
     gatewayReady: cfg.configured,
     balance: dbUser?.balance || 0,
     activeCommitment: commitment.totalMonthly || 0,
-    plans: WA_GATEWAY_PLANS,
+    plans: dynamicPlans,
     services: servicesWithUsage,
   });
 }
@@ -90,7 +92,7 @@ export async function POST(req: NextRequest) {
     if (typeof rawPlanKey !== 'string' || !rawPlanKey.trim()) {
       return NextResponse.json({ error: 'planId or planName is required.' }, { status: 400 });
     }
-    const plan = findStrictWaPlanByIdOrName(rawPlanKey);
+    const plan = await findStrictDynamicWaPlan(rawPlanKey);
     if (!plan) {
       return NextResponse.json({ error: `Invalid WhatsApp Gateway plan '${rawPlanKey}'.` }, { status: 400 });
     }

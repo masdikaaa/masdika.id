@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { OG_IMAGE_PATH } from "@/lib/og-image";
+import { getDynamicNatVpsPlans } from "@/lib/nat-vps-plans-server";
 import NatVpsClient from "./NatVpsClient";
 
 export const revalidate = 60;
@@ -48,7 +49,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PublicNatVpsPage() {
+export default async function PublicNatVpsPage() {
+  const plans = await getDynamicNatVpsPlans();
+  const prices = plans.map((p) => p.monthlyPrice).filter((p) => p > 0);
+  const lowPrice = prices.length > 0 ? String(Math.min(...prices)) : "10000";
+  const highPrice = prices.length > 0 ? String(Math.max(...prices)) : "420000";
+
   const natVpsJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -68,8 +74,9 @@ export default function PublicNatVpsPage() {
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "IDR",
-          lowPrice: "10000",
-          highPrice: "420000",
+          lowPrice,
+          highPrice,
+          offerCount: plans.length,
           availability: "https://schema.org/InStock",
         },
       },
@@ -112,7 +119,7 @@ export default function PublicNatVpsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(natVpsJsonLd) }}
       />
-      <NatVpsClient />
+      <NatVpsClient plans={plans} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { OG_IMAGE_PATH } from "@/lib/og-image";
 import { Metadata } from "next";
 import WhatsAppOtpPublicClient from "./WhatsAppOtpPublicClient";
-import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
+import { getDynamicWaPlans } from "@/lib/wa-plans-server";
 
 export const revalidate = 60;
 
@@ -53,7 +53,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function WhatsAppOtpLandingPage() {
+export default async function WhatsAppOtpLandingPage() {
+  const plans = await getDynamicWaPlans();
+  const hourlyRates = plans.map((p) => p.hourlyRate).filter((v) => v > 0);
+  const monthlyPrices = plans.map((p) => p.monthlyPrice).filter((v) => v > 0);
+  const lowPrice = hourlyRates.length > 0 ? String(Math.min(...hourlyRates)) : "7";
+  const highPrice = monthlyPrices.length > 0 ? String(Math.max(...monthlyPrices)) : "120000";
+
   const waJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -74,11 +80,11 @@ export default function WhatsAppOtpLandingPage() {
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "IDR",
-          lowPrice: "7",
-          highPrice: "120000",
+          lowPrice,
+          highPrice,
           priceValidUntil: "2027-12-31",
           availability: "https://schema.org/InStock",
-          offerCount: WA_GATEWAY_PLANS.length,
+          offerCount: plans.length,
         },
       },
       {
@@ -128,7 +134,7 @@ export default function WhatsAppOtpLandingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(waJsonLd) }}
       />
-      <WhatsAppOtpPublicClient plans={WA_GATEWAY_PLANS} />
+      <WhatsAppOtpPublicClient plans={plans} />
     </>
   );
 }

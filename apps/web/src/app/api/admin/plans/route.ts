@@ -68,8 +68,9 @@ export async function POST(req: NextRequest) {
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
     const { name, service, description, price, hourlyPrice, limits, isActive, isPopular } = await req.json();
+    const cleanName = typeof name === "string" ? name.trim() : "";
 
-    if (!name || !service || price === undefined || !limits) {
+    if (!cleanName || !service || price === undefined || !limits) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -84,9 +85,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid JSON for limits" }, { status: 400 });
     }
 
+    const duplicate = await prisma.plan.findFirst({
+      where: {
+        service,
+        name: { equals: cleanName, mode: 'insensitive' },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return NextResponse.json(
+        { error: `A plan named "${cleanName}" already exists for ${service}. Please edit the existing plan or choose a unique name.` },
+        { status: 409 }
+      );
+    }
+
     const plan = await prisma.plan.create({
       data: {
-        name,
+        name: cleanName,
         service,
         description,
         price: Number(price),

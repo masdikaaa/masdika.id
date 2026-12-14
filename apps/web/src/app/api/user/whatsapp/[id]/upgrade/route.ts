@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { WA_GATEWAY_PLANS } from '@/lib/wa-plans';
+import { findStrictDynamicWaPlan } from '@/lib/wa-plans-server';
 import { getWaDailyUsedCount } from '@/lib/wa-gateway';
 import { getUserServicesCommitment } from '@/lib/billing-commitment';
 import { upsertPaygRunningInvoice } from '@/lib/payg-invoice';
@@ -39,9 +39,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
     const body = await req.json().catch(() => null);
     const planInput = String(body?.planId || body?.planName || '').trim().toLowerCase();
-    const targetPlan = WA_GATEWAY_PLANS.find(
-      (p) => p.id === planInput || p.name.toLowerCase() === planInput
-    );
+    const targetPlan = await findStrictDynamicWaPlan(planInput);
     if (!targetPlan) {
       return NextResponse.json({ error: 'Invalid target WhatsApp plan.' }, { status: 400 });
     }

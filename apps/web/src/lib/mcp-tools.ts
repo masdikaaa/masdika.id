@@ -41,7 +41,7 @@ import {
   provisionMailboxOnNode,
   sendMailViaNode,
 } from "@/lib/kumo-mail";
-import { WA_GATEWAY_PLANS, getWaPlanByIdOrName } from "@/lib/wa-plans";
+import { findStrictDynamicWaPlan, getDynamicWaPlanByIdOrName, getDynamicWaPlans } from "@/lib/wa-plans-server";
 import {
   buildBrandedOtpText,
   checkWaNumberOnNode,
@@ -2204,7 +2204,8 @@ export async function executeMcpTool(
       // 10. WHATSAPP OTP GATEWAY
       // ══════════════════════════════════════════════════════
       case "masdika_list_whatsapp_plans": {
-        const rows = WA_GATEWAY_PLANS.map(
+        const dynamicWaPlans = await getDynamicWaPlans();
+        const rows = dynamicWaPlans.map(
           (p) =>
             `- **${p.name}** (\`${p.id}\`) — **${formatRupiah(p.monthlyPrice)}/mo** (${formatRupiah(p.hourlyRate)}/hr PAYG) • ${p.maxDevices} Devices • ${p.dailySendLimit.toLocaleString("id-ID")} msgs/day`
         );
@@ -2269,7 +2270,7 @@ export async function executeMcpTool(
           return { content: [{ type: "text", text: "Gateway name must be at least 2 characters." }], isError: true };
         }
 
-        const plan = getWaPlanByIdOrName(String(args.planId || ""));
+        const plan = await getDynamicWaPlanByIdOrName(String(args.planId || ""));
         if (args.billingMode && String(args.billingMode).trim().toUpperCase() !== "PAYG") {
           return { content: [{ type: "text", text: "Monthly billing is discontinued. All services use Pay-As-You-Go (PAYG) hourly billing." }], isError: true };
         }
@@ -2379,7 +2380,7 @@ export async function executeMcpTool(
       case "masdika_upgrade_whatsapp_service": {
         const serviceId = Number(args.serviceId);
         const planInput = String(args.planId || "").trim().toLowerCase();
-        const targetPlan = WA_GATEWAY_PLANS.find((p) => p.id === planInput || p.name.toLowerCase() === planInput);
+        const targetPlan = await findStrictDynamicWaPlan(planInput);
         if (!Number.isFinite(serviceId) || !targetPlan) {
           return { content: [{ type: "text", text: "Valid serviceId and target planId are required." }], isError: true };
         }

@@ -141,7 +141,7 @@ const NAT_VPS_FAQS = [
   },
 ];
 
-export default function NatVpsClient() {
+export default function NatVpsClient({ plans = NAT_VPS_PLANS }: { plans?: NatVpsPlan[] }) {
   return (
     <div className="flex flex-col min-h-screen pt-28 sm:pt-36 md:pt-40 pb-10 sm:pb-14 overflow-x-hidden">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10 flex-1">
@@ -391,7 +391,7 @@ export default function NatVpsClient() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {NAT_VPS_PLANS.map((plan: NatVpsPlan) => (
+            {plans.map((plan: NatVpsPlan) => (
               <div
                 key={plan.code}
                 className={cn(

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
 import { deleteWaSessionOnNode, getWaDailyUsedCount, getWaSessionStatusOnNode, updateWaWebhookOnNode } from '@/lib/wa-gateway';
+import { getDynamicWaPlans } from '@/lib/wa-plans-server';
 import { validateClusterOrStorageEndpoint } from '@/lib/ssrf';
 import { deleteWhatsAppBannerFromRustFS, uploadWhatsAppBannerToRustFS } from '@/lib/rustfs';
 import { encryptDeterministic } from '@/lib/encryption';
@@ -70,7 +71,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     })
   );
 
-  const [dailyUsedToday, availableAiModels] = await Promise.all([
+  const [dailyUsedToday, availableAiModels, dynamicPlans] = await Promise.all([
     getWaDailyUsedCount(prisma, service.id).catch(() => 0),
     prisma.aiModel
       .findMany({
@@ -79,6 +80,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
         select: { modelId: true, name: true, provider: true },
       })
       .catch(() => []),
+    getDynamicWaPlans(),
   ]);
 
   const { aiApiKey: rawEncryptedAiKey, ...safeService } = service;
@@ -94,6 +96,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       sessions: enrichedSessions,
     },
     availableAiModels,
+    plans: dynamicPlans,
   });
 }
 

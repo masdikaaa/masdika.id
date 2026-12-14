@@ -25,9 +25,9 @@ import {
   getNatVpsBandwidthOptions,
   getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
-  NAT_VPS_PLANS,
   resolveNatVpsTransitionStage,
 } from '@/lib/nat-vps-plans';
+import { getDynamicNatVpsPlans } from '@/lib/nat-vps-plans-server';
 import {
   allocateNatVpsNodePortTx,
   applyNatVpsResources,
@@ -50,7 +50,7 @@ export async function GET() {
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const user = auth.user!;
 
-    const [services, clusterConfig, capacity, dbUser, commitment] = await Promise.all([
+    const [services, clusterConfig, capacity, dbUser, commitment, dynamicPlans] = await Promise.all([
       prisma.natVpsService.findMany({
         where: { userId: user.id, status: { not: 'TERMINATED' } },
         orderBy: { createdAt: 'desc' },
@@ -64,6 +64,7 @@ export async function GET() {
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
       prisma.user.findUnique({ where: { id: user.id }, select: { balance: true } }),
       getUserServicesCommitment(user.id).catch(() => ({ totalMonthly: 0 })),
+      getDynamicNatVpsPlans(),
     ]);
 
     const syncedServices = await Promise.all(
@@ -110,7 +111,7 @@ export async function GET() {
       success: true,
       data: {
         services: safeServices,
-        plans: NAT_VPS_PLANS,
+        plans: dynamicPlans,
         osTemplates: getActiveNatVpsOsTemplates(),
         maxBandwidthMbps: clusterConfig?.maxBandwidthMbps || 300,
         bandwidthOptions: getNatVpsBandwidthOptions(clusterConfig?.maxBandwidthMbps || 300),
@@ -164,8 +165,9 @@ export async function POST(req: NextRequest) {
         .replace(/^-+|-+$/g, '')
         .slice(0, 24) || 'natvps';
 
+    const dynamicPlans = await getDynamicNatVpsPlans();
     const planCode = String(body.planCode || body.planId || 'NAT-1C512M').trim().toUpperCase();
-    if (!NAT_VPS_PLANS.some((p) => p.code === planCode)) {
+    if (!dynamicPlans.some((p) => p.code === planCode)) {
       return NextResponse.json({ error: 'Invalid NAT VPS plan selected.' }, { status: 400 });
     }
     const osTemplate = getNatVpsOsTemplate(String(body.osTemplate || body.osId || 'ubuntu-24.04'));
@@ -187,7 +189,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cfg = await getNatVpsClusterConfig();
-    const { plan } = calculateNatVpsPrice(planCode, 0);
+    const { plan } = calculateNatVpsPrice(planCode, 0, undefined, dynamicPlans);
     const finalStorageGb = Math.ceil(Math.max(plan.storageGb, requestedStorageGb || plan.storageGb));
     if (!Number.isSafeInteger(finalStorageGb) || finalStorageGb > 100_000) {
       return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
@@ -204,7 +206,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const pricing = calculateNatVpsPrice(plan.code, finalStorageGb, requestedBandwidthMbps);
+    const pricing = calculateNatVpsPrice(plan.code, finalStorageGb, requestedBandwidthMbps, dynamicPlans);
 
     const liveCap = cfg.autoCapacity ? await getNatVpsLiveClusterCapacity().catch(() => null) : null;
 

@@ -13,9 +13,9 @@ import {
   getActiveNatVpsOsTemplates,
   getNatVpsOsTemplate,
   getNextNatVpsUpgradePlan,
-  NAT_VPS_PLANS,
   resolveNatVpsTransitionStage,
 } from '@/lib/nat-vps-plans';
+import { getDynamicNatVpsPlans } from '@/lib/nat-vps-plans-server';
 import { isResourceExhaustionSuspension } from '@/lib/nat-vps-abuse';
 import {
   allocateNatVpsNodePortTx,
@@ -89,7 +89,7 @@ export async function GET(
       // leave as is
     }
 
-    const [cfg, capacity, podLive, dbUser, commitment] = await Promise.all([
+    const [cfg, capacity, podLive, dbUser, commitment, dynamicPlans] = await Promise.all([
       getNatVpsClusterConfig().catch(() => null),
       checkNatVpsCapacity(0, 0, 0).catch(() => null),
       vps.status === 'PROVISIONING' || vps.status === 'RUNNING'
@@ -97,13 +97,14 @@ export async function GET(
         : Promise.resolve(null),
       prisma.user.findUnique({ where: { id: vps.userId }, select: { balance: true } }),
       getUserServicesCommitment(vps.userId).catch(() => null),
+      getDynamicNatVpsPlans(),
     ]);
 
     let resolvedStatus = vps.status;
     const msSinceUpdate = Date.now() - new Date(vps.updatedAt).getTime();
     if (vps.status === 'PROVISIONING' && podLive?.podReady && msSinceUpdate > 8000) {
       resolvedStatus = 'RUNNING';
-      await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } }).catch(() => {});
+      await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: 'RUNNING' } }).catch(() => { });
     }
 
     const isMonitoringPoll = req.nextUrl.searchParams.get('monitoring') === '1';
@@ -155,9 +156,9 @@ export async function GET(
         sshCommand: `ssh root@${expectedPublicIp} -p ${vps.sshPort}`,
         defaultWebUrl: null,
         metrics,
-        plans: NAT_VPS_PLANS,
+        plans: dynamicPlans,
         capacity,
-        recommendedUpgradePlan: getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb),
+        recommendedUpgradePlan: getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb, dynamicPlans),
         isResourceSuspended: vps.status === 'SUSPENDED' && isResourceExhaustionSuspension(vps.suspendReason),
         osTemplates: getActiveNatVpsOsTemplates(),
         maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
@@ -345,7 +346,7 @@ export async function POST(
           rootPassword: newPlain,
           username: 'root',
           isReinstall: true,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return NextResponse.json({
@@ -388,9 +389,9 @@ export async function POST(
         await execNatVpsCommand(
           vps,
           `printf '%s' '${chpasswdB64}' | base64 -d | chpasswd && passwd -u root >/dev/null 2>&1 || true`
-        ).catch(() => {});
+        ).catch(() => { });
         const sshKeys = await getSshKeyStrings();
-        await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }, { sshKeys }).catch(() => {});
+        await applyNatVpsResources({ ...vps, rootPassword: encryptedPwd }, { sshKeys }).catch(() => { });
       }
       await recordNatVpsLog({
         natVpsId: vps.id,
@@ -421,9 +422,10 @@ export async function POST(
         );
       }
       const cfgScale = await getNatVpsClusterConfig();
+      const dynamicPlans = await getDynamicNatVpsPlans();
       const currentBw = Number((vps as any).bandwidthMbps || 100);
       const targetPlanCode = String(body.planCode || body.planId || vps.planName).toUpperCase();
-      if (!NAT_VPS_PLANS.some((p) => p.code === targetPlanCode)) {
+      if (!dynamicPlans.some((p) => p.code === targetPlanCode)) {
         return NextResponse.json({ error: 'Invalid target plan selected.' }, { status: 400 });
       }
       const rawStorage = body.storageGb !== undefined ? Number(body.storageGb) : vps.storageGb;
@@ -441,7 +443,7 @@ export async function POST(
       if (!Number.isSafeInteger(targetStorageGb) || targetStorageGb > 100_000) {
         return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
       }
-      const { plan, monthlyPrice, hourlyRate, bandwidthMbps } = calculateNatVpsPrice(targetPlanCode, targetStorageGb, rawBw);
+      const { plan, monthlyPrice, hourlyRate, bandwidthMbps } = calculateNatVpsPrice(targetPlanCode, targetStorageGb, rawBw, dynamicPlans);
       if (plan.cpuShares < vps.cpuShares || plan.memoryMb < vps.memoryMb || targetStorageGb < vps.storageGb || bandwidthMbps < currentBw) {
         return NextResponse.json({ error: 'Spec downgrade is not supported on persistent NAT VPS.' }, { status: 400 });
       }
@@ -450,7 +452,7 @@ export async function POST(
         plan.cpuShares <= vps.cpuShares &&
         plan.memoryMb <= vps.memoryMb
       ) {
-        const nextTier = getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb);
+        const nextTier = getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb, dynamicPlans);
         return NextResponse.json(
           {
             error: nextTier
@@ -662,7 +664,7 @@ export async function POST(
               data: { status: 'CANCELLED', reference: 'UPGRADE_ROLLBACK' },
             });
           }
-        }).catch(() => {});
+        }).catch(() => { });
         return NextResponse.json(
           { error: k8sScaleErr?.message || 'Failed to apply upgraded specs on cluster.' },
           { status: 500 }
@@ -684,8 +686,8 @@ export async function POST(
         const ownerName = owner?.name ? decryptDeterministic(owner.name) || owner.name : user.name;
         if (ownerEmail) {
           const { sendReactivatedEmail, sendAdminServiceReactivatedEmail } = await import('@/lib/email');
-          sendReactivatedEmail(ownerEmail, ownerName || 'Customer', vps.name, `${plan.name} (NAT VPS)`).catch(() => {});
-          sendAdminServiceReactivatedEmail(ownerName || 'Customer', ownerEmail, vps.name, 'NAT VPS').catch(() => {});
+          sendReactivatedEmail(ownerEmail, ownerName || 'Customer', vps.name, `${plan.name} (NAT VPS)`).catch(() => { });
+          sendAdminServiceReactivatedEmail(ownerName || 'Customer', ownerEmail, vps.name, 'NAT VPS').catch(() => { });
         }
       }
       return NextResponse.json({
@@ -773,7 +775,7 @@ export async function POST(
         return NextResponse.json({ success: true, data: updatedPf });
       } catch (err: any) {
         releaseNatVpsNodePortReservation(txResult.pf.publicPort);
-        await prisma.natVpsPortForward.deleteMany({ where: { id: txResult.pf.id } }).catch(() => {});
+        await prisma.natVpsPortForward.deleteMany({ where: { id: txResult.pf.id } }).catch(() => { });
         return NextResponse.json({ error: err?.message || 'Failed to apply port forward service.' }, { status: 500 });
       }
     }
@@ -783,7 +785,7 @@ export async function POST(
       const pf = vps.portForwards.find((p) => p.id === pfId);
       if (!pf) return NextResponse.json({ error: 'Port forward rule not found.' }, { status: 404 });
       if (pf.k8sService) {
-        await deleteNatVpsPortForwardService(vps, pf.k8sService).catch(() => {});
+        await deleteNatVpsPortForwardService(vps, pf.k8sService).catch(() => { });
       }
       releaseNatVpsNodePortReservation(pf.publicPort);
       await prisma.natVpsPortForward.deleteMany({ where: { id: pf.id } });
@@ -827,7 +829,7 @@ export async function POST(
       });
       if (existingDom) {
         if (existingDom.natVps?.status === 'TERMINATED') {
-          await prisma.natVpsDomain.delete({ where: { id: existingDom.id } }).catch(() => {});
+          await prisma.natVpsDomain.delete({ where: { id: existingDom.id } }).catch(() => { });
         } else {
           return NextResponse.json({ error: 'This domain is already bound to a service.' }, { status: 409 });
         }
@@ -856,7 +858,7 @@ export async function POST(
           dnsCheck,
         });
       } catch (err: any) {
-        await prisma.natVpsDomain.delete({ where: { id: dom.id } }).catch(() => {});
+        await prisma.natVpsDomain.delete({ where: { id: dom.id } }).catch(() => { });
         return NextResponse.json({ error: err?.message || 'Failed to create domain ingress.' }, { status: 500 });
       }
     }
@@ -868,7 +870,7 @@ export async function POST(
       if (dom.isDefault) {
         return NextResponse.json({ error: 'Default subdomain route cannot be deleted.' }, { status: 400 });
       }
-      await deleteNatVpsDomainIngress(vps, dom.k8sService, dom.k8sIngress).catch(() => {});
+      await deleteNatVpsDomainIngress(vps, dom.k8sService, dom.k8sIngress).catch(() => { });
       await prisma.natVpsDomain.delete({ where: { id: dom.id } });
       return NextResponse.json({ success: true, message: 'Domain route removed.' });
     }
@@ -913,14 +915,14 @@ export async function POST(
         try {
           await syncNatVpsSshKeys(vps, allKeys);
         } catch (syncErr: any) {
-          await prisma.natVpsSshKey.delete({ where: { id: createdKey.id } }).catch(() => {});
+          await prisma.natVpsSshKey.delete({ where: { id: createdKey.id } }).catch(() => { });
           return NextResponse.json(
             { error: syncErr?.message || 'Failed to sync SSH key to running container.' },
             { status: 500 }
           );
         }
       } else {
-        await applyNatVpsResources(vps, { sshKeys: allKeys }).catch(() => {});
+        await applyNatVpsResources(vps, { sshKeys: allKeys }).catch(() => { });
       }
 
       await recordNatVpsLog({
@@ -961,14 +963,14 @@ export async function POST(
         try {
           await syncNatVpsSshKeys(vps, allKeys);
         } catch (syncErr: any) {
-          await prisma.natVpsSshKey.delete({ where: { id: createdKey.id } }).catch(() => {});
+          await prisma.natVpsSshKey.delete({ where: { id: createdKey.id } }).catch(() => { });
           return NextResponse.json(
             { error: syncErr?.message || 'Failed to sync generated SSH key to running container.' },
             { status: 500 }
           );
         }
       } else {
-        await applyNatVpsResources(vps, { sshKeys: allKeys }).catch(() => {});
+        await applyNatVpsResources(vps, { sshKeys: allKeys }).catch(() => { });
       }
 
       await recordNatVpsLog({
@@ -1006,9 +1008,9 @@ export async function POST(
       await prisma.natVpsSshKey.delete({ where: { id: targetKey.id } });
       const remainingKeys = await getSshKeyStrings();
       if (vps.status === 'RUNNING') {
-        await syncNatVpsSshKeys(vps, remainingKeys).catch(() => {});
+        await syncNatVpsSshKeys(vps, remainingKeys).catch(() => { });
       } else {
-        await applyNatVpsResources(vps, { sshKeys: remainingKeys }).catch(() => {});
+        await applyNatVpsResources(vps, { sshKeys: remainingKeys }).catch(() => { });
       }
 
       await recordNatVpsLog({
@@ -1046,7 +1048,7 @@ export async function POST(
           await prisma.natVpsService.update({
             where: { id: vps.id },
             data: { disablePasswordAuth: vps.disablePasswordAuth },
-          }).catch(() => {});
+          }).catch(() => { });
           return NextResponse.json(
             { error: syncErr?.message || 'Failed to apply SSH authentication mode on container.' },
             { status: 500 }
@@ -1054,7 +1056,7 @@ export async function POST(
         }
       }
       // Keep Deployment env in sync so future Start/Restart/Upgrade preserves the setting
-      await applyNatVpsResources({ ...vps, disablePasswordAuth }, { sshKeys }).catch(() => {});
+      await applyNatVpsResources({ ...vps, disablePasswordAuth }, { sshKeys }).catch(() => { });
 
       await recordNatVpsLog({
         natVpsId: vps.id,
@@ -1179,8 +1181,8 @@ export async function DELETE(
     }
 
     await deleteNatVpsResources(vps).catch((err) => console.error('[NAT VPS DELETE K8s]', err));
-    await prisma.natVpsDomain.deleteMany({ where: { natVpsId: vps.id } }).catch(() => {});
-    await prisma.natVpsPortForward.deleteMany({ where: { natVpsId: vps.id } }).catch(() => {});
+    await prisma.natVpsDomain.deleteMany({ where: { natVpsId: vps.id } }).catch(() => { });
+    await prisma.natVpsPortForward.deleteMany({ where: { natVpsId: vps.id } }).catch(() => { });
     await prisma.natVpsService.update({
       where: { id: vps.id },
       data: { status: 'TERMINATED', terminationDate: new Date() },
@@ -1192,7 +1194,7 @@ export async function DELETE(
       serviceId: vps.id,
       serviceName: vps.name,
       type: 'NAT_VPS',
-    }).catch(() => {});
+    }).catch(() => { });
 
     return NextResponse.json({ success: true, message: 'NAT VPS terminated successfully.' });
   } catch (error: any) {

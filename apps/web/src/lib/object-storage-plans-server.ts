@@ -1,5 +1,6 @@
 import { prisma } from './prisma';
 import { OFFICIAL_OBJECT_STORAGE_PLANS } from './object-storage-plans';
+import { deduplicateServicePlans, withPlanSeedLock } from './plan-seeder-lock';
 
 const LEGACY_OBJECT_STORAGE_PLAN_NAMES = [
   'S3 Starter 50 GB',
@@ -15,28 +16,30 @@ const LEGACY_OBJECT_STORAGE_PLAN_NAMES = [
  * Preserves existing official records if already customized by an administrator.
  */
 export async function ensureObjectStoragePlansExist(): Promise<void> {
-  try {
+  await withPlanSeedLock('OBJECT_STORAGE', async (db) => {
     for (const oldName of LEGACY_OBJECT_STORAGE_PLAN_NAMES) {
-      const legacy = await prisma.plan.findFirst({
+      const legacy = await db.plan.findFirst({
         where: { service: 'OBJECT_STORAGE', name: oldName },
       });
       if (legacy) {
-        const subCount = await prisma.subscription.count({ where: { planId: legacy.id } });
+        const subCount = await db.subscription.count({ where: { planId: legacy.id } });
         if (subCount === 0) {
-          await prisma.plan.delete({ where: { id: legacy.id } });
+          await db.plan.delete({ where: { id: legacy.id } });
         } else {
-          await prisma.plan.update({ where: { id: legacy.id }, data: { isActive: false } });
+          await db.plan.update({ where: { id: legacy.id }, data: { isActive: false } });
         }
       }
     }
 
+    await deduplicateServicePlans(db, 'OBJECT_STORAGE');
+
     for (const def of OFFICIAL_OBJECT_STORAGE_PLANS) {
-      const existing = await prisma.plan.findFirst({
+      const existing = await db.plan.findFirst({
         where: { service: 'OBJECT_STORAGE', name: def.name },
       });
 
       if (!existing) {
-        await prisma.plan.create({
+        await db.plan.create({
           data: {
             name: def.name,
             service: def.service,
@@ -49,7 +52,7 @@ export async function ensureObjectStoragePlansExist(): Promise<void> {
           },
         });
       } else if (def.name === 'S3 Business 100 GB' && existing.price === 180000) {
-        await prisma.plan.update({
+        await db.plan.update({
           where: { id: existing.id },
           data: {
             description: def.description,
@@ -60,7 +63,5 @@ export async function ensureObjectStoragePlansExist(): Promise<void> {
         });
       }
     }
-  } catch (error) {
-    console.error('[ObjectStoragePlans] Failed to ensure object storage plans:', error);
-  }
+  });
 }

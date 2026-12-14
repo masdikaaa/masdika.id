@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, Loader2, MapPin, MessageSquare, Rocket, Settings2, ShieldCheck, Smartphone, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
-import { WA_GATEWAY_PLANS } from "@/lib/wa-plans";
+import { WA_GATEWAY_PLANS, type WaGatewayPlan } from "@/lib/wa-plans";
 import { formatRupiah } from "@/lib/billing";
 import { toast } from "sonner";
 import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
@@ -16,6 +16,7 @@ export default function NewWhatsAppGatewayPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const router = useRouter();
+  const [plans, setPlans] = useState<WaGatewayPlan[]>(WA_GATEWAY_PLANS);
   const [name, setName] = useState("");
   const [selectedPlanId, setSelectedPlanId] = useState(
     () => WA_GATEWAY_PLANS.find((p) => p.popular)?.id || WA_GATEWAY_PLANS[0].id
@@ -37,12 +38,21 @@ export default function NewWhatsAppGatewayPage() {
           setAccountBalance(Number(json.balance || 0));
           setActiveCommitment(Number(json.activeCommitment || 0));
           setGatewayReady(Boolean(json.gatewayReady));
+          if (Array.isArray(json.plans) && json.plans.length > 0) {
+            const loadedPlans: WaGatewayPlan[] = json.plans;
+            setPlans(loadedPlans);
+            setSelectedPlanId((prev) =>
+              loadedPlans.some((p) => p.id === prev)
+                ? prev
+                : loadedPlans.find((p) => p.popular)?.id || loadedPlans[0].id
+            );
+          }
         }
       })
       .catch(() => {});
   }, []);
 
-  const activePlan = WA_GATEWAY_PLANS.find((p) => p.id === selectedPlanId) || WA_GATEWAY_PLANS[0];
+  const activePlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
   const effectiveMonthly = appliedVoucher ? appliedVoucher.discountedMonthlyPrice : activePlan.monthlyPrice;
   const effectiveHourly = appliedVoucher ? appliedVoucher.discountedHourlyRate : activePlan.hourlyRate;
   const totalRequiredBalance = activeCommitment + effectiveMonthly;
@@ -131,12 +141,12 @@ export default function NewWhatsAppGatewayPage() {
                 <span>1. Select Gateway Plan</span>
               </h2>
               <span className={cn("text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
-                {WA_GATEWAY_PLANS.length} Official Tiers (1 - 20 Devices)
+                {plans.length} Official Tiers (1 - {Math.max(...plans.map((p) => p.maxDevices), 1)} Devices)
               </span>
             </div>
 
             <div className="space-y-2.5">
-              {WA_GATEWAY_PLANS.map((plan) => {
+              {plans.map((plan) => {
                 const selected = plan.id === selectedPlanId;
                 return (
                   <button

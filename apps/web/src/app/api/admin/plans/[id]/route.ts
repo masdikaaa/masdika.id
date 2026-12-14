@@ -13,8 +13,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (isNaN(id)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
 
     const { name, service, description, price, hourlyPrice, limits, isActive, isPopular } = await req.json();
+    const cleanName = typeof name === "string" ? name.trim() : "";
 
-    if (!name || !service || price === undefined || !limits) {
+    if (!cleanName || !service || price === undefined || !limits) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -29,10 +30,25 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Invalid JSON for limits" }, { status: 400 });
     }
 
+    const duplicate = await prisma.plan.findFirst({
+      where: {
+        id: { not: id },
+        service,
+        name: { equals: cleanName, mode: 'insensitive' },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return NextResponse.json(
+        { error: `A plan named "${cleanName}" already exists for ${service}. Please use a unique plan name.` },
+        { status: 409 }
+      );
+    }
+
     const plan = await prisma.plan.update({
       where: { id },
       data: {
-        name,
+        name: cleanName,
         service,
         description,
         price: Number(price),
