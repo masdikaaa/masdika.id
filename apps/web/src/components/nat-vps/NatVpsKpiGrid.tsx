@@ -8,6 +8,7 @@ export interface NatVpsKpiItem {
   label: string;
   value: React.ReactNode;
   suffix?: React.ReactNode;
+  hint?: React.ReactNode;
   icon: LucideIcon;
   tone?: "cyan" | "danger";
 }
@@ -69,13 +70,18 @@ export function NatVpsKpiGrid({ items, isDark }: NatVpsKpiGridProps) {
                 <span
                   className={cn(
                     "text-xs font-semibold shrink-0",
-                    isDark ? "text-cyan-400" : "text-cyan-600"
+                    isDark ? "text-cyan-400" : "text-cyan-700"
                   )}
                 >
                   {item.suffix}
                 </span>
               )}
             </div>
+            {item.hint && (
+              <p className={cn("text-[11px] mt-1 truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                {item.hint}
+              </p>
+            )}
           </div>
         );
       })}

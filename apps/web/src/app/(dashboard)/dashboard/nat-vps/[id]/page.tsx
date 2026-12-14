@@ -1330,56 +1330,37 @@ export default function NatVpsDetailPage() {
             : "Last 24 Hours • 10-min average";
         return (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className={cardClass}>
-              <div className="flex items-center justify-between text-xs">
-                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>CPU Usage</span>
-                <Cpu className="w-4 h-4 text-cyan-400" />
-              </div>
-              <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
-                {currentMetrics.cpuPercent ?? 0}%
-              </p>
-              <p className="text-[11px] text-zinc-500 mt-1">
-                {currentMetrics.cpuMillicores ?? 0}m / {Math.round((vps.cpuShares || 1) * 1000)}m ({vps.cpuShares} vCPU)
-              </p>
-            </div>
-            <div className={cardClass}>
-              <div className="flex items-center justify-between text-xs">
-                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Memory Used</span>
-                <Layers className="w-4 h-4 text-cyan-400" />
-              </div>
-              <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
-                {currentMetrics.memoryUsedMb ?? 0} <span className="text-xs font-normal text-zinc-500">/ {vps.memoryMb} MB</span>
-              </p>
-              <p className="text-[11px] text-zinc-500 mt-1">
-                {currentMetrics.memoryPercent ?? 0}% allocated RAM
-              </p>
-            </div>
-            <div className={cardClass}>
-              <div className="flex items-center justify-between text-xs">
-                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Disk Space</span>
-                <HardDrive className="w-4 h-4 text-cyan-400" />
-              </div>
-              <p className={cn("text-2xl font-bold mt-2", isDark ? "text-white" : "text-slate-900")}>
-                {currentMetrics.diskPercent ?? 0}% <span className="text-xs font-normal text-zinc-500">of {vps.storageGb} GB</span>
-              </p>
-              <p className="text-[11px] text-zinc-500 mt-1">
-                {currentMetrics.diskUsedGb ?? 0} GB used on root volume
-              </p>
-            </div>
-            <div className={cardClass}>
-              <div className="flex items-center justify-between text-xs">
-                <span className={cn("font-bold uppercase", isDark ? "text-zinc-500" : "text-slate-500")}>Bandwidth RX / TX</span>
-                <Activity className="w-4 h-4 text-cyan-400" />
-              </div>
-              <p className={cn("text-lg sm:text-xl font-bold mt-2 leading-tight", isDark ? "text-white" : "text-slate-900")}>
-                {formatBitrate(liveNetRate.rxKbps)} <span className="text-xs font-normal text-zinc-500">/</span> {formatBitrate(liveNetRate.txKbps)}
-              </p>
-              <p className="text-[11px] text-zinc-500 mt-1 truncate">
-                Cap: {planBwMbps} Mbps • Total {formatTransferBytes(Number(currentMetrics.rxBytes || 0))} / {formatTransferBytes(Number(currentMetrics.txBytes || 0))}
-              </p>
-            </div>
-          </div>
+          <NatVpsKpiGrid
+            isDark={isDark}
+            items={[
+              {
+                label: "CPU Usage",
+                value: `${currentMetrics.cpuPercent ?? 0}%`,
+                hint: `${currentMetrics.cpuMillicores ?? 0}m / ${Math.round((vps.cpuShares || 1) * 1000)}m (${vps.cpuShares} vCPU)`,
+                icon: Cpu,
+              },
+              {
+                label: "Memory Used",
+                value: currentMetrics.memoryUsedMb ?? 0,
+                suffix: `/ ${vps.memoryMb} MB`,
+                hint: `${currentMetrics.memoryPercent ?? 0}% allocated RAM`,
+                icon: Layers,
+              },
+              {
+                label: "Disk Space",
+                value: `${currentMetrics.diskPercent ?? 0}%`,
+                suffix: `of ${vps.storageGb} GB`,
+                hint: `${currentMetrics.diskUsedGb ?? 0} GB used on root volume`,
+                icon: HardDrive,
+              },
+              {
+                label: "Bandwidth RX / TX",
+                value: `${formatBitrate(liveNetRate.rxKbps)} / ${formatBitrate(liveNetRate.txKbps)}`,
+                hint: `Cap: ${planBwMbps} Mbps • Total ${formatTransferBytes(Number(currentMetrics.rxBytes || 0))} / ${formatTransferBytes(Number(currentMetrics.txBytes || 0))}`,
+                icon: Activity,
+              },
+            ]}
+          />
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
