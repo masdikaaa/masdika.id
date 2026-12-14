@@ -33,16 +33,34 @@ export async function withPlanSeedLock(
     try {
       if (typeof (prisma as any)?.$transaction === 'function' && (prisma as any)?.plan) {
         const lockKey = hashServiceLockKey(service);
-        await prisma.$transaction(
-          async (tx) => {
-            if (typeof (tx as any)?.$executeRaw === 'function') {
-              await (tx as any).$executeRaw`SELECT pg_advisory_xact_lock(${lockKey})`;
-            }
-            const dbClient: PlanDbClient = (tx as any)?.plan ? (tx as unknown as PlanDbClient) : prisma;
-            await fn(dbClient);
-          },
-          { timeout: 15000 }
-        );
+        const MAX_ATTEMPTS = 3;
+        for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+          let acquired = true;
+          await prisma.$transaction(
+            async (tx) => {
+              if (typeof (tx as any)?.$executeRaw === 'function') {
+                await (tx as any).$executeRaw`SET LOCAL statement_timeout = '10000'`;
+              }
+              if (typeof (tx as any)?.$queryRaw === 'function') {
+                const rows = await (tx as any).$queryRaw<Array<{ acquired: boolean }>>`
+                  SELECT pg_try_advisory_xact_lock(${lockKey}) AS acquired
+                `;
+                acquired = Boolean(rows?.[0]?.acquired);
+              } else if (typeof (tx as any)?.$executeRaw === 'function') {
+                // Fallback for unit-test mocks that only stub $executeRaw
+                await (tx as any).$executeRaw`SELECT pg_try_advisory_xact_lock(${lockKey})`;
+              }
+              if (!acquired) return;
+              const dbClient: PlanDbClient = (tx as any)?.plan ? (tx as unknown as PlanDbClient) : prisma;
+              await fn(dbClient);
+            },
+            { timeout: 15000 }
+          );
+          if (acquired) break;
+          if (attempt < MAX_ATTEMPTS - 1) {
+            await new Promise((r) => setTimeout(r, 200));
+          }
+        }
       } else {
         await fn(prisma);
       }
