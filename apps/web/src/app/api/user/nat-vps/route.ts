@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
     const billingMode = String(body.billingMode || 'PAYG').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'PAYG';
     const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
     const requestedStorageGb = body.storageGb !== undefined ? Number(body.storageGb) : 0;
-    if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0 || requestedStorageGb > 2000) {
+    if (!Number.isFinite(requestedStorageGb) || requestedStorageGb < 0) {
       return NextResponse.json({ error: 'Invalid storage allocation requested.' }, { status: 400 });
     }
 

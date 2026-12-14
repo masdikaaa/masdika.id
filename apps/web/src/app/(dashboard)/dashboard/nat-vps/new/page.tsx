@@ -176,10 +176,17 @@ export default function NewNatVpsPage() {
   const [appliedVoucher, setAppliedVoucher] = useState<AppliedServiceVoucher | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
+  const remainingCpu = capacity ? Math.max(0, Number(capacity.maxCpu) - Number(capacity.allocatedCpu)) : Infinity;
+  const remainingRamMb = capacity ? Math.max(0, Number(capacity.maxRamMb) - Number(capacity.allocatedRamMb)) : Infinity;
+  const remainingDiskGb = capacity ? Math.max(0, Number(capacity.maxDiskGb) - Number(capacity.allocatedDiskGb)) : Infinity;
+
   const selectedPlan = plans.find((p) => p.code === selectedPlanCode) || plans[0];
   const selectedOs = osTemplates.find((o) => o.id === selectedOsId) || osTemplates[0];
   const baseStorage = selectedPlan?.storageGb || 10;
-  const effectiveStorageGb = Math.max(baseStorage, storageGb);
+  const maxStorageSlider = capacity
+    ? Math.max(baseStorage, Math.floor(remainingDiskGb))
+    : Math.max(baseStorage, 100);
+  const effectiveStorageGb = Math.min(maxStorageSlider, Math.max(baseStorage, storageGb));
   const extraStorageGb = Math.max(0, effectiveStorageGb - baseStorage);
   const extraStorageCost = extraStorageGb * EXTRA_HDD_PRICE_PER_GB_MO;
   const effectiveBandwidth = Math.max(100, bandwidthMbps);
@@ -192,16 +199,12 @@ export default function NewNatVpsPage() {
   const totalRequiredBalance = servicesCommitment + effectiveMonthlyTotal;
   const hasSufficientBalance = userBalance >= totalRequiredBalance;
 
-  const remainingCpu = capacity ? Math.max(0, Number(capacity.maxCpu) - Number(capacity.allocatedCpu)) : Infinity;
-  const remainingRamMb = capacity ? Math.max(0, Number(capacity.maxRamMb) - Number(capacity.allocatedRamMb)) : Infinity;
-  const remainingDiskGb = capacity ? Math.max(0, Number(capacity.maxDiskGb) - Number(capacity.allocatedDiskGb)) : Infinity;
   const hasClusterSlot = capacity ? Number(capacity.activeInstances) < Number(capacity.maxInstances) && Number(capacity.availablePorts) > 0 : true;
   const canFitPlan = (p: NatVpsPlan) =>
     hasClusterSlot && p.cpuShares <= remainingCpu && p.memoryMb <= remainingRamMb && p.storageGb <= remainingDiskGb;
   const selectedPlanFits = selectedPlan ? canFitPlan(selectedPlan) : true;
   const storageFits = effectiveStorageGb <= remainingDiskGb;
   const canDeployCapacity = selectedPlanFits && storageFits;
-  const maxStorageSlider = capacity ? Math.min(200, Math.max(baseStorage, Math.floor(remainingDiskGb))) : 200;
 
   const handleSelectPlan = (plan: NatVpsPlan) => {
     if (!canFitPlan(plan)) return;
@@ -430,7 +433,7 @@ export default function NewNatVpsPage() {
                 Storage: <span className="text-cyan-400 font-bold text-sm">{effectiveStorageGb} GB HDD</span>
               </span>
               <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                Max: {maxStorageSlider} GB
+                Max: {maxStorageSlider} GB (Host Free: {capacity ? `${Math.floor(remainingDiskGb)} GB` : "Dynamic"})
               </span>
             </div>
             <input

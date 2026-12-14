@@ -2103,8 +2103,17 @@ export default function NatVpsDetailPage() {
       {/* UPGRADE MODAL (Consistent Commitment Summary + Bandwidth Upgrade) */}
       {showUpgradeModal && (() => {
         const upgPlan = (vps.plans || []).find((p: any) => p.code === upgradePlanId) || (vps.plans || [])[0];
-        const minDisk = Math.max(vps.storageGb || 10, upgPlan?.storageGb || 10);
-        const effDisk = Math.max(minDisk, upgradeStorageGb);
+        const cap = vps.capacity || null;
+        const remainingCpu = cap ? Math.max(0, Number(cap.maxCpu) - Number(cap.allocatedCpu)) : Infinity;
+        const remainingRamMb = cap ? Math.max(0, Number(cap.maxRamMb) - Number(cap.allocatedRamMb)) : Infinity;
+        const remainingDiskGb = cap ? Math.max(0, Number(cap.maxDiskGb) - Number(cap.allocatedDiskGb)) : null;
+        const currentDisk = Number(vps.storageGb || 10);
+        const minDisk = Math.max(currentDisk, upgPlan?.storageGb || 10);
+        const maxDisk =
+          remainingDiskGb !== null
+            ? Math.max(currentDisk, Math.floor(currentDisk + remainingDiskGb))
+            : Math.max(minDisk, 200);
+        const effDisk = Math.min(maxDisk, Math.max(minDisk, upgradeStorageGb));
         const minBw = Math.max(100, Number(vps.bandwidthMbps || 100));
         const effBw = Math.max(minBw, upgradeBandwidthMbps);
         const bwOptions: number[] = Array.isArray(vps.bandwidthOptions) && vps.bandwidthOptions.length > 0
@@ -2117,16 +2126,21 @@ export default function NatVpsDetailPage() {
         const userBal = Number(vps.userBalance || 0);
         const curCommit = Number(vps.servicesCommitment || 0);
         const totalReq = Math.max(0, curCommit - Number(vps.monthlyPrice || 0) + estMonthly);
+        const planFitsHost = upgPlan
+          ? Math.max(0, upgPlan.cpuShares - vps.cpuShares) <= remainingCpu &&
+            Math.max(0, upgPlan.memoryMb - vps.memoryMb) <= remainingRamMb &&
+            (remainingDiskGb === null || Math.max(0, effDisk - currentDisk) <= remainingDiskGb)
+          : true;
         const hasHigherComputeTier = Boolean(
           upgPlan && (upgPlan.cpuShares > vps.cpuShares || upgPlan.memoryMb > vps.memoryMb)
         );
         const hasUpgradeChange = isResourceSuspended
           ? hasHigherComputeTier
           : upgradePlanId !== vps.planName ||
-            effDisk > Number(vps.storageGb || 10) ||
+            effDisk > currentDisk ||
             effBw > minBw;
         const hasEnoughBalance = userBal >= totalReq;
-        const canUpgrade = hasUpgradeChange && hasEnoughBalance;
+        const canUpgrade = hasUpgradeChange && hasEnoughBalance && planFitsHost;
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
@@ -2197,20 +2211,23 @@ export default function NatVpsDetailPage() {
               </div>
 
               <div className={cn("p-3.5 rounded-xl border space-y-2", isDark ? "bg-white/[0.02] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className={cn("font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
                     Storage Size: <span className="text-cyan-400 font-bold">{effDisk} GB HDD</span>
                   </span>
-                  <span className="text-[11px] text-zinc-500">Min {minDisk} GB</span>
+                  <span className="text-[11px] text-zinc-500">
+                    Min {minDisk} GB &bull; Max {maxDisk} GB{remainingDiskGb !== null ? ` (${Math.floor(remainingDiskGb)} GB Free)` : ""}
+                  </span>
                 </div>
                 <input
                   type="range"
                   min={minDisk}
-                  max={200}
+                  max={Math.max(minDisk, maxDisk)}
                   step={5}
+                  disabled={maxDisk <= minDisk}
                   value={effDisk}
                   onChange={(e) => setUpgradeStorageGb(Number(e.target.value))}
-                  className="w-full accent-cyan-400 cursor-pointer"
+                  className="w-full accent-cyan-400 cursor-pointer disabled:opacity-50"
                 />
               </div>
 
@@ -2274,6 +2291,10 @@ export default function NatVpsDetailPage() {
                   {isResourceSuspended
                     ? "Select a higher vCPU/RAM tier above to expand capacity and reactivate."
                     : "Select a higher tier, increase storage, or increase bandwidth to apply an upgrade."}
+                </p>
+              ) : !planFitsHost ? (
+                <p className="text-[11px] text-rose-400 text-right">
+                  Not enough free capacity on the NAT VPS host cluster for this spec upgrade.
                 </p>
               ) : !hasEnoughBalance ? (
                 <p className="text-[11px] text-rose-400 text-right">

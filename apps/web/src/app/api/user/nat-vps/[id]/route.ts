@@ -86,8 +86,9 @@ export async function GET(
       // leave as is
     }
 
-    const [cfg, podLive, dbUser, commitment] = await Promise.all([
+    const [cfg, capacity, podLive, dbUser, commitment] = await Promise.all([
       getNatVpsClusterConfig().catch(() => null),
+      checkNatVpsCapacity(0, 0, 0).catch(() => null),
       vps.status === 'PROVISIONING' || vps.status === 'RUNNING'
         ? getNatVpsPodStatus(vps).catch(() => null)
         : Promise.resolve(null),
@@ -152,6 +153,7 @@ export async function GET(
         defaultWebUrl: null,
         metrics,
         plans: NAT_VPS_PLANS,
+        capacity,
         recommendedUpgradePlan: getNextNatVpsUpgradePlan(vps.planName, vps.cpuShares, vps.memoryMb),
         isResourceSuspended: vps.status === 'SUSPENDED' && isResourceExhaustionSuspension(vps.suspendReason),
         osTemplates: getActiveNatVpsOsTemplates(),
@@ -406,7 +408,7 @@ export async function POST(
         return NextResponse.json({ error: 'Invalid target plan selected.' }, { status: 400 });
       }
       const rawStorage = body.storageGb !== undefined ? Number(body.storageGb) : vps.storageGb;
-      if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb || rawStorage > 2000) {
+      if (!Number.isFinite(rawStorage) || rawStorage < vps.storageGb) {
         return NextResponse.json({ error: 'Invalid target storage size.' }, { status: 400 });
       }
       const rawBw = body.bandwidthMbps !== undefined ? Number(body.bandwidthMbps) : currentBw;
