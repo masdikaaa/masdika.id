@@ -2293,6 +2293,28 @@ export default function NatVpsDetailPage() {
           return <Activity className="w-3 h-3" />;
         };
 
+        const ACTION_BADGE_MAP: Record<string, { dark: string; light: string }> = {
+          CREATE: { dark: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25", light: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+          START: { dark: "bg-teal-500/15 text-teal-400 border-teal-500/25", light: "bg-teal-50 text-teal-700 border-teal-200" },
+          UNSUSPEND: { dark: "bg-green-500/15 text-green-400 border-green-500/25", light: "bg-green-50 text-green-700 border-green-200" },
+          STOP: { dark: "bg-amber-500/15 text-amber-400 border-amber-500/25", light: "bg-amber-50 text-amber-700 border-amber-200" },
+          RESTART: { dark: "bg-sky-500/15 text-sky-400 border-sky-500/25", light: "bg-sky-50 text-sky-700 border-sky-200" },
+          REINSTALL: { dark: "bg-orange-500/15 text-orange-400 border-orange-500/25", light: "bg-orange-50 text-orange-700 border-orange-200" },
+          SCALE: { dark: "bg-violet-500/15 text-violet-400 border-violet-500/25", light: "bg-violet-50 text-violet-700 border-violet-200" },
+          SUSPEND: { dark: "bg-rose-500/15 text-rose-400 border-rose-500/25", light: "bg-rose-50 text-rose-700 border-rose-200" },
+          RENAME: { dark: "bg-cyan-500/15 text-cyan-400 border-cyan-500/25", light: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+          PASSWORD_CHANGE: { dark: "bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/25", light: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200" },
+          SSH_KEY_ADD: { dark: "bg-indigo-500/15 text-indigo-400 border-indigo-500/25", light: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+          SSH_KEY_REMOVE: { dark: "bg-pink-500/15 text-pink-400 border-pink-500/25", light: "bg-pink-50 text-pink-700 border-pink-200" },
+          SSH_AUTH_MODE: { dark: "bg-purple-500/15 text-purple-400 border-purple-500/25", light: "bg-purple-50 text-purple-700 border-purple-200" },
+          FIREWALL_UPDATE: { dark: "bg-blue-500/15 text-blue-400 border-blue-500/25", light: "bg-blue-50 text-blue-700 border-blue-200" },
+        };
+        const getActionBadgeClass = (action: string) => {
+          const entry = ACTION_BADGE_MAP[action];
+          if (entry) return isDark ? entry.dark : entry.light;
+          return isDark ? "bg-slate-500/15 text-slate-300 border-slate-500/25" : "bg-slate-100 text-slate-700 border-slate-200";
+        };
+
         return (
           <div className="space-y-4">
             {/* Top 4 KPI Summary Cards */}
@@ -2477,14 +2499,7 @@ export default function NatVpsDetailPage() {
                       <tbody className={cn("divide-y", isDark ? "divide-white/[0.05]" : "divide-slate-200")}>
                         {pageLogs.map((log: any) => {
                           const isFailed = log.status === "FAILED";
-                          const badgeColor =
-                            log.action === "STOP" || log.action === "SUSPEND"
-                              ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                              : log.action === "START" || log.action === "UNSUSPEND" || log.action === "CREATE"
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                              : log.action.startsWith("SSH_") || log.action === "PASSWORD_CHANGE" || log.action === "RENAME"
-                              ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                              : "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
+                          const badgeColor = getActionBadgeClass(log.action);
                           return (
                             <tr key={log.id} className={isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50"}>
                               <td className="py-3 px-3 font-mono text-[11px] text-zinc-500">#{log.id}</td>
@@ -2536,7 +2551,7 @@ export default function NatVpsDetailPage() {
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400">
+                            <span className={cn("px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase inline-flex items-center gap-1.5 whitespace-nowrap", getActionBadgeClass(log.action))}>
                               {getActionIcon(log.action)}
                               <span>{log.action.replace(/_/g, " ")}</span>
                             </span>
