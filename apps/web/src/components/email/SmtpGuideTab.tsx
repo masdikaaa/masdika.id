@@ -51,6 +51,7 @@ interface SmtpGuideTabProps {
   smtpPort: number;
   imapHost: string;
   imapPort: number;
+  publicIp?: string;
   sampleEmail: string;
   dailySendLimit: number;
   planName: string;
@@ -67,6 +68,7 @@ export function SmtpGuideTab({
   smtpPort,
   imapHost,
   imapPort,
+  publicIp,
   sampleEmail,
   dailySendLimit,
   planName,
@@ -625,7 +627,7 @@ func main() {
                 SPF acts as a public whitelist in DNS. It explicitly permits Masdika Cloud IP addresses to transmit email for your domain name, blocking unauthorized servers that try to forge your sender address.
               </p>
               <div className={cn("p-2.5 rounded-xl border text-[11px] font-mono", isDark ? "bg-black/20 border-white/[0.06] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
-                Value: <span className="text-cyan-400 font-bold">v=spf1 ip4:103.247.10.61 a:{smtpHost} ~all</span>
+                Value: <span className="text-cyan-400 font-bold">v=spf1 {publicIp ? `ip4:${publicIp} ` : ""}a:{smtpHost} ~all</span>
               </div>
             </div>
 

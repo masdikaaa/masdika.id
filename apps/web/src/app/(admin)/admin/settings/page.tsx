@@ -231,14 +231,14 @@ export default function SettingsPage() {
 
     // NAT VPS Container (Kubernetes API) Cluster Settings
     nat_vps_auth_mode: "KUBECONFIG",
-    nat_vps_api_server: "https://192.168.79.24:6443",
+    nat_vps_api_server: "",
     nat_vps_kubeconfig: "",
     nat_vps_service_token: "",
     nat_vps_skip_tls: true,
     nat_vps_namespace: "nat-vps",
     nat_vps_public_domain: "nat.masdika.id",
-    nat_vps_public_ip: "202.10.40.24",
-    nat_vps_local_ip: "192.168.79.24",
+    nat_vps_public_ip: "",
+    nat_vps_local_ip: "",
     nat_vps_max_bandwidth_mbps: "300",
 
     // PowerDNS Authoritative & Resolver Settings
@@ -256,11 +256,11 @@ export default function SettingsPage() {
     smtp_port: "587",
     imap_host: "smtp.masdikacloud.my.id",
     imap_port: "993",
-    smtp_public_ip: "103.247.10.61",
+    smtp_public_ip: "",
     smtp_max_pool_gb: "500",
     // WhatsApp OTP Gateway (whatsmeow)
     wa_gateway_enabled: true,
-    wa_gateway_url: "http://192.168.79.23:30880",
+    wa_gateway_url: "",
     wa_gateway_secret: "",
   });
 
@@ -372,14 +372,14 @@ export default function SettingsPage() {
             app_platform_max_disk_gb: data.settings?.app_platform_max_disk_gb || "96",
 
             nat_vps_auth_mode: data.settings?.nat_vps_auth_mode || "KUBECONFIG",
-            nat_vps_api_server: data.settings?.nat_vps_api_server || "https://192.168.79.24:6443",
+            nat_vps_api_server: data.settings?.nat_vps_api_server || "",
             nat_vps_kubeconfig: data.settings?.nat_vps_kubeconfig || "",
             nat_vps_service_token: data.settings?.nat_vps_service_token || "",
             nat_vps_skip_tls: data.settings?.nat_vps_skip_tls !== undefined ? (data.settings.nat_vps_skip_tls === "true" || data.settings.nat_vps_skip_tls === true) : true,
             nat_vps_namespace: data.settings?.nat_vps_namespace || "nat-vps",
             nat_vps_public_domain: data.settings?.nat_vps_public_domain || "nat.masdika.id",
-            nat_vps_public_ip: data.settings?.nat_vps_public_ip || "202.10.40.24",
-            nat_vps_local_ip: data.settings?.nat_vps_local_ip || "192.168.79.24",
+            nat_vps_public_ip: data.settings?.nat_vps_public_ip || "",
+            nat_vps_local_ip: data.settings?.nat_vps_local_ip || "",
             nat_vps_max_bandwidth_mbps: data.settings?.nat_vps_max_bandwidth_mbps || "300",
 
             powerdns_enabled: data.settings?.powerdns_enabled !== "false",
@@ -395,10 +395,10 @@ export default function SettingsPage() {
             smtp_port: data.settings?.smtp_port || "587",
             imap_host: data.settings?.imap_host || "smtp.masdikacloud.my.id",
             imap_port: data.settings?.imap_port || "993",
-            smtp_public_ip: data.settings?.smtp_public_ip || "103.247.10.61",
+            smtp_public_ip: data.settings?.smtp_public_ip || "",
             smtp_max_pool_gb: data.settings?.smtp_max_pool_gb || "500",
             wa_gateway_enabled: data.settings?.wa_gateway_enabled !== "false",
-            wa_gateway_url: data.settings?.wa_gateway_url || "http://192.168.79.23:30880",
+            wa_gateway_url: data.settings?.wa_gateway_url || "",
             wa_gateway_secret: data.settings?.wa_gateway_secret || "",
           });
           if (data.natVpsLiveCapacity) {

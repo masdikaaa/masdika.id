@@ -894,16 +894,12 @@ export default function DnsDashboardPage() {
             </div>
 
             {(() => {
-              const rawIps =
+              const resolverIps =
                 dnsInfo.publicIps && dnsInfo.publicIps.length > 0
                   ? dnsInfo.publicIps
                   : dnsInfo.publicIp
                     ? dnsInfo.publicIp.split(/[,\s]+/).filter(Boolean)
                     : [];
-              const resolverIps =
-                rawIps.length === 1 && rawIps[0] === "103.247.10.61"
-                  ? ["103.247.10.61", "202.10.40.24"]
-                  : rawIps;
 
               return resolverIps.length === 0 ? (
                 <code

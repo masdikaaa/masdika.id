@@ -127,7 +127,10 @@ async function computeMirrorStatus(): Promise<MirrorStatusPayload> {
   const [healthProbe, telemetry] = await Promise.all([
     probeUrl(`${MIRROR_BASE}/health`, 4000),
     (async (): Promise<MirrorTelemetry | null> => {
-      for (const url of [`${MIRROR_BASE}/_telemetry.json`, "http://192.168.79.21/_telemetry.json"]) {
+      for (const url of [
+        `${MIRROR_BASE}/_telemetry.json`,
+        ...(process.env.MIRROR_INTERNAL_URL ? [`${process.env.MIRROR_INTERNAL_URL.replace(/\/+$/, "")}/_telemetry.json`] : []),
+      ]) {
         try {
           const c = new AbortController();
           const t = setTimeout(() => c.abort(), 2500);

@@ -108,7 +108,7 @@ export async function GET(
     }
 
     const isMonitoringPoll = req.nextUrl.searchParams.get('monitoring') === '1';
-    const expectedPublicIp = vps.publicIp || vps.host || cfg?.publicIp || '202.10.40.24';
+    const expectedPublicIp = vps.publicIp || vps.host || cfg?.publicIp || '';
     const [metrics, enrichedDomains] = await Promise.all([
       resolvedStatus === 'RUNNING' && podLive?.podReady
         ? getNatVpsMetrics(vps, { sampleWindowMs: isMonitoringPoll ? 500 : 0 }).catch(() => null)
@@ -333,6 +333,7 @@ export async function POST(
       const ownerEmail = owner?.email ? decryptDeterministic(owner.email) || owner.email : user.email;
       const ownerName = owner?.name ? decryptDeterministic(owner.name) || owner.name : user.name;
       if (ownerEmail) {
+        const cfgReinstall = await getNatVpsClusterConfig().catch(() => null);
         sendNatVpsProvisionedEmail({
           toEmail: ownerEmail,
           customerName: ownerName || 'Customer',
@@ -341,7 +342,7 @@ export async function POST(
           hostname: vps.hostname,
           osLabel: tpl.label,
           planName: `${vps.planName} (${vps.cpuShares} vCPU / ${vps.memoryMb} MB / ${vps.storageGb} GB HDD)`,
-          publicIp: vps.publicIp || vps.host || '202.10.40.24',
+          publicIp: vps.publicIp || vps.host || cfgReinstall?.publicIp || '',
           sshPort: vps.sshPort,
           rootPassword: newPlain,
           username: 'root',
@@ -846,7 +847,7 @@ export async function POST(
           data: { k8sService: svcName, k8sIngress: ingName },
         });
         const cfgDom = await getNatVpsClusterConfig().catch(() => null);
-        const expectedIp = vps.publicIp || vps.host || cfgDom?.publicIp || '202.10.40.24';
+        const expectedIp = vps.publicIp || vps.host || cfgDom?.publicIp || '';
         const dnsCheck = await checkNatVpsDomainDnsAndSsl(
           vps,
           { id: updatedDom.id, domain: updatedDom.domain, ingressName: updatedDom.k8sIngress },

@@ -53,11 +53,11 @@ export async function getSmtpRuntimeConfig(): Promise<SmtpRuntimeConfig> {
   const enabled = (map.smtp_service_enabled ?? process.env.SMTP_SERVICE_ENABLED ?? 'true') !== 'false';
   const apiUrl = (map.smtp_api_url || process.env.SMTP_CONTROL_API_URL || '').trim().replace(/\/+$/, '');
   const apiKey = (decryptSafe(map.smtp_api_key) || process.env.SMTP_CONTROL_API_KEY || '').trim();
-  const smtpHost = (map.smtp_host || process.env.KUMO_SMTP_HOST || 'smtp.masdikacloud.my.id').trim();
+  const smtpHost = (map.smtp_host || process.env.KUMO_SMTP_HOST || `smtp.${DEFAULT_SHARED_MAIL_DOMAIN}`).trim();
   const smtpPort = Number(map.smtp_port || process.env.KUMO_SMTP_PORT || 587) || 587;
   const imapHost = (map.imap_host || process.env.KUMO_IMAP_HOST || smtpHost).trim();
   const imapPort = Number(map.imap_port || process.env.KUMO_IMAP_PORT || 993) || 993;
-  const publicIp = (map.smtp_public_ip || process.env.KUMO_PUBLIC_IP || '103.247.10.61').trim();
+  const publicIp = (map.smtp_public_ip || process.env.KUMO_PUBLIC_IP || '').trim();
 
   const cfg: SmtpRuntimeConfig = {
     enabled,

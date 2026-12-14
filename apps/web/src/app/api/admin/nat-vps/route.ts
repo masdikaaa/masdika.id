@@ -133,7 +133,7 @@ export async function GET() {
       maxRamGb: cfg?.maxRamGb || (capacity?.maxRamMb ? Math.round(capacity.maxRamMb / 1024) : 31),
       maxDiskGb: cfg?.maxDiskGb || capacity?.maxDiskGb || 145,
       maxBandwidthMbps: cfg?.maxBandwidthMbps || 300,
-      publicIp: cfg?.publicIp || '202.10.40.24',
+      publicIp: cfg?.publicIp || '',
       autoSuspendEnabled: abuseResult.autoSuspendEnabled,
     };
 

@@ -145,12 +145,12 @@ export async function getAppPlatformClusterConfig(): Promise<AppPlatformClusterC
 
   return {
     authMode: (map.get('app_platform_auth_mode') as 'KUBECONFIG' | 'TOKEN') || 'KUBECONFIG',
-    apiServer: map.get('app_platform_api_server') || 'https://192.168.79.20:6443',
+    apiServer: (map.get('app_platform_api_server') || process.env.APP_PLATFORM_API_SERVER || '').trim(),
     kubeconfig,
     serviceToken,
     skipTlsVerify: map.get('app_platform_skip_tls') !== 'false',
-    publicDomain: map.get('app_platform_public_domain') || 'app.masdikacloud.my.id',
-    publicIp: map.get('app_platform_public_ip') || '206.237.98.230',
+    publicDomain: map.get('app_platform_public_domain') || process.env.APP_PLATFORM_PUBLIC_DOMAIN || 'app.masdikacloud.my.id',
+    publicIp: (map.get('app_platform_public_ip') || process.env.APP_PLATFORM_PUBLIC_IP || '').trim(),
     maxInstances: parseInt(map.get('app_platform_max_instances') || '50', 10),
     maxCpu: parseFloat(map.get('app_platform_max_cpu') || '8.0'),
     maxRamGb: parseFloat(map.get('app_platform_max_ram_gb') || '16.0'),

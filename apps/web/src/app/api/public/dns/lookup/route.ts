@@ -31,14 +31,20 @@ export async function GET(req: NextRequest) {
 
   const qType: QueryType = ALLOWED_TYPES.has(rawType as QueryType) ? (rawType as QueryType) : "A";
   const info = await getPdnsPublicInfo().catch(() => ({
-    publicIp: "103.247.10.61",
-    resolver: "dns1.masdika.id",
+    publicIp: (process.env.POWERDNS_PUBLIC_IP || "").trim(),
+    resolver: (process.env.POWERDNS_RESOLVER || "dns1.masdika.id").trim(),
     nameservers: ["ns1.masdika.id", "ns2.masdika.id"],
     enabled: false,
     configured: false,
   }));
 
-  const serverIp = info.publicIp || "103.247.10.61";
+  const serverIp = (info.publicIp || process.env.POWERDNS_PUBLIC_IP || "").trim();
+  if (!serverIp) {
+    return NextResponse.json(
+      { error: "Public DNS resolver IP is not configured in Admin Settings." },
+      { status: 503 }
+    );
+  }
   const resolver = new dns.promises.Resolver();
   resolver.setServers([serverIp]);
 

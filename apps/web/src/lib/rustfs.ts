@@ -1077,7 +1077,7 @@ export function getMimeTypeFromExt(ext: string): string {
  * Does not overwrite existing custom settings.
  */
 export async function ensureDefaultRustFSSettings() {
-  const currentEndpoint = (process.env.RUSTFS_ENDPOINT || 'http://192.168.79.10:9000').trim();
+  const currentEndpoint = (process.env.RUSTFS_ENDPOINT || '').trim();
   const currentAccessKey = (process.env.RUSTFS_ACCESS_KEY || '').trim();
   const currentSecretKey = (process.env.RUSTFS_SECRET_KEY || '').trim();
 

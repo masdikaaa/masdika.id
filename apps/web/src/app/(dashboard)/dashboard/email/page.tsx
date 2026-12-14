@@ -36,7 +36,7 @@ export default function EmailServicesPage() {
     smtpPort: 587,
     imapHost: "smtp.masdikacloud.my.id",
     imapPort: 993,
-    publicIp: "103.247.10.61",
+    publicIp: "",
   });
 
   const fetchServices = async () => {
@@ -52,7 +52,7 @@ export default function EmailServicesPage() {
           smtpPort: json.smtpPort || 587,
           imapHost: json.imapHost || "smtp.masdikacloud.my.id",
           imapPort: json.imapPort || 993,
-          publicIp: json.publicIp || "103.247.10.61",
+          publicIp: json.publicIp || "",
         });
       }
     } finally {

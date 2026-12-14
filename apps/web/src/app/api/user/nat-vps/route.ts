@@ -99,7 +99,7 @@ export async function GET() {
           podReady: effectivePodReady,
           transitionStage,
           buildMessage,
-          sshCommand: `ssh root@${rest.publicIp || rest.host || clusterConfig?.publicIp || '202.10.40.24'} -p ${rest.sshPort}`,
+          sshCommand: `ssh root@${rest.publicIp || rest.host || clusterConfig?.publicIp || ''} -p ${rest.sshPort}`,
           defaultWebUrl: null,
         };
       })

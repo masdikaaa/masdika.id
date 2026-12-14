@@ -6,6 +6,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { Users, Wifi, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRealtimePresence } from "@/lib/useRealtimePresence";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 function getRelativeTime(dateString: string) {
   const diffInSeconds = Math.floor((new Date().getTime() - new Date(dateString).getTime()) / 1000);
@@ -84,13 +85,13 @@ export function OnlineUsersWidget() {
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div className="relative shrink-0">
-                    {user.image ? (
-                      <img src={user.image} alt={user.name} className="w-7 h-7 rounded-full object-cover" />
-                    ) : (
-                      <div className={cn("w-7 h-7 rounded-full flex items-center justify-center font-bold text-[11px]", isDark ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-600")}>
-                        {user.name?.substring(0, 2).toUpperCase() || 'US'}
-                      </div>
-                    )}
+                    <UserAvatar
+                      image={user.image}
+                      email={user.email}
+                      name={user.name}
+                      size="sm"
+                      isDark={isDark}
+                    />
                     <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-500 rounded-full border-2 border-white dark:border-[#0c0c0e]"></div>
                   </div>
                   <div className="flex flex-col truncate min-w-0">

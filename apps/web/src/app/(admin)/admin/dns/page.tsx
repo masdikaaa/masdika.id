@@ -325,16 +325,12 @@ export default function AdminDnsPage() {
             Resolver IP:{" "}
             <span className="font-mono">
               {(() => {
-                const raw =
+                const list =
                   dnsInfo.publicIps && dnsInfo.publicIps.length > 0
                     ? dnsInfo.publicIps
                     : dnsInfo.publicIp
                       ? dnsInfo.publicIp.split(/[,\s]+/).filter(Boolean)
                       : [];
-                const list =
-                  raw.length === 1 && raw[0] === "103.247.10.61"
-                    ? ["103.247.10.61", "202.10.40.24"]
-                    : raw;
                 return list.length > 0 ? list.join(", ") : "—";
               })()}
             </span>

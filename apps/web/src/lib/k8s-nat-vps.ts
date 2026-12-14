@@ -97,13 +97,13 @@ export async function getNatVpsClusterConfig(): Promise<NatVpsClusterConfig> {
 
   return {
     authMode: (map.get('nat_vps_auth_mode') as 'KUBECONFIG' | 'TOKEN') || 'KUBECONFIG',
-    apiServer: map.get('nat_vps_api_server') || 'https://192.168.79.24:6443',
+    apiServer: (map.get('nat_vps_api_server') || process.env.NAT_VPS_API_SERVER || '').trim(),
     kubeconfig,
     serviceToken,
     skipTlsVerify: map.get('nat_vps_skip_tls') !== 'false',
-    publicDomain: map.get('nat_vps_public_domain') || 'nat.masdika.id',
-    publicIp: map.get('nat_vps_public_ip') || '202.10.40.24',
-    localIp: map.get('nat_vps_local_ip') || '192.168.79.24',
+    publicDomain: map.get('nat_vps_public_domain') || process.env.NAT_VPS_PUBLIC_DOMAIN || 'nat.masdika.id',
+    publicIp: (map.get('nat_vps_public_ip') || process.env.NAT_VPS_PUBLIC_IP || '').trim(),
+    localIp: (map.get('nat_vps_local_ip') || process.env.NAT_VPS_LOCAL_IP || '').trim(),
     namespace: map.get('nat_vps_namespace') || 'nat-vps',
     storageClass: map.get('nat_vps_storage_class') || 'nat-vps-xfs',
     autoCapacity: map.get('nat_vps_auto_capacity') !== 'false',

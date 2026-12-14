@@ -52,7 +52,7 @@ export async function getWaGatewayRuntimeConfig(): Promise<WaGatewayRuntimeConfi
       ? map.wa_gateway_enabled === 'true'
       : process.env.WA_GATEWAY_ENABLED !== 'false';
 
-  const apiUrl = (map.wa_gateway_url || process.env.WA_GATEWAY_URL || 'http://192.168.79.23:30880')
+  const apiUrl = (map.wa_gateway_url || process.env.WA_GATEWAY_URL || '')
     .trim()
     .replace(/\/+$/, '');
 

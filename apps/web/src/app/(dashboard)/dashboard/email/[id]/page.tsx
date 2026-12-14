@@ -81,7 +81,7 @@ function EmailServiceDetailContent() {
   });
   const [loading, setLoading] = useState(true);
   const [service, setService] = useState<any>(null);
-  const [endpoints, setEndpoints] = useState({ smtpHost: "smtp.masdikacloud.my.id", smtpPort: 587, imapHost: "smtp.masdikacloud.my.id", imapPort: 993, publicIp: "103.247.10.61" });
+  const [endpoints, setEndpoints] = useState({ smtpHost: "smtp.masdikacloud.my.id", smtpPort: 587, imapHost: "smtp.masdikacloud.my.id", imapPort: 993, publicIp: "" });
 
   // Domain Form
   const [newDomain, setNewDomain] = useState("");
@@ -1418,6 +1418,7 @@ function EmailServiceDetailContent() {
           smtpPort={endpoints.smtpPort}
           imapHost={endpoints.imapHost}
           imapPort={endpoints.imapPort}
+          publicIp={endpoints.publicIp}
           sampleEmail={service.mailboxes?.[0]?.email || `noreply@${service.domains?.[0]?.domain || "masdikacloud.my.id"}`}
           dailySendLimit={Number(service.dailySendLimit || 300)}
           planName={service.planName}

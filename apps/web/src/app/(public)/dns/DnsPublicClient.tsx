@@ -102,15 +102,16 @@ interface DnsLookupResult {
 
 const DNS_LOOKUP_TYPES: LookupRecordType[] = ["A", "AAAA", "MX", "TXT", "NS", "CNAME", "SOA"];
 
-const DNS_FAQS: { q: string; a: string }[] = [
-  {
-    q: "What is the difference between SafeDNS Resolver and DNS Pointing?",
-    a: "SafeDNS Resolver (103.247.10.61) is a public recursive DNS endpoint you configure on servers, MikroTik routers, Windows, or browsers (via DoH) to resolve the open internet while filtering ads, phishing, and malware domains at zero cost. DNS Pointing (ns1.masdika.id & ns2.masdika.id) is authoritative zone hosting where you manage your own domain's A, AAAA, CNAME, MX, TXT, and SRV records.",
-  },
-  {
-    q: "Do I need a Masdika Cloud account to use SafeDNS (103.247.10.61)?",
-    a: "No account or registration is required for SafeDNS Resolver or DNS-over-HTTPS (https://dns.masdika.id/dns-query). Any device, VPS, or office router can point to 103.247.10.61 immediately. Authoritative DNS zones in the DNS Console are included free for Masdika accounts.",
-  },
+function buildDnsFaqs(resolverLabel: string, resolverHost: string): { q: string; a: string }[] {
+  return [
+    {
+      q: "What is the difference between SafeDNS Resolver and DNS Pointing?",
+      a: `SafeDNS Resolver (${resolverLabel}) is a public recursive DNS endpoint you configure on servers, MikroTik routers, Windows, or browsers (via DoH) to resolve the open internet while filtering ads, phishing, and malware domains at zero cost. DNS Pointing (ns1.masdika.id & ns2.masdika.id) is authoritative zone hosting where you manage your own domain's A, AAAA, CNAME, MX, TXT, and SRV records.`,
+    },
+    {
+      q: `Do I need a Masdika Cloud account to use SafeDNS (${resolverLabel})?`,
+      a: `No account or registration is required for SafeDNS Resolver or DNS-over-HTTPS (https://${resolverHost}/dns-query). Any device, VPS, or office router can point to ${resolverLabel} immediately. Authoritative DNS zones in the DNS Console are included free for Masdika accounts.`,
+    },
   {
     q: "How fast do DNS record edits go live on ns1.masdika.id and ns2.masdika.id?",
     a: "Updates committed through the Masdika DNS Console write straight into PowerDNS LMDB shards with an automatic SOA serial increment, activating in 0 seconds on ns1 and ns2. New records default to a 60-second TTL so external resolvers pick up changes rapidly.",
@@ -119,11 +120,12 @@ const DNS_FAQS: { q: string; a: string }[] = [
     q: "How does SafeDNS handle blocked domains and false positives?",
     a: "When a queried hostname matches our daily-synced 637K+ threat and tracker blocklist, dnsdist and PowerDNS Recursor sinkhole the lookup to 0.0.0.0 (IPv4) or :: (IPv6) right at the resolver layer without injecting forged web pages or touching TLS traffic.",
   },
-  {
-    q: "Does Masdika DNS support DNSSEC and DNS-over-HTTPS (DoH)?",
-    a: "Yes. Every authoritative zone hosted on ns1/ns2 supports 1-click ECDSA P-256 (ECDSAP256SHA256) DNSSEC key generation and DS record export. On the resolver side, SafeDNS serves encrypted RFC 8484 DNS-over-HTTPS at https://dns.masdika.id/dns-query.",
-  },
-];
+    {
+      q: "Does Masdika DNS support DNSSEC and DNS-over-HTTPS (DoH)?",
+      a: `Yes. Every authoritative zone hosted on ns1/ns2 supports 1-click ECDSA P-256 (ECDSAP256SHA256) DNSSEC key generation and DS record export. On the resolver side, SafeDNS serves encrypted RFC 8484 DNS-over-HTTPS at https://${resolverHost}/dns-query.`,
+    },
+  ];
+}
 
 export default function DnsPublicClient({
   publicInfo,
@@ -395,20 +397,12 @@ export default function DnsPublicClient({
     return { W, H, padX, padY, bottomY, resolverLine, resolverArea, authLine, authArea, points: pts };
   }, [activeSeries, maxChartVal]);
 
-  const rawResolverIps =
+  const resolverIps =
     publicInfo.publicIps && publicInfo.publicIps.length > 0
       ? publicInfo.publicIps
       : publicInfo.publicIp
         ? publicInfo.publicIp.split(/[,\s]+/).filter(Boolean)
-        : ["103.247.10.61", "202.10.40.24"];
-  const resolverIps =
-    rawResolverIps.length === 1 && rawResolverIps[0] === "103.247.10.61"
-      ? ["103.247.10.61", "202.10.40.24"]
-      : rawResolverIps;
-  const resolverIp = resolverIps[0] || "103.247.10.61";
-  const resolverIpsSpace = resolverIps.join(" ");
-  const resolverIpsComma = resolverIps.join(",");
-  const resolverIpsPwsh = resolverIps.map((ip) => `"${ip}"`).join(", ");
+        : [];
   const rawResolverHosts =
     publicInfo.resolvers && publicInfo.resolvers.length > 0
       ? publicInfo.resolvers
@@ -422,6 +416,15 @@ export default function DnsPublicClient({
         ? rawResolverHosts
         : ["dns1.masdika.id", "dns2.masdika.id"];
   const resolverHost = resolverHosts[0] || "dns1.masdika.id";
+  const resolverIp = resolverIps[0] || resolverHost;
+  const resolverIpsSpace = resolverIps.length > 0 ? resolverIps.join(" ") : "<MASDIKA_DNS_IP>";
+  const resolverIpsComma = resolverIps.length > 0 ? resolverIps.join(",") : "<MASDIKA_DNS_IP>";
+  const resolverIpsPwsh =
+    resolverIps.length > 0 ? resolverIps.map((ip) => `"${ip}"`).join(", ") : '"<MASDIKA_DNS_IP>"';
+  const dnsFaqs = useMemo(
+    () => buildDnsFaqs(resolverIps.length > 0 ? resolverIps.join(" / ") : resolverHost, resolverHost),
+    [resolverIps, resolverHost]
+  );
   const dohUrls = resolverHosts.map((h) => `https://${h}/dns-query`);
   const dohUrl = dohUrls[0];
   const nameservers =
@@ -1786,7 +1789,7 @@ export default function DnsPublicClient({
               {
                 icon: Wifi,
                 title: "Routers, LAN & Personal Devices",
-                desc: "Configure 103.247.10.61 once on MikroTik DHCP, Windows, or systemd-resolved to block trackers and malware across every client.",
+                desc: `Configure ${resolverIp} once on MikroTik DHCP, Windows, or systemd-resolved to block trackers and malware across every client.`,
               },
               {
                 icon: Layers,
@@ -1915,7 +1918,7 @@ export default function DnsPublicClient({
         </section>
 
         {/* 7. FREQUENTLY ASKED QUESTIONS (Placed before Bottom CTA) */}
-        <FaqSection faqs={DNS_FAQS} />
+        <FaqSection faqs={dnsFaqs} />
 
         {/* 8. BOTTOM CTA CARD (Always final section above footer) */}
         <section className="pt-10 sm:pt-14 pb-0 relative z-10 w-full">

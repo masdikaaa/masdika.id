@@ -72,7 +72,7 @@ export default async function DnsPublicPage() {
       configured: false,
       nameservers: ["ns1.masdika.id", "ns2.masdika.id"],
       resolver: "dns1.masdika.id",
-      publicIp: "103.247.10.61",
+      publicIp: (process.env.POWERDNS_PUBLIC_IP || "").trim(),
     })),
     getDnsdistStats().catch((): DnsStatsSnapshot => ({ available: false })),
   ]);

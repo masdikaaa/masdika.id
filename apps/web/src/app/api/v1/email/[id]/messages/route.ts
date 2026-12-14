@@ -12,11 +12,14 @@ export const maxDuration = 60;
 
 async function getImapClient(email: string, password: string) {
   const cfg = await getSmtpRuntimeConfig();
-  let host = cfg.imapHost || "192.168.79.22";
+  let host = cfg.imapHost || cfg.smtpHost || "";
   try {
     const parsedUrl = new URL(cfg.apiUrl);
     if (parsedUrl.hostname) host = parsedUrl.hostname;
   } catch {}
+  if (!host) {
+    throw new Error("IMAP host is not configured in Admin Settings.");
+  }
 
   const client = new ImapFlow({
     host,

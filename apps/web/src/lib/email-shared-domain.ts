@@ -8,13 +8,14 @@ export async function ensureSharedDefaultMailDomain(serviceId: number, userId: n
 
   if (!shared) {
     const cfg = await getSmtpRuntimeConfig().catch(() => ({
-      smtpHost: `smtp.${DEFAULT_SHARED_MAIL_DOMAIN}`,
-      publicIp: '103.247.10.61',
+      smtpHost: (process.env.KUMO_SMTP_HOST || `smtp.${DEFAULT_SHARED_MAIL_DOMAIN}`).trim(),
+      publicIp: (process.env.KUMO_PUBLIC_IP || '').trim(),
     }));
+    const spfIpPart = cfg.publicIp ? `ip4:${cfg.publicIp} ` : '';
     let provisioned = {
       dkimSelector: 'kumo',
       dkimPublicKey: 'v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA',
-      spfRecord: `v=spf1 ip4:${cfg.publicIp} include:${cfg.smtpHost} ~all`,
+      spfRecord: `v=spf1 ${spfIpPart}include:${cfg.smtpHost} ~all`,
       dmarcRecord: `v=DMARC1; p=quarantine; rua=mailto:dmarc@${DEFAULT_SHARED_MAIL_DOMAIN}; adkim=r; aspf=r`,
       mxRecord: cfg.smtpHost,
     };

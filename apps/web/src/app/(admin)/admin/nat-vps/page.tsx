@@ -675,7 +675,7 @@ export default function AdminNatVpsPage() {
             </span>
           </div>
           <div className="mt-2 text-[11px] font-semibold text-zinc-400">
-            Public NAT IP: <span className="font-mono text-cyan-400">{stats?.publicIp || "202.10.40.24"}</span>
+            Public NAT IP: <span className="font-mono text-cyan-400">{stats?.publicIp || "-"}</span>
           </div>
         </div>
       </div>

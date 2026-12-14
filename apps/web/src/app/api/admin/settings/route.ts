@@ -95,12 +95,12 @@ export async function GET() {
     const hasAppPlatformKubeconfig = Boolean(settingsObj['app_platform_kubeconfig'] || process.env.APP_PLATFORM_KUBECONFIG);
     const hasAppPlatformServiceToken = Boolean(settingsObj['app_platform_service_token'] || process.env.APP_PLATFORM_SERVICE_TOKEN);
     settingsObj['app_platform_auth_mode'] = settingsObj['app_platform_auth_mode'] || 'KUBECONFIG';
-    settingsObj['app_platform_api_server'] = settingsObj['app_platform_api_server'] || process.env.APP_PLATFORM_API_SERVER || 'https://192.168.79.20:6443';
+    settingsObj['app_platform_api_server'] = settingsObj['app_platform_api_server'] || process.env.APP_PLATFORM_API_SERVER || '';
     settingsObj['app_platform_kubeconfig'] = hasAppPlatformKubeconfig ? MASKED_SECRET : '';
     settingsObj['app_platform_service_token'] = hasAppPlatformServiceToken ? MASKED_SECRET : '';
     settingsObj['app_platform_skip_tls'] = settingsObj['app_platform_skip_tls'] ?? 'true';
     settingsObj['app_platform_public_domain'] = settingsObj['app_platform_public_domain'] || process.env.APP_PLATFORM_PUBLIC_DOMAIN || 'app.masdikacloud.my.id';
-    settingsObj['app_platform_public_ip'] = settingsObj['app_platform_public_ip'] || process.env.APP_PLATFORM_PUBLIC_IP || '206.237.98.230';
+    settingsObj['app_platform_public_ip'] = settingsObj['app_platform_public_ip'] || process.env.APP_PLATFORM_PUBLIC_IP || '';
     settingsObj['app_platform_max_instances'] = settingsObj['app_platform_max_instances'] || '50';
     settingsObj['app_platform_max_cpu'] = settingsObj['app_platform_max_cpu'] || '8.0';
     settingsObj['app_platform_max_ram_gb'] = settingsObj['app_platform_max_ram_gb'] || '16';
@@ -111,14 +111,14 @@ export async function GET() {
     const hasNatVpsServiceToken = Boolean(settingsObj['nat_vps_service_token'] || process.env.NAT_VPS_SERVICE_TOKEN);
     settingsObj['nat_vps_enabled'] = settingsObj['nat_vps_enabled'] ?? 'true';
     settingsObj['nat_vps_auth_mode'] = settingsObj['nat_vps_auth_mode'] || 'KUBECONFIG';
-    settingsObj['nat_vps_api_server'] = settingsObj['nat_vps_api_server'] || process.env.NAT_VPS_API_SERVER || 'https://192.168.79.24:6443';
+    settingsObj['nat_vps_api_server'] = settingsObj['nat_vps_api_server'] || process.env.NAT_VPS_API_SERVER || '';
     settingsObj['nat_vps_kubeconfig'] = hasNatVpsKubeconfig ? MASKED_SECRET : '';
     settingsObj['nat_vps_service_token'] = hasNatVpsServiceToken ? MASKED_SECRET : '';
     settingsObj['nat_vps_skip_tls'] = settingsObj['nat_vps_skip_tls'] ?? 'true';
     settingsObj['nat_vps_namespace'] = settingsObj['nat_vps_namespace'] || 'nat-vps';
     settingsObj['nat_vps_public_domain'] = settingsObj['nat_vps_public_domain'] || process.env.NAT_VPS_PUBLIC_DOMAIN || 'nat.masdika.id';
-    settingsObj['nat_vps_public_ip'] = settingsObj['nat_vps_public_ip'] || process.env.NAT_VPS_PUBLIC_IP || '202.10.40.24';
-    settingsObj['nat_vps_local_ip'] = settingsObj['nat_vps_local_ip'] || process.env.NAT_VPS_LOCAL_IP || '192.168.79.24';
+    settingsObj['nat_vps_public_ip'] = settingsObj['nat_vps_public_ip'] || process.env.NAT_VPS_PUBLIC_IP || '';
+    settingsObj['nat_vps_local_ip'] = settingsObj['nat_vps_local_ip'] || process.env.NAT_VPS_LOCAL_IP || '';
     settingsObj['nat_vps_auto_capacity'] = settingsObj['nat_vps_auto_capacity'] ?? 'true';
     settingsObj['nat_vps_max_instances'] = settingsObj['nat_vps_max_instances'] || '80';
     settingsObj['nat_vps_max_cpu'] = settingsObj['nat_vps_max_cpu'] || '32.0';
@@ -145,13 +145,13 @@ export async function GET() {
     settingsObj['smtp_port'] = settingsObj['smtp_port'] || process.env.KUMO_SMTP_PORT || '587';
     settingsObj['imap_host'] = settingsObj['imap_host'] || process.env.KUMO_IMAP_HOST || 'smtp.masdikacloud.my.id';
     settingsObj['imap_port'] = settingsObj['imap_port'] || process.env.KUMO_IMAP_PORT || '993';
-    settingsObj['smtp_public_ip'] = settingsObj['smtp_public_ip'] || process.env.KUMO_PUBLIC_IP || '103.247.10.61';
+    settingsObj['smtp_public_ip'] = settingsObj['smtp_public_ip'] || process.env.KUMO_PUBLIC_IP || '';
     settingsObj['smtp_max_pool_gb'] = settingsObj['smtp_max_pool_gb'] || '500';
 
     // WhatsApp OTP Gateway (whatsmeow) Settings
     const hasWaGatewaySecret = Boolean(settingsObj['wa_gateway_secret'] || process.env.WA_GATEWAY_SECRET);
     settingsObj['wa_gateway_enabled'] = settingsObj['wa_gateway_enabled'] ?? (process.env.WA_GATEWAY_ENABLED ?? 'true');
-    settingsObj['wa_gateway_url'] = settingsObj['wa_gateway_url'] || process.env.WA_GATEWAY_URL || 'http://192.168.79.23:30880';
+    settingsObj['wa_gateway_url'] = settingsObj['wa_gateway_url'] || process.env.WA_GATEWAY_URL || '';
     settingsObj['wa_gateway_secret'] = hasWaGatewaySecret ? MASKED_SECRET : '';
 
     return NextResponse.json({

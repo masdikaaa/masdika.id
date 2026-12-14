@@ -5,6 +5,7 @@ import { authenticateEmailApiKey, emailApiError, parseEmailServiceId } from "@/l
 import {
   DEFAULT_SHARED_MAIL_DOMAIN,
   deleteMailDomainOnNode,
+  getSmtpRuntimeConfig,
   provisionMailDomainOnNode,
   rotateMailDomainDkimOnNode,
 } from "@/lib/kumo-mail";
@@ -188,17 +189,32 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     return NextResponse.json({ success: true, data: updated, dmarcRecord });
   }
 
+  const smtpCfg = await getSmtpRuntimeConfig().catch(() => null);
+  const expectedSmtpHost = (smtpCfg?.smtpHost || `smtp.${DEFAULT_SHARED_MAIL_DOMAIN}`).toLowerCase();
+  const expectedPublicIp = (smtpCfg?.publicIp || process.env.KUMO_PUBLIC_IP || "").trim().toLowerCase();
+
   let mxOk = false;
   let spfOk = false;
   let dkimOk = false;
   let dmarcOk = false;
   try {
     const mx = await dns.resolveMx(dom.domain);
-    mxOk = mx.some((r) => r.exchange.toLowerCase().includes("masdikacloud.my.id"));
+    mxOk = mx.some((r) => {
+      const exch = r.exchange.toLowerCase();
+      return exch.includes(expectedSmtpHost) || exch.includes(DEFAULT_SHARED_MAIL_DOMAIN);
+    });
   } catch {}
   try {
     const txt = await dns.resolveTxt(dom.domain);
-    spfOk = txt.flat().some((s) => s.includes("103.247.10.61") || s.includes("smtp.masdikacloud.my.id"));
+    spfOk = txt.flat().some((s) => {
+      const lower = s.toLowerCase();
+      return (
+        lower.includes("v=spf1") &&
+        ((Boolean(expectedPublicIp) && lower.includes(expectedPublicIp)) ||
+          lower.includes(expectedSmtpHost) ||
+          lower.includes(DEFAULT_SHARED_MAIL_DOMAIN))
+      );
+    });
   } catch {}
   try {
     const dkimTxt = await dns.resolveTxt(`${dom.dkimSelector}._domainkey.${dom.domain}`);
