@@ -1,0 +1,6 @@
+ARG BASE_IMAGE=opensuse/tumbleweed
+FROM ${BASE_IMAGE}
+RUN zypper --non-interactive --gpg-auto-import-keys install --no-recommends \
+      openssh-server sudo curl iproute2 procps shadow nano gawk coreutils && \
+    zypper clean --all && \
+    rm -rf /etc/ssh/ssh_host_*

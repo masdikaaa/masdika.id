@@ -90,6 +90,18 @@ jobs:
           - id: archlinux-devel
             base: archlinux:base-devel
             dockerfile: Dockerfile.pacman
+          - id: manjaro-latest
+            base: manjarolinux/base:latest
+            dockerfile: Dockerfile.pacman
+          - id: opensuse-tumbleweed
+            base: opensuse/tumbleweed
+            dockerfile: Dockerfile.zypper
+          - id: rhel-9
+            base: registry.access.redhat.com/ubi9/ubi:latest
+            dockerfile: Dockerfile.dnf
+          - id: rhel-10
+            base: registry.access.redhat.com/ubi10/ubi:latest
+            dockerfile: Dockerfile.dnf
 
     steps:
       - name: Checkout repository
