@@ -265,7 +265,16 @@ describe("Masdika Model Context Protocol (MCP) Gateway", () => {
     expect(toolNames).toContain("masdika_configure_whatsapp_autoreply");
     expect(toolNames).toContain("masdika_test_whatsapp_ai");
 
-    expect(MASDIKA_MCP_TOOLS.length).toBe(65);
+    // Balance Transfer, NAT VPS & App Platform (v1.3.0)
+    expect(toolNames).toContain("masdika_transfer_balance");
+    expect(toolNames).toContain("masdika_list_nat_vps");
+    expect(toolNames).toContain("masdika_control_nat_vps");
+    expect(toolNames).toContain("masdika_get_nat_vps_metrics");
+    expect(toolNames).toContain("masdika_list_app_platform");
+    expect(toolNames).toContain("masdika_control_app_platform");
+    expect(toolNames).toContain("masdika_get_app_platform_logs");
+
+    expect(MASDIKA_MCP_TOOLS.length).toBe(72);
   });
 
   it("2. masdika_get_account correctly formats wallet balance and counts", async () => {
