@@ -11,6 +11,7 @@ export interface AppliedServiceVoucher {
   code: string;
   description?: string | null;
   targetSummary?: string;
+  durationMode?: "FIRST_MONTH" | "RECURRING";
   discountType: "PERCENTAGE" | "FIXED";
   discountPercent: number;
   discountAmount: number;
@@ -149,6 +150,9 @@ export function ServiceVoucherInput({
                 {appliedVoucher.discountType === "PERCENTAGE"
                   ? `${appliedVoucher.discountPercent}%`
                   : `Rp ${appliedVoucher.discountMonthly.toLocaleString("id-ID")}`}
+                <span className="ml-1.5 font-sans font-semibold text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20">
+                  {appliedVoucher.durationMode === "FIRST_MONTH" ? "1st Month Only" : "Recurring"}
+                </span>
               </div>
               {appliedVoucher.description && (
                 <div className="text-[11px] opacity-85 truncate">{appliedVoucher.description}</div>

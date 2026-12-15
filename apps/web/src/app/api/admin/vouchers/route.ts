@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { getVoucherCatalogWithDbPlans, normalizeTargetScopes } from "@/lib/voucher-catalog";
+import { getVoucherDurationModesMap, normalizeVoucherDurationMode, setVoucherDurationMode } from "@/lib/vouchers";
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const [vouchers, plans] = await Promise.all([
+    const [vouchers, plans, durationModes] = await Promise.all([
       prisma.voucher.findMany({
         orderBy: { createdAt: "desc" }
       }),
@@ -19,11 +20,16 @@ export async function GET(req: NextRequest) {
         select: { id: true, name: true, service: true, price: true, limits: true },
         orderBy: { price: "asc" },
       }),
+      getVoucherDurationModesMap(prisma),
     ]);
 
     const catalog = getVoucherCatalogWithDbPlans(plans);
+    const enrichedVouchers = vouchers.map((v) => ({
+      ...v,
+      durationMode: durationModes[String(v.id)] || "RECURRING",
+    }));
 
-    return NextResponse.json({ success: true, data: vouchers, catalog });
+    return NextResponse.json({ success: true, data: enrichedVouchers, catalog });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
@@ -45,6 +51,7 @@ export async function POST(req: NextRequest) {
       discountAmount,
       appliesTo = "SERVICE",
       targetScopes,
+      durationMode,
       maxUses,
       validUntil,
     } = body;
@@ -100,7 +107,12 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    return NextResponse.json({ success: true, data: newVoucher });
+    const resolvedDurationMode = normalizeVoucherDurationMode(durationMode);
+    if (normalizedAppliesTo === "SERVICE") {
+      await setVoucherDurationMode(newVoucher.id, resolvedDurationMode, prisma);
+    }
+
+    return NextResponse.json({ success: true, data: { ...newVoucher, durationMode: resolvedDurationMode } });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

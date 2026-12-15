@@ -90,6 +90,7 @@ export default function AdminVouchersPage() {
     discountType: "PERCENTAGE" | "FIXED";
     discountPercent: number;
     discountAmount: number;
+    durationMode: "FIRST_MONTH" | "RECURRING";
     scopeMode: "ALL" | "SPECIFIC";
     targetScopes: VoucherTargetScope[];
     maxUses: number;
@@ -100,6 +101,7 @@ export default function AdminVouchersPage() {
     discountType: "PERCENTAGE",
     discountPercent: 10,
     discountAmount: 10000,
+    durationMode: "FIRST_MONTH",
     scopeMode: "ALL",
     targetScopes: [],
     maxUses: 0,
@@ -212,6 +214,7 @@ export default function AdminVouchersPage() {
         discountType: newVoucher.discountType,
         discountPercent: newVoucher.discountType === "PERCENTAGE" ? newVoucher.discountPercent : 0,
         discountAmount: newVoucher.discountType === "FIXED" ? newVoucher.discountAmount : 0,
+        durationMode: newVoucher.durationMode,
         appliesTo: "SERVICE",
         targetScopes: newVoucher.scopeMode === "SPECIFIC" ? newVoucher.targetScopes : [],
         maxUses: newVoucher.maxUses,
@@ -274,6 +277,7 @@ export default function AdminVouchersPage() {
       discountType: "PERCENTAGE",
       discountPercent: 10,
       discountAmount: 10000,
+      durationMode: "FIRST_MONTH",
       scopeMode: "ALL",
       targetScopes: [],
       maxUses: 0,
@@ -302,6 +306,7 @@ export default function AdminVouchersPage() {
       discountType: v.discountType === "FIXED" ? "FIXED" : "PERCENTAGE",
       discountPercent: v.discountPercent || 10,
       discountAmount: v.discountAmount || 10000,
+      durationMode: v.durationMode === "FIRST_MONTH" ? "FIRST_MONTH" : "RECURRING",
       scopeMode: parsedScopes.length > 0 ? "SPECIFIC" : "ALL",
       targetScopes: parsedScopes,
       maxUses: v.maxUses,
@@ -1233,6 +1238,49 @@ export default function AdminVouchersPage() {
                     onChange={(e) => setNewVoucher({ ...newVoucher, maxUses: parseInt(e.target.value) || 0 })}
                     className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
+                </div>
+              </div>
+
+              {/* Billing Duration Mode */}
+              <div>
+                <label className={cn("block text-sm font-medium mb-1.5", isDark ? "text-zinc-300" : "text-slate-600")}>
+                  Discount Duration
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setNewVoucher({ ...newVoucher, durationMode: "FIRST_MONTH" })}
+                    className={cn(
+                      "p-3 rounded-xl border text-left transition-all cursor-pointer",
+                      newVoucher.durationMode === "FIRST_MONTH"
+                        ? "bg-cyan-500/15 border-cyan-500 text-cyan-400"
+                        : isDark
+                        ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-zinc-200"
+                        : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <div className="text-xs font-bold">First Month Only (1 Month)</div>
+                    <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      Discounted for the first 30 days; returns to normal price from month 2+.
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewVoucher({ ...newVoucher, durationMode: "RECURRING" })}
+                    className={cn(
+                      "p-3 rounded-xl border text-left transition-all cursor-pointer",
+                      newVoucher.durationMode === "RECURRING"
+                        ? "bg-cyan-500/15 border-cyan-500 text-cyan-400"
+                        : isDark
+                        ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-400 hover:text-zinc-200"
+                        : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900"
+                    )}
+                  >
+                    <div className="text-xs font-bold">Recurring (Forever)</div>
+                    <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      Discount applies to every monthly renewal &amp; ongoing PAYG cycle.
+                    </div>
+                  </button>
                 </div>
               </div>
 

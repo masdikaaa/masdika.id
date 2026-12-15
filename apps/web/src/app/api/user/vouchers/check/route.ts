@@ -8,6 +8,7 @@ import {
   VoucherServiceType,
 } from "@/lib/voucher-catalog";
 import {
+  getVoucherDurationMode,
   normalizeVoucherCode,
   validateVoucherEligibility,
   VoucherValidationError,
@@ -58,12 +59,15 @@ export async function POST(req: NextRequest) {
       baseHourlyRate,
     });
 
+    const durationMode = voucher ? await getVoucherDurationMode(voucher.id, prisma) : "RECURRING";
+
     return NextResponse.json({
       success: true,
       data: {
         code: voucher!.code,
         description: voucher!.description,
         targetSummary: formatVoucherScopesSummary(voucher!.targetScopes),
+        durationMode,
         ...computation,
       },
     });

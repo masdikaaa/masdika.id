@@ -9,6 +9,8 @@ import { getClientIp } from "@/lib/get-ip";
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from "@/lib/vouchers";
@@ -207,8 +209,8 @@ export async function POST(req: NextRequest) {
         }
 
         let redeemedVoucher: RedeemedVoucherResult | null = null;
-        let effectiveMonthly = plan.price || 0;
-        let effectiveHourly = plan.hourlyPrice || 0;
+        const baseMonthly = plan.price || 0;
+        const baseHourly = plan.hourlyPrice || 0;
         let effectiveRequiredBalance = requiredBalance;
         let effectiveTotalAmount = totalAmount;
 
@@ -219,12 +221,22 @@ export async function POST(req: NextRequest) {
             userId,
             serviceType: normalizedServiceType,
             planName: plan.name,
-            baseMonthlyPrice: plan.price || Math.max(0, effectiveHourly * 730),
-            baseHourlyRate: effectiveHourly,
+            baseMonthlyPrice: baseMonthly || Math.max(0, baseHourly * 730),
+            baseHourlyRate: baseHourly,
           });
-          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-          effectiveHourly = redeemedVoucher.discountedHourlyRate;
-          const discountedFinalPrice = Math.max(0, effectiveHourly - credit) + lateFee;
+        }
+
+        const voucherPricing = resolveStoredServicePricing({
+          billingMode: 'PAYG',
+          baseMonthlyPrice: baseMonthly,
+          baseHourlyRate: baseHourly,
+          redeemedVoucher,
+        });
+        const effectiveMonthly = voucherPricing.storedMonthlyPrice;
+        const effectiveHourly = voucherPricing.storedHourlyRate;
+
+        if (redeemedVoucher) {
+          const discountedFinalPrice = Math.max(0, voucherPricing.upfrontHourlyRate - credit) + lateFee;
           const discountedFee = discountedFinalPrice > 0 ? (paymentMethod.fee || 0) : 0;
           effectiveTotalAmount = discountedFinalPrice + discountedFee;
         }
@@ -302,6 +314,15 @@ export async function POST(req: NextRequest) {
           }
         });
         createdSubscriptionId = subscription.id;
+
+        if (voucherPricing.shouldSchedulePaygRevert) {
+          await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+            serviceModel: 'subscription',
+            serviceId: subscription.id,
+            normalMonthlyPrice: baseMonthly,
+            normalHourlyRate: baseHourly,
+          });
+        }
 
         if (initialStatus === 'ACTIVE' && upgradeSubscriptionId) {
           await tx.vpsService.updateMany({

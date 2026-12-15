@@ -8,6 +8,8 @@ import { isServiceEnabled } from "@/lib/service-availability";
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from "@/lib/vouchers";
@@ -125,8 +127,6 @@ export async function POST(req: NextRequest) {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
 
         let redeemedVoucher: RedeemedVoucherResult | null = null;
-        let effectiveMonthly = newIpMonthly;
-        let effectiveHourly = ipPricePerHour;
 
         if (cleanVoucherCode) {
           redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
@@ -137,9 +137,16 @@ export async function POST(req: NextRequest) {
             baseMonthlyPrice: newIpMonthly,
             baseHourlyRate: ipPricePerHour,
           });
-          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-          effectiveHourly = redeemedVoucher.discountedHourlyRate;
         }
+
+        const voucherPricing = resolveStoredServicePricing({
+          billingMode: "PAYG",
+          baseMonthlyPrice: newIpMonthly,
+          baseHourlyRate: ipPricePerHour,
+          redeemedVoucher,
+        });
+        const effectiveMonthly = voucherPricing.storedMonthlyPrice;
+        const effectiveHourly = voucherPricing.storedHourlyRate;
 
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
@@ -269,6 +276,15 @@ export async function POST(req: NextRequest) {
             accumulatedCost: effectiveHourly,
           },
         });
+
+        if (voucherPricing.shouldSchedulePaygRevert) {
+          await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+            serviceModel: "reservedIp",
+            serviceId: reservedIp.id,
+            normalMonthlyPrice: newIpMonthly,
+            normalHourlyRate: ipPricePerHour,
+          });
+        }
 
         // Create initial isolated PAYG_RUNNING invoice
         const timestamp = Date.now().toString();

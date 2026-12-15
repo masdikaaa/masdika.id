@@ -12,6 +12,8 @@ import { assertSufficientCommitmentBalance } from "@/lib/billing-commitment";
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from "@/lib/vouchers";
@@ -472,8 +474,6 @@ export async function POST(req: NextRequest) {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
 
         let redeemedVoucher: RedeemedVoucherResult | null = null;
-        let effectiveMonthly = newVpsMonthly;
-        let effectiveHourly = hourlyRate;
 
         if (cleanVoucherCode) {
           redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
@@ -484,9 +484,16 @@ export async function POST(req: NextRequest) {
             baseMonthlyPrice: newVpsMonthly,
             baseHourlyRate: hourlyRate,
           });
-          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-          effectiveHourly = redeemedVoucher.discountedHourlyRate;
         }
+
+        const voucherPricing = resolveStoredServicePricing({
+          billingMode: "PAYG",
+          baseMonthlyPrice: newVpsMonthly,
+          baseHourlyRate: hourlyRate,
+          redeemedVoucher,
+        });
+        const effectiveMonthly = voucherPricing.upfrontMonthlyPrice;
+        const effectiveHourly = voucherPricing.storedHourlyRate;
 
         vpsData.hourlyRate = effectiveHourly;
         vpsData.stoppedRate = effectiveHourly;
@@ -533,6 +540,15 @@ export async function POST(req: NextRequest) {
         const createdVps = await tx.vpsService.create({
           data: vpsData
         });
+
+        if (voucherPricing.shouldSchedulePaygRevert) {
+          await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+            serviceModel: "vpsService",
+            serviceId: createdVps.id,
+            normalMonthlyPrice: newVpsMonthly,
+            normalHourlyRate: hourlyRate,
+          });
+        }
 
         // SECURITY: Enforce full 730h minimum balance requirement atomically inside transaction
         const updateResult = await tx.user.updateMany({

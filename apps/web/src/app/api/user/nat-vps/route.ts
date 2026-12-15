@@ -17,6 +17,8 @@ import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
   releaseRedeemedVoucherTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from '@/lib/vouchers';
@@ -372,10 +374,6 @@ export async function POST(req: NextRequest) {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
 
           let redeemedVoucher: RedeemedVoucherResult | null = null;
-          let effectiveMonthly = pricing.monthlyPrice;
-          let effectiveHourly = pricing.hourlyRate;
-          let txUpfrontAmount = upfrontAmount;
-
           if (cleanVoucherCode) {
             redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
               code: cleanVoucherCode,
@@ -385,10 +383,18 @@ export async function POST(req: NextRequest) {
               baseMonthlyPrice: pricing.monthlyPrice,
               baseHourlyRate: pricing.hourlyRate,
             });
-            effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-            effectiveHourly = redeemedVoucher.discountedHourlyRate;
-            txUpfrontAmount = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
           }
+
+          const voucherPricing = resolveStoredServicePricing({
+            billingMode,
+            baseMonthlyPrice: pricing.monthlyPrice,
+            baseHourlyRate: pricing.hourlyRate,
+            redeemedVoucher,
+          });
+          const effectiveMonthly = voucherPricing.storedMonthlyPrice;
+          const effectiveHourly = voucherPricing.storedHourlyRate;
+          const txUpfrontAmount =
+            billingMode === 'MONTHLY' ? voucherPricing.upfrontMonthlyPrice : voucherPricing.upfrontHourlyRate;
 
           const txCapacity = await checkNatVpsCapacity(plan.cpuShares, plan.memoryMb, finalStorageGb, {
             tx,
@@ -402,7 +408,7 @@ export async function POST(req: NextRequest) {
           }
 
           const txCommitment = await getUserServicesCommitment(user.id, tx);
-          const txRequiredBalance = txCommitment.totalMonthly + effectiveMonthly;
+          const txRequiredBalance = txCommitment.totalMonthly + voucherPricing.upfrontMonthlyPrice;
           const updated = await tx.user.updateMany({
             where: { id: user.id, isSuspended: false, balance: { gte: txRequiredBalance } },
             data: {
@@ -463,6 +469,15 @@ export async function POST(req: NextRequest) {
               k8sPvc: `nat-pvc-${subdomain}`,
             },
           });
+
+          if (voucherPricing.shouldSchedulePaygRevert) {
+            await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+              serviceModel: 'natVpsService',
+              serviceId: vps.id,
+              normalMonthlyPrice: pricing.monthlyPrice,
+              normalHourlyRate: pricing.hourlyRate,
+            });
+          }
 
           await createServiceOrderInvoice(tx, {
             userId: user.id,

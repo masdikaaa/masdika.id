@@ -21,6 +21,8 @@ import { decryptDeterministic, encryptDeterministic } from "@/lib/encryption";
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from "@/lib/vouchers";
@@ -365,8 +367,6 @@ export async function POST(req: NextRequest) {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
 
         let redeemedVoucher: RedeemedVoucherResult | null = null;
-        let effectiveMonthly = monthlyPrice;
-        let effectiveHourly = hourlyRate;
 
         if (cleanVoucherCode) {
           redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
@@ -377,9 +377,16 @@ export async function POST(req: NextRequest) {
             baseMonthlyPrice: monthlyPrice,
             baseHourlyRate: hourlyRate,
           });
-          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-          effectiveHourly = redeemedVoucher.discountedHourlyRate;
         }
+
+        const voucherPricing = resolveStoredServicePricing({
+          billingMode: normalizedBillingMode,
+          baseMonthlyPrice: monthlyPrice,
+          baseHourlyRate: hourlyRate,
+          redeemedVoucher,
+        });
+        const effectiveMonthly = voucherPricing.storedMonthlyPrice;
+        const effectiveHourly = voucherPricing.storedHourlyRate;
 
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
@@ -392,7 +399,7 @@ export async function POST(req: NextRequest) {
         await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
-          newServiceMonthly: effectiveMonthly,
+          newServiceMonthly: voucherPricing.upfrontMonthlyPrice,
           serviceName: `App Platform (${cleanName} - ${planName})`,
           tx,
         });
@@ -455,6 +462,15 @@ export async function POST(req: NextRequest) {
             k8sIngress: `app-${resolvedSubdomain}`,
           },
         });
+
+        if (voucherPricing.shouldSchedulePaygRevert) {
+          await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+            serviceModel: "appPlatformService",
+            serviceId: created.id,
+            normalMonthlyPrice: monthlyPrice,
+            normalHourlyRate: hourlyRate,
+          });
+        }
 
         // Create unified invoice per AGENTS.md
         await createServiceOrderInvoice(tx, {

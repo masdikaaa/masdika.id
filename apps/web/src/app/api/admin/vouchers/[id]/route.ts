@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { normalizeTargetScopes } from "@/lib/voucher-catalog";
+import {
+  deleteVoucherDurationMode,
+  getVoucherDurationMode,
+  normalizeVoucherDurationMode,
+  setVoucherDurationMode,
+} from "@/lib/vouchers";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -30,6 +36,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       discountAmount,
       appliesTo,
       targetScopes,
+      durationMode,
       maxUses,
       validUntil,
       isActive,
@@ -96,7 +103,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     });
 
-    return NextResponse.json({ success: true, data: updatedVoucher });
+    const resolvedDurationMode =
+      durationMode !== undefined
+        ? await setVoucherDurationMode(voucherId, normalizeVoucherDurationMode(durationMode), prisma)
+        : await getVoucherDurationMode(voucherId, prisma);
+
+    return NextResponse.json({ success: true, data: { ...updatedVoucher, durationMode: resolvedDurationMode } });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
@@ -116,6 +128,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     }
 
     await prisma.voucher.delete({ where: { id: voucherId } });
+    await deleteVoucherDurationMode(voucherId, prisma).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

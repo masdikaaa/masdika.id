@@ -6,6 +6,15 @@ import {
 } from './voucher-catalog';
 
 export type VoucherDiscountType = 'PERCENTAGE' | 'FIXED';
+export type VoucherDurationMode = 'FIRST_MONTH' | 'RECURRING';
+
+const VOUCHER_DURATION_MODES_KEY = 'voucher_duration_modes';
+const VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY = 'voucher_first_month_payg_reverts';
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function normalizeVoucherDurationMode(mode?: unknown): VoucherDurationMode {
+  return String(mode || '').toUpperCase() === 'FIRST_MONTH' ? 'FIRST_MONTH' : 'RECURRING';
+}
 
 export interface VoucherRecordLike {
   id: number;
@@ -210,6 +219,7 @@ export async function validateVoucherEligibility(params: {
 export interface RedeemedVoucherResult extends DiscountComputation {
   voucherId: number;
   voucherCode: string;
+  durationMode: VoucherDurationMode;
 }
 
 /**
@@ -291,10 +301,24 @@ export async function redeemVoucherAtomicallyTx(
     throw err;
   }
 
+  let durationMode: VoucherDurationMode = 'RECURRING';
+  try {
+    const modeRow = await tx.setting?.findUnique?.({ where: { key: VOUCHER_DURATION_MODES_KEY } });
+    if (modeRow?.value) {
+      const parsed = JSON.parse(modeRow.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        durationMode = normalizeVoucherDurationMode(parsed[String(voucher.id)]);
+      }
+    }
+  } catch {
+    durationMode = 'RECURRING';
+  }
+
   return {
     ...computation,
     voucherId: voucher.id,
     voucherCode: voucher.code,
+    durationMode,
   };
 }
 
@@ -320,4 +344,262 @@ export async function releaseRedeemedVoucherTx(
       })
       .catch(() => {});
   }
+}
+
+export async function getVoucherDurationModesMap(dbClient?: any): Promise<Record<string, VoucherDurationMode>> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const row = await db.setting?.findUnique?.({ where: { key: VOUCHER_DURATION_MODES_KEY } }).catch(() => null);
+  if (!row?.value) return {};
+  try {
+    const parsed = JSON.parse(row.value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, VoucherDurationMode> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      out[k] = normalizeVoucherDurationMode(v);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export async function getVoucherDurationMode(voucherId: number, dbClient?: any): Promise<VoucherDurationMode> {
+  const map = await getVoucherDurationModesMap(dbClient);
+  return normalizeVoucherDurationMode(map[String(voucherId)]);
+}
+
+export async function setVoucherDurationMode(
+  voucherId: number,
+  mode: VoucherDurationMode,
+  dbClient?: any
+): Promise<VoucherDurationMode> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const normalized = normalizeVoucherDurationMode(mode);
+  const map = await getVoucherDurationModesMap(db);
+  map[String(voucherId)] = normalized;
+  await db.setting.upsert({
+    where: { key: VOUCHER_DURATION_MODES_KEY },
+    update: { value: JSON.stringify(map) },
+    create: { key: VOUCHER_DURATION_MODES_KEY, value: JSON.stringify(map) },
+  });
+  return normalized;
+}
+
+export async function deleteVoucherDurationMode(voucherId: number, dbClient?: any): Promise<void> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const map = await getVoucherDurationModesMap(db);
+  if (map[String(voucherId)]) {
+    delete map[String(voucherId)];
+    await db.setting.upsert({
+      where: { key: VOUCHER_DURATION_MODES_KEY },
+      update: { value: JSON.stringify(map) },
+      create: { key: VOUCHER_DURATION_MODES_KEY, value: JSON.stringify(map) },
+    });
+  }
+}
+
+export type VoucherRevertServiceModel =
+  | 'vpsService'
+  | 'natVpsService'
+  | 'databaseService'
+  | 'appService'
+  | 'appPlatformService'
+  | 'cdnBucket'
+  | 'objectStorageService'
+  | 'subscription'
+  | 'reservedIp'
+  | 'emailService'
+  | 'whatsappService';
+
+export interface FirstMonthPaygRevertEntry {
+  serviceModel: VoucherRevertServiceModel;
+  serviceId: number;
+  revertAt: number;
+  normalMonthlyPrice: number;
+  normalHourlyRate: number;
+}
+
+/**
+ * Resolves the upfront charge vs stored ongoing service pricing for a redeemed voucher:
+ * - RECURRING: stores discounted monthlyPrice & hourlyRate on the service for all future cycles.
+ * - FIRST_MONTH (MONTHLY): charges discounted upfront for Month 1, but stores normal base pricing so Month 2+ renews at normal price.
+ * - FIRST_MONTH (PAYG): stores discounted rate for the first 30 days and flags `shouldSchedulePaygRevert` to revert to normal pricing after 30 days.
+ */
+export function resolveStoredServicePricing(params: {
+  billingMode?: string | null;
+  baseMonthlyPrice: number;
+  baseHourlyRate: number;
+  redeemedVoucher: RedeemedVoucherResult | null;
+}): {
+  storedMonthlyPrice: number;
+  storedHourlyRate: number;
+  upfrontMonthlyPrice: number;
+  upfrontHourlyRate: number;
+  shouldSchedulePaygRevert: boolean;
+} {
+  const { billingMode, baseMonthlyPrice, baseHourlyRate, redeemedVoucher } = params;
+  if (!redeemedVoucher) {
+    return {
+      storedMonthlyPrice: baseMonthlyPrice,
+      storedHourlyRate: baseHourlyRate,
+      upfrontMonthlyPrice: baseMonthlyPrice,
+      upfrontHourlyRate: baseHourlyRate,
+      shouldSchedulePaygRevert: false,
+    };
+  }
+
+  const upfrontMonthlyPrice = redeemedVoucher.discountedMonthlyPrice;
+  const upfrontHourlyRate = redeemedVoucher.discountedHourlyRate;
+
+  if (redeemedVoucher.durationMode === 'FIRST_MONTH') {
+    const isPayg = String(billingMode || 'PAYG').toUpperCase() === 'PAYG';
+    if (isPayg) {
+      return {
+        storedMonthlyPrice: upfrontMonthlyPrice,
+        storedHourlyRate: upfrontHourlyRate,
+        upfrontMonthlyPrice,
+        upfrontHourlyRate,
+        shouldSchedulePaygRevert: true,
+      };
+    }
+    // MONTHLY: Month 1 paid at upfrontMonthlyPrice; store normal base prices so Month 2 renewal bills at normal price.
+    return {
+      storedMonthlyPrice: baseMonthlyPrice,
+      storedHourlyRate: baseHourlyRate,
+      upfrontMonthlyPrice,
+      upfrontHourlyRate,
+      shouldSchedulePaygRevert: false,
+    };
+  }
+
+  // RECURRING: discount applies permanently to future cycles as well.
+  return {
+    storedMonthlyPrice: upfrontMonthlyPrice,
+    storedHourlyRate: upfrontHourlyRate,
+    upfrontMonthlyPrice,
+    upfrontHourlyRate,
+    shouldSchedulePaygRevert: false,
+  };
+}
+
+export async function scheduleFirstMonthPaygVoucherRevertTx(
+  tx: any,
+  entry: Omit<FirstMonthPaygRevertEntry, 'revertAt'> & { revertAt?: number }
+): Promise<void> {
+  if (!tx?.setting) return;
+  const row = await tx.setting.findUnique({ where: { key: VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY } }).catch(() => null);
+  let map: Record<string, FirstMonthPaygRevertEntry> = {};
+  if (row?.value) {
+    try {
+      const parsed = JSON.parse(row.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) map = parsed;
+    } catch {
+      map = {};
+    }
+  }
+  const key = `${entry.serviceModel}:${entry.serviceId}`;
+  map[key] = {
+    serviceModel: entry.serviceModel,
+    serviceId: entry.serviceId,
+    revertAt: entry.revertAt ?? Date.now() + THIRTY_DAYS_MS,
+    normalMonthlyPrice: entry.normalMonthlyPrice,
+    normalHourlyRate: entry.normalHourlyRate,
+  };
+  await tx.setting.upsert({
+    where: { key: VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY },
+    update: { value: JSON.stringify(map) },
+    create: { key: VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY, value: JSON.stringify(map) },
+  });
+}
+
+/**
+ * Called by hourly-billing cron before deducting hourly rates:
+ * reverts any PAYG service whose 30-day first-month promo period has elapsed back to normal pricing.
+ */
+export async function processDueFirstMonthPaygVoucherReverts(
+  dbClient?: any,
+  nowMs = Date.now()
+): Promise<number> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const row = await db.setting
+    .findUnique({ where: { key: VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY } })
+    .catch(() => null);
+  if (!row?.value) return 0;
+
+  let map: Record<string, FirstMonthPaygRevertEntry> = {};
+  try {
+    const parsed = JSON.parse(row.value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return 0;
+    map = parsed;
+  } catch {
+    return 0;
+  }
+
+  let revertedCount = 0;
+  let dirty = false;
+
+  for (const [key, item] of Object.entries(map)) {
+    if (!item || typeof item !== 'object') {
+      delete map[key];
+      dirty = true;
+      continue;
+    }
+    if (nowMs < Number(item.revertAt || 0)) continue;
+
+    const modelDelegate = (db as any)[item.serviceModel];
+    if (modelDelegate?.updateMany) {
+      try {
+        if (item.serviceModel === 'vpsService') {
+          await modelDelegate.updateMany({
+            where: { id: item.serviceId, status: { not: 'TERMINATED' } },
+            data: {
+              hourlyRate: item.normalHourlyRate,
+              stoppedRate: item.normalHourlyRate,
+            },
+          });
+        } else if (item.serviceModel === 'subscription') {
+          await modelDelegate.updateMany({
+            where: { id: item.serviceId, status: { not: 'TERMINATED' } },
+            data: {
+              lockedPrice: item.normalMonthlyPrice,
+              lockedHourlyPrice: item.normalHourlyRate,
+            },
+          });
+        } else if (item.serviceModel === 'reservedIp') {
+          await modelDelegate.updateMany({
+            where: { id: item.serviceId },
+            data: {
+              hourlyRate: item.normalHourlyRate,
+            },
+          });
+        } else {
+          await modelDelegate.updateMany({
+            where: { id: item.serviceId, status: { not: 'TERMINATED' } },
+            data: {
+              monthlyPrice: item.normalMonthlyPrice,
+              hourlyRate: item.normalHourlyRate,
+            },
+          });
+        }
+        revertedCount++;
+      } catch (err) {
+        console.error(`[Voucher] Failed reverting ${key} after first month:`, err);
+        continue; // Retry next hour if DB error
+      }
+    }
+    delete map[key];
+    dirty = true;
+  }
+
+  if (dirty) {
+    await db.setting
+      .upsert({
+        where: { key: VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY },
+        update: { value: JSON.stringify(map) },
+        create: { key: VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY, value: JSON.stringify(map) },
+      })
+      .catch(() => {});
+  }
+
+  return revertedCount;
 }

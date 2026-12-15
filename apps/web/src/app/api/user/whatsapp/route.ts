@@ -12,6 +12,8 @@ import { getClientIp } from '@/lib/get-ip';
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from '@/lib/vouchers';
@@ -116,9 +118,6 @@ export async function POST(req: NextRequest) {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${user.id})`;
 
       let redeemedVoucher: RedeemedVoucherResult | null = null;
-      let effectiveMonthly = monthlyPrice;
-      let effectiveHourly = hourlyRate;
-      let effectiveUpfront = upfrontCost;
 
       if (cleanVoucherCode) {
         redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
@@ -129,10 +128,19 @@ export async function POST(req: NextRequest) {
           baseMonthlyPrice: monthlyPrice,
           baseHourlyRate: hourlyRate,
         });
-        effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-        effectiveHourly = redeemedVoucher.discountedHourlyRate;
-        effectiveUpfront = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
       }
+
+      const voucherPricing = resolveStoredServicePricing({
+        billingMode,
+        baseMonthlyPrice: monthlyPrice,
+        baseHourlyRate: hourlyRate,
+        redeemedVoucher,
+      });
+      const effectiveMonthly = voucherPricing.storedMonthlyPrice;
+      const effectiveHourly = voucherPricing.storedHourlyRate;
+      const effectiveUpfront = cleanVoucherCode
+        ? (billingMode === 'MONTHLY' ? voucherPricing.upfrontMonthlyPrice : voucherPricing.upfrontHourlyRate)
+        : upfrontCost;
 
       const dbUserBal = await tx.user.findUnique({ where: { id: user.id }, select: { balance: true, isSuspended: true } });
       if (!dbUserBal || (user.role !== 'ADMIN' && dbUserBal.isSuspended)) {
@@ -141,7 +149,7 @@ export async function POST(req: NextRequest) {
       await assertSufficientCommitmentBalance({
         userId: user.id,
         userBalance: dbUserBal.balance || 0,
-        newServiceMonthly: effectiveMonthly,
+        newServiceMonthly: voucherPricing.upfrontMonthlyPrice,
         serviceName: `WhatsApp OTP Gateway (${plan.name})`,
         tx,
       });
@@ -173,6 +181,15 @@ export async function POST(req: NextRequest) {
           node: 'whatsmeow-k3s',
         },
       });
+
+      if (voucherPricing.shouldSchedulePaygRevert) {
+        await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+          serviceModel: 'whatsappService',
+          serviceId: svc.id,
+          normalMonthlyPrice: monthlyPrice,
+          normalHourlyRate: hourlyRate,
+        });
+      }
 
       await createServiceOrderInvoice(tx, {
         userId: user.id,

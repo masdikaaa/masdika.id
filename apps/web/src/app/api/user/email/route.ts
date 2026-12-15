@@ -14,6 +14,8 @@ import { isServiceEnabled } from '@/lib/service-availability';
 import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from '@/lib/vouchers';
@@ -204,10 +206,19 @@ export async function POST(req: NextRequest) {
           baseMonthlyPrice: monthlyPrice,
           baseHourlyRate: hourlyRate,
         });
-        effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-        effectiveHourly = redeemedVoucher.discountedHourlyRate;
-        effectiveUpfront = billingMode === 'MONTHLY' ? effectiveMonthly : effectiveHourly;
       }
+
+      const voucherPricing = resolveStoredServicePricing({
+        billingMode,
+        baseMonthlyPrice: monthlyPrice,
+        baseHourlyRate: hourlyRate,
+        redeemedVoucher,
+      });
+      effectiveMonthly = voucherPricing.storedMonthlyPrice;
+      effectiveHourly = voucherPricing.storedHourlyRate;
+      effectiveUpfront = cleanVoucherCode
+        ? (billingMode === 'MONTHLY' ? voucherPricing.upfrontMonthlyPrice : voucherPricing.upfrontHourlyRate)
+        : upfrontCost;
 
       // Re-verify global cluster storage pool atomically inside transaction to prevent oversell races
       const [poolSetting, allocAgg] = await Promise.all([
@@ -230,7 +241,7 @@ export async function POST(req: NextRequest) {
       await assertSufficientCommitmentBalance({
         userId: user.id,
         userBalance: dbUserBal.balance || 0,
-        newServiceMonthly: effectiveMonthly,
+        newServiceMonthly: voucherPricing.upfrontMonthlyPrice,
         serviceName: `Email & SMTP (${plan.name})`,
         tx,
       });
@@ -268,6 +279,15 @@ export async function POST(req: NextRequest) {
           node: 'kumomta-dovecot',
         },
       });
+
+      if (voucherPricing.shouldSchedulePaygRevert) {
+        await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+          serviceModel: 'emailService',
+          serviceId: svc.id,
+          normalMonthlyPrice: monthlyPrice,
+          normalHourlyRate: hourlyRate,
+        });
+      }
 
       await createServiceOrderInvoice(tx, {
         userId: user.id,

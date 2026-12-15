@@ -24,6 +24,8 @@ import {
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
   releaseRedeemedVoucherTx,
+  resolveStoredServicePricing,
+  scheduleFirstMonthPaygVoucherRevertTx,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from "@/lib/vouchers";
@@ -281,9 +283,6 @@ export async function POST(req: NextRequest) {
         await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
 
         let redeemedVoucher: RedeemedVoucherResult | null = null;
-        let effectiveMonthly = newDbMonthly;
-        let effectiveHourly = hourlyRate;
-        let effectiveUpfrontCharge = upfrontCharge;
 
         if (cleanVoucherCode) {
           redeemedVoucher = await redeemVoucherAtomicallyTx(tx, {
@@ -294,10 +293,19 @@ export async function POST(req: NextRequest) {
             baseMonthlyPrice: newDbMonthly,
             baseHourlyRate: hourlyRate,
           });
-          effectiveMonthly = redeemedVoucher.discountedMonthlyPrice;
-          effectiveHourly = redeemedVoucher.discountedHourlyRate;
-          effectiveUpfrontCharge = effectiveHourly;
         }
+
+        const voucherPricing = resolveStoredServicePricing({
+          billingMode: normalizedBillingMode,
+          baseMonthlyPrice: newDbMonthly,
+          baseHourlyRate: hourlyRate,
+          redeemedVoucher,
+        });
+        const effectiveMonthly = voucherPricing.storedMonthlyPrice;
+        const effectiveHourly = voucherPricing.storedHourlyRate;
+        const effectiveUpfrontCharge = cleanVoucherCode
+          ? voucherPricing.upfrontHourlyRate
+          : upfrontCharge;
 
         const freshUser = await tx.user.findUnique({
           where: { id: user.id },
@@ -313,7 +321,7 @@ export async function POST(req: NextRequest) {
         const commitmentCheck = await assertSufficientCommitmentBalance({
           userId: user.id,
           userBalance: freshUser.balance,
-          newServiceMonthly: effectiveMonthly,
+          newServiceMonthly: voucherPricing.upfrontMonthlyPrice,
           serviceName: `${effectivePlanName} (${cleanName})`,
           tx,
         });
@@ -362,6 +370,15 @@ export async function POST(req: NextRequest) {
             lastBilledAt: new Date(),
           },
         });
+
+        if (voucherPricing.shouldSchedulePaygRevert) {
+          await scheduleFirstMonthPaygVoucherRevertTx(tx, {
+            serviceModel: "databaseService",
+            serviceId: createdDb.id,
+            normalMonthlyPrice: newDbMonthly,
+            normalHourlyRate: hourlyRate,
+          });
+        }
 
         const { createServiceOrderInvoice } = await import('@/lib/payg-invoice');
         await createServiceOrderInvoice(tx, {

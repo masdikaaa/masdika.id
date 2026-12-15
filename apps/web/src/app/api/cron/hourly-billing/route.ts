@@ -9,6 +9,7 @@ import { verifyCronSecret } from "@/lib/cron-auth";
 import { settleServicePaygInvoices } from "@/lib/payg-invoice";
 import { getDnsdistStats } from "@/lib/powerdns";
 import { formatEmailStorageLabel } from "@/lib/email-service-plans";
+import { processDueFirstMonthPaygVoucherReverts } from "@/lib/vouchers";
 
 export async function GET(req: Request) {
   try {
@@ -48,6 +49,11 @@ export async function GET(req: Request) {
     if (bucketLock.count === 0) {
       return NextResponse.json({ success: true, message: `Skipped (Bucket ${currentBucket} already billed)` });
     }
+
+    // Revert any PAYG services whose 30-day first-month promo voucher has expired back to normal pricing
+    await processDueFirstMonthPaygVoucherReverts(prisma, now.getTime()).catch((err) => {
+      logger.error('[Hourly Billing] Failed processing first-month voucher reverts:', err);
+    });
 
     // Auto-unsuspend any eligible suspended services with sufficient balance
     try {
