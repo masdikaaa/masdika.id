@@ -1151,10 +1151,6 @@ export default function CustomerBillingPage() {
                         <span className="text-zinc-400">Transfer Amount:</span>
                         <span className="font-mono font-bold text-cyan-400">{formatRupiah(amt)}</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-zinc-400">Transfer Fee:</span>
-                        <span className="font-mono text-emerald-400">Rp 0 (Free)</span>
-                      </div>
                       <div className={cn("flex items-center justify-between pt-2 border-t font-bold", isDark ? "border-white/[0.08]" : "border-slate-200")}>
                         <span>Balance After Transfer:</span>
                         <span className={cn("font-mono", overBalance ? "text-rose-400" : "text-emerald-400")}>
