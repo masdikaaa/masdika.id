@@ -147,15 +147,15 @@ describe("Voucher Duration Mode (FIRST_MONTH vs RECURRING)", () => {
     expect(dueCount).toBe(3);
 
     expect(natUpdateMany).toHaveBeenCalledWith({
-      where: { id: 101, status: { not: "TERMINATED" } },
+      where: { id: 101, status: { not: "TERMINATED" }, hourlyRate: { lt: 137 } },
       data: { monthlyPrice: 100000, hourlyRate: 137 },
     });
     expect(vpsUpdateMany).toHaveBeenCalledWith({
-      where: { id: 202, status: { not: "TERMINATED" } },
+      where: { id: 202, status: { not: "TERMINATED" }, hourlyRate: { lt: 274 } },
       data: { hourlyRate: 274, stoppedRate: 274 },
     });
     expect(subUpdateMany).toHaveBeenCalledWith({
-      where: { id: 303, status: { not: "TERMINATED" } },
+      where: { id: 303, status: { not: "TERMINATED" }, lockedHourlyPrice: { lt: 68 } },
       data: { lockedPrice: 50000, lockedHourlyPrice: 68 },
     });
     expect(ipUpdateMany).not.toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe("Voucher Duration Mode (FIRST_MONTH vs RECURRING)", () => {
     const secondCount = await processDueFirstMonthPaygVoucherReverts(mockDb, t0 + thirtyDays + 10_000);
     expect(secondCount).toBe(1);
     expect(ipUpdateMany).toHaveBeenCalledWith({
-      where: { id: 404 },
+      where: { id: 404, hourlyRate: { lt: 41 } },
       data: { hourlyRate: 41 },
     });
     expect(JSON.parse(settingsStore["voucher_first_month_payg_reverts"])).toEqual({});

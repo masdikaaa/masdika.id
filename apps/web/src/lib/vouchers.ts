@@ -551,7 +551,11 @@ export async function processDueFirstMonthPaygVoucherReverts(
       try {
         if (item.serviceModel === 'vpsService') {
           await modelDelegate.updateMany({
-            where: { id: item.serviceId, status: { not: 'TERMINATED' } },
+            where: {
+              id: item.serviceId,
+              status: { not: 'TERMINATED' },
+              hourlyRate: { lt: item.normalHourlyRate },
+            },
             data: {
               hourlyRate: item.normalHourlyRate,
               stoppedRate: item.normalHourlyRate,
@@ -559,7 +563,11 @@ export async function processDueFirstMonthPaygVoucherReverts(
           });
         } else if (item.serviceModel === 'subscription') {
           await modelDelegate.updateMany({
-            where: { id: item.serviceId, status: { not: 'TERMINATED' } },
+            where: {
+              id: item.serviceId,
+              status: { not: 'TERMINATED' },
+              lockedHourlyPrice: { lt: item.normalHourlyRate },
+            },
             data: {
               lockedPrice: item.normalMonthlyPrice,
               lockedHourlyPrice: item.normalHourlyRate,
@@ -567,14 +575,21 @@ export async function processDueFirstMonthPaygVoucherReverts(
           });
         } else if (item.serviceModel === 'reservedIp') {
           await modelDelegate.updateMany({
-            where: { id: item.serviceId },
+            where: {
+              id: item.serviceId,
+              hourlyRate: { lt: item.normalHourlyRate },
+            },
             data: {
               hourlyRate: item.normalHourlyRate,
             },
           });
         } else {
           await modelDelegate.updateMany({
-            where: { id: item.serviceId, status: { not: 'TERMINATED' } },
+            where: {
+              id: item.serviceId,
+              status: { not: 'TERMINATED' },
+              hourlyRate: { lt: item.normalHourlyRate },
+            },
             data: {
               monthlyPrice: item.normalMonthlyPrice,
               hourlyRate: item.normalHourlyRate,
