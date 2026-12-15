@@ -3149,6 +3149,9 @@ export default function NatVpsDetailPage() {
                           linuxmint: "Linux Mint",
                           alpine: "Alpine Linux",
                           archlinux: "Arch Linux",
+                          manjaro: "Manjaro Linux",
+                          opensuse: "openSUSE",
+                          rhel: "Red Hat (RHEL)",
                         } as Record<string, string>)[family] || family}
                       </span>
                     </div>
