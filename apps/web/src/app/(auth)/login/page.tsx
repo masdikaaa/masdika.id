@@ -590,8 +590,8 @@ export default function LoginPage() {
           </div>
 
           {/* Character Illustration Area with Floating Badges */}
-          <div className="relative z-10 mt-auto pt-6 flex flex-col items-center justify-end">
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-[radial-gradient(ellipse_at_50%_70%,rgba(34,211,238,0.12),transparent_70%)]" />
+          <div className="relative z-10 my-auto flex flex-col items-center justify-center py-4">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,rgba(34,211,238,0.12),transparent_65%)]" />
             {/* Floating Badge 1: Top Right */}
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
