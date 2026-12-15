@@ -16,8 +16,10 @@ function GoogleWelcomeContent() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
-  const rawName = searchParams.get("name")?.trim() || "";
-  const rawEmail = searchParams.get("email")?.trim() || "";
+  const rawNameParam = searchParams.get("name")?.trim() || "";
+  const rawEmailParam = searchParams.get("email")?.trim() || "";
+  const rawName = rawNameParam.startsWith("enc:") ? "" : rawNameParam;
+  const rawEmail = rawEmailParam.startsWith("enc:") ? "" : rawEmailParam;
   const mode = searchParams.get("mode")?.toLowerCase() === "login" ? "login" : "register";
   const methodParam = searchParams.get("method")?.toLowerCase();
   const method = methodParam === "email" ? "email" : methodParam === "passkey" ? "passkey" : "google";

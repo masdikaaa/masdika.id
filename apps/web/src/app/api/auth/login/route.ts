@@ -242,7 +242,12 @@ export async function POST(req: Request) {
 
       const response = NextResponse.json({
         success: true,
-        user: { id: user.id, email: user.email, name: user.name, role: user.role }
+        user: {
+          id: user.id,
+          email: decryptDeterministic(user.email) || user.email,
+          name: decryptDeterministic(user.name) || user.name,
+          role: user.role,
+        },
       });
       response.cookies.delete('masdika_2fa_challenge');
       response.cookies.set('admin_session', token, {
@@ -385,7 +390,15 @@ export async function POST(req: Request) {
       lastActive: now,
     });
 
-    const response = NextResponse.json({ success: true, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+    const response = NextResponse.json({
+      success: true,
+      user: {
+        id: user.id,
+        email: decryptDeterministic(user.email) || user.email,
+        name: decryptDeterministic(user.name) || user.name,
+        role: user.role,
+      },
+    });
     response.cookies.delete('masdika_2fa_challenge');
     response.cookies.set('admin_session', token, {
       httpOnly: true,

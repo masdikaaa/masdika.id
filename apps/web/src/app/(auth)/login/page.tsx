@@ -135,7 +135,7 @@ export default function LoginPage() {
       const nextDest =
         verifyJson.user?.role === "ADMIN" || verifyJson.user?.role === "SUPER_ADMIN" ? "/admin" : "/dashboard";
       router.push(
-        `/welcome?mode=login&method=passkey&name=${encodeURIComponent(verifyJson.user?.name || "")}&email=${encodeURIComponent(email || "")}&next=${encodeURIComponent(nextDest)}`
+        `/welcome?mode=login&method=passkey&name=${encodeURIComponent(verifyJson.user?.name || "")}&email=${encodeURIComponent(verifyJson.user?.email || email || "")}&next=${encodeURIComponent(nextDest)}`
       );
       router.refresh();
     } catch (err: any) {

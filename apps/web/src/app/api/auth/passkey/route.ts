@@ -5,7 +5,7 @@ import {
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
 import { prisma } from '@/lib/prisma';
-import { encryptDeterministic } from '@/lib/encryption';
+import { decryptDeterministic, encryptDeterministic } from '@/lib/encryption';
 import { createSessionToken } from '@/lib/session';
 import { getClientIp } from '@/lib/get-ip';
 import { isIpBlocked } from '@/lib/ip-check';
@@ -224,7 +224,12 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json({
       success: true,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      user: {
+        id: user.id,
+        email: decryptDeterministic(user.email) || user.email,
+        name: decryptDeterministic(user.name) || user.name,
+        role: user.role,
+      },
     });
     res.cookies.delete(AUTH_COOKIE_NAME);
     res.cookies.set('admin_session', token, {
