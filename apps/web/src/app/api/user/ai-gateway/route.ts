@@ -26,6 +26,12 @@ import {
   tryAutoTopupAiBalance,
 } from '@/lib/ai-gateway';
 import { validateSafeUrl } from '@/lib/ssrf';
+import {
+  normalizeVoucherCode,
+  redeemAiVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedAiVoucherResult,
+} from '@/lib/vouchers';
 
 export const dynamic = 'force-dynamic';
 
@@ -397,62 +403,101 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
       const config = await getAiGatewayConfig();
       const topupFeeRp = config.topupFeeRp;
       const totalWalletDeduction = amount + topupFeeRp;
 
-      const result = await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-        const commitment = await getUserServicesCommitment(user.id, tx);
-        const requiredWallet = commitment.totalMonthly + totalWalletDeduction;
+      let result:
+        | { insufficient: true; lockedCommitment: number; available: number }
+        | {
+            insufficient: false;
+            updatedUser: { balance: number; aiBalance: number } | null;
+            invoice: { id: number; invoiceNumber: string };
+            redeemedAiVoucher: RedeemedAiVoucherResult | null;
+          };
 
-        const res = await tx.user.updateMany({
-          where: { id: user.id, balance: { gte: requiredWallet } },
-          data: {
-            balance: { decrement: totalWalletDeduction },
-            aiBalance: { increment: amount },
-          },
-        });
+      try {
+        result = await prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+          const commitment = await getUserServicesCommitment(user.id, tx);
+          const requiredWallet = commitment.totalMonthly + totalWalletDeduction;
 
-        if (res.count === 0) {
-          const fresh = await tx.user.findUnique({
-            where: { id: user.id },
-            select: { balance: true },
+          const res = await tx.user.updateMany({
+            where: { id: user.id, balance: { gte: requiredWallet } },
+            data: {
+              balance: { decrement: totalWalletDeduction },
+            },
           });
-          const available = Math.max(0, (fresh?.balance ?? 0) - commitment.totalMonthly);
-          return { insufficient: true as const, lockedCommitment: commitment.totalMonthly, available };
+
+          if (res.count === 0) {
+            const fresh = await tx.user.findUnique({
+              where: { id: user.id },
+              select: { balance: true },
+            });
+            const available = Math.max(0, (fresh?.balance ?? 0) - commitment.totalMonthly);
+            return { insufficient: true as const, lockedCommitment: commitment.totalMonthly, available };
+          }
+
+          let redeemedAiVoucher: RedeemedAiVoucherResult | null = null;
+          if (cleanVoucherCode) {
+            redeemedAiVoucher = await redeemAiVoucherAtomicallyTx(tx, {
+              code: cleanVoucherCode,
+              userId: user.id,
+              topupAmount: amount,
+            });
+          }
+
+          const voucherBonus = redeemedAiVoucher?.bonusAmount ?? 0;
+          await tx.user.update({
+            where: { id: user.id },
+            data: {
+              aiBalance: { increment: amount + voucherBonus },
+            },
+          });
+
+          const invoiceNumber = `INV-AI-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+          const invoice = await tx.invoice.create({
+            data: {
+              invoiceNumber,
+              merchantOrderId: invoiceNumber,
+              userId: user.id,
+              amount: totalWalletDeduction,
+              status: 'PAID',
+              type: 'AI_CREDIT',
+              paymentMethod: 'Account Balance',
+              reference: 'AI_CREDIT_TOPUP',
+              paidAt: new Date(),
+              details: JSON.stringify({
+                service: 'AI_GATEWAY',
+                aiCreditAmount: amount,
+                aiVoucherCode: redeemedAiVoucher?.voucherCode || null,
+                aiVoucherBonus: voucherBonus,
+                totalAiCredited: amount + voucherBonus,
+                adminFeeRp: topupFeeRp,
+                totalPaidRp: totalWalletDeduction,
+                mode: 'MANUAL',
+              }),
+            },
+            select: { id: true, invoiceNumber: true },
+          });
+
+          const updatedUser = await tx.user.findUnique({
+            where: { id: user.id },
+            select: { balance: true, aiBalance: true },
+          });
+
+          return { insufficient: false as const, updatedUser, invoice, redeemedAiVoucher };
+        });
+      } catch (txErr: any) {
+        if (txErr instanceof VoucherValidationError) {
+          return NextResponse.json(
+            { error: txErr.message, code: txErr.code },
+            { status: txErr.status }
+          );
         }
-
-        const invoiceNumber = `INV-AI-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-        const invoice = await tx.invoice.create({
-          data: {
-            invoiceNumber,
-            merchantOrderId: invoiceNumber,
-            userId: user.id,
-            amount: totalWalletDeduction,
-            status: 'PAID',
-            type: 'AI_CREDIT',
-            paymentMethod: 'Account Balance',
-            reference: 'AI_CREDIT_TOPUP',
-            paidAt: new Date(),
-            details: JSON.stringify({
-              service: 'AI_GATEWAY',
-              aiCreditAmount: amount,
-              adminFeeRp: topupFeeRp,
-              totalPaidRp: totalWalletDeduction,
-              mode: 'MANUAL',
-            }),
-          },
-          select: { id: true, invoiceNumber: true },
-        });
-
-        const updatedUser = await tx.user.findUnique({
-          where: { id: user.id },
-          select: { balance: true, aiBalance: true },
-        });
-
-        return { insufficient: false as const, updatedUser, invoice };
-      });
+        throw txErr;
+      }
 
       if (result.insufficient) {
         const lockNote =
@@ -467,13 +512,15 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const voucherBonus = result.redeemedAiVoucher?.bonusAmount ?? 0;
+
       await clearAiInsufficientBalanceNotice(user.id).catch(() => {});
 
       sendAiBalanceTopupEmail({
         userId: user.id,
         toEmail: user.email,
         customerName: user.name,
-        amount,
+        amount: amount + voucherBonus,
         topupFeeRp,
         totalPaidRp: totalWalletDeduction,
         newBalance: result.updatedUser?.aiBalance ?? 0,
@@ -485,7 +532,7 @@ export async function POST(req: NextRequest) {
         customerName: user.name,
         customerEmail: user.email,
         type: 'AI_TOP_UP',
-        amount,
+        amount: amount + voucherBonus,
         paymentMethod: 'Masdika Wallet Balance',
         invoiceNumber: result.invoice.invoiceNumber,
         mode: 'MANUAL',
@@ -497,6 +544,8 @@ export async function POST(req: NextRequest) {
         walletBalance: result.updatedUser?.balance ?? 0,
         aiBalance: result.updatedUser?.aiBalance ?? 0,
         topupFeeRp,
+        voucherBonus,
+        voucherCode: result.redeemedAiVoucher?.voucherCode || null,
         invoiceNumber: result.invoice.invoiceNumber,
       });
     }

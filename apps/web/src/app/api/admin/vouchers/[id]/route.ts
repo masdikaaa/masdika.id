@@ -6,6 +6,8 @@ import {
   deleteVoucherDurationMode,
   getVoucherDurationMode,
   normalizeVoucherDurationMode,
+  parseAiVoucherConfig,
+  serializeAiVoucherConfig,
   setVoucherDurationMode,
 } from "@/lib/vouchers";
 
@@ -36,6 +38,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       discountAmount,
       appliesTo,
       targetScopes,
+      minTopupAmount,
+      maxBonusAmount,
       durationMode,
       maxUses,
       validUntil,
@@ -65,24 +69,48 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     let resolvedPercent = existing.discountPercent;
     let resolvedAmount = existing.discountAmount;
 
+    const resolvedAppliesTo =
+      appliesTo !== undefined
+        ? (String(appliesTo).toUpperCase() === "AI_CREDIT"
+            ? "AI_CREDIT"
+            : String(appliesTo).toUpperCase() === "ALL"
+              ? "ALL"
+              : "SERVICE")
+        : existing.appliesTo;
+
     if (discountType !== undefined || discountPercent !== undefined || discountAmount !== undefined) {
       if (resolvedType === "PERCENTAGE") {
         resolvedPercent = parseInt(String(discountPercent ?? existing.discountPercent), 10);
-        if (isNaN(resolvedPercent) || resolvedPercent < 1 || resolvedPercent > 100) {
-          return NextResponse.json({ error: "Percentage discount must be between 1 and 100" }, { status: 400 });
+        const maxPct = resolvedAppliesTo === "AI_CREDIT" ? 500 : 100;
+        if (isNaN(resolvedPercent) || resolvedPercent < 1 || resolvedPercent > maxPct) {
+          return NextResponse.json(
+            { error: `Percentage ${resolvedAppliesTo === "AI_CREDIT" ? "bonus" : "discount"} must be between 1 and ${maxPct}` },
+            { status: 400 }
+          );
         }
         resolvedAmount = 0;
       } else {
         resolvedAmount = parseInt(String(discountAmount ?? existing.discountAmount), 10);
         if (isNaN(resolvedAmount) || resolvedAmount < 1) {
-          return NextResponse.json({ error: "Fixed discount amount (Rp) must be greater than 0" }, { status: 400 });
+          return NextResponse.json(
+            { error: `Fixed ${resolvedAppliesTo === "AI_CREDIT" ? "bonus" : "discount"} amount (Rp) must be greater than 0` },
+            { status: 400 }
+          );
         }
         resolvedPercent = 0;
       }
     }
 
     let resolvedScopes = existing.targetScopes;
-    if (targetScopes !== undefined) {
+    if (resolvedAppliesTo === "AI_CREDIT") {
+      if (minTopupAmount !== undefined || maxBonusAmount !== undefined) {
+        const prevCfg = parseAiVoucherConfig(existing.targetScopes);
+        resolvedScopes = serializeAiVoucherConfig({
+          minTopupAmount: minTopupAmount !== undefined ? minTopupAmount : prevCfg.minTopupAmount,
+          maxBonusAmount: maxBonusAmount !== undefined ? maxBonusAmount : prevCfg.maxBonusAmount,
+        });
+      }
+    } else if (targetScopes !== undefined) {
       const normalizedScopes = normalizeTargetScopes(targetScopes);
       resolvedScopes = normalizedScopes.length > 0 ? JSON.stringify(normalizedScopes) : null;
     }
@@ -95,7 +123,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         discountType: resolvedType,
         discountPercent: resolvedPercent,
         discountAmount: resolvedAmount,
-        appliesTo: appliesTo !== undefined ? (String(appliesTo).toUpperCase() === "ALL" ? "ALL" : "SERVICE") : existing.appliesTo,
+        appliesTo: resolvedAppliesTo,
         targetScopes: resolvedScopes,
         maxUses: maxUses !== undefined ? Math.max(0, parseInt(String(maxUses), 10) || 0) : existing.maxUses,
         validUntil: validUntil !== undefined ? (validUntil ? new Date(validUntil) : null) : existing.validUntil,
@@ -104,11 +132,22 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     });
 
     const resolvedDurationMode =
-      durationMode !== undefined
-        ? await setVoucherDurationMode(voucherId, normalizeVoucherDurationMode(durationMode), prisma)
-        : await getVoucherDurationMode(voucherId, prisma);
+      resolvedAppliesTo === "AI_CREDIT"
+        ? "RECURRING"
+        : durationMode !== undefined
+          ? await setVoucherDurationMode(voucherId, normalizeVoucherDurationMode(durationMode), prisma)
+          : await getVoucherDurationMode(voucherId, prisma);
 
-    return NextResponse.json({ success: true, data: { ...updatedVoucher, durationMode: resolvedDurationMode } });
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...updatedVoucher,
+        durationMode: resolvedDurationMode,
+        ...(resolvedAppliesTo === "AI_CREDIT"
+          ? { aiConfig: parseAiVoucherConfig(updatedVoucher.targetScopes) }
+          : {}),
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

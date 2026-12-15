@@ -18,6 +18,7 @@ import {
   Layers,
   ChevronDown,
   ChevronUp,
+  Zap,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { toast } from "sonner";
@@ -35,14 +36,14 @@ import {
   normalizeTargetScopes,
 } from "@/lib/voucher-catalog";
 
-type AdminVoucherTab = "vouchers" | "promos" | "claimable" | "topup-bonus";
+type AdminVoucherTab = "vouchers" | "ai-vouchers" | "promos" | "claimable" | "topup-bonus";
 
 export default function AdminVouchersPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
   const [activeTab, setActiveTab] = useUrlTab<AdminVoucherTab>("vouchers", {
-    allowed: ["vouchers", "promos", "claimable", "topup-bonus"] as const,
+    allowed: ["vouchers", "ai-vouchers", "promos", "claimable", "topup-bonus"] as const,
   });
 
   const [vouchers, setVouchers] = useState<any[]>([]);
@@ -87,9 +88,12 @@ export default function AdminVouchersPage() {
   const [newVoucher, setNewVoucher] = useState<{
     code: string;
     description: string;
+    appliesTo: "SERVICE" | "AI_CREDIT";
     discountType: "PERCENTAGE" | "FIXED";
     discountPercent: number;
     discountAmount: number;
+    minTopupAmount: number;
+    maxBonusAmount: number;
     durationMode: "FIRST_MONTH" | "RECURRING";
     scopeMode: "ALL" | "SPECIFIC";
     targetScopes: VoucherTargetScope[];
@@ -98,9 +102,12 @@ export default function AdminVouchersPage() {
   }>({
     code: "",
     description: "",
+    appliesTo: "SERVICE",
     discountType: "PERCENTAGE",
     discountPercent: 10,
     discountAmount: 10000,
+    minTopupAmount: 0,
+    maxBonusAmount: 0,
     durationMode: "FIRST_MONTH",
     scopeMode: "ALL",
     targetScopes: [],
@@ -143,6 +150,7 @@ export default function AdminVouchersPage() {
 
   useEffect(() => {
     setSelectedPromoIds([]);
+    setSelectedVoucherIds([]);
   }, [activeTab]);
 
   // Split promos into dedicated menus
@@ -197,7 +205,7 @@ export default function AdminVouchersPage() {
 
   const handleSaveVoucher = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newVoucher.scopeMode === "SPECIFIC" && newVoucher.targetScopes.length === 0) {
+    if (newVoucher.appliesTo === "SERVICE" && newVoucher.scopeMode === "SPECIFIC" && newVoucher.targetScopes.length === 0) {
       toast.error("Please select at least one target service or switch to All Services.");
       return;
     }
@@ -214,9 +222,16 @@ export default function AdminVouchersPage() {
         discountType: newVoucher.discountType,
         discountPercent: newVoucher.discountType === "PERCENTAGE" ? newVoucher.discountPercent : 0,
         discountAmount: newVoucher.discountType === "FIXED" ? newVoucher.discountAmount : 0,
-        durationMode: newVoucher.durationMode,
-        appliesTo: "SERVICE",
-        targetScopes: newVoucher.scopeMode === "SPECIFIC" ? newVoucher.targetScopes : [],
+        appliesTo: newVoucher.appliesTo,
+        ...(newVoucher.appliesTo === "AI_CREDIT"
+          ? {
+              minTopupAmount: Math.max(0, Number(newVoucher.minTopupAmount) || 0),
+              maxBonusAmount: newVoucher.discountType === "PERCENTAGE" ? Math.max(0, Number(newVoucher.maxBonusAmount) || 0) : 0,
+            }
+          : {
+              durationMode: newVoucher.durationMode,
+              targetScopes: newVoucher.scopeMode === "SPECIFIC" ? newVoucher.targetScopes : [],
+            }),
         maxUses: newVoucher.maxUses,
         validUntil: newVoucher.validUntil ? new Date(newVoucher.validUntil).toISOString() : null,
       };
@@ -270,13 +285,16 @@ export default function AdminVouchersPage() {
     }
   };
 
-  const resetVoucherForm = () => {
+  const resetVoucherForm = (appliesTo: "SERVICE" | "AI_CREDIT" = "SERVICE") => {
     setNewVoucher({
       code: "",
       description: "",
+      appliesTo,
       discountType: "PERCENTAGE",
       discountPercent: 10,
       discountAmount: 10000,
+      minTopupAmount: 0,
+      maxBonusAmount: 0,
       durationMode: "FIRST_MONTH",
       scopeMode: "ALL",
       targetScopes: [],
@@ -289,11 +307,12 @@ export default function AdminVouchersPage() {
   const closeVoucherModal = () => {
     setIsModalOpen(false);
     setEditingVoucherId(null);
-    resetVoucherForm();
+    resetVoucherForm(activeTab === "ai-vouchers" ? "AI_CREDIT" : "SERVICE");
   };
 
   const handleEditVoucher = (v: any) => {
-    const parsedScopes = normalizeTargetScopes(v.targetScopes);
+    const isAi = String(v.appliesTo || "").toUpperCase() === "AI_CREDIT";
+    const parsedScopes = isAi ? [] : normalizeTargetScopes(v.targetScopes);
     const expanded: Record<string, boolean> = {};
     parsedScopes.forEach((s) => {
       if (s.plans.length > 0) expanded[s.service] = true;
@@ -303,9 +322,12 @@ export default function AdminVouchersPage() {
     setNewVoucher({
       code: v.code,
       description: v.description || "",
+      appliesTo: isAi ? "AI_CREDIT" : "SERVICE",
       discountType: v.discountType === "FIXED" ? "FIXED" : "PERCENTAGE",
       discountPercent: v.discountPercent || 10,
       discountAmount: v.discountAmount || 10000,
+      minTopupAmount: Number(v.aiConfig?.minTopupAmount || 0),
+      maxBonusAmount: Number(v.aiConfig?.maxBonusAmount || 0),
       durationMode: v.durationMode === "FIRST_MONTH" ? "FIRST_MONTH" : "RECURRING",
       scopeMode: parsedScopes.length > 0 ? "SPECIFIC" : "ALL",
       targetScopes: parsedScopes,
@@ -575,8 +597,17 @@ export default function AdminVouchersPage() {
     setNewVoucher((prev) => ({ ...prev, code }));
   };
 
-  const totalPages = Math.ceil(vouchers.length / itemsPerPage);
-  const paginatedVouchers = vouchers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const serviceVouchers = useMemo(
+    () => vouchers.filter((v) => String(v.appliesTo || "SERVICE").toUpperCase() !== "AI_CREDIT"),
+    [vouchers]
+  );
+  const aiVouchers = useMemo(
+    () => vouchers.filter((v) => String(v.appliesTo || "").toUpperCase() === "AI_CREDIT"),
+    [vouchers]
+  );
+  const activeVoucherList = activeTab === "ai-vouchers" ? aiVouchers : serviceVouchers;
+  const totalPages = Math.ceil(activeVoucherList.length / itemsPerPage);
+  const paginatedVouchers = activeVoucherList.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const tabMeta: Record<"promos" | "claimable" | "topup-bonus", {
     title: string;
@@ -727,7 +758,23 @@ export default function AdminVouchersPage() {
             <Ticket className="w-3.5 h-3.5 shrink-0" />
             <span>Discount Vouchers</span>
             <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-bold", activeTab === "vouchers" ? "bg-slate-950/20 text-slate-950" : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-700")}>
-              {vouchers.length}
+              {serviceVouchers.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("ai-vouchers")}
+            className={cn(
+              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap",
+              activeTab === "ai-vouchers"
+                ? "bg-cyan-500 text-slate-950 shadow-sm"
+                : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
+            )}
+          >
+            <Zap className="w-3.5 h-3.5 shrink-0" />
+            <span>AI Vouchers</span>
+            <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-bold", activeTab === "ai-vouchers" ? "bg-slate-950/20 text-slate-950" : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-700")}>
+              {aiVouchers.length}
             </span>
           </button>
 
@@ -783,15 +830,17 @@ export default function AdminVouchersPage() {
 
       {loading ? (
         <AdminLoader className="min-h-[300px] py-16" />
-      ) : activeTab === "vouchers" ? (
+      ) : activeTab === "vouchers" || activeTab === "ai-vouchers" ? (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
             <div>
               <h2 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                Service Discount Vouchers
+                {activeTab === "ai-vouchers" ? "AI Credit Bonus Vouchers" : "Service Discount Vouchers"}
               </h2>
               <p className={cn("text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>
-                Create promo discount codes for Cloud VPS (KVM) or specific plans across any Masdika Cloud service.
+                {activeTab === "ai-vouchers"
+                  ? "Create voucher codes that grant extra AI Credit Balance when customers top up their AI Gateway balance (isolated from Main Wallet & service discounts)."
+                  : "Create promo discount codes for Cloud VPS (KVM) or specific plans across any Masdika Cloud service."}
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -808,13 +857,13 @@ export default function AdminVouchersPage() {
               <button
                 onClick={() => {
                   setEditingVoucherId(null);
-                  resetVoucherForm();
+                  resetVoucherForm(activeTab === "ai-vouchers" ? "AI_CREDIT" : "SERVICE");
                   setIsModalOpen(true);
                 }}
                 className="px-4 py-2 text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 w-full sm:w-auto cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                New Discount Voucher
+                {activeTab === "ai-vouchers" ? "New AI Voucher" : "New Discount Voucher"}
               </button>
             </div>
           </div>
@@ -840,8 +889,8 @@ export default function AdminVouchersPage() {
                       </div>
                     </th>
                     <th className="px-3.5 py-2.5 font-semibold">Code</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Discount</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Eligible Services &amp; Plans</th>
+                    <th className="px-3.5 py-2.5 font-semibold">{activeTab === "ai-vouchers" ? "AI Bonus" : "Discount"}</th>
+                    <th className="px-3.5 py-2.5 font-semibold">{activeTab === "ai-vouchers" ? "Min Top-Up & Cap" : "Eligible Services & Plans"}</th>
                     <th className="px-3.5 py-2.5 font-semibold">Usage Limit</th>
                     <th className="px-3.5 py-2.5 font-semibold">Valid Until</th>
                     <th className="px-3.5 py-2.5 font-semibold">Status</th>
@@ -875,12 +924,23 @@ export default function AdminVouchersPage() {
                         </td>
                         <td className={cn("px-3.5 py-2.5 font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>{v.code}</td>
                         <td className={cn("px-3.5 py-2.5 font-semibold", isDark ? "text-emerald-400" : "text-emerald-700")}>
-                          {discountText}
+                          {activeTab === "ai-vouchers" ? `+${discountText}` : discountText}
                         </td>
                         <td className="px-3.5 py-2.5 max-w-[280px]">
-                          <div className={cn("truncate text-xs font-medium", isDark ? "text-cyan-300" : "text-cyan-700")} title={scopeSummary}>
-                            {scopeSummary}
-                          </div>
+                          {activeTab === "ai-vouchers" ? (
+                            <div className={cn("truncate text-xs font-medium", isDark ? "text-cyan-300" : "text-cyan-700")}>
+                              {Number(v.aiConfig?.minTopupAmount || 0) > 0
+                                ? `Min Rp ${Number(v.aiConfig.minTopupAmount).toLocaleString("id-ID")}`
+                                : "Min Rp 10.000"}
+                              {v.discountType === "PERCENTAGE" && Number(v.aiConfig?.maxBonusAmount || 0) > 0
+                                ? ` • Cap Rp ${Number(v.aiConfig.maxBonusAmount).toLocaleString("id-ID")}`
+                                : ""}
+                            </div>
+                          ) : (
+                            <div className={cn("truncate text-xs font-medium", isDark ? "text-cyan-300" : "text-cyan-700")} title={scopeSummary}>
+                              {scopeSummary}
+                            </div>
+                          )}
                         </td>
                         <td className="px-3.5 py-2.5">
                           {v.currentUses} / {v.maxUses === 0 ? "∞" : v.maxUses}
@@ -1110,10 +1170,18 @@ export default function AdminVouchersPage() {
             <div className={cn("flex justify-between items-center p-6 border-b", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <div>
                 <h2 className={cn("text-sm sm:text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  {editingVoucherId ? "Edit Service Discount Voucher" : "Create Service Discount Voucher"}
+                  {editingVoucherId
+                    ? newVoucher.appliesTo === "AI_CREDIT"
+                      ? "Edit AI Credit Voucher"
+                      : "Edit Service Discount Voucher"
+                    : newVoucher.appliesTo === "AI_CREDIT"
+                      ? "Create AI Credit Voucher"
+                      : "Create Service Discount Voucher"}
                 </h2>
                 <p className={cn("text-xs mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                  Apply percentage or fixed Rupiah discounts on Cloud VPS (KVM) or specific service plans.
+                  {newVoucher.appliesTo === "AI_CREDIT"
+                    ? "Grant bonus AI Credit Balance when customers top up AI Gateway. Cannot be used on Main Wallet or cloud services."
+                    : "Apply percentage or fixed Rupiah discounts on Cloud VPS (KVM) or specific service plans."}
                 </p>
               </div>
               <button onClick={closeVoucherModal} className={cn("transition-colors", isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900")}>
@@ -1171,7 +1239,7 @@ export default function AdminVouchersPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>
-                    Discount Type
+                    {newVoucher.appliesTo === "AI_CREDIT" ? "Bonus Type" : "Discount Type"}
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
@@ -1203,14 +1271,20 @@ export default function AdminVouchersPage() {
 
                 <div>
                   <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>
-                    {newVoucher.discountType === "PERCENTAGE" ? "Discount (%)" : "Discount Amount (Rp/mo)"}
+                    {newVoucher.discountType === "PERCENTAGE"
+                      ? newVoucher.appliesTo === "AI_CREDIT"
+                        ? "Bonus (%)"
+                        : "Discount (%)"
+                      : newVoucher.appliesTo === "AI_CREDIT"
+                        ? "Bonus Amount (Rp)"
+                        : "Discount Amount (Rp/mo)"}
                   </label>
                   {newVoucher.discountType === "PERCENTAGE" ? (
                     <input
                       type="number"
                       required
                       min="1"
-                      max="100"
+                      max={newVoucher.appliesTo === "AI_CREDIT" ? 500 : 100}
                       value={newVoucher.discountPercent}
                       onChange={(e) => setNewVoucher({ ...newVoucher, discountPercent: parseInt(e.target.value) || 0 })}
                       className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
@@ -1241,6 +1315,37 @@ export default function AdminVouchersPage() {
                 </div>
               </div>
 
+              {newVoucher.appliesTo === "AI_CREDIT" ? (
+                <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                  <div>
+                    <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>
+                      Min AI Top-Up (Rp, 0=min Rp 10.000)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newVoucher.minTopupAmount}
+                      onChange={(e) => setNewVoucher({ ...newVoucher, minTopupAmount: parseInt(e.target.value) || 0 })}
+                      className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                    />
+                  </div>
+                  {newVoucher.discountType === "PERCENTAGE" && (
+                    <div>
+                      <label className={cn("block text-sm font-medium mb-1", isDark ? "text-zinc-300" : "text-slate-600")}>
+                        Max Bonus Cap (Rp, 0=unlimited)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={newVoucher.maxBonusAmount}
+                        onChange={(e) => setNewVoucher({ ...newVoucher, maxBonusAmount: parseInt(e.target.value) || 0 })}
+                        className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+              <>
               {/* Billing Duration Mode */}
               <div>
                 <label className={cn("block text-sm font-medium mb-1.5", isDark ? "text-zinc-300" : "text-slate-600")}>
@@ -1448,10 +1553,18 @@ export default function AdminVouchersPage() {
                   </div>
                 )}
               </div>
+              </>
+              )}
 
               <div className="pt-2">
                 <button type="submit" className="w-full font-bold py-3 rounded-xl transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer">
-                  {editingVoucherId ? "Update Service Voucher" : "Create Service Voucher"}
+                  {editingVoucherId
+                    ? newVoucher.appliesTo === "AI_CREDIT"
+                      ? "Update AI Voucher"
+                      : "Update Service Voucher"
+                    : newVoucher.appliesTo === "AI_CREDIT"
+                      ? "Create AI Voucher"
+                      : "Create Service Voucher"}
                 </button>
               </div>
             </form>

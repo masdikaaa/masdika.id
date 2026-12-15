@@ -14,6 +14,12 @@ import {
   beginIdempotentOperation,
   validateIdempotencyKeyHeader,
 } from '@/lib/ai-management-auth';
+import {
+  normalizeVoucherCode,
+  redeemAiVoucherAtomicallyTx,
+  VoucherValidationError,
+  type RedeemedAiVoucherResult,
+} from '@/lib/vouchers';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +79,7 @@ export async function POST(req: NextRequest) {
   const config = await getAiGatewayConfig();
   const topupFeeRp = config.topupFeeRp;
   const totalWalletDeduction = amount + topupFeeRp;
+  const cleanVoucherCode = normalizeVoucherCode(body.voucherCode);
 
   if (dryRun) {
     const commitment = await getUserServicesCommitment(user.id);
@@ -123,7 +130,6 @@ export async function POST(req: NextRequest) {
         where: { id: user.id, balance: { gte: requiredWallet } },
         data: {
           balance: { decrement: totalWalletDeduction },
-          aiBalance: { increment: amount + packBonus },
         },
       });
 
@@ -135,6 +141,23 @@ export async function POST(req: NextRequest) {
           available: Math.max(0, (fresh?.balance ?? 0) - commitment.totalMonthly),
         };
       }
+
+      let redeemedAiVoucher: RedeemedAiVoucherResult | null = null;
+      if (cleanVoucherCode) {
+        redeemedAiVoucher = await redeemAiVoucherAtomicallyTx(tx, {
+          code: cleanVoucherCode,
+          userId: user.id,
+          topupAmount: amount,
+        });
+      }
+
+      const voucherBonus = redeemedAiVoucher?.bonusAmount ?? 0;
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          aiBalance: { increment: amount + packBonus + voucherBonus },
+        },
+      });
 
       const invoiceNumber = `INV-AI-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       const invoice = await tx.invoice.create({
@@ -151,6 +174,9 @@ export async function POST(req: NextRequest) {
           details: JSON.stringify({
             service: 'AI_GATEWAY',
             aiCreditAmount: amount,
+            aiVoucherCode: redeemedAiVoucher?.voucherCode || null,
+            aiVoucherBonus: voucherBonus,
+            totalAiCredited: amount + packBonus + voucherBonus,
             adminFeeRp: topupFeeRp,
             totalPaidRp: totalWalletDeduction,
             mode: 'MANAGEMENT_API',
@@ -164,7 +190,7 @@ export async function POST(req: NextRequest) {
         select: { balance: true, aiBalance: true },
       });
 
-      return { insufficient: false as const, updatedUser, invoice };
+      return { insufficient: false as const, updatedUser, invoice, voucherBonus };
     });
 
     if (result.insufficient) {
@@ -183,6 +209,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(errBody, { status: 402, headers: AI_MGMT_CORS_HEADERS });
     }
 
+    const voucherBonus = result.voucherBonus ?? 0;
     const okBody = {
       success: true,
       data: {
@@ -190,9 +217,10 @@ export async function POST(req: NextRequest) {
         currency: 'IDR',
         amount,
         topupFeeRp,
-        bonus: packBonus,
+        bonus: packBonus + voucherBonus,
+        voucherBonus,
         campaignBonus: 0,
-        aiBalance: result.updatedUser?.aiBalance ?? user.aiBalance + amount + packBonus,
+        aiBalance: result.updatedUser?.aiBalance ?? user.aiBalance + amount + packBonus + voucherBonus,
         walletBalance: result.updatedUser?.balance ?? user.balance - totalWalletDeduction,
         invoiceNumber: result.invoice.invoiceNumber,
       },
@@ -202,6 +230,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(okBody, { status: 200, headers: AI_MGMT_CORS_HEADERS });
   } catch (err) {
     await idem.abort();
+    if (err instanceof VoucherValidationError) {
+      return aiMgmtError(err.code, err.message, err.status);
+    }
     throw err;
   }
 }

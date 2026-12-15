@@ -67,6 +67,9 @@ export function isVoucherApplicableToTarget(
   if (appliesTo === 'TOPUP') {
     return { eligible: false, reason: 'This voucher is only valid for wallet top-ups, not service orders.' };
   }
+  if (appliesTo === 'AI_CREDIT') {
+    return { eligible: false, reason: 'This voucher is only valid for AI Credit Top-Up, not service orders.' };
+  }
 
   const scopes = normalizeTargetScopes(voucher.targetScopes);
   if (scopes.length === 0) {
@@ -617,4 +620,207 @@ export async function processDueFirstMonthPaygVoucherReverts(
   }
 
   return revertedCount;
+}
+
+export interface AiVoucherConfig {
+  minTopupAmount: number;
+  maxBonusAmount: number;
+}
+
+export function parseAiVoucherConfig(rawTargetScopes: string | null | undefined): AiVoucherConfig {
+  if (!rawTargetScopes) return { minTopupAmount: 0, maxBonusAmount: 0 };
+  try {
+    const parsed = JSON.parse(rawTargetScopes);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { minTopupAmount: 0, maxBonusAmount: 0 };
+    }
+    return {
+      minTopupAmount: Math.max(0, Math.floor(Number((parsed as any).minTopupAmount) || 0)),
+      maxBonusAmount: Math.max(0, Math.floor(Number((parsed as any).maxBonusAmount) || 0)),
+    };
+  } catch {
+    return { minTopupAmount: 0, maxBonusAmount: 0 };
+  }
+}
+
+export function serializeAiVoucherConfig(config?: Partial<AiVoucherConfig> | null): string | null {
+  const minTopupAmount = Math.max(0, Math.floor(Number(config?.minTopupAmount) || 0));
+  const maxBonusAmount = Math.max(0, Math.floor(Number(config?.maxBonusAmount) || 0));
+  if (minTopupAmount === 0 && maxBonusAmount === 0) return null;
+  return JSON.stringify({ minTopupAmount, maxBonusAmount });
+}
+
+export interface AiVoucherBonusComputation {
+  discountType: VoucherDiscountType;
+  discountPercent: number;
+  discountAmount: number;
+  bonusAmount: number;
+  bonusLabel: string;
+  minTopupAmount: number;
+  maxBonusAmount: number;
+}
+
+export interface RedeemedAiVoucherResult extends AiVoucherBonusComputation {
+  voucherId: number;
+  voucherCode: string;
+}
+
+export function calculateAiVoucherBonus(params: {
+  discountType?: string | null;
+  discountPercent: number;
+  discountAmount?: number | null;
+  topupAmount: number;
+  minTopupAmount?: number;
+  maxBonusAmount?: number;
+}): AiVoucherBonusComputation {
+  const type: VoucherDiscountType =
+    String(params.discountType || 'PERCENTAGE').toUpperCase() === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
+  const topupAmount = Math.max(0, Math.floor(Number(params.topupAmount) || 0));
+  const minTopupAmount = Math.max(0, Math.floor(Number(params.minTopupAmount) || 0));
+  const maxBonusAmount = Math.max(0, Math.floor(Number(params.maxBonusAmount) || 0));
+
+  if (minTopupAmount > 0 && topupAmount < minTopupAmount) {
+    throw new VoucherValidationError(
+      'AI_VOUCHER_MIN_TOPUP',
+      `Minimum AI Credit top-up for this voucher is Rp ${minTopupAmount.toLocaleString('id-ID')}.`,
+      400
+    );
+  }
+
+  if (type === 'FIXED') {
+    const fixedAmt = Math.max(0, Math.floor(Number(params.discountAmount) || 0));
+    return {
+      discountType: 'FIXED',
+      discountPercent: 0,
+      discountAmount: fixedAmt,
+      bonusAmount: fixedAmt,
+      bonusLabel: `+Rp ${fixedAmt.toLocaleString('id-ID')}`,
+      minTopupAmount,
+      maxBonusAmount: 0,
+    };
+  }
+
+  const pct = Math.min(500, Math.max(1, Math.floor(Number(params.discountPercent) || 0)));
+  let bonusAmount = Math.floor((topupAmount * pct) / 100);
+  if (maxBonusAmount > 0) {
+    bonusAmount = Math.min(bonusAmount, maxBonusAmount);
+  }
+
+  return {
+    discountType: 'PERCENTAGE',
+    discountPercent: pct,
+    discountAmount: bonusAmount,
+    bonusAmount,
+    bonusLabel: `+${pct}%`,
+    minTopupAmount,
+    maxBonusAmount,
+  };
+}
+
+export async function validateAiVoucherEligibility(params: {
+  voucher: VoucherRecordLike | null;
+  alreadyUsed: boolean;
+  topupAmount: number;
+}): Promise<AiVoucherBonusComputation> {
+  const { voucher, alreadyUsed, topupAmount } = params;
+
+  if (!voucher) {
+    throw new VoucherValidationError('VOUCHER_NOT_FOUND', 'AI voucher code not found.', 404);
+  }
+  if (String(voucher.appliesTo || '').toUpperCase() !== 'AI_CREDIT') {
+    throw new VoucherValidationError(
+      'VOUCHER_SCOPE_MISMATCH',
+      'This voucher code is not valid for AI Credit Top-Up.',
+      400
+    );
+  }
+  if (!voucher.isActive) {
+    throw new VoucherValidationError('VOUCHER_INACTIVE', 'AI voucher code is currently inactive.', 400);
+  }
+  if (voucher.validUntil && new Date() > new Date(voucher.validUntil)) {
+    throw new VoucherValidationError('VOUCHER_EXPIRED', 'AI voucher code has expired.', 400);
+  }
+  if (voucher.maxUses > 0 && voucher.currentUses >= voucher.maxUses) {
+    throw new VoucherValidationError('VOUCHER_EXHAUSTED', 'AI voucher usage limit has been reached.', 409);
+  }
+  if (alreadyUsed) {
+    throw new VoucherValidationError('VOUCHER_ALREADY_USED', 'You have already redeemed this AI voucher code.', 400);
+  }
+
+  const cfg = parseAiVoucherConfig(voucher.targetScopes);
+  return calculateAiVoucherBonus({
+    discountType: voucher.discountType,
+    discountPercent: voucher.discountPercent,
+    discountAmount: voucher.discountAmount,
+    topupAmount,
+    minTopupAmount: cfg.minTopupAmount,
+    maxBonusAmount: cfg.maxBonusAmount,
+  });
+}
+
+/**
+ * Atomically locks, validates, increments usage count, and records per-user redemption
+ * for an AI_CREDIT voucher inside an active Prisma transaction (`tx`).
+ * Guarantees strict first-come-first-served enforcement even under concurrent requests.
+ */
+export async function redeemAiVoucherAtomicallyTx(
+  tx: any,
+  params: {
+    code: string;
+    userId: number;
+    topupAmount: number;
+  }
+): Promise<RedeemedAiVoucherResult> {
+  const cleanCode = normalizeVoucherCode(params.code);
+  if (!cleanCode) {
+    throw new VoucherValidationError('VOUCHER_INVALID', 'Invalid AI voucher code.', 400);
+  }
+
+  if (typeof tx.$executeRaw === 'function') {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(770077, hashtext(${cleanCode}))`;
+  }
+
+  const voucher = await tx.voucher.findUnique({ where: { code: cleanCode } });
+  const existingUsage = voucher
+    ? await tx.voucherUsage.findUnique({
+        where: { userId_voucherId: { userId: params.userId, voucherId: voucher.id } },
+      })
+    : null;
+
+  const bonus = await validateAiVoucherEligibility({
+    voucher,
+    alreadyUsed: Boolean(existingUsage),
+    topupAmount: params.topupAmount,
+  });
+
+  const incResult = await tx.voucher.updateMany({
+    where: {
+      id: voucher.id,
+      isActive: true,
+      appliesTo: 'AI_CREDIT',
+      ...(voucher.maxUses > 0 ? { currentUses: { lt: voucher.maxUses } } : {}),
+    },
+    data: { currentUses: { increment: 1 } },
+  });
+
+  if (incResult.count === 0) {
+    throw new VoucherValidationError('VOUCHER_EXHAUSTED', 'AI voucher usage limit has been reached.', 409);
+  }
+
+  try {
+    await tx.voucherUsage.create({
+      data: { userId: params.userId, voucherId: voucher.id },
+    });
+  } catch (err: any) {
+    if (err?.code === 'P2002') {
+      throw new VoucherValidationError('VOUCHER_ALREADY_USED', 'You have already redeemed this AI voucher code.', 400);
+    }
+    throw err;
+  }
+
+  return {
+    ...bonus,
+    voucherId: voucher.id,
+    voucherCode: voucher.code,
+  };
 }

@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-middleware";
 import { getVoucherCatalogWithDbPlans, normalizeTargetScopes } from "@/lib/voucher-catalog";
-import { getVoucherDurationModesMap, normalizeVoucherDurationMode, setVoucherDurationMode } from "@/lib/vouchers";
+import {
+  getVoucherDurationModesMap,
+  normalizeVoucherDurationMode,
+  parseAiVoucherConfig,
+  serializeAiVoucherConfig,
+  setVoucherDurationMode,
+} from "@/lib/vouchers";
 
 export async function GET(req: NextRequest) {
   try {
@@ -27,6 +33,9 @@ export async function GET(req: NextRequest) {
     const enrichedVouchers = vouchers.map((v) => ({
       ...v,
       durationMode: durationModes[String(v.id)] || "RECURRING",
+      ...(String(v.appliesTo || "").toUpperCase() === "AI_CREDIT"
+        ? { aiConfig: parseAiVoucherConfig(v.targetScopes) }
+        : {}),
     }));
 
     return NextResponse.json({ success: true, data: enrichedVouchers, catalog });
@@ -51,6 +60,8 @@ export async function POST(req: NextRequest) {
       discountAmount,
       appliesTo = "SERVICE",
       targetScopes,
+      minTopupAmount,
+      maxBonusAmount,
       durationMode,
       maxUses,
       validUntil,
@@ -71,20 +82,36 @@ export async function POST(req: NextRequest) {
     let parsedPercent = 0;
     let parsedAmount = 0;
 
+    const rawAppliesTo = String(appliesTo || "SERVICE").toUpperCase();
+    const normalizedAppliesTo =
+      rawAppliesTo === "AI_CREDIT" ? "AI_CREDIT" : rawAppliesTo === "ALL" ? "ALL" : "SERVICE";
+
     if (normalizedType === "PERCENTAGE") {
       parsedPercent = parseInt(String(discountPercent ?? 0), 10);
-      if (isNaN(parsedPercent) || parsedPercent < 1 || parsedPercent > 100) {
-        return NextResponse.json({ error: "Percentage discount must be between 1 and 100" }, { status: 400 });
+      const maxPct = normalizedAppliesTo === "AI_CREDIT" ? 500 : 100;
+      if (isNaN(parsedPercent) || parsedPercent < 1 || parsedPercent > maxPct) {
+        return NextResponse.json(
+          { error: `Percentage ${normalizedAppliesTo === "AI_CREDIT" ? "bonus" : "discount"} must be between 1 and ${maxPct}` },
+          { status: 400 }
+        );
       }
     } else {
       parsedAmount = parseInt(String(discountAmount ?? 0), 10);
       if (isNaN(parsedAmount) || parsedAmount < 1) {
-        return NextResponse.json({ error: "Fixed discount amount (Rp) must be greater than 0" }, { status: 400 });
+        return NextResponse.json(
+          { error: `Fixed ${normalizedAppliesTo === "AI_CREDIT" ? "bonus" : "discount"} amount (Rp) must be greater than 0` },
+          { status: 400 }
+        );
       }
     }
 
-    const normalizedScopes = normalizeTargetScopes(targetScopes);
-    const normalizedAppliesTo = String(appliesTo || "SERVICE").toUpperCase() === "ALL" ? "ALL" : "SERVICE";
+    const normalizedScopes = normalizedAppliesTo === "AI_CREDIT" ? [] : normalizeTargetScopes(targetScopes);
+    const serializedTargetScopes =
+      normalizedAppliesTo === "AI_CREDIT"
+        ? serializeAiVoucherConfig({ minTopupAmount, maxBonusAmount })
+        : normalizedScopes.length > 0
+          ? JSON.stringify(normalizedScopes)
+          : null;
 
     const existing = await prisma.voucher.findUnique({ where: { code: cleanCode } });
     if (existing) {
@@ -101,7 +128,7 @@ export async function POST(req: NextRequest) {
         discountPercent: parsedPercent,
         discountAmount: parsedAmount,
         appliesTo: normalizedAppliesTo,
-        targetScopes: normalizedScopes.length > 0 ? JSON.stringify(normalizedScopes) : null,
+        targetScopes: serializedTargetScopes,
         maxUses: parsedMaxUses,
         validUntil: validUntil ? new Date(validUntil) : null
       }
@@ -112,7 +139,16 @@ export async function POST(req: NextRequest) {
       await setVoucherDurationMode(newVoucher.id, resolvedDurationMode, prisma);
     }
 
-    return NextResponse.json({ success: true, data: { ...newVoucher, durationMode: resolvedDurationMode } });
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...newVoucher,
+        durationMode: resolvedDurationMode,
+        ...(normalizedAppliesTo === "AI_CREDIT"
+          ? { aiConfig: parseAiVoucherConfig(newVoucher.targetScopes) }
+          : {}),
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

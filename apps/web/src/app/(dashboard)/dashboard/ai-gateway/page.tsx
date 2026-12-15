@@ -238,6 +238,20 @@ export default function CustomerAiGatewayPage() {
   const [autoTopupThreshold, setAutoTopupThreshold] = useState('20000');
   const [autoTopupAmount, setAutoTopupAmount] = useState('100000');
   const [savingAutoTopup, setSavingAutoTopup] = useState(false);
+  const [aiVoucherInput, setAiVoucherInput] = useState('');
+  const [checkingAiVoucher, setCheckingAiVoucher] = useState(false);
+  const [appliedAiVoucher, setAppliedAiVoucher] = useState<{
+    voucherCode: string;
+    discountType: 'PERCENTAGE' | 'FIXED';
+    discountPercent: number;
+    discountAmount: number;
+    bonusAmount: number;
+    bonusLabel: string;
+    minTopupAmount: number;
+    maxBonusAmount: number;
+    description?: string | null;
+  } | null>(null);
+  const [aiVoucherError, setAiVoucherError] = useState<string | null>(null);
 
   // Create & Revoke Key Modal State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -478,6 +492,61 @@ export default function CustomerAiGatewayPage() {
     setPendingTopupAmount(amount);
   };
 
+  const computeCurrentAiVoucherBonus = (amount: number): number => {
+    if (!appliedAiVoucher || amount < 10000) return 0;
+    if (appliedAiVoucher.minTopupAmount > 0 && amount < appliedAiVoucher.minTopupAmount) return 0;
+    if (appliedAiVoucher.discountType === 'FIXED') {
+      return Math.max(0, appliedAiVoucher.discountAmount);
+    }
+    let bonus = Math.floor((amount * appliedAiVoucher.discountPercent) / 100);
+    if (appliedAiVoucher.maxBonusAmount > 0) {
+      bonus = Math.min(bonus, appliedAiVoucher.maxBonusAmount);
+    }
+    return bonus;
+  };
+
+  const handleApplyAiVoucher = async () => {
+    const cleanCode = aiVoucherInput.trim().toUpperCase();
+    if (!cleanCode) {
+      setAiVoucherError('Enter an AI voucher code first.');
+      return;
+    }
+    const amount = Number(customTopupAmount) || 0;
+    if (amount < 10000) {
+      setAiVoucherError('Minimum AI Credit top-up is Rp 10.000.');
+      return;
+    }
+    setCheckingAiVoucher(true);
+    setAiVoucherError(null);
+    try {
+      const res = await fetch('/api/user/ai-vouchers/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: cleanCode, amount }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.valid) {
+        setAppliedAiVoucher(null);
+        setAiVoucherError(json.error || 'Invalid AI voucher code.');
+        return;
+      }
+      setAppliedAiVoucher(json.data);
+      setAiVoucherInput(json.data.voucherCode);
+      setAiVoucherError(null);
+      toast.success(`AI Voucher ${json.data.voucherCode} applied (+${formatRupiah(json.data.bonusAmount)} bonus)`);
+    } catch {
+      setAiVoucherError('Failed to validate AI voucher code.');
+    } finally {
+      setCheckingAiVoucher(false);
+    }
+  };
+
+  const handleRemoveAiVoucher = () => {
+    setAppliedAiVoucher(null);
+    setAiVoucherInput('');
+    setAiVoucherError(null);
+  };
+
   // Manual Top-up AI Balance from Masdika Wallet (Confirmed inside Top-Up Modal)
   const handleConfirmTopupAiBalance = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -491,7 +560,11 @@ export default function CustomerAiGatewayPage() {
       const res = await fetch('/api/user/ai-gateway', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'topup_ai_balance', amount }),
+        body: JSON.stringify({
+          action: 'topup_ai_balance',
+          amount,
+          voucherCode: appliedAiVoucher?.voucherCode || undefined,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to top up AI balance');
@@ -499,7 +572,16 @@ export default function CustomerAiGatewayPage() {
       setAiBalance(json.aiBalance);
       setPendingTopupAmount(null);
       setIsTopupModalOpen(false);
-      toast.success(`Added ${formatRupiah(amount)} to your AI Balance`);
+      setAppliedAiVoucher(null);
+      setAiVoucherInput('');
+      setAiVoucherError(null);
+      if (Number(json.voucherBonus) > 0) {
+        toast.success(
+          `Added ${formatRupiah(amount)} + ${formatRupiah(Number(json.voucherBonus))} AI Voucher Bonus to your AI Balance`
+        );
+      } else {
+        toast.success(`Added ${formatRupiah(amount)} to your AI Balance`);
+      }
     } catch (err: any) {
       toast.error(err?.message || 'Failed to top up AI balance');
     } finally {
@@ -4886,8 +4968,65 @@ aider --model openai/glm-5.3
                 </div>
               </div>
 
+              <div>
+                <label className={cn('text-xs font-bold uppercase tracking-wider block mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-600')}>
+                  AI Voucher Code (Optional)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={aiVoucherInput}
+                    disabled={Boolean(appliedAiVoucher) || checkingAiVoucher}
+                    onChange={(e) => {
+                      setAiVoucherInput(e.target.value.toUpperCase());
+                      if (aiVoucherError) setAiVoucherError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !appliedAiVoucher) {
+                        e.preventDefault();
+                        handleApplyAiVoucher();
+                      }
+                    }}
+                    placeholder="Enter AI bonus voucher code..."
+                    className={cn(
+                      'flex-1 px-3.5 py-2 rounded-xl text-xs font-mono uppercase border outline-none focus:border-cyan-500 disabled:opacity-60',
+                      isDark ? 'bg-[#141418] border-white/[0.08] text-white placeholder:text-zinc-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400'
+                    )}
+                  />
+                  {appliedAiVoucher ? (
+                    <button
+                      type="button"
+                      onClick={handleRemoveAiVoucher}
+                      className={cn('px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors', isDark ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100')}
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={checkingAiVoucher || !aiVoucherInput.trim()}
+                      onClick={handleApplyAiVoucher}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/25 cursor-pointer disabled:opacity-50"
+                    >
+                      {checkingAiVoucher ? 'Checking...' : 'Apply'}
+                    </button>
+                  )}
+                </div>
+                {aiVoucherError && (
+                  <p className="mt-1.5 text-[11px] text-red-400 font-medium">{aiVoucherError}</p>
+                )}
+                {appliedAiVoucher && (
+                  <p className={cn('mt-1.5 text-[11px] font-medium', computeCurrentAiVoucherBonus(Number(customTopupAmount) || 0) > 0 ? 'text-emerald-400' : 'text-amber-400')}>
+                    {computeCurrentAiVoucherBonus(Number(customTopupAmount) || 0) > 0
+                      ? `${appliedAiVoucher.voucherCode} active • +${formatRupiah(computeCurrentAiVoucherBonus(Number(customTopupAmount) || 0))} extra AI Credit`
+                      : `Min. top-up ${formatRupiah(appliedAiVoucher.minTopupAmount)} required for ${appliedAiVoucher.voucherCode}`}
+                  </p>
+                )}
+              </div>
+
               {(() => {
                 const topupCredit = Number(customTopupAmount) || 0;
+                const voucherBonus = computeCurrentAiVoucherBonus(topupCredit);
                 const walletDeducted = topupCredit + topupFeeRp;
                 const totalRequiredBalance = lockedCommitment + walletDeducted;
                 const shortfall = Math.max(0, totalRequiredBalance - walletBalance);
@@ -4914,6 +5053,12 @@ aider --model openai/glm-5.3
                         <span className="text-zinc-400">AI Credit Top-Up:</span>
                         <span className={cn('font-mono', isDark ? 'text-zinc-200' : 'text-slate-800')}>{formatRupiah(topupCredit)}</span>
                       </div>
+                      {voucherBonus > 0 && appliedAiVoucher && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-emerald-400">AI Voucher Bonus ({appliedAiVoucher.voucherCode}):</span>
+                          <span className="font-mono font-bold text-emerald-400">+{formatRupiah(voucherBonus)}</span>
+                        </div>
+                      )}
                       {topupFeeRp > 0 && (
                         <div className="flex items-center justify-between">
                           <span className="text-zinc-400">Platform Admin Fee:</span>
@@ -4929,7 +5074,7 @@ aider --model openai/glm-5.3
                       <div className="flex items-center justify-between text-[11px] text-zinc-400">
                         <span>AI Balance After Top-Up</span>
                         <span className="font-mono text-emerald-400">
-                          {formatRupiah(aiBalance + topupCredit)}
+                          {formatRupiah(aiBalance + topupCredit + voucherBonus)}
                         </span>
                       </div>
                     </div>
