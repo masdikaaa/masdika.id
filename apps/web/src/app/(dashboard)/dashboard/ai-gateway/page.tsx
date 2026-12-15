@@ -419,8 +419,8 @@ export default function CustomerAiGatewayPage() {
     setTimeout(() => setCopiedReqId(null), 2000);
   };
 
-  const fetchData = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
+  const fetchData = async (isRefresh = false, silent = false) => {
+    if (isRefresh && !silent) setRefreshing(true);
     try {
       const res = await fetch('/api/user/ai-gateway', { cache: 'no-store' });
       const json = await res.json();
@@ -433,7 +433,7 @@ export default function CustomerAiGatewayPage() {
       setAiBalance(d.aiBalance ?? d.balance ?? 0);
       setTopupFeeRp(Number(d.topupFeeRp ?? 10000));
       setIsPeakNow(Boolean(d.isPeakNow));
-      if (d.autoTopup) {
+      if (!silent && d.autoTopup) {
         setAutoTopupEnabled(Boolean(d.autoTopup.enabled));
         setAutoTopupThreshold(String(d.autoTopup.threshold ?? 20000));
         setAutoTopupAmount(String(d.autoTopup.amount ?? 100000));
@@ -464,7 +464,7 @@ export default function CustomerAiGatewayPage() {
         }
       );
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load AI Gateway');
+      if (!silent) toast.error(err?.message || 'Failed to load AI Gateway');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -474,6 +474,24 @@ export default function CustomerAiGatewayPage() {
   useEffect(() => {
     setOrigin(window.location.origin);
     fetchData();
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchData(false, true);
+      }
+    }, 10000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchData(false, true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const handleCopy = (val: string, id: string, label = 'Copied to clipboard') => {

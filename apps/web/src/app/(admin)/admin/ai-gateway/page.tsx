@@ -243,18 +243,20 @@ export default function AdminAiGatewayPage() {
     );
   };
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (silent = false) => {
     try {
-      const res = await fetch('/api/admin/ai-gateway');
+      const res = await fetch('/api/admin/ai-gateway', { cache: 'no-store' });
       const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || 'Failed to load AI Gateway admin data');
 
-      setConfig((prev) => ({
-        ...prev,
-        ...data.config,
-        upstreamKey: '',
-        managementKey: '',
-      }));
+      if (!silent) {
+        setConfig((prev) => ({
+          ...prev,
+          ...data.config,
+          upstreamKey: '',
+          managementKey: '',
+        }));
+      }
       setModels(data.models || []);
       setImageModels(data.imageModels || []);
       setCustomers(data.customers || []);
@@ -275,14 +277,32 @@ export default function AdminAiGatewayPage() {
       setTopModelRankings(data.topModelRankings || []);
       setRecentLogs(data.recentLogs || []);
     } catch (err: any) {
-      showToast('error', err.message);
+      if (!silent) showToast('error', err.message);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchData();
+    fetchData(false);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchData(true);
+      }
+    }, 10000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchData(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [fetchData]);
 
   const handleSaveConfig = async (e: React.FormEvent) => {

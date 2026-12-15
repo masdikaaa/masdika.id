@@ -109,26 +109,44 @@ export default function PaygMonitorPage() {
     }
   };
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
-      const res = await fetch("/api/admin/payg-monitor");
+      const res = await fetch("/api/admin/payg-monitor", { cache: "no-store" });
       const data = await res.json();
       if (!data.error) {
-        setIntervalVal(data.interval);
+        if (!silent) setIntervalVal(data.interval);
         setCustomers(data.customers || []);
-      } else {
+      } else if (!silent) {
         toast.error(data.error);
       }
     } catch {
-      toast.error("Failed to load data");
+      if (!silent) toast.error("Failed to load data");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(false);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchData(true);
+      }
+    }, 15000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        fetchData(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   const handleSave = async () => {
@@ -493,7 +511,7 @@ export default function PaygMonitorPage() {
           </div>
           <button 
             type="button"
-            onClick={fetchData}
+            onClick={() => fetchData(false)}
             disabled={loading}
             className={cn("justify-center px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer whitespace-nowrap disabled:opacity-50", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
           >

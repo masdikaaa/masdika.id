@@ -87,12 +87,12 @@ export default function AdminDashboard() {
   const [recentMessages, setRecentMessages] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadDashboard = useCallback(async () => {
-    setRefreshing(true);
+  const loadDashboard = useCallback(async (silent = false) => {
+    if (!silent) setRefreshing(true);
     try {
       const [dashRes, msgRes] = await Promise.all([
-        fetch("/api/admin/dashboard"),
-        fetch("/api/admin/messages?limit=5"),
+        fetch("/api/admin/dashboard", { cache: "no-store" }),
+        fetch("/api/admin/messages?limit=5", { cache: "no-store" }),
       ]);
       const dashData = await dashRes.json();
       if (!dashData.error) {
@@ -110,14 +110,32 @@ export default function AdminDashboard() {
         setRecentMessages(msgData);
       }
     } catch {
-      toast.error("Failed to load dashboard stats");
+      if (!silent) toast.error("Failed to load dashboard stats");
     } finally {
-      setRefreshing(false);
+      if (!silent) setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDashboard();
+    loadDashboard(false);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadDashboard(true);
+      }
+    }, 15000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        loadDashboard(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [loadDashboard]);
 
   const totalActiveServices =
@@ -209,7 +227,7 @@ export default function AdminDashboard() {
           </Link>
           <button
             type="button"
-            onClick={loadDashboard}
+            onClick={() => loadDashboard(false)}
             disabled={refreshing}
             className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-sm disabled:opacity-50"
           >
