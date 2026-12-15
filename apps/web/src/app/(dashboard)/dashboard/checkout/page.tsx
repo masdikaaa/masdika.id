@@ -22,7 +22,7 @@ import VpsCheckoutFlow from "@/components/VpsCheckoutFlow";
 import DatabaseCheckoutFlow from "@/components/DatabaseCheckoutFlow";
 import AppCheckoutFlow from "@/components/AppCheckoutFlow";
 import { ServiceVoucherInput, type AppliedServiceVoucher } from "@/components/checkout/ServiceVoucherInput";
-import { EnterpriseInfraBanner, EnterpriseInfraSidebarCard } from "@/components/EnterpriseInfraBadges";
+import { EnterpriseInfraSidebarCard } from "@/components/EnterpriseInfraBadges";
 
 function Pager({
   page,
@@ -388,10 +388,6 @@ function CheckoutContent() {
         </div>
       </motion.div>
 
-      {/* Compact Architectural Hardware Specification Strip */}
-      <motion.div variants={itemVariants} className="w-full max-w-full min-w-0">
-        <EnterpriseInfraBanner />
-      </motion.div>
 
       <div className="space-y-6 w-full max-w-full min-w-0">
         {/* Service & Architecture Selector */}

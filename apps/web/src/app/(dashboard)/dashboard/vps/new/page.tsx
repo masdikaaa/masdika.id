@@ -7,7 +7,6 @@ import { ChevronLeft, MapPin, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/ThemeProvider";
 import VpsCheckoutFlow from "@/components/VpsCheckoutFlow";
-import { EnterpriseInfraBanner } from "@/components/EnterpriseInfraBadges";
 
 function NewVpsContent() {
   const { theme } = useTheme();
@@ -74,8 +73,6 @@ function NewVpsContent() {
           </span>
         </div>
       </div>
-
-      <EnterpriseInfraBanner />
 
       <VpsCheckoutFlow
         serviceType={initialServiceType}
