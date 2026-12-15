@@ -3204,22 +3204,33 @@ export default function NatVpsDetailPage() {
                 Cancel
               </button>
               <button
-                onClick={async () => {
+                onClick={() => {
                   if (reinstallPassword.length > 0 && (reinstallPassword.length < 8 || reinstallPassword.length > 64)) {
                     toast.error("Password must be between 8 and 64 characters");
                     return;
                   }
+                  const selectedOs = (vps?.osTemplates || []).find((o: any) => o.id === reinstallOsId);
+                  const osLabel = selectedOs?.label || reinstallOsId;
                   const pwdToSend = reinstallPassword;
-                  setShowReinstallModal(false);
-                  setReinstallPassword("");
-                  await runAction(
-                    "reinstall",
-                    {
-                      osId: reinstallOsId,
-                      ...(pwdToSend ? { password: pwdToSend } : { resetPassword: true }),
+                  setConfirmModal({
+                    open: true,
+                    title: "Confirm OS Reinstall",
+                    message: `Are you sure you want to reinstall "${vps.name}" with ${osLabel}? The container root OS and system packages will be replaced, and your root password will be reset.`,
+                    variant: "danger",
+                    confirmText: "Yes, Reinstall OS",
+                    onConfirm: async () => {
+                      setShowReinstallModal(false);
+                      setReinstallPassword("");
+                      await runAction(
+                        "reinstall",
+                        {
+                          osId: reinstallOsId,
+                          ...(pwdToSend ? { password: pwdToSend } : { resetPassword: true }),
+                        },
+                        "OS reinstall started. Provisioning new container..."
+                      );
                     },
-                    "OS reinstall started. Provisioning new container..."
-                  );
+                  });
                 }}
                 disabled={!!actionLoading || !reinstallOsId}
                 className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
