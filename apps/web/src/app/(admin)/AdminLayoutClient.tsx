@@ -279,7 +279,7 @@ export default function AdminLayout({
         <div className="p-3.5 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
           {GROUPED_SIDEBAR_LINKS.map(([groupName, links]) => (
             <div key={groupName}>
-              <h3 className={cn("px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-400")}>{groupName}</h3>
+              <h3 className={cn("px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-500")}>{groupName}</h3>
               <div className="space-y-0.5">
                 {links.map((link) => {
                   const isActive = activePathname === link.href;
@@ -305,7 +305,7 @@ export default function AdminLayout({
                           className="absolute inset-0 rounded-xl bg-cyan-400 shadow-2xs pointer-events-none"
                         />
                       )}
-                      <link.icon className={cn("relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:scale-105", isActive ? "text-slate-950" : (isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-400 group-hover:text-cyan-600"))} />
+                      <link.icon className={cn("relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:scale-105", isActive ? "text-slate-950" : (isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-600 group-hover:text-cyan-700"))} />
                       <span className="relative z-10 truncate">{link.name}</span>
                     </Link>
                   );
@@ -379,7 +379,7 @@ export default function AdminLayout({
             </button>
 
             <div className="hidden md:flex items-center max-w-xs lg:max-w-sm w-full relative z-50">
-              <Search className={cn("w-4 h-4 absolute left-3.5 z-10 pointer-events-none", isDark ? "text-zinc-500" : "text-slate-400")} />
+              <Search className={cn("w-4 h-4 absolute left-3.5 z-10 pointer-events-none", isDark ? "text-zinc-500" : "text-slate-500")} />
               <input
                 type="text"
                 placeholder="Search admin menus..."
