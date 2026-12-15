@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
   githubAuthUrl.searchParams.set("client_id", clientId);
   githubAuthUrl.searchParams.set("redirect_uri", redirectUri);
   githubAuthUrl.searchParams.set("scope", "repo read:user");
+  githubAuthUrl.searchParams.set("prompt", "select_account");
   githubAuthUrl.searchParams.set("state", state);
 
   return NextResponse.redirect(githubAuthUrl.toString());

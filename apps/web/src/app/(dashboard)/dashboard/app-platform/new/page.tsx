@@ -535,7 +535,9 @@ export default function NewAppPlatformPage() {
   const [ghPatInput, setGhPatInput] = useState("");
   const [showGhPatBox, setShowGhPatBox] = useState(false);
   const [ghLoading, setGhLoading] = useState(false);
-  const [refreshingRepos, setRefreshingRepos] = useState(false);
+  const [repoSearch, setRepoSearch] = useState("");
+  const [repoPage, setRepoPage] = useState(1);
+  const REPOS_PER_PAGE = 6;
 
   // Advanced PaaS Options (Health Check, Persistent Volume, Cache, PR Previews)
   const [healthCheckPath, setHealthCheckPath] = useState("");
@@ -1615,82 +1617,149 @@ export default function NewAppPlatformPage() {
                 )}
 
                 {ghConnected && (
-                  ghRepos.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                            Select Repository ({ghRepos.length})
-                          </label>
-                          <button
-                            type="button"
-                            disabled={refreshingRepos}
-                            onClick={async () => {
-                              setRefreshingRepos(true);
-                              try {
-                                const res = await fetch("/api/user/app-platform/github");
-                                const json = await res.json();
-                                if (json.success) {
-                                  setGhRepos(Array.isArray(json.repos) ? json.repos : []);
-                                }
-                              } finally {
-                                setRefreshingRepos(false);
-                              }
-                            }}
-                            className="text-[10px] font-semibold text-cyan-400 hover:underline cursor-pointer disabled:opacity-50"
-                          >
-                            {refreshingRepos ? "Refreshing..." : "Refresh"}
-                          </button>
-                        </div>
-                        <Select
-                          value={selectedGhRepo}
-                          onChange={(val) => {
-                            setSelectedGhRepo(String(val));
-                            handleSelectGithubRepo(String(val));
-                          }}
-                          placeholder="-- Choose a repository --"
-                          options={ghRepos.map((r) => ({
-                            value: r.fullName,
-                            label: `${r.fullName} (${r.private ? "Private" : "Public"})${r.language ? ` • ${r.language}` : ""}`,
-                          }))}
-                        />
-                      </div>
+                  ghRepos.length > 0 ? (() => {
+                    const q = repoSearch.trim().toLowerCase();
+                    const filteredRepos = q
+                      ? ghRepos.filter(
+                          (r) =>
+                            String(r.fullName || "").toLowerCase().includes(q) ||
+                            String(r.language || "").toLowerCase().includes(q)
+                        )
+                      : ghRepos;
+                    const totalRepoPages = Math.max(1, Math.ceil(filteredRepos.length / REPOS_PER_PAGE));
+                    const safeRepoPage = Math.min(repoPage, totalRepoPages);
+                    const paginatedRepos = filteredRepos.slice(
+                      (safeRepoPage - 1) * REPOS_PER_PAGE,
+                      safeRepoPage * REPOS_PER_PAGE
+                    );
 
-                      {ghBranches.length > 0 && (
-                        <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                            Select Branch
+                    return (
+                      <div className="space-y-3 pt-1">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            Select Repository ({filteredRepos.length}
+                            {q ? ` of ${ghRepos.length}` : ""})
                           </label>
-                          <Select
-                            value={branch}
-                            onChange={(val) => setBranch(String(val))}
-                            options={ghBranches.map((b) => ({ value: b, label: b }))}
-                          />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={repoSearch}
+                              onChange={(e) => {
+                                setRepoSearch(e.target.value);
+                                setRepoPage(1);
+                              }}
+                              placeholder="Search repository..."
+                              className={cn(
+                                "px-2.5 py-1 rounded-lg text-xs border outline-none focus:border-cyan-400 w-44 sm:w-52",
+                                isDark
+                                  ? "bg-[#09090b] border-white/10 text-white placeholder:text-zinc-500"
+                                  : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
+                              )}
+                            />
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className={cn("flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-xs", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
-                      <span>No repositories found in your connected Git account. Create one on GitHub/GitLab or paste a repository URL below.</span>
-                      <button
-                        type="button"
-                        disabled={refreshingRepos}
-                        onClick={async () => {
-                          setRefreshingRepos(true);
-                          try {
-                            const res = await fetch("/api/user/app-platform/github");
-                            const json = await res.json();
-                            if (json.success) {
-                              setGhRepos(Array.isArray(json.repos) ? json.repos : []);
-                            }
-                          } finally {
-                            setRefreshingRepos(false);
-                          }
-                        }}
-                        className="px-3 py-1 rounded-lg text-[11px] font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer shrink-0 disabled:opacity-50"
-                      >
-                        {refreshingRepos ? "Refreshing..." : "Refresh"}
-                      </button>
+
+                        {paginatedRepos.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {paginatedRepos.map((r) => {
+                              const isPicked = selectedGhRepo === r.fullName;
+                              return (
+                                <button
+                                  key={r.id || r.fullName}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedGhRepo(r.fullName);
+                                    handleSelectGithubRepo(r.fullName);
+                                  }}
+                                  className={cn(
+                                    "flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer",
+                                    isPicked
+                                      ? "bg-cyan-400/15 border-cyan-400 ring-1 ring-cyan-400/40"
+                                      : isDark
+                                      ? "bg-[#09090b] border-white/[0.08] hover:border-cyan-500/40"
+                                      : "bg-white border-slate-200 hover:border-cyan-400"
+                                  )}
+                                >
+                                  <div className="min-w-0">
+                                    <div className={cn("text-xs font-bold truncate", isPicked ? "text-cyan-400" : isDark ? "text-white" : "text-slate-900")}>
+                                      {r.fullName}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-zinc-400">
+                                      <span className="uppercase font-semibold">{r.provider || "git"}</span>
+                                      <span>•</span>
+                                      <span>{r.private ? "Private" : "Public"}</span>
+                                      {r.language && (
+                                        <>
+                                          <span>•</span>
+                                          <span className="truncate">{r.language}</span>
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {isPicked && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400 text-slate-950 shrink-0">
+                                      Selected
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className={cn("px-3.5 py-2.5 rounded-xl border text-xs", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
+                            No repositories match &ldquo;{repoSearch}&rdquo;.
+                          </div>
+                        )}
+
+                        {totalRepoPages > 1 && (
+                          <div className="flex items-center justify-between pt-1">
+                            <span className="text-[11px] text-zinc-400">
+                              Page {safeRepoPage} of {totalRepoPages}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={safeRepoPage <= 1}
+                                onClick={() => setRepoPage((p) => Math.max(1, p - 1))}
+                                className={cn(
+                                  "px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                                  isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-100"
+                                )}
+                              >
+                                Prev
+                              </button>
+                              <button
+                                type="button"
+                                disabled={safeRepoPage >= totalRepoPages}
+                                onClick={() => setRepoPage((p) => Math.min(totalRepoPages, p + 1))}
+                                className={cn(
+                                  "px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                                  isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-100"
+                                )}
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {ghBranches.length > 0 && (
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                              Select Branch
+                            </label>
+                            <Select
+                              value={branch}
+                              onChange={(val) => setBranch(String(val))}
+                              options={ghBranches.map((b) => ({ value: b, label: b }))}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })() : (
+                    <div className={cn("px-3.5 py-2.5 rounded-xl border text-xs", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
+                      No repositories found in your connected Git account. Create one on GitHub/GitLab or paste a repository URL below.
                     </div>
                   )
                 )}
@@ -2211,30 +2280,30 @@ export default function NewAppPlatformPage() {
             {/* Advanced Production Options (Collapsible so main flow stays clean) */}
             <div
               className={cn(
-                "rounded-xl border transition-all",
+                "rounded-xl border transition-colors",
                 isDark ? "bg-black/20 border-white/[0.06]" : "bg-slate-50/70 border-slate-200"
               )}
             >
               <button
                 type="button"
                 onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                className="w-full p-4 flex items-center justify-between text-left cursor-pointer"
+                className="w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
               >
-                <div>
-                  <span className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-300" : "text-slate-700")}>
+                <div className="min-w-0">
+                  <span className={cn("text-xs font-bold uppercase tracking-wider block", isDark ? "text-zinc-300" : "text-slate-700")}>
                     Advanced Production Options (Optional)
                   </span>
                   <p className="text-[11px] text-zinc-500 mt-0.5">
                     Health check probe, persistent disk mount, Docker build cache, and PR preview deployments.
                   </p>
                 </div>
-                <span className="text-xs font-bold text-cyan-400 shrink-0 ml-2">
+                <span className="text-xs font-bold text-cyan-400 shrink-0 min-w-[88px] text-right">
                   {showAdvancedOptions ? "Hide ▲" : "Configure ▼"}
                 </span>
               </button>
 
               {showAdvancedOptions && (
-                <div className="px-4 pb-4 pt-2 border-t border-white/[0.06] space-y-4">
+                <div className={cn("px-4 pb-4 pt-3 border-t space-y-4", isDark ? "border-white/[0.06]" : "border-slate-200")}>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">

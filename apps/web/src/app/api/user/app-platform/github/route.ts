@@ -119,7 +119,7 @@ export async function GET(req: NextRequest) {
     await Promise.all([
       githubToken
         ? fetch(
-            "https://api.github.com/user/repos?sort=pushed&per_page=50&affiliation=owner,collaborator,organization_member",
+            "https://api.github.com/user/repos?sort=pushed&per_page=100&affiliation=owner,collaborator,organization_member",
             {
               headers: {
                 Authorization: `Bearer ${githubToken}`,
@@ -150,7 +150,7 @@ export async function GET(req: NextRequest) {
             .catch(() => {})
         : Promise.resolve(),
       gitlabAccount
-        ? fetch("https://gitlab.com/api/v4/projects?membership=true&order_by=last_activity_at&per_page=50", {
+        ? fetch("https://gitlab.com/api/v4/projects?membership=true&order_by=last_activity_at&per_page=100", {
             headers: getGitLabHeaders(gitlabAccount.token, gitlabAccount.isOAuth),
             signal: AbortSignal.timeout(8000),
           })
@@ -366,6 +366,33 @@ export async function DELETE(req: NextRequest) {
     const userId = authResult.user!.id;
 
     if (!provider || provider === "github" || provider === "bitbucket") {
+      const existingUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { githubAccessToken: true },
+      });
+      if (existingUser?.githubAccessToken) {
+        let rawToken = existingUser.githubAccessToken;
+        try {
+          rawToken = decryptDeterministic(rawToken) || rawToken;
+        } catch {}
+        const ghClientId = process.env.GITHUB_CLIENT_ID;
+        const ghClientSecret = process.env.GITHUB_CLIENT_SECRET;
+        if (rawToken && !rawToken.startsWith("gitlab:") && !rawToken.startsWith("bitbucket:") && ghClientId && ghClientSecret) {
+          const basic = Buffer.from(`${ghClientId}:${ghClientSecret}`).toString("base64");
+          await fetch(`https://api.github.com/applications/${ghClientId}/grant`, {
+            method: "DELETE",
+            headers: {
+              Authorization: `Basic ${basic}`,
+              Accept: "application/vnd.github.v3+json",
+              "Content-Type": "application/json",
+              "User-Agent": "Masdika-Cloud-AppPlatform/1.0",
+            },
+            body: JSON.stringify({ access_token: rawToken }),
+            signal: AbortSignal.timeout(3000),
+          }).catch(() => {});
+        }
+      }
+
       await prisma.user.update({
         where: { id: userId },
         data: {
@@ -376,6 +403,21 @@ export async function DELETE(req: NextRequest) {
     }
 
     if (!provider || provider === "gitlab") {
+      const existingGl = await getGitLabAccount(userId);
+      const glClientId = process.env.GITLAB_CLIENT_ID;
+      const glClientSecret = process.env.GITLAB_CLIENT_SECRET;
+      if (existingGl?.token && existingGl.isOAuth && glClientId && glClientSecret) {
+        await fetch("https://gitlab.com/oauth/revoke", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_id: glClientId,
+            client_secret: glClientSecret,
+            token: existingGl.token,
+          }),
+          signal: AbortSignal.timeout(3000),
+        }).catch(() => {});
+      }
       await clearGitLabAccount(userId);
     }
 

@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
   gitlabAuthUrl.searchParams.set("redirect_uri", redirectUri);
   gitlabAuthUrl.searchParams.set("response_type", "code");
   gitlabAuthUrl.searchParams.set("scope", "read_api read_user read_repository");
+  gitlabAuthUrl.searchParams.set("prompt", "login");
   gitlabAuthUrl.searchParams.set("state", state);
 
   return NextResponse.redirect(gitlabAuthUrl.toString());
