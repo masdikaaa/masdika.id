@@ -32,6 +32,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+import { SiGithub, SiGitlab } from "react-icons/si";
 import {
   SiNodedotjs,
   SiPython,
@@ -517,6 +518,14 @@ export default function NewAppPlatformPage() {
   const [ghConnected, setGhConnected] = useState(false);
   const [ghProvider, setGhProvider] = useState<string | null>(null);
   const [ghOauthConfigured, setGhOauthConfigured] = useState(false);
+  const [glOauthConfigured, setGlOauthConfigured] = useState(false);
+  const [gitAccounts, setGitAccounts] = useState<{
+    github: { connected: boolean; username: string | null };
+    gitlab: { connected: boolean; username: string | null };
+  }>({
+    github: { connected: false, username: null },
+    gitlab: { connected: false, username: null },
+  });
   const [ghUsername, setGhUsername] = useState<string | null>(null);
   const [ghRepos, setGhRepos] = useState<any[]>([]);
   const [ghBranches, setGhBranches] = useState<string[]>([]);
@@ -584,18 +593,57 @@ export default function NewAppPlatformPage() {
       })
       .catch(() => {});
 
-    // Fetch GitHub Connection & Repositories
-    fetch("/api/user/app-platform/github")
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success) {
-          setGhConnected(Boolean(json.connected));
-          setGhOauthConfigured(Boolean(json.oauthConfigured));
-          setGhUsername(json.githubUsername || null);
-          setGhRepos(Array.isArray(json.repos) ? json.repos : []);
-        }
-      })
-      .catch(() => {});
+    // Fetch GitHub & GitLab Connections & Repositories
+    const refreshGitConnections = () => {
+      fetch("/api/user/app-platform/github")
+        .then((res) => res.json())
+        .then((json) => {
+          if (json.success) {
+            setGhConnected(Boolean(json.connected));
+            setGhProvider(json.provider || null);
+            setGhOauthConfigured(Boolean(json.oauthConfigured));
+            setGlOauthConfigured(Boolean(json.gitlabOauthConfigured));
+            setGhUsername(json.githubUsername || null);
+            if (json.accounts) {
+              setGitAccounts({
+                github: {
+                  connected: Boolean(json.accounts.github?.connected),
+                  username: json.accounts.github?.username || null,
+                },
+                gitlab: {
+                  connected: Boolean(json.accounts.gitlab?.connected),
+                  username: json.accounts.gitlab?.username || null,
+                },
+              });
+            }
+            setGhRepos(Array.isArray(json.repos) ? json.repos : []);
+          }
+        })
+        .catch(() => {});
+    };
+    refreshGitConnections();
+
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("github_connected") === "1") toast.success("GitHub account connected!");
+      if (sp.get("gitlab_connected") === "1") toast.success("GitLab account connected!");
+      const ghErr = sp.get("github_error");
+      const glErr = sp.get("gitlab_error");
+      if (ghErr === "oauth_not_configured") {
+        toast.info("GitHub OAuth is not configured on the server yet. You can connect using a Personal Access Token (PAT) below.");
+        setGhPatProvider("github");
+        setShowGhPatBox(true);
+      } else if (ghErr) {
+        toast.error(`GitHub connection failed (${ghErr})`);
+      }
+      if (glErr === "oauth_not_configured") {
+        toast.info("GitLab OAuth is not configured on the server yet. You can connect using a Personal Access Token (PAT) below.");
+        setGhPatProvider("gitlab");
+        setShowGhPatBox(true);
+      } else if (glErr) {
+        toast.error(`GitLab connection failed (${glErr})`);
+      }
+    }
 
     // Fetch user balance and active monthly commitment
     fetch("/api/user/billing")
@@ -763,6 +811,18 @@ export default function NewAppPlatformPage() {
           setGhConnected(Boolean(listJson.connected));
           setGhProvider(listJson.provider || json.provider || null);
           setGhUsername(listJson.githubUsername || null);
+          if (listJson.accounts) {
+            setGitAccounts({
+              github: {
+                connected: Boolean(listJson.accounts.github?.connected),
+                username: listJson.accounts.github?.username || null,
+              },
+              gitlab: {
+                connected: Boolean(listJson.accounts.gitlab?.connected),
+                username: listJson.accounts.gitlab?.username || null,
+              },
+            });
+          }
           setGhRepos(Array.isArray(listJson.repos) ? listJson.repos : []);
         }
       } else {
@@ -775,15 +835,38 @@ export default function NewAppPlatformPage() {
     }
   };
 
-  const handleDisconnectGithub = async () => {
-    await fetch("/api/user/app-platform/github", { method: "DELETE" });
-    setGhConnected(false);
-    setGhProvider(null);
-    setGhUsername(null);
-    setGhRepos([]);
+  const handleDisconnectGithub = async (targetProvider?: "github" | "gitlab") => {
+    const query = targetProvider ? `?provider=${targetProvider}` : "";
+    await fetch(`/api/user/app-platform/github${query}`, { method: "DELETE" });
+    const listRes = await fetch("/api/user/app-platform/github");
+    const listJson = await listRes.json().catch(() => null);
+    if (listJson?.success) {
+      setGhConnected(Boolean(listJson.connected));
+      setGhProvider(listJson.provider || null);
+      setGhUsername(listJson.githubUsername || null);
+      if (listJson.accounts) {
+        setGitAccounts({
+          github: {
+            connected: Boolean(listJson.accounts.github?.connected),
+            username: listJson.accounts.github?.username || null,
+          },
+          gitlab: {
+            connected: Boolean(listJson.accounts.gitlab?.connected),
+            username: listJson.accounts.gitlab?.username || null,
+          },
+        });
+      }
+      setGhRepos(Array.isArray(listJson.repos) ? listJson.repos : []);
+    } else {
+      setGhConnected(false);
+      setGhProvider(null);
+      setGhUsername(null);
+      setGitAccounts({ github: { connected: false, username: null }, gitlab: { connected: false, username: null } });
+      setGhRepos([]);
+    }
     setGhBranches([]);
     setBranchPage(1);
-    toast.success("Git account disconnected");
+    toast.success(targetProvider ? `${targetProvider === "gitlab" ? "GitLab" : "GitHub"} account disconnected` : "Git account disconnected");
   };
 
   const handleSelectGithubRepo = async (fullName: string) => {
@@ -797,7 +880,8 @@ export default function NewAppPlatformPage() {
       setSubdomain(generateAutoSubdomain(repoObj.name));
     }
     // Fetch branches for dropdown
-    fetch(`/api/user/app-platform/github?repo=${encodeURIComponent(fullName)}`)
+    const providerQuery = repoObj.provider ? `&provider=${encodeURIComponent(repoObj.provider)}` : "";
+    fetch(`/api/user/app-platform/github?repo=${encodeURIComponent(fullName)}${providerQuery}`)
       .then((res) => res.json())
       .then((j) => {
         if (j.success && Array.isArray(j.branches)) {
@@ -1356,59 +1440,148 @@ export default function NewAppPlatformPage() {
                   isDark ? "bg-black/30 border-white/[0.08]" : "bg-slate-50 border-slate-200"
                 )}
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <GitBranch className="w-4 h-4 text-cyan-400" />
                       <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        Git Provider Integration (GitHub / GitLab / Bitbucket)
+                        Git Accounts
                       </span>
-                      {ghConnected && ghUsername && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                          @{ghUsername}
-                        </span>
-                      )}
+                      <span className={cn("text-[11px] hidden sm:inline", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        • Connect GitHub or GitLab to pick repositories directly
+                      </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500 mt-0.5">
-                      Connect GitHub or GitLab to pick from a dropdown, or paste any Git HTTPS URL below.
-                    </p>
+                    <span className={cn("text-[11px] font-semibold shrink-0", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      {(gitAccounts.github.connected ? 1 : 0) + (gitAccounts.gitlab.connected ? 1 : 0)} of 2 connected
+                    </span>
                   </div>
 
-                  {!ghConnected ? (
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {ghOauthConfigured && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {/* GitHub Card */}
+                    <div
+                      className={cn(
+                        "flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border",
+                        gitAccounts.github.connected
+                          ? isDark
+                            ? "bg-emerald-500/[0.06] border-emerald-500/30"
+                            : "bg-emerald-50/70 border-emerald-200"
+                          : isDark
+                          ? "bg-[#09090b] border-white/[0.08]"
+                          : "bg-white border-slate-200"
+                      )}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={cn("w-9 h-9 rounded-full flex items-center justify-center shrink-0", isDark ? "bg-white/10 text-white" : "bg-slate-900 text-white")}>
+                          <SiGithub className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>GitHub</span>
+                            <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>github.com</span>
+                          </div>
+                          <p className={cn("text-[11px] truncate", gitAccounts.github.connected ? "text-emerald-500 font-semibold" : isDark ? "text-zinc-400" : "text-slate-500")}>
+                            {gitAccounts.github.connected ? `Connected as @${gitAccounts.github.username || "github-user"}` : "Not connected"}
+                          </p>
+                        </div>
+                      </div>
+                      {gitAccounts.github.connected ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDisconnectGithub("github")}
+                          className="px-3 py-1.5 rounded-full text-[11px] font-bold border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                        >
+                          Disconnect
+                        </button>
+                      ) : ghOauthConfigured ? (
                         <a
                           href="/api/auth/github/login?returnTo=/dashboard/app-platform/new"
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-950 hover:bg-zinc-200 transition-colors cursor-pointer"
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
                         >
-                          Connect via OAuth
+                          Connect
                         </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGhPatProvider("github");
+                            setShowGhPatBox(true);
+                          }}
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                        >
+                          Connect
+                        </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setShowGhPatBox(!showGhPatBox)}
-                        className={cn(
-                          "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer",
-                          isDark
-                            ? "bg-white/5 border-white/10 text-zinc-300 hover:text-white"
-                            : "bg-white border-slate-200 text-slate-700"
-                        )}
-                      >
-                        {showGhPatBox ? "Cancel" : "Connect Git Account"}
-                      </button>
                     </div>
-                  ) : (
+
+                    {/* GitLab Card */}
+                    <div
+                      className={cn(
+                        "flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border",
+                        gitAccounts.gitlab.connected
+                          ? isDark
+                            ? "bg-emerald-500/[0.06] border-emerald-500/30"
+                            : "bg-emerald-50/70 border-emerald-200"
+                          : isDark
+                          ? "bg-[#09090b] border-white/[0.08]"
+                          : "bg-white border-slate-200"
+                      )}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-[#FC6D26]/15 border border-[#FC6D26]/30 text-[#FC6D26] flex items-center justify-center shrink-0">
+                          <SiGitlab className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>GitLab</span>
+                            <span className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>gitlab.com</span>
+                          </div>
+                          <p className={cn("text-[11px] truncate", gitAccounts.gitlab.connected ? "text-emerald-500 font-semibold" : isDark ? "text-zinc-400" : "text-slate-500")}>
+                            {gitAccounts.gitlab.connected ? `Connected as @${gitAccounts.gitlab.username || "gitlab-user"}` : "Not connected"}
+                          </p>
+                        </div>
+                      </div>
+                      {gitAccounts.gitlab.connected ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDisconnectGithub("gitlab")}
+                          className="px-3 py-1.5 rounded-full text-[11px] font-bold border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                        >
+                          Disconnect
+                        </button>
+                      ) : glOauthConfigured ? (
+                        <a
+                          href="/api/auth/gitlab/login?returnTo=/dashboard/app-platform/new"
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                        >
+                          Connect
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGhPatProvider("gitlab");
+                            setShowGhPatBox(true);
+                          }}
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                        >
+                          Connect
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={handleDisconnectGithub}
-                      className="text-[11px] font-semibold text-rose-400 hover:underline cursor-pointer shrink-0"
+                      onClick={() => setShowGhPatBox((v) => !v)}
+                      className={cn("text-[11px] font-semibold hover:underline cursor-pointer", isDark ? "text-cyan-400" : "text-cyan-700")}
                     >
-                      Disconnect
+                      {showGhPatBox ? "Hide Personal Access Token (PAT) form" : "Or connect via Personal Access Token (GitHub / GitLab / Bitbucket)"}
                     </button>
-                  )}
+                  </div>
                 </div>
 
-                {showGhPatBox && !ghConnected && (
+                {showGhPatBox && (
                   <div className="flex flex-col sm:flex-row gap-2 pt-1">
                     <div className="sm:w-36 shrink-0">
                       <Select
