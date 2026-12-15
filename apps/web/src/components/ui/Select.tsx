@@ -112,10 +112,10 @@ export function Select({
         <motion.div
           ref={menuRef}
           style={menuStyle}
-          initial={{ opacity: 0, y: effectiveDirection === "up" ? 10 : -10, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: effectiveDirection === "up" ? 10 : -10, scale: 0.95 }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.1, ease: "easeOut" }}
           className={cn(
             "z-[9999] rounded-xl shadow-2xl overflow-hidden border",
             isDark ? "bg-[#0c0c0e] border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.8)]" : "bg-white border-slate-200/90 shadow-xl"
@@ -137,7 +137,7 @@ export function Select({
                     }
                   }}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-lg text-left transition-all cursor-pointer",
+                    "w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-lg text-left transition-colors cursor-pointer",
                     opt.disabled
                       ? (isDark ? "opacity-50 cursor-not-allowed text-zinc-600" : "opacity-50 cursor-not-allowed text-slate-400")
                       : (value === opt.value
@@ -166,7 +166,11 @@ export function Select({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={() => {
+          if (disabled) return;
+          if (!isOpen) updatePosition();
+          setIsOpen(!isOpen);
+        }}
         className={cn(
           "w-full h-10 flex items-center justify-between border rounded-xl px-3.5 py-0 text-sm text-left focus:outline-none transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
           isDark
