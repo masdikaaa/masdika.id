@@ -286,11 +286,27 @@ export default function AdminAiGatewayPage() {
   useEffect(() => {
     fetchData(false);
 
-    const timer = window.setInterval(() => {
+    let debounceTimer: number | null = null;
+    const scheduleSilentRefresh = () => {
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          fetchData(true);
+        }
+      }, 250);
+    };
+
+    let es: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      es = new EventSource('/api/admin/monitoring/stream?topic=ai');
+      es.addEventListener('update', scheduleSilentRefresh);
+    }
+
+    const fallbackTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchData(true);
       }
-    }, 10000);
+    }, 30000);
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -300,7 +316,9 @@ export default function AdminAiGatewayPage() {
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      window.clearInterval(timer);
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      if (es) es.close();
+      window.clearInterval(fallbackTimer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [fetchData]);

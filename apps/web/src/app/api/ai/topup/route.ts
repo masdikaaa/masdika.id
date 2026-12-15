@@ -226,6 +226,8 @@ export async function POST(req: NextRequest) {
       },
     };
     await clearAiInsufficientBalanceNotice(user.id).catch(() => {});
+    const { emitAiUsageEvent } = await import('@/lib/realtime-events');
+    emitAiUsageEvent(user.id);
     await idem.complete(200, okBody);
     return NextResponse.json(okBody, { status: 200, headers: AI_MGMT_CORS_HEADERS });
   } catch (err) {

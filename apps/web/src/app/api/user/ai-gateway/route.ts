@@ -515,6 +515,8 @@ export async function POST(req: NextRequest) {
       const voucherBonus = result.redeemedAiVoucher?.bonusAmount ?? 0;
 
       await clearAiInsufficientBalanceNotice(user.id).catch(() => {});
+      const { emitAiUsageEvent } = await import('@/lib/realtime-events');
+      emitAiUsageEvent(user.id);
 
       sendAiBalanceTopupEmail({
         userId: user.id,

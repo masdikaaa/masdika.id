@@ -7,6 +7,7 @@ import { getUserServicesCommitment } from './billing-commitment';
 import { redis } from './redis';
 import { sendAiInsufficientBalanceEmail, sendAiBalanceTopupEmail, sendAdminNewOrderEmail } from './email';
 import { circuitBreakerRegistry } from './circuit-breaker';
+import { emitAiUsageEvent } from './realtime-events';
 
 // Enterprise Circuit Breaker for Upstream AI Provider (protects our gateway during upstream outages)
 export const aiUpstreamCircuitBreaker = circuitBreakerRegistry.getOrCreate('ai_upstream_provider', {
@@ -1276,4 +1277,6 @@ export async function recordAiUsageAndCharge(params: {
   if (params.costRp > 0) {
     await tryAutoTopupAiBalance(params.userId).catch(() => {});
   }
+
+  emitAiUsageEvent(params.userId);
 }

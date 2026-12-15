@@ -119,6 +119,22 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadDashboard(false);
 
+    let debounceTimer: number | null = null;
+    const scheduleSilentRefresh = () => {
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        if (document.visibilityState === "visible") {
+          loadDashboard(true);
+        }
+      }, 250);
+    };
+
+    let es: EventSource | null = null;
+    if (typeof EventSource !== "undefined") {
+      es = new EventSource("/api/admin/monitoring/stream?topic=dashboard");
+      es.addEventListener("update", scheduleSilentRefresh);
+    }
+
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         loadDashboard(true);
@@ -133,6 +149,8 @@ export default function AdminDashboard() {
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      if (es) es.close();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
