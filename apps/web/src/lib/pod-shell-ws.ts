@@ -241,7 +241,7 @@ export async function handlePodShellUpgrade(req: any, socket: any, head: any): P
           [
             "sh",
             "-c",
-            "export TERM=xterm-256color; if command -v bash >/dev/null 2>&1; then exec bash -il; else exec sh -i; fi",
+            "export TERM=xterm-256color HOME=\"${HOME:-/root}\" USER=\"${USER:-root}\" SHELL=\"$(command -v bash || command -v sh || echo /bin/sh)\"; cd \"$HOME\" 2>/dev/null || true; if command -v bash >/dev/null 2>&1; then exec bash -i; else exec sh -i; fi",
           ],
           stdoutStream,
           null,
