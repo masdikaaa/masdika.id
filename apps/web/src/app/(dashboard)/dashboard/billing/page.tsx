@@ -2,7 +2,7 @@
 
 import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
-import { Receipt, Globe, Clock, CheckCircle, CheckCircle2, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter, AppWindow, Mail, Send, Lock, ShieldCheck } from "lucide-react";
+import { Receipt, Globe, Clock, CheckCircle, CheckCircle2, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter, AppWindow, Mail, Send, Lock, ShieldCheck, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah, getCycleText } from "@/lib/billing";
 import { AnimatedBalance } from "@/components/ui/AnimatedBalance";
@@ -91,6 +91,7 @@ export default function CustomerBillingPage() {
 
   // Balance Transfer Modal State
   const [showTransferModal, setShowTransferModal] = useState(false);
+  const [showTransferConfirmModal, setShowTransferConfirmModal] = useState(false);
   const [transferEmail, setTransferEmail] = useState("");
   const [verifiedRecipient, setVerifiedRecipient] = useState<{ name: string; maskedEmail: string } | null>(null);
   const [verifyingRecipient, setVerifyingRecipient] = useState(false);
@@ -126,7 +127,7 @@ export default function CustomerBillingPage() {
     }
   };
 
-  const handleConfirmTransfer = async (e: React.FormEvent) => {
+  const handleConfirmTransfer = (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = Number(transferAmount);
     if (!Number.isSafeInteger(amountNum) || amountNum < 1000) {
@@ -135,6 +136,14 @@ export default function CustomerBillingPage() {
     }
     if (!verifiedRecipient) {
       toast.error("Please verify the recipient email first.");
+      return;
+    }
+    setShowTransferConfirmModal(true);
+  };
+
+  const executeTransfer = async () => {
+    const amountNum = Number(transferAmount);
+    if (!Number.isSafeInteger(amountNum) || amountNum < 1000 || !verifiedRecipient) {
       return;
     }
     setTransferring(true);
@@ -153,6 +162,7 @@ export default function CustomerBillingPage() {
       if (!res.ok) {
         if (json.requires2fa) {
           setTransferRequires2fa(true);
+          setShowTransferConfirmModal(false);
         }
         toast.error(json.error || "Balance transfer failed");
         return;
@@ -160,6 +170,7 @@ export default function CustomerBillingPage() {
       toast.success(
         `Transferred ${formatRupiah(amountNum)} to ${json.data.recipientName} (${json.data.recipientEmail})`
       );
+      setShowTransferConfirmModal(false);
       setShowTransferModal(false);
       setTransferEmail("");
       setVerifiedRecipient(null);
@@ -330,7 +341,88 @@ export default function CustomerBillingPage() {
             Order New Service
           </Link>
         </div>
-      </motion.div>
+        {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : `Yes, Transfer ${formatRupiah(Number(transferAmount) || 0)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col relative group border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
@@ -757,7 +849,88 @@ export default function CustomerBillingPage() {
               </div>
             )}
           </div>
-        </motion.div>
+          {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : `Yes, Transfer ${formatRupiah(Number(transferAmount) || 0)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </motion.div>
         
         <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col justify-between relative group border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
            <div className="relative z-10 flex-1 flex flex-col">
@@ -841,7 +1014,88 @@ export default function CustomerBillingPage() {
                Top Up Balance
              </Link>
            </div>
-        </motion.div>
+          {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : `Yes, Transfer ${formatRupiah(Number(transferAmount) || 0)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </motion.div>
       </div>
 
       <motion.div variants={itemVariants} className={cn("rounded-2xl overflow-hidden relative border", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
@@ -999,7 +1253,88 @@ export default function CustomerBillingPage() {
             />
           </div>
         )}
-      </motion.div>
+        {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : `Yes, Transfer ${formatRupiah(Number(transferAmount) || 0)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </motion.div>
 
       <ChangePaymentMethodModal
         isOpen={Boolean(switchMethodInvoice)}
@@ -1154,7 +1489,7 @@ export default function CustomerBillingPage() {
                       </div>
                       {lockedCommitment > 0 && (
                         <div className="flex items-center justify-between">
-                          <span className="text-zinc-400">Locked Commitment:</span>
+                          <span className="text-zinc-400">Active Services Commitment (Locked):</span>
                           <span className="font-mono text-amber-400">-{formatRupiah(lockedCommitment)}</span>
                         </div>
                       )}
@@ -1199,13 +1534,256 @@ export default function CustomerBillingPage() {
                           ? "Transferring..."
                           : overBalance
                             ? "Exceeds Transferable Balance"
-                            : `Confirm Transfer (${formatRupiah(amt)})`}
+                            : "Confirm Transfer"}
                       </button>
                     </div>
                   </>
                 );
               })()}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : "Yes, Transfer Now"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : `Yes, Transfer ${formatRupiah(Number(transferAmount) || 0)}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Balance Transfer Confirmation Modal */}
+      {showTransferModal && showTransferConfirmModal && verifiedRecipient && (
+        <div className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4",
+              isDark ? "bg-[#09090b] border-white/[0.12] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Confirm Balance Transfer</h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Please double-check recipient &amp; amount before confirming
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={cn("rounded-xl border p-4 space-y-2.5 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Recipient:</span>
+                <span className="font-bold text-right">{verifiedRecipient.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Email:</span>
+                <span className="font-mono text-right">{verifiedRecipient.maskedEmail}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Transfer Amount:</span>
+                <span className="font-mono text-sm font-black text-cyan-400">
+                  {formatRupiah(Number(transferAmount) || 0)}
+                </span>
+              </div>
+              {transferNote.trim() && (
+                <div className="flex items-start justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+                  <span className="text-zinc-400 shrink-0">Note:</span>
+                  <span className="text-right break-all">{transferNote.trim()}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-start gap-2", isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800")}>
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>This transfer is instant and cannot be reversed once confirmed.</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={() => setShowTransferConfirmModal(false)}
+                className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={transferring}
+                onClick={executeTransfer}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {transferring ? "Transferring..." : "Yes, Transfer Now"}
+              </button>
+            </div>
           </div>
         </div>
       )}
