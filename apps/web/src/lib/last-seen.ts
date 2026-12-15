@@ -54,13 +54,17 @@ export function formatLastSeen(dateInput?: string | Date | null): LastSeenInfo {
     minute: "2-digit",
   });
 
-  // Active within last 5 minutes -> Online
+  // Active within last 5 minutes -> Online (distinguish Active now vs Xm ago)
   if (diffMin < 5) {
+    const isActiveNow = diffMin < 1;
+    const relativeTime = isActiveNow ? "Active now" : `${diffMin}m ago`;
     return {
       label: "Online",
-      fullText: "Active right now",
+      fullText: isActiveNow
+        ? "Active right now"
+        : `Last active ${diffMin} minute${diffMin === 1 ? "" : "s"} ago (${dateFormatted})`,
       isOnline: true,
-      relativeTime: "Active now",
+      relativeTime,
       dateFormatted,
     };
   }

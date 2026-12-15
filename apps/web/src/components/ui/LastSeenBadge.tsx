@@ -56,7 +56,7 @@ export function LastSeenBadge({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
-          <span>Online</span>
+          <span>Online • {info.relativeTime}</span>
         </span>
       );
     }
@@ -107,7 +107,7 @@ export function LastSeenBadge({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
-          <span>Online</span>
+          <span>{showSubtext ? "Online" : `Online • ${info.relativeTime}`}</span>
         </span>
         {showSubtext && (
           <span
@@ -116,7 +116,7 @@ export function LastSeenBadge({
               isDark ? "text-emerald-400/80" : "text-emerald-600"
             )}
           >
-            Active right now
+            {info.relativeTime === "Active now" ? "Active right now" : `Last active ${info.relativeTime}`}
           </span>
         )}
       </div>
