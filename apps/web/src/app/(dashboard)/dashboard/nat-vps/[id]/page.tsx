@@ -1538,7 +1538,7 @@ export default function NatVpsDetailPage() {
                   type="button"
                   onClick={() => setAlertEnabled((prev) => !prev)}
                   className={cn(
-                    "w-full h-[42px] flex items-center justify-between px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                    "w-full h-[42px] flex items-center justify-between px-3.5 rounded-xl border text-sm font-semibold transition-all cursor-pointer",
                     alertEnabled
                       ? isDark
                         ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
@@ -1695,9 +1695,9 @@ export default function NatVpsDetailPage() {
                       setSavingAlertPrefs(false);
                     }
                   }}
-                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition-all cursor-pointer"
+                  className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-base transition-all cursor-pointer"
                 >
-                  {savingAlertPrefs ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  {savingAlertPrefs ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   Save
                 </button>
               </div>
