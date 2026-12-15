@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
-import { Ticket, Gift, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Ticket, Gift, CheckCircle2, RefreshCw, Info } from 'lucide-react';
 import { Pagination } from '@/components/ui/Pagination';
 import PromoImage from './PromoImage';
 import ClaimRewardButton from './ClaimRewardButton';
@@ -183,9 +183,10 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                         Learn More
                       </a>
                     ) : (
-                      <div className={cn("w-full font-semibold px-3.5 py-2 rounded-xl text-center border cursor-not-allowed text-xs sm:text-xs", isDark ? "bg-[#09090b] text-zinc-500 border-white/[0.08]" : "bg-slate-50/80 text-slate-500 border-slate-200/90")}>
-                        Information Only
-                      </div>
+                      <p className={cn("flex items-center gap-1.5 text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        <Info className="w-3.5 h-3.5 shrink-0" />
+                        <span>Information Only — No action required</span>
+                      </p>
                     )}
                   </div>
                 </div>
