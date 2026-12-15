@@ -282,15 +282,80 @@ export async function executeMcpTool(
           voucher.discountType === "FIXED"
             ? `Rp ${Number(voucher.discountAmount || 0).toLocaleString("id-ID")}`
             : `${voucher.discountPercent}%`;
+        const categoryText = (voucher as any).category === "AI_CREDIT" ? "AI Credit Bonus" : "Service / Top-Up Discount";
+        const durationText = (voucher as any).durationType === "FIRST_MONTH" ? "First Month Only" : "Recurring";
 
         return {
           content: [
             {
               type: "text",
-              text: `### Voucher '${voucher.code}' is Valid!\n- **Discount:** ${discountText}\n- **Description:** ${voucher.description || "Promotional discount"}\n- **Usage:** ${voucher.currentUses}/${voucher.maxUses || "Unlimited"}`,
+              text: `### Voucher '${voucher.code}' is Valid!\n- **Category:** ${categoryText}\n- **Discount:** ${discountText}\n- **Duration:** ${durationText}\n- **Description:** ${voucher.description || "Promotional discount"}\n- **Usage:** ${voucher.currentUses}/${voucher.maxUses || "Unlimited"}`,
             },
           ],
         };
+      }
+
+      case "masdika_transfer_balance": {
+        const cleanEmail = String(args.recipientEmail || "").trim().toLowerCase();
+        const amount = Number(args.amount);
+        const note = typeof args.note === "string" ? args.note : null;
+
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          return { content: [{ type: "text", text: "Please provide a valid recipient email address." }], isError: true };
+        }
+        if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 50000000) {
+          return { content: [{ type: "text", text: "Transfer amount must be an integer between Rp 1,000 and Rp 50,000,000." }], isError: true };
+        }
+
+        const encryptedEmail = encryptDeterministic(cleanEmail);
+        const recipient = await prisma.user.findFirst({
+          where: { OR: [{ email: encryptedEmail }, { email: cleanEmail }] },
+          select: { id: true, role: true, isSuspended: true },
+        });
+        if (!recipient) {
+          return { content: [{ type: "text", text: "Recipient account not found." }], isError: true };
+        }
+        if (recipient.role !== "USER") {
+          return { content: [{ type: "text", text: "Cannot transfer balance to an administrator account." }], isError: true };
+        }
+        if (recipient.isSuspended) {
+          return { content: [{ type: "text", text: "Recipient account is suspended and cannot receive balance." }], isError: true };
+        }
+        if (recipient.id === user.id) {
+          return { content: [{ type: "text", text: "Cannot transfer balance to your own account." }], isError: true };
+        }
+
+        const { executeBalanceTransferTx, BalanceTransferError, maskEmailForDisplay } = await import("@/lib/balance-transfer");
+        const { attemptAutoUnsuspendAllForUser } = await import("@/lib/auto-unsuspend");
+
+        try {
+          const outcome = await prisma.$transaction((tx) =>
+            executeBalanceTransferTx(tx, {
+              senderId: user.id,
+              recipientId: recipient.id,
+              amount,
+              note,
+            })
+          );
+
+          attemptAutoUnsuspendAllForUser(recipient.id).catch((e: unknown) =>
+            console.error("[MCP_BALANCE_TRANSFER] autoUnsuspend error:", e)
+          );
+
+          return {
+            content: [
+              {
+                type: "text",
+                text: `### Balance Transfer Successful!\n- **Reference:** \`${outcome.transferRef}\`\n- **Recipient:** ${outcome.recipientName} (${maskEmailForDisplay(outcome.recipientEmail)})\n- **Amount:** ${formatRupiah(outcome.amount)}\n- **Transfer Fee:** Rp 0 (Free)\n- **Your Balance After:** ${formatRupiah(outcome.senderBalanceAfter)}\n- **Invoice:** \`${outcome.outInvoiceNumber}\``,
+              },
+            ],
+          };
+        } catch (err: any) {
+          if (err instanceof BalanceTransferError) {
+            return { content: [{ type: "text", text: err.message }], isError: true };
+          }
+          throw err;
+        }
       }
 
       // ══════════════════════════════════════════════════════
@@ -1651,14 +1716,21 @@ export async function executeMcpTool(
           return { content: [{ type: "text", text: "Transfer amount must be an integer between Rp 10,000 and Rp 50,000,000." }], isError: true };
         }
 
-        try {
-          const { getAiGatewayConfig } = await import("@/lib/ai-gateway");
-          const { getUserServicesCommitment } = await import("@/lib/billing-commitment");
-          const config = await getAiGatewayConfig();
-          const feeRp = config.topupFeeRp || 0;
-          const totalWalletDeduction = amount + feeRp;
+        const { getAiGatewayConfig } = await import("@/lib/ai-gateway");
+        const { getUserServicesCommitment } = await import("@/lib/billing-commitment");
+        const {
+          normalizeVoucherCode,
+          redeemAiVoucherAtomicallyTx,
+          VoucherValidationError,
+        } = await import("@/lib/vouchers");
 
-          const updatedUser = await prisma.$transaction(async (tx) => {
+        const cleanVoucherCode = normalizeVoucherCode(args.voucherCode);
+        const config = await getAiGatewayConfig();
+        const feeRp = config.topupFeeRp || 0;
+        const totalWalletDeduction = amount + feeRp;
+
+        try {
+          const outcome = await prisma.$transaction(async (tx) => {
             await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
             const freshUser = await tx.user.findUnique({
               where: { id: user.id },
@@ -1668,48 +1740,88 @@ export async function executeMcpTool(
             if (freshUser.isSuspended) throw new Error("ACCOUNT_SUSPENDED");
 
             const commitment = await getUserServicesCommitment(user.id, tx);
-            if (freshUser.balance < commitment.totalMonthly + totalWalletDeduction) {
-              throw new Error("COMMITMENT_LOCK_INSUFFICIENT");
+            const requiredWallet = commitment.totalMonthly + totalWalletDeduction;
+            if (freshUser.balance < requiredWallet) {
+              const available = Math.max(0, freshUser.balance - commitment.totalMonthly);
+              const lockErr = new Error("COMMITMENT_LOCK_INSUFFICIENT") as Error & {
+                lockedCommitment?: number;
+                available?: number;
+              };
+              lockErr.lockedCommitment = commitment.totalMonthly;
+              lockErr.available = available;
+              throw lockErr;
             }
 
             const debited = await tx.user.updateMany({
-              where: { id: user.id, isSuspended: false, balance: { gte: totalWalletDeduction } },
+              where: { id: user.id, isSuspended: false, balance: { gte: requiredWallet } },
               data: {
                 balance: { decrement: totalWalletDeduction },
-                aiBalance: { increment: amount },
               },
             });
             if (debited.count === 0) {
               throw new Error("INSUFFICIENT_BALANCE");
             }
 
-            const res = await tx.user.findUniqueOrThrow({
+            let voucherBonus = 0;
+            let appliedCode: string | null = null;
+            if (cleanVoucherCode) {
+              const redeemed = await redeemAiVoucherAtomicallyTx(tx, {
+                code: cleanVoucherCode,
+                userId: user.id,
+                topupAmount: amount,
+              });
+              voucherBonus = redeemed.bonusAmount;
+              appliedCode = redeemed.voucherCode;
+            }
+
+            const res = await tx.user.update({
               where: { id: user.id },
+              data: {
+                aiBalance: { increment: amount + voucherBonus },
+              },
+              select: { balance: true, aiBalance: true },
             });
 
             await tx.clientActivityLog.create({
               data: {
                 userId: user.id,
                 category: "billing",
-                description: `Transferred ${formatRupiah(amount)} from main wallet to AI Gateway balance`,
+                description: `Transferred ${formatRupiah(amount)} from main wallet to AI Gateway balance${appliedCode ? ` (voucher ${appliedCode} +${formatRupiah(voucherBonus)})` : ""}`,
               },
             });
 
-            return res;
+            return { res, voucherBonus, appliedCode };
           });
 
           return {
             content: [
               {
                 type: "text",
-                text: `### Balance Transferred Successfully!\n- **Amount:** ${formatRupiah(amount)}\n- **New Main Wallet Balance:** ${formatRupiah(updatedUser.balance)}\n- **New AI Gateway Balance:** ${formatRupiah(updatedUser.aiBalance)}`,
+                text: `### AI Credit Top-Up Successful!\n- **Top-Up Amount:** ${formatRupiah(amount)}${feeRp > 0 ? `\n- **Platform Admin Fee:** ${formatRupiah(feeRp)}` : ""}${outcome.appliedCode ? `\n- **AI Voucher (${outcome.appliedCode}):** +${formatRupiah(outcome.voucherBonus)}` : ""}\n- **New Main Wallet Balance:** ${formatRupiah(outcome.res.balance)}\n- **New AI Gateway Balance:** ${formatRupiah(outcome.res.aiBalance)}`,
               },
             ],
           };
         } catch (err: any) {
+          if (err instanceof VoucherValidationError) {
+            return {
+              content: [{ type: "text", text: err.message }],
+              isError: true,
+            };
+          }
+          if (err?.message === "COMMITMENT_LOCK_INSUFFICIENT") {
+            return {
+              content: [
+                {
+                  type: "text",
+                  text: `Insufficient uncommitted wallet balance. Required ${formatRupiah(totalWalletDeduction)} (incl. ${formatRupiah(feeRp)} fee). Active services commitment locks ${formatRupiah(err.lockedCommitment || 0)}; available uncommitted balance is ${formatRupiah(err.available || 0)}.`,
+                },
+              ],
+              isError: true,
+            };
+          }
           if (err?.message === "INSUFFICIENT_BALANCE") {
             return {
-              content: [{ type: "text", text: `Insufficient main wallet balance. You need at least ${formatRupiah(amount)} to complete this transfer.` }],
+              content: [{ type: "text", text: `Insufficient main wallet balance. You need at least ${formatRupiah(totalWalletDeduction)} to complete this top-up.` }],
               isError: true,
             };
           }
@@ -3009,6 +3121,185 @@ export async function executeMcpTool(
             {
               type: "text",
               text: `### WhatsApp AI Auto-Reply Simulation (${svc.name})\n- **Provider / Model:** ${result.provider} / \`${result.model}\`\n- **Retrieved KB Chunks:** ${result.retrievedCount}\n- **Reply:**\n\n${result.replyText}${result.mediaUrl ? `\n\n- **Matched Media:** ${result.mediaUrl}` : ""}`,
+            },
+          ],
+        };
+      }
+
+      // ══════════════════════════════════════════════════════
+      // 12. NAT VPS
+      // ══════════════════════════════════════════════════════
+      case "masdika_list_nat_vps": {
+        const instances = await prisma.natVpsService.findMany({
+          where: { userId: user.id, status: { not: "TERMINATED" } },
+          include: { _count: { select: { portForwards: true } } },
+          orderBy: { createdAt: "desc" },
+        });
+        if (instances.length === 0) {
+          return { content: [{ type: "text", text: "No active NAT VPS instances found." }] };
+        }
+        const list = instances
+          .map(
+            (v) =>
+              `- **#${v.id} ${v.name}** (${v.planName} | ${v.osTemplate})\n  - Status: \`${v.status}\` | SSH: \`${v.host || v.publicIp}:${v.sshPort}\` | Specs: ${v.cpuShares} vCPU, ${v.memoryMb} MB RAM, ${v.storageGb} GB Disk | Port Forwards: ${v._count.portForwards}`
+          )
+          .join("\n");
+        return { content: [{ type: "text", text: `### NAT VPS Instances (${instances.length})\n\n${list}` }] };
+      }
+
+      case "masdika_control_nat_vps": {
+        const natVpsId = Number(args.natVpsId);
+        const action = String(args.action || "").toLowerCase().trim();
+        const vps = await prisma.natVpsService.findFirst({ where: { id: natVpsId, userId: user.id } });
+        if (!vps) return { content: [{ type: "text", text: `NAT VPS #${natVpsId} not found.` }], isError: true };
+        if (vps.status === "TERMINATED") return { content: [{ type: "text", text: "NAT VPS is terminated." }], isError: true };
+
+        const { getNatVpsPodStatus, scaleNatVpsDeployment, applyNatVpsResources } = await import("@/lib/k8s-nat-vps");
+
+        if (action === "status") {
+          const live = await getNatVpsPodStatus(vps).catch(() => null);
+          return {
+            content: [
+              {
+                type: "text",
+                text: `### NAT VPS #${vps.id} (${vps.name}) Status\n- **DB Status:** \`${vps.status}\`\n- **Live Pod Phase:** \`${live?.podPhase || "Unknown"}\` (${live?.podReady ? "Ready" : "Not Ready"})\n- **SSH:** \`${vps.host || vps.publicIp}:${vps.sshPort}\``,
+              },
+            ],
+          };
+        }
+
+        if (vps.status === "SUSPENDED") {
+          return { content: [{ type: "text", text: "NAT VPS is suspended due to billing. Please top up your balance first." }], isError: true };
+        }
+        if (vps.status === "PROVISIONING") {
+          return { content: [{ type: "text", text: "NAT VPS is currently provisioning or reinstalling. Please wait until it finishes." }], isError: true };
+        }
+
+        if (action === "start") {
+          await scaleNatVpsDeployment(vps, 1);
+          await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: "RUNNING" } });
+          return { content: [{ type: "text", text: `NAT VPS #${vps.id} (${vps.name}) started.` }] };
+        }
+        if (action === "stop") {
+          await scaleNatVpsDeployment(vps, 0);
+          await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: "STOPPED" } });
+          return { content: [{ type: "text", text: `NAT VPS #${vps.id} (${vps.name}) stopped.` }] };
+        }
+        if (action === "reboot") {
+          await applyNatVpsResources({ ...vps, status: "RUNNING" });
+          await prisma.natVpsService.update({ where: { id: vps.id }, data: { status: "RUNNING" } });
+          return { content: [{ type: "text", text: `NAT VPS #${vps.id} (${vps.name}) restarted.` }] };
+        }
+        return { content: [{ type: "text", text: "Invalid action. Allowed: start, stop, reboot, status." }], isError: true };
+      }
+
+      case "masdika_get_nat_vps_metrics": {
+        const natVpsId = Number(args.natVpsId);
+        const vps = await prisma.natVpsService.findFirst({ where: { id: natVpsId, userId: user.id } });
+        if (!vps) return { content: [{ type: "text", text: `NAT VPS #${natVpsId} not found.` }], isError: true };
+
+        const { getNatVpsMetrics } = await import("@/lib/k8s-nat-vps");
+        const m = await getNatVpsMetrics(vps, { sampleWindowMs: 0 }).catch(() => null);
+        if (!m) return { content: [{ type: "text", text: "Metrics unavailable (container may be stopped or unreachable)." }], isError: true };
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: `### NAT VPS #${vps.id} (${vps.name}) Live Metrics\n- **CPU:** ${m.cpuPercent ?? 0}%\n- **Memory:** ${m.memoryUsedMb ?? 0} MB / ${vps.memoryMb} MB\n- **Disk:** ${m.diskUsedGb ?? 0} GB / ${vps.storageGb} GB`,
+            },
+          ],
+        };
+      }
+
+      // ══════════════════════════════════════════════════════
+      // 13. APP PLATFORM (PAAS)
+      // ══════════════════════════════════════════════════════
+      case "masdika_list_app_platform": {
+        const apps = await prisma.appPlatformService.findMany({
+          where: { userId: user.id, status: { not: "TERMINATED" } },
+          orderBy: { createdAt: "desc" },
+        });
+        if (apps.length === 0) {
+          return { content: [{ type: "text", text: "No active App Platform services found." }] };
+        }
+        const list = apps
+          .map(
+            (a) =>
+              `- **#${a.id} ${a.name}** (${a.planName} | ${a.buildMode || a.buildType})\n  - Status: \`${a.status}\` | Build: \`${a.lastBuildStatus || "-"}\` | URL: https://${a.subdomain}.${a.host}`
+          )
+          .join("\n");
+        return { content: [{ type: "text", text: `### App Platform Deployments (${apps.length})\n\n${list}` }] };
+      }
+
+      case "masdika_control_app_platform": {
+        const appId = Number(args.appId);
+        const action = String(args.action || "").toLowerCase().trim();
+        const app = await prisma.appPlatformService.findFirst({ where: { id: appId, userId: user.id } });
+        if (!app) return { content: [{ type: "text", text: `App Platform #${appId} not found.` }], isError: true };
+        if (app.status === "TERMINATED") return { content: [{ type: "text", text: "Application is terminated." }], isError: true };
+        if (app.status === "SUSPENDED") return { content: [{ type: "text", text: "Application is suspended due to billing. Top up balance to reactivate." }], isError: true };
+
+        const {
+          scaleAppPlatform,
+          restartAppPlatform,
+          triggerAppPlatformBuild,
+          trackAppPlatformBuildAsync,
+        } = await import("@/lib/k8s-app-platform");
+
+        if (action === "start") {
+          await scaleAppPlatform(app as any, 1);
+          return { content: [{ type: "text", text: `App Platform #${app.id} (${app.name}) started.` }] };
+        }
+        if (action === "stop") {
+          await scaleAppPlatform(app as any, 0);
+          return { content: [{ type: "text", text: `App Platform #${app.id} (${app.name}) stopped.` }] };
+        }
+        if (action === "restart") {
+          await restartAppPlatform(app as any);
+          return { content: [{ type: "text", text: `App Platform #${app.id} (${app.name}) restarted.` }] };
+        }
+        if (action === "rebuild") {
+          const { jobName, imageTag } = await triggerAppPlatformBuild(app as any);
+          trackAppPlatformBuildAsync(app.id, jobName, imageTag).catch((err) =>
+            console.error("[MCP_APP_PLATFORM] Async rebuild error:", err)
+          );
+          return { content: [{ type: "text", text: `App Platform #${app.id} (${app.name}) rebuild triggered (Job: \`${jobName}\`).` }] };
+        }
+        return { content: [{ type: "text", text: "Invalid action. Allowed: start, stop, restart, rebuild." }], isError: true };
+      }
+
+      case "masdika_get_app_platform_logs": {
+        const appId = Number(args.appId);
+        const logType = String(args.type || "runtime").toLowerCase().trim();
+        let app = await prisma.appPlatformService.findFirst({ where: { id: appId, userId: user.id } });
+        if (!app) return { content: [{ type: "text", text: `App Platform #${appId} not found.` }], isError: true };
+
+        const { getAppPlatformRuntimeLogs, syncAppPlatformBuildProgress } = await import("@/lib/k8s-app-platform");
+
+        if (logType === "build" || app.lastBuildStatus === "BUILDING" || app.lastBuildStatus === "QUEUED") {
+          await syncAppPlatformBuildProgress(app.id).catch(() => {});
+          const refreshed = await prisma.appPlatformService.findUnique({ where: { id: app.id } });
+          if (refreshed) app = refreshed;
+        }
+
+        if (logType === "build") {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `### App Platform #${app.id} (${app.name}) Build Logs (${app.lastBuildStatus || "QUEUED"})\n\`\`\`\n${app.lastBuildLog || "No build logs available yet."}\n\`\`\``,
+              },
+            ],
+          };
+        }
+
+        const logs = await getAppPlatformRuntimeLogs(app as any, 200);
+        return {
+          content: [
+            {
+              type: "text",
+              text: `### App Platform #${app.id} (${app.name}) Runtime Logs\n\`\`\`\n${logs || "No runtime logs available."}\n\`\`\``,
             },
           ],
         };

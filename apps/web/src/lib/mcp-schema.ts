@@ -60,6 +60,19 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
       required: ["code"],
     },
   },
+  {
+    name: "masdika_transfer_balance",
+    description: "Transfer uncommitted Masdika Wallet balance to another Masdika customer account by email (free, commitment-protected, auto-unsuspends recipient services if balance becomes sufficient).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        recipientEmail: { type: "string", description: "Email address of the recipient Masdika customer account." },
+        amount: { type: "number", description: "Amount in Rupiah to transfer (min: 1,000, max: 50,000,000)." },
+        note: { type: "string", description: "Optional transfer note (max 120 characters)." },
+      },
+      required: ["recipientEmail", "amount"],
+    },
+  },
 
   // ── 2. CLOUD VPS ──
   {
@@ -394,11 +407,12 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: "masdika_topup_ai_balance",
-    description: "Transfer balance from your main Masdika Wallet directly into your AI Gateway balance for LLM token usage.",
+    description: "Transfer balance from your main Masdika Wallet directly into your AI Gateway balance for LLM token usage, with optional AI bonus voucher code.",
     inputSchema: {
       type: "object",
       properties: {
         amount: { type: "number", description: "Amount in Rupiah to transfer (min: 10,000)." },
+        voucherCode: { type: "string", description: "Optional AI Credit bonus voucher code (e.g. 'AIBONUS')." },
       },
       required: ["amount"],
     },
@@ -787,6 +801,67 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
         aiSystemPrompt: { type: "string", description: "Optional override system prompt." },
       },
       required: ["serviceId", "message"],
+    },
+  },
+
+  // ── 12. NAT VPS ──
+  {
+    name: "masdika_list_nat_vps",
+    description: "List all NAT VPS container instances owned by the account, including OS, status, SSH access host/port, specs, and port forwards.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_control_nat_vps",
+    description: "Control power state of a NAT VPS instance (start, stop, reboot, or check live pod status).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        natVpsId: { type: "number", description: "The ID of the NAT VPS instance." },
+        action: { type: "string", enum: ["start", "stop", "reboot", "status"], description: "Action to perform: 'start', 'stop', 'reboot', or 'status'." },
+      },
+      required: ["natVpsId", "action"],
+    },
+  },
+  {
+    name: "masdika_get_nat_vps_metrics",
+    description: "Get real-time CPU, memory, disk, and network usage metrics for a NAT VPS instance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        natVpsId: { type: "number", description: "The ID of the NAT VPS instance." },
+      },
+      required: ["natVpsId"],
+    },
+  },
+
+  // ── 13. APP PLATFORM (PAAS) ──
+  {
+    name: "masdika_list_app_platform",
+    description: "List all App Platform (PaaS) deployments owned by the account, including GitHub/GitLab/Docker source, subdomain URL, status, and build status.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_control_app_platform",
+    description: "Control an App Platform deployment (start, stop, restart, or trigger a fresh rebuild).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        appId: { type: "number", description: "The ID of the App Platform service." },
+        action: { type: "string", enum: ["start", "stop", "restart", "rebuild"], description: "Action to perform: 'start', 'stop', 'restart', or 'rebuild'." },
+      },
+      required: ["appId", "action"],
+    },
+  },
+  {
+    name: "masdika_get_app_platform_logs",
+    description: "Fetch runtime container logs or latest build logs for an App Platform deployment.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        appId: { type: "number", description: "The ID of the App Platform service." },
+        type: { type: "string", enum: ["runtime", "build"], description: "Log type: 'runtime' (default) or 'build'." },
+      },
+      required: ["appId"],
     },
   },
 ];
