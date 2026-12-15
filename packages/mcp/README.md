@@ -79,16 +79,17 @@ claude mcp add masdika -- npx -y @masdika/mcp
 
 ---
 
-### Available Tools (64 Tools)
+### Available Tools (72 Tools)
 
-#### 1. Billing & Account (5)
+#### 1. Billing & Account (6)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_get_account` | Check profile, main wallet balance (Rupiah), AI Gateway balance, and active service counts. |
 | `masdika_create_topup` | Generate instant wallet top-up invoice via QRIS or Bank Virtual Account (BCA, Mandiri, BRI, BNI). |
 | `masdika_check_invoice` | Check payment status (PAID, PENDING, EXPIRED) and details of an invoice by invoice number. |
 | `masdika_list_invoices` | List recent invoices with total amounts, payment methods, and timestamps. |
-| `masdika_check_voucher` | Validate a promotional voucher or discount code before applying it. |
+| `masdika_check_voucher` | Validate a promotional voucher or AI Credit bonus voucher code (including duration type). |
+| `masdika_transfer_balance` | Transfer uncommitted wallet balance to another Masdika customer account (free, commitment-protected). |
 
 #### 2. Cloud VPS (10)
 | Tool | Description |
@@ -140,7 +141,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_create_ai_key` | Generate a new Masdika AI Gateway API Key (`masdika_ai_...`) for OpenAI/Anthropic compatible SDKs. |
 | `masdika_list_ai_keys` | List all generated Masdika AI Gateway API Keys on your account. |
 | `masdika_revoke_ai_key` | Revoke and permanently delete an AI Gateway API Key by ID. |
-| `masdika_topup_ai_balance` | Transfer balance from your main Masdika Wallet directly into your AI Gateway balance. |
+| `masdika_topup_ai_balance` | Transfer uncommitted balance from your main Masdika Wallet into your AI Gateway balance (supports optional AI bonus voucher). |
 
 #### 7. Network & Security (5)
 | Tool | Description |
@@ -167,7 +168,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_send_email` | Send a transactional email via Masdika Email & SMTP Relay from one of your active mailboxes. |
 | `masdika_get_email_delivery_logs` | Fetch recent SMTP delivery, bounce, and deferral logs for an Email & SMTP Relay service. |
 
-#### 10. WhatsApp OTP Gateway (13)
+#### 10. WhatsApp OTP Gateway (15)
 | Tool | Description |
 | :--- | :--- |
 | `masdika_list_whatsapp_plans` | List all 8 official WhatsApp OTP Gateway tiers (WA Nano to WA Enterprise) with PAYG & monthly rates. |
@@ -184,6 +185,21 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_list_whatsapp_groups` | List joined WhatsApp groups with their Group JIDs (`@g.us`) and names. |
 | `masdika_get_whatsapp_logs` | Fetch recent WhatsApp OTP & message delivery logs (`SENT`, `QUEUED`, `FAILED`). |
 | `masdika_configure_whatsapp_autoreply` | Configure Keyword Auto-Reply rules, anti-loop cooldown, AI Bot provider (9Router/OpenAI/Gemini/Claude/Masdika AI), and RAG/Catalog training (`buyUrl`, external `imageUrl`). |
+| `masdika_test_whatsapp_ai` | Simulate and test the WhatsApp AI Auto-Reply bot response against a sample incoming message. |
+
+#### 11. NAT VPS (3)
+| Tool | Description |
+| :--- | :--- |
+| `masdika_list_nat_vps` | List all NAT VPS container instances including OS, status, SSH host/port, specs, and port forwards. |
+| `masdika_control_nat_vps` | Control power state of a NAT VPS instance (`start`, `stop`, `reboot`, or `status`). |
+| `masdika_get_nat_vps_metrics` | Get real-time CPU, memory, disk, and network usage metrics for a NAT VPS instance. |
+
+#### 12. App Platform (PaaS) (3)
+| Tool | Description |
+| :--- | :--- |
+| `masdika_list_app_platform` | List all App Platform (PaaS) deployments including build mode, subdomain URL, and build status. |
+| `masdika_control_app_platform` | Control an App Platform deployment (`start`, `stop`, `restart`, or `rebuild`). |
+| `masdika_get_app_platform_logs` | Fetch runtime container logs or latest build logs for an App Platform deployment. |
 
 ---
 
