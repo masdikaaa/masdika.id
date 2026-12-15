@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Lock,
+  LogOut,
   Mail,
   ShieldCheck,
   Sparkles,
@@ -30,14 +31,18 @@ function GoogleWelcomeContent() {
   const rawEmailParam = searchParams.get("email")?.trim() || "";
   const rawName = rawNameParam.startsWith("enc:") ? "" : rawNameParam;
   const rawEmail = rawEmailParam.startsWith("enc:") ? "" : rawEmailParam;
-  const mode = searchParams.get("mode")?.toLowerCase() === "login" ? "login" : "register";
+  const modeParam = searchParams.get("mode")?.toLowerCase();
+  const mode = modeParam === "login" ? "login" : modeParam === "logout" ? "logout" : "register";
   const methodParam = searchParams.get("method")?.toLowerCase();
   const method = methodParam === "email" ? "email" : methodParam === "passkey" ? "passkey" : "google";
   const rawNext = searchParams.get("next")?.trim() || "";
   const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "";
-  const targetHref = safeNext || (mode === "register" && method === "email" ? "/login" : "/dashboard");
+  const targetHref =
+    mode === "logout"
+      ? "/login"
+      : safeNext || (mode === "register" && method === "email" ? "/login" : "/dashboard");
   const displayName = rawName.slice(0, 60) || "Builder";
-  const initialSeconds = mode === "login" ? 3 : 5;
+  const initialSeconds = mode === "login" || mode === "logout" ? 3 : 5;
 
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
 
@@ -56,8 +61,26 @@ function GoogleWelcomeContent() {
     method === "passkey" ? "Biometric Passkey" : method === "email" ? "Email & Password" : "Google Sign-In";
 
   const checklist =
-    mode === "login"
+    mode === "logout"
       ? [
+          {
+            icon: LogOut,
+            title: "Session Token Cleared",
+            desc: "HttpOnly authentication cookie safely removed from this browser",
+          },
+          {
+            icon: Lock,
+            title: "Customer Account Encrypted",
+            desc: "Your personal data & credentials remain protected with AES-256",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Ready for Next Sign-In",
+            desc: "Log back in anytime with Email, Google, or Biometric Passkey",
+          },
+        ]
+      : mode === "login"
+        ? [
           {
             icon: ShieldCheck,
             title: "Authentication Verified",
@@ -70,8 +93,8 @@ function GoogleWelcomeContent() {
           },
           {
             icon: Server,
-            title: "Cloud & AI Workspace Ready",
-            desc: "Cloud VPS, NAT VPS, Managed DB, Apps & AI Gateway synced",
+            title: "All Cloud & AI Services Ready",
+            desc: "Your Masdika Cloud infrastructure, storage, gateways & billing workspace are synced",
           },
         ]
       : [
@@ -218,17 +241,27 @@ function GoogleWelcomeContent() {
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              {mode === "login" ? "Sign-In Verified" : "Registration Successful"}
+              {mode === "logout"
+                ? "Session Ended"
+                : mode === "login"
+                  ? "Sign-In Verified"
+                  : "Registration Successful"}
             </span>
             <h1 className={cn("text-2xl sm:text-3xl font-extrabold tracking-tight break-words", isDark ? "text-white" : "text-slate-900")}>
-              {mode === "login" ? `Welcome back, ${displayName}!` : `Welcome, ${displayName}!`}
+              {mode === "logout"
+                ? "Signed Out Safely"
+                : mode === "login"
+                  ? `Welcome back, ${displayName}!`
+                  : `Welcome, ${displayName}!`}
             </h1>
             <p className={cn("text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
-              {mode === "login"
-                ? `Signed in securely via ${methodLabel}. Your encrypted Masdika Cloud session is active.`
-                : method === "email"
-                  ? "Your email has been verified and your encrypted Masdika Cloud account is ready."
-                  : "Your encrypted Masdika Cloud account has been created via Google Sign-In."}
+              {mode === "logout"
+                ? "Your Masdika Cloud session has been closed. All account data remains encrypted."
+                : mode === "login"
+                  ? `Signed in securely via ${methodLabel}. Your encrypted Masdika Cloud session is active.`
+                  : method === "email"
+                    ? "Your email has been verified and your encrypted Masdika Cloud account is ready."
+                    : "Your encrypted Masdika Cloud account has been created via Google Sign-In."}
             </p>
           </motion.div>
         </div>
@@ -303,7 +336,11 @@ function GoogleWelcomeContent() {
               className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-20deg]"
             />
             <span className="relative z-10">
-              {mode === "register" && method === "email" ? "Log In to Dashboard" : "Go to Dashboard"}
+              {mode === "logout"
+                ? "Sign In Again"
+                : mode === "register" && method === "email"
+                  ? "Log In to Dashboard"
+                  : "Go to Dashboard"}
             </span>
             <ArrowRight className="w-4 h-4 relative z-10 transition-transform group-hover:translate-x-0.5" />
           </button>

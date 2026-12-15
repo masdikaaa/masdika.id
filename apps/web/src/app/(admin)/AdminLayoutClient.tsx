@@ -170,15 +170,11 @@ export default function AdminLayout({
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       toast.success("Signed out successfully");
-      setTimeout(() => {
-        router.push('/login');
-      }, 500);
+      router.push('/welcome?mode=logout');
     } catch (error) {
       console.error('Logout failed', error);
       toast.error("Failed to sign out");
-      setTimeout(() => {
-        router.push('/login');
-      }, 500);
+      router.push('/login');
     }
   };
   const handleMarkAllAsRead = async () => {

@@ -240,10 +240,8 @@ export default function DashboardLayoutClient({
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       toast.success("Signed out successfully");
-      setTimeout(() => {
-        router.push('/login');
-      }, 500);
-    } catch (error) {
+      router.push('/welcome?mode=logout');
+    } catch {
       toast.error("Failed to sign out");
       router.push('/login');
     }
