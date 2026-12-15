@@ -34,7 +34,8 @@ export default function CustomerBillingPage() {
           emailServices: json.data.emailServices || [],
           whatsappServices: json.data.whatsappServices || [],
           natVpsServices: json.data.natVpsServices || [],
-          balance: json.data.balance || 0
+          balance: json.data.balance || 0,
+          activeMonthlyCommitment: Number(json.data.activeMonthlyCommitment || 0),
         });
       }
     } catch (err) {
@@ -57,6 +58,7 @@ export default function CustomerBillingPage() {
     whatsappServices?: any[];
     natVpsServices?: any[];
     balance: number;
+    activeMonthlyCommitment?: number;
   }>({
     subscriptions: [],
     invoices: [],
@@ -70,6 +72,7 @@ export default function CustomerBillingPage() {
     whatsappServices: [],
     natVpsServices: [],
     balance: 0,
+    activeMonthlyCommitment: 0,
   });
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState<string | null>(null);
@@ -1138,14 +1141,28 @@ export default function CustomerBillingPage() {
 
               {(() => {
                 const amt = Number(transferAmount) || 0;
+                const lockedCommitment = Number((data as any).activeMonthlyCommitment || 0);
+                const transferableBalance = Math.max(0, (data.balance || 0) - lockedCommitment);
                 const remaining = Math.max(0, (data.balance || 0) - amt);
-                const overBalance = amt > (data.balance || 0);
+                const overBalance = amt > transferableBalance;
                 return (
                   <>
                     <div className={cn("rounded-xl border p-3.5 space-y-2 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
                       <div className="flex items-center justify-between">
-                        <span className="text-zinc-400">Available Balance:</span>
+                        <span className="text-zinc-400">Account Balance:</span>
                         <span className="font-mono font-bold">{formatRupiah(data.balance || 0)}</span>
+                      </div>
+                      {lockedCommitment > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-zinc-400">Locked Commitment:</span>
+                          <span className="font-mono text-amber-400">-{formatRupiah(lockedCommitment)}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-zinc-400">Transferable Balance:</span>
+                        <span className={cn("font-mono font-bold", transferableBalance <= 0 ? "text-rose-400" : "text-white")}>
+                          {formatRupiah(transferableBalance)}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-zinc-400">Transfer Amount:</span>
@@ -1161,7 +1178,7 @@ export default function CustomerBillingPage() {
 
                     <div className={cn("flex items-center gap-2 text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
                       <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>Active service commitments are protected &amp; cannot be drained.</span>
+                      <span>Active service commitments are locked &amp; cannot be transferred.</span>
                     </div>
 
                     <div className="flex items-center justify-end gap-2 pt-1">
@@ -1178,7 +1195,11 @@ export default function CustomerBillingPage() {
                         disabled={transferring || !verifiedRecipient || amt < 1000 || overBalance}
                         className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {transferring ? "Transferring..." : `Confirm Transfer (${formatRupiah(amt)})`}
+                        {transferring
+                          ? "Transferring..."
+                          : overBalance
+                            ? "Exceeds Transferable Balance"
+                            : `Confirm Transfer (${formatRupiah(amt)})`}
                       </button>
                     </div>
                   </>
