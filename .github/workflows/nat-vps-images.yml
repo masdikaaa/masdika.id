@@ -84,16 +84,16 @@ jobs:
           - id: alpine-3.21
             base: alpine:3.21
             dockerfile: Dockerfile.apk
-          - id: archlinux-latest
+          - id: archlinux-rolling
             base: archlinux:latest
             dockerfile: Dockerfile.pacman
           - id: archlinux-devel
             base: archlinux:base-devel
             dockerfile: Dockerfile.pacman
-          - id: manjaro-latest
+          - id: manjaro-27.0
             base: manjarolinux/base:latest
             dockerfile: Dockerfile.pacman
-          - id: manjaro-devel
+          - id: manjaro-27.0-devel
             base: manjarolinux/base:latest
             dockerfile: Dockerfile.pacman
             build_args: |
