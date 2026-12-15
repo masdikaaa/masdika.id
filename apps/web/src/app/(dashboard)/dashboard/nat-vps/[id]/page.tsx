@@ -3085,7 +3085,7 @@ export default function NatVpsDetailPage() {
       {/* REINSTALL OS MODAL */}
       {showReinstallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className={cn("w-full max-w-lg rounded-2xl border p-6 space-y-4", isDark ? "bg-[#0c0c0e] border-white/[0.1]" : "bg-white border-slate-200 shadow-xl")}>
+          <div className={cn("w-full max-w-3xl rounded-2xl border p-6 space-y-4", isDark ? "bg-[#0c0c0e] border-white/[0.1]" : "bg-white border-slate-200 shadow-xl")}>
             <div className="flex items-center justify-between">
               <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>Reinstall Operating System</h3>
               <button onClick={() => setShowReinstallModal(false)} className="text-zinc-400 hover:text-cyan-400 cursor-pointer"><X className="w-5 h-5" /></button>

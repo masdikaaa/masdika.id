@@ -70,10 +70,25 @@ export function Select({
     }
     setEffectiveDirection(dir);
 
+    const safeLeft = Math.min(rect.left, Math.max(8, window.innerWidth - Math.max(rect.width, 220) - 8));
     setMenuStyle(
       dir === "up"
-        ? { position: "fixed", left: rect.left, width: rect.width, bottom: window.innerHeight - rect.top + MENU_GAP }
-        : { position: "fixed", left: rect.left, width: rect.width, top: rect.bottom + MENU_GAP }
+        ? {
+            position: "fixed",
+            left: safeLeft,
+            minWidth: rect.width,
+            width: "max-content",
+            maxWidth: "min(calc(100vw - 16px), 420px)",
+            bottom: window.innerHeight - rect.top + MENU_GAP,
+          }
+        : {
+            position: "fixed",
+            left: safeLeft,
+            minWidth: rect.width,
+            width: "max-content",
+            maxWidth: "min(calc(100vw - 16px), 420px)",
+            top: rect.bottom + MENU_GAP,
+          }
     );
   }, [direction, options.length]);
 
