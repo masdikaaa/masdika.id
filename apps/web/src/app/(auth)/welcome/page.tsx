@@ -4,7 +4,17 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Mail, ShieldCheck, Sparkles, Sun, Moon, Server } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Moon,
+  Server,
+} from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { SectionOrnaments } from "@/components/ui/PremiumBackground";
@@ -54,14 +64,14 @@ function GoogleWelcomeContent() {
             desc: rawEmail ? `${rawEmail} • ${methodLabel}` : `Signed in via ${methodLabel}`,
           },
           {
-            icon: Server,
-            title: "Cloud & AI Infrastructure Synced",
-            desc: "Cloud VPS, NAT VPS, Managed DB, Apps & AI Gateway ready",
+            icon: Lock,
+            title: "Customer Account Encrypted",
+            desc: "Personal data, credentials & session tokens are encrypted for maximum security",
           },
           {
-            icon: Sparkles,
-            title: "Encrypted Session Active",
-            desc: "Your dashboard workspace is unlocked and ready",
+            icon: Server,
+            title: "Cloud & AI Workspace Ready",
+            desc: "Cloud VPS, NAT VPS, Managed DB, Apps & AI Gateway synced",
           },
         ]
       : [
@@ -71,14 +81,14 @@ function GoogleWelcomeContent() {
             desc: rawEmail || (method === "email" ? "Verified via 6-digit OTP" : "Authenticated via Google OAuth 2.0"),
           },
           {
-            icon: Sparkles,
-            title: "Cloud & AI Workspace Ready",
-            desc: "Cloud VPS, NAT VPS, Managed DB, Apps & AI Gateway unlocked",
+            icon: Lock,
+            title: "Customer Account Encrypted",
+            desc: "Your identity, credentials & account data are encrypted end-to-end",
           },
           {
             icon: Mail,
             title: "Welcome Email Dispatched",
-            desc: "Account confirmation has been sent to your inbox",
+            desc: "Account confirmation & workspace details sent to your inbox",
           },
         ];
 
@@ -96,19 +106,30 @@ function GoogleWelcomeContent() {
         <SectionOrnaments variant="cta" />
       </div>
 
+      {/* Subtle ambient glow behind card */}
+      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-cyan-500/[0.07] blur-[110px] z-0" />
+
       <motion.div
-        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        initial={{ opacity: 0, y: 20, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-2xl sm:rounded-3xl border backdrop-blur-xl p-6 sm:p-9 shadow-2xl",
+          "relative z-10 w-full max-w-lg rounded-2xl sm:rounded-3xl border backdrop-blur-xl p-5 sm:p-9 shadow-2xl overflow-hidden",
           isDark
             ? "bg-[#0c0c0e]/95 border-white/10 shadow-[0_25px_60px_rgba(0,0,0,0.85)]"
             : "bg-white/95 border-slate-200/80 shadow-[0_20px_60px_rgba(15,23,42,0.08)]"
         )}
       >
+        {/* Subtle top border accent */}
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.65, ease: "easeOut" }}
+          className="absolute top-0 inset-x-0 h-[2px] origin-left bg-gradient-to-r from-transparent via-cyan-400 to-transparent"
+        />
+
         {/* Header: Brand & Theme Toggle */}
-        <div className="flex items-center justify-between mb-7">
+        <div className="flex items-center justify-between mb-6 sm:mb-7">
           <Link href="/" className="flex items-center transition-transform hover:scale-105">
             <img src={getBrandLogoSrc(isDark)} alt="Masdika Logo" className="h-7 sm:h-8 w-auto" />
           </Link>
@@ -127,45 +148,66 @@ function GoogleWelcomeContent() {
           </button>
         </div>
 
-        {/* Animated Success Checkmark */}
+        {/* Animated Orbital Verification Emblem */}
         <div className="flex flex-col items-center text-center">
-          <div className="relative mb-5">
+          <div className="relative mb-5 flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28">
+            {/* Rotating outer dashed ring */}
+            <motion.svg
+              viewBox="0 0 100 100"
+              className="absolute inset-0 w-full h-full text-cyan-400/35 pointer-events-none"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+            >
+              <circle
+                cx="50"
+                cy="50"
+                r="46"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeDasharray="6 6"
+              />
+            </motion.svg>
+
+            {/* Expanding pulse ring */}
+            <motion.span
+              initial={{ scale: 0.78, opacity: 0.55 }}
+              animate={{ scale: 1.25, opacity: 0 }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+              className="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-cyan-400/50 pointer-events-none"
+            />
+
+            {/* Main Checkmark Circle */}
             <motion.div
-              initial={{ scale: 0.6, opacity: 0 }}
+              initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
+              transition={{ type: "spring", stiffness: 320, damping: 20, delay: 0.08 }}
               className={cn(
-                "w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center border-2",
+                "relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center border-2 shadow-lg",
                 isDark
-                  ? "bg-cyan-400/10 border-cyan-400/40 text-cyan-400"
-                  : "bg-cyan-50 border-cyan-400 text-cyan-600"
+                  ? "bg-cyan-400/15 border-cyan-400/60 text-cyan-400 shadow-cyan-500/20"
+                  : "bg-cyan-50 border-cyan-500 text-cyan-600 shadow-cyan-500/15"
               )}
             >
               <svg className="w-8 h-8 sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="none">
                 <motion.path
                   d="M5 13l4 4L19 7"
                   stroke="currentColor"
-                  strokeWidth={2.5}
+                  strokeWidth={2.75}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.5, delay: 0.15, ease: "easeOut" }}
+                  transition={{ duration: 0.5, delay: 0.22, ease: "easeOut" }}
                 />
               </svg>
             </motion.div>
-            <motion.span
-              initial={{ scale: 0.9, opacity: 0.5 }}
-              animate={{ scale: 1.35, opacity: 0 }}
-              transition={{ duration: 1.2, repeat: Infinity, ease: "easeOut" }}
-              className="absolute inset-0 rounded-full border border-cyan-400/40 pointer-events-none"
-            />
           </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.2 }}
+            transition={{ duration: 0.4, delay: 0.22 }}
           >
             <span
               className={cn(
@@ -175,32 +217,37 @@ function GoogleWelcomeContent() {
                   : "bg-emerald-50 border-emerald-200 text-emerald-700"
               )}
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5" />
               {mode === "login" ? "Sign-In Verified" : "Registration Successful"}
             </span>
-            <h1 className={cn("text-2xl sm:text-3xl font-extrabold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
+            <h1 className={cn("text-2xl sm:text-3xl font-extrabold tracking-tight break-words", isDark ? "text-white" : "text-slate-900")}>
               {mode === "login" ? `Welcome back, ${displayName}!` : `Welcome, ${displayName}!`}
             </h1>
             <p className={cn("text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed", isDark ? "text-zinc-400" : "text-slate-600")}>
               {mode === "login"
-                ? `Signed in securely via ${methodLabel}. Preparing your Masdika Cloud control panel.`
+                ? `Signed in securely via ${methodLabel}. Your encrypted Masdika Cloud session is active.`
                 : method === "email"
-                  ? "Your email has been verified and your Masdika Cloud account is ready. Log in to start deploying."
-                  : "Your Masdika Cloud account has been created via Google Sign-In and your workspace is ready."}
+                  ? "Your email has been verified and your encrypted Masdika Cloud account is ready."
+                  : "Your encrypted Masdika Cloud account has been created via Google Sign-In."}
             </p>
           </motion.div>
         </div>
 
-        {/* Staggered Setup Checklist */}
+        {/* Staggered Security & Readiness Checklist */}
         <div className="mt-6 space-y-2.5">
           {checklist.map((item, idx) => {
             const Icon = item.icon;
             return (
               <motion.div
                 key={item.title}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.25 + idx * 0.08 }}
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 280,
+                  damping: 22,
+                  delay: 0.28 + idx * 0.12,
+                }}
                 className={cn(
                   "flex items-center gap-3 p-3 rounded-xl border",
                   isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50 border-slate-200/90"
@@ -220,11 +267,18 @@ function GoogleWelcomeContent() {
                   <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
                     {item.title}
                   </div>
-                  <div className={cn("text-[11px] truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  <div className={cn("text-[11px] leading-snug", isDark ? "text-zinc-400" : "text-slate-500")}>
                     {item.desc}
                   </div>
                 </div>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <motion.div
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 18, delay: 0.4 + idx * 0.12 }}
+                  className="shrink-0"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                </motion.div>
               </motion.div>
             );
           })}
@@ -234,16 +288,24 @@ function GoogleWelcomeContent() {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.5 }}
-          className="mt-7 space-y-3"
+          transition={{ duration: 0.35, delay: 0.65 }}
+          className="mt-6 space-y-3"
         >
           <button
             type="button"
             onClick={() => router.replace(targetHref)}
-            className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+            className="relative overflow-hidden w-full py-3 px-4 rounded-xl text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm group"
           >
-            <span>{mode === "register" && method === "email" ? "Log In to Dashboard" : "Go to Dashboard"}</span>
-            <ArrowRight className="w-4 h-4" />
+            <motion.span
+              initial={{ x: "-120%" }}
+              animate={{ x: "220%" }}
+              transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 1.2, ease: "easeInOut" }}
+              className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-20deg]"
+            />
+            <span className="relative z-10">
+              {mode === "register" && method === "email" ? "Log In to Dashboard" : "Go to Dashboard"}
+            </span>
+            <ArrowRight className="w-4 h-4 relative z-10 transition-transform group-hover:translate-x-0.5" />
           </button>
 
           <div className="space-y-1.5">
@@ -255,9 +317,15 @@ function GoogleWelcomeContent() {
                 className="h-full bg-cyan-400 rounded-full"
               />
             </div>
-            <p className={cn("text-[11px] text-center", isDark ? "text-zinc-500" : "text-slate-500")}>
-              Redirecting automatically in {secondsLeft}s...
-            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px]">
+              <span className={cn("inline-flex items-center gap-1", isDark ? "text-zinc-500" : "text-slate-500")}>
+                <Lock className="w-3 h-3 text-emerald-400" />
+                Protected with AES-256 account encryption
+              </span>
+              <span className={cn(isDark ? "text-zinc-500" : "text-slate-500")}>
+                Redirecting in {secondsLeft}s...
+              </span>
+            </div>
           </div>
         </motion.div>
       </motion.div>
