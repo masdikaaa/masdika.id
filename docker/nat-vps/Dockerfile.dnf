@@ -1,6 +1,7 @@
 ARG BASE_IMAGE=almalinux:9
 FROM ${BASE_IMAGE}
 RUN dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs \
-      openssh-server passwd shadow-utils sudo curl iproute procps-ng nano && \
+      openssh-server passwd shadow-utils sudo curl wget iproute net-tools iputils bind-utils hostname procps-ng nano vim-minimal lsof unzip zip tar less git which && \
+    (dnf install -y -q --setopt=install_weak_deps=False --setopt=tsflags=nodocs htop || true) && \
     dnf clean all -q && \
     rm -rf /var/cache/dnf/* /etc/ssh/ssh_host_*

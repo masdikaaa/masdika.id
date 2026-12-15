@@ -139,5 +139,5 @@ jobs:
             $EXTRA_ARGS \
             -t "$IMAGE" \
             docker/nat-vps
-          docker run --rm "$IMAGE" sh -c 'command -v sshd && command -v chpasswd && command -v curl && command -v awk && command -v base64'
+          docker run --rm "$IMAGE" sh -c 'command -v sshd && command -v chpasswd && command -v curl && command -v awk && command -v base64 && command -v hostname && command -v ifconfig && command -v ping'
           docker push "$IMAGE"

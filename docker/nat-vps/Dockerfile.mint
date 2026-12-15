@@ -13,7 +13,7 @@ RUN case "$MINT_CODENAME" in \
     apt-get install -y -qq --no-install-recommends \
       -o Acquire::Languages=none \
       -o Dpkg::Options::="--force-unsafe-io" \
-      openssh-server sudo curl ca-certificates iproute2 procps nano gnupg && \
+      openssh-server sudo curl wget ca-certificates iproute2 net-tools iputils-ping dnsutils hostname procps nano vim-tiny htop lsof unzip zip tar less git gnupg && \
     mkdir -p /etc/apt/keyrings /etc/apt/sources.list.d /etc/linuxmint && \
     curl -fsSL "http://packages.linuxmint.com/pool/main/l/linuxmint-keyring/linuxmint-keyring_2022.06.21_all.deb" -o /tmp/mint-keyring.deb && \
     dpkg -i /tmp/mint-keyring.deb && \

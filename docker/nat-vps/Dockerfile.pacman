@@ -1,5 +1,5 @@
 ARG BASE_IMAGE=archlinux:latest
 FROM ${BASE_IMAGE}
 ARG EXTRA_PKGS=""
-RUN pacman -Syu --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano ${EXTRA_PKGS} && \
+RUN pacman -Syu --noconfirm --needed openssh sudo curl wget iproute2 net-tools iputils bind inetutils procps-ng shadow nano vim htop lsof unzip zip tar less git which ${EXTRA_PKGS} && \
     rm -rf /var/cache/pacman/pkg/* /etc/ssh/ssh_host_*
