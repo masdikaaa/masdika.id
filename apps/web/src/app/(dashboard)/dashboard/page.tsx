@@ -211,28 +211,6 @@ export default function DashboardOverview() {
             Real-time telemetry, active compute resources, and platform announcements.
           </p>
         </div>
-
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-          <Link
-            href="/dashboard/topup"
-            className={cn(
-              "h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-colors whitespace-nowrap",
-              isDark
-                ? "bg-[#09090b] hover:bg-white/[0.04] border-white/[0.08] text-zinc-200"
-                : "bg-white hover:bg-slate-50 border-slate-200/90 text-slate-700 shadow-2xs"
-            )}
-          >
-            <Wallet className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-            <span>Top Up Credit</span>
-          </Link>
-          <Link
-            href="/dashboard/checkout"
-            className="h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl text-xs sm:text-sm font-bold border border-transparent bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-colors shadow-2xs whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
-            <span>Deploy Resource</span>
-          </Link>
-        </div>
       </motion.div>
 
       {/* Top Section: Promo Banner & Announcements Feed */}
