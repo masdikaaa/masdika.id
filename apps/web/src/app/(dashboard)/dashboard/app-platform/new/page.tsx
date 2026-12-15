@@ -1635,12 +1635,13 @@ export default function NewAppPlatformPage() {
 
                     return (
                       <div className="space-y-3 pt-1">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="space-y-2">
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                             Select Repository ({filteredRepos.length}
                             {q ? ` of ${ghRepos.length}` : ""})
                           </label>
-                          <div className="flex items-center gap-2">
+                          <div className="relative w-full">
+                            <Search className={cn("w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none", isDark ? "text-zinc-500" : "text-slate-400")} />
                             <input
                               type="text"
                               value={repoSearch}
@@ -1650,7 +1651,7 @@ export default function NewAppPlatformPage() {
                               }}
                               placeholder="Search repository..."
                               className={cn(
-                                "px-2.5 py-1 rounded-lg text-xs border outline-none focus:border-cyan-400 w-44 sm:w-52",
+                                "w-full pl-9 pr-3.5 py-2 rounded-xl text-xs border outline-none focus:border-cyan-400 transition-colors",
                                 isDark
                                   ? "bg-[#09090b] border-white/10 text-white placeholder:text-zinc-500"
                                   : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
