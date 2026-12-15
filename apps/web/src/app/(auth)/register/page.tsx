@@ -190,8 +190,10 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success("Registration successful! You can now log in.");
-        router.push("/login");
+        toast.success("Registration successful! Welcome to Masdika Cloud.");
+        router.push(
+          `/welcome?name=${encodeURIComponent(name || "Builder")}&email=${encodeURIComponent(email)}&method=email`
+        );
       } else {
         toast.error(data.error || "Invalid verification code!");
       }
@@ -966,10 +968,10 @@ export default function RegisterPage() {
                 y: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.5 },
               }}
               className={cn(
-                "absolute -top-1 right-1 xl:right-4 z-20 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border backdrop-blur-md shadow-lg",
+                "absolute -top-1 right-1 xl:right-4 z-20 flex items-center gap-3 px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl ring-1",
                 isDark
-                  ? "bg-[#121216]/95 border-cyan-500/30 text-white shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
-                  : "bg-white/95 border-slate-200 text-slate-800 shadow-slate-200/70"
+                  ? "bg-[#0c0c0e]/90 border-white/[0.12] ring-cyan-400/20 text-white shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
+                  : "bg-white/95 border-slate-200/90 ring-cyan-500/15 text-slate-800 shadow-slate-200/80"
               )}
             >
               <div className="relative flex items-center justify-center w-3 h-3">
@@ -994,10 +996,10 @@ export default function RegisterPage() {
                 y: { duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 1 },
               }}
               className={cn(
-                "absolute -bottom-2 left-1 xl:left-4 z-20 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border backdrop-blur-md shadow-lg",
+                "absolute -bottom-2 left-1 xl:left-4 z-20 flex items-center gap-3 px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl ring-1",
                 isDark
-                  ? "bg-[#121216]/95 border-cyan-500/30 text-white shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
-                  : "bg-white/95 border-slate-200 text-slate-800 shadow-slate-200/70"
+                  ? "bg-[#0c0c0e]/90 border-white/[0.12] ring-cyan-400/20 text-white shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
+                  : "bg-white/95 border-slate-200/90 ring-cyan-500/15 text-slate-800 shadow-slate-200/80"
               )}
             >
               <div className={cn("p-1.5 rounded-xl", isDark ? "bg-cyan-500/10 text-cyan-400" : "bg-cyan-50 text-cyan-700")}>
@@ -1023,6 +1025,10 @@ export default function RegisterPage() {
                 width={380}
                 height={500}
                 preload={true}
+                style={{
+                  maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 76%, rgba(0,0,0,0.55) 90%, rgba(0,0,0,0) 100%)",
+                  WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 76%, rgba(0,0,0,0.55) 90%, rgba(0,0,0,0) 100%)",
+                }}
                 className="max-h-[320px] xl:max-h-[380px] w-auto object-contain drop-shadow-2xl select-none pointer-events-none"
               />
 

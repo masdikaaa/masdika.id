@@ -96,11 +96,13 @@ export async function GET(req: Request) {
     const encryptedEmail = encryptDeterministic(normalizedEmail);
 
     // 3. Find or create user
+    let isNewUser = false;
     let user = await prisma.user.findUnique({
       where: { email: encryptedEmail },
     });
 
     if (!user) {
+      isNewUser = true;
       // Create new user with a strong dummy password (they cannot login via email/pwd unless they reset it)
       const dummyPassword = crypto.randomBytes(32).toString('hex');
       const hashedPassword = hashPassword(dummyPassword);
@@ -212,7 +214,10 @@ export async function GET(req: Request) {
       lastActive: now,
     });
 
-    const redirectUrl = new URL(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard', normalizedBase);
+    const nextDest = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard';
+    const welcomeMode = isNewUser ? 'register' : 'login';
+    const targetPath = `/welcome?mode=${welcomeMode}&method=google&name=${encodeURIComponent(name || 'Builder')}&email=${encodeURIComponent(normalizedEmail)}&next=${encodeURIComponent(nextDest)}`;
+    const redirectUrl = new URL(targetPath, normalizedBase);
     const response = NextResponse.redirect(redirectUrl);
     response.cookies.delete('google_oauth_state');
     response.cookies.set('admin_session', token, {

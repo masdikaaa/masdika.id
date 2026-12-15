@@ -79,8 +79,11 @@ export default function LoginPage() {
           return;
         }
         toast.success("Login successful! Redirecting...");
-        if (data.user?.role === "ADMIN" || data.user?.role === "SUPER_ADMIN") router.push("/admin");
-        else router.push("/dashboard");
+        const nextDest =
+          data.user?.role === "ADMIN" || data.user?.role === "SUPER_ADMIN" ? "/admin" : "/dashboard";
+        router.push(
+          `/welcome?mode=login&method=email&name=${encodeURIComponent(data.user?.name || "")}&email=${encodeURIComponent(email)}&next=${encodeURIComponent(nextDest)}`
+        );
         router.refresh();
       } else {
         if (res.status === 401 && show2FA) {
@@ -129,11 +132,11 @@ export default function LoginPage() {
       }
 
       toast.success("Biometric login successful! Redirecting...");
-      if (verifyJson.user?.role === "ADMIN" || verifyJson.user?.role === "SUPER_ADMIN") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
+      const nextDest =
+        verifyJson.user?.role === "ADMIN" || verifyJson.user?.role === "SUPER_ADMIN" ? "/admin" : "/dashboard";
+      router.push(
+        `/welcome?mode=login&method=passkey&name=${encodeURIComponent(verifyJson.user?.name || "")}&email=${encodeURIComponent(email || "")}&next=${encodeURIComponent(nextDest)}`
+      );
       router.refresh();
     } catch (err: any) {
       if (err?.name === "NotAllowedError") {
@@ -598,10 +601,10 @@ export default function LoginPage() {
                 y: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.5 },
               }}
               className={cn(
-                "absolute -top-1 right-2 xl:right-6 z-20 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border backdrop-blur-md shadow-lg",
+                "absolute -top-1 right-2 xl:right-6 z-20 flex items-center gap-3 px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl ring-1",
                 isDark
-                  ? "bg-[#121216]/95 border-cyan-500/30 text-white shadow-black/60"
-                  : "bg-white/95 border-slate-200 text-slate-800 shadow-slate-200/70"
+                  ? "bg-[#0c0c0e]/90 border-white/[0.12] ring-cyan-400/20 text-white shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
+                  : "bg-white/95 border-slate-200/90 ring-cyan-500/15 text-slate-800 shadow-slate-200/80"
               )}
             >
               <div className="relative flex items-center justify-center w-3 h-3">
@@ -626,10 +629,10 @@ export default function LoginPage() {
                 y: { duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 1 },
               }}
               className={cn(
-                "absolute -bottom-2 left-2 xl:left-6 z-20 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border backdrop-blur-md shadow-lg",
+                "absolute -bottom-2 left-2 xl:left-6 z-20 flex items-center gap-3 px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl ring-1",
                 isDark
-                  ? "bg-[#121216]/95 border-cyan-500/30 text-white shadow-black/60"
-                  : "bg-white/95 border-slate-200 text-slate-800 shadow-slate-200/70"
+                  ? "bg-[#0c0c0e]/90 border-white/[0.12] ring-cyan-400/20 text-white shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
+                  : "bg-white/95 border-slate-200/90 ring-cyan-500/15 text-slate-800 shadow-slate-200/80"
               )}
             >
               <div className={cn("p-1.5 rounded-xl", isDark ? "bg-cyan-500/10 text-cyan-400" : "bg-cyan-50 text-cyan-700")}>
@@ -655,6 +658,10 @@ export default function LoginPage() {
                 width={380}
                 height={470}
                 preload={true}
+                style={{
+                  maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 76%, rgba(0,0,0,0.55) 90%, rgba(0,0,0,0) 100%)",
+                  WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 76%, rgba(0,0,0,0.55) 90%, rgba(0,0,0,0) 100%)",
+                }}
                 className="max-h-[320px] xl:max-h-[380px] w-auto object-contain drop-shadow-2xl select-none pointer-events-none"
               />
 
