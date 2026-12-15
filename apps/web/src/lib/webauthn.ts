@@ -43,39 +43,62 @@ export function getWebAuthnRpConfig(req: Request): {
   allowedRpIDs: string[];
   allowedOrigins: string[];
 } {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://masdika.id';
+  let canonicalHost = 'masdika.id';
+  let canonicalOrigin = 'https://masdika.id';
+  try {
+    const parsedApp = new URL(appUrl);
+    canonicalHost = parsedApp.hostname.toLowerCase();
+    canonicalOrigin = parsedApp.origin;
+  } catch {}
+  const canonicalRpId = canonicalHost === 'www.masdika.id' ? 'masdika.id' : canonicalHost;
+
   const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
   const hostHeader = forwardedHost || req.headers.get('host') || '';
   const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
 
   if (hostHeader) {
     const hostname = hostHeader.split(':')[0].toLowerCase();
-    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-    const proto = isLocal ? (forwardedProto || 'http') : 'https';
-    // Normalize www.masdika.id -> masdika.id so passkeys stay valid across apex & www
-    const rpID = hostname === 'www.masdika.id' ? 'masdika.id' : hostname;
-    const origin = `${proto}://${hostHeader}`;
-    const allowedRpIDs = Array.from(new Set([rpID, hostname]));
-    const allowedOrigins = isLocal
-      ? [origin]
-      : Array.from(new Set([origin, `https://${rpID}`, `https://www.${rpID}`]));
-    return {
-      rpID,
-      rpName: 'Masdika Cloud',
-      origin,
-      allowedRpIDs,
-      allowedOrigins,
-    };
+    const isLocal =
+      process.env.NODE_ENV !== 'production' &&
+      (hostname === 'localhost' || hostname === '127.0.0.1');
+    const isTrustedProdHost =
+      hostname === canonicalRpId ||
+      hostname === `www.${canonicalRpId}` ||
+      hostname === 'masdika.id' ||
+      hostname === 'www.masdika.id';
+
+    if (isLocal) {
+      const proto = forwardedProto || 'http';
+      const origin = `${proto}://${hostHeader}`;
+      return {
+        rpID: hostname,
+        rpName: 'Masdika Cloud',
+        origin,
+        allowedRpIDs: [hostname],
+        allowedOrigins: [origin],
+      };
+    }
+
+    if (isTrustedProdHost) {
+      const rpID = hostname === 'www.masdika.id' ? 'masdika.id' : hostname;
+      const origin = `https://${hostHeader}`;
+      return {
+        rpID,
+        rpName: 'Masdika Cloud',
+        origin,
+        allowedRpIDs: Array.from(new Set([rpID, hostname])),
+        allowedOrigins: Array.from(new Set([origin, `https://${rpID}`, `https://www.${rpID}`])),
+      };
+    }
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const parsed = new URL(appUrl);
-  const rpID = parsed.hostname === 'www.masdika.id' ? 'masdika.id' : parsed.hostname;
   return {
-    rpID,
+    rpID: canonicalRpId,
     rpName: 'Masdika Cloud',
-    origin: parsed.origin,
-    allowedRpIDs: Array.from(new Set([rpID, parsed.hostname])),
-    allowedOrigins: [parsed.origin],
+    origin: canonicalOrigin,
+    allowedRpIDs: Array.from(new Set([canonicalRpId, canonicalHost])),
+    allowedOrigins: Array.from(new Set([canonicalOrigin, `https://${canonicalRpId}`, `https://www.${canonicalRpId}`])),
   };
 }
 

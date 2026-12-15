@@ -49,7 +49,17 @@ export async function POST(req: NextRequest) {
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
+  if (auth.impersonatedBy) {
+    return NextResponse.json({ error: 'Disabled during impersonation' }, { status: 403 });
+  }
   const authUser = auth.user!;
+
+  if (!(await checkRateLimit('PASSKEY_REGISTER', String(authUser.id), 15, 900))) {
+    return NextResponse.json(
+      { error: 'Too many biometric registration attempts. Please try again later.' },
+      { status: 429 }
+    );
+  }
 
   await ensurePasskeyTable();
 
@@ -65,6 +75,12 @@ export async function POST(req: NextRequest) {
     });
     if (!dbUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+    if (dbUser.passkeys.length >= 10) {
+      return NextResponse.json(
+        { error: 'Maximum of 10 biometric passkeys per account reached.' },
+        { status: 400 }
+      );
     }
 
     const { rpID, rpName } = getWebAuthnRpConfig(req);
@@ -116,7 +132,17 @@ export async function PUT(req: NextRequest) {
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
+  if (auth.impersonatedBy) {
+    return NextResponse.json({ error: 'Disabled during impersonation' }, { status: 403 });
+  }
   const user = auth.user!;
+
+  if (!(await checkRateLimit('PASSKEY_REGISTER_VERIFY', String(user.id), 15, 900))) {
+    return NextResponse.json(
+      { error: 'Too many biometric verification attempts. Please try again later.' },
+      { status: 429 }
+    );
+  }
 
   try {
     const cookieStore = await cookies();
@@ -201,6 +227,9 @@ export async function DELETE(req: NextRequest) {
   const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN', 'SUPER_ADMIN'] });
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  if (auth.impersonatedBy) {
+    return NextResponse.json({ error: 'Disabled during impersonation' }, { status: 403 });
   }
   const user = auth.user!;
 
