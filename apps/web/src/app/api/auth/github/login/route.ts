@@ -1,22 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-middleware";
+import { getPublicAppOrigin } from "@/lib/git-accounts";
 
 export async function GET(req: NextRequest) {
+  const publicOrigin = getPublicAppOrigin(req);
   const authResult = await requireAuth({ allowedRoles: ["USER", "ADMIN"] });
   if (authResult.error) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return NextResponse.redirect(new URL("/login", publicOrigin));
   }
 
   const clientId = process.env.GITHUB_CLIENT_ID;
   if (!clientId) {
     return NextResponse.redirect(
-      new URL("/dashboard/app-platform/new?github_error=oauth_not_configured", req.url)
+      new URL("/dashboard/app-platform/new?github_error=oauth_not_configured", publicOrigin)
     );
   }
 
   const redirectUri =
     process.env.GITHUB_CALLBACK_URL ||
-    `${req.nextUrl.origin}/api/auth/github/callback`;
+    `${publicOrigin}/api/auth/github/callback`;
   const returnTo = req.nextUrl.searchParams.get("returnTo") || "/dashboard/app-platform/new";
   const state = Buffer.from(JSON.stringify({ userId: authResult.user!.id, returnTo })).toString("base64url");
 

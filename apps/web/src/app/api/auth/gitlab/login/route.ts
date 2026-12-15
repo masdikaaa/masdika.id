@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-middleware";
+import { getPublicAppOrigin } from "@/lib/git-accounts";
 
 export async function GET(req: NextRequest) {
+  const publicOrigin = getPublicAppOrigin(req);
   const authResult = await requireAuth({ allowedRoles: ["USER", "ADMIN"] });
   if (authResult.error) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return NextResponse.redirect(new URL("/login", publicOrigin));
   }
 
   const returnTo = req.nextUrl.searchParams.get("returnTo") || "/dashboard/app-platform/new";
@@ -12,12 +14,12 @@ export async function GET(req: NextRequest) {
 
   const clientId = process.env.GITLAB_CLIENT_ID;
   if (!clientId) {
-    return NextResponse.redirect(new URL(`${safeReturnTo}?gitlab_error=oauth_not_configured`, req.url));
+    return NextResponse.redirect(new URL(`${safeReturnTo}?gitlab_error=oauth_not_configured`, publicOrigin));
   }
 
   const redirectUri =
     process.env.GITLAB_CALLBACK_URL ||
-    `${req.nextUrl.origin}/api/auth/gitlab/callback`;
+    `${publicOrigin}/api/auth/gitlab/callback`;
   const state = Buffer.from(JSON.stringify({ userId: authResult.user!.id, returnTo: safeReturnTo })).toString(
     "base64url"
   );

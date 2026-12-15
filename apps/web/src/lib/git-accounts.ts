@@ -83,3 +83,35 @@ export async function clearGitLabAccount(userId: number): Promise<void> {
     await writeGitLabAccountsMap(map);
   }
 }
+
+/**
+ * Resolves the public-facing origin (e.g. https://masdika.id) even when running
+ * behind Traefik / Cloudflare Tunnel where req.nextUrl.origin may be localhost:3000.
+ */
+export function getPublicAppOrigin(req: {
+  nextUrl: URL;
+  headers: { get(name: string): string | null };
+}): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (envUrl && /^https?:\/\//i.test(envUrl) && !/localhost|127\.0\.0\.1/i.test(envUrl)) {
+    return envUrl.replace(/\/+$/, '');
+  }
+
+  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  if (forwardedHost && !/localhost|127\.0\.0\.1/i.test(forwardedHost)) {
+    const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  const hostHeader = req.headers.get('host')?.split(',')[0]?.trim();
+  if (hostHeader && !/localhost|127\.0\.0\.1/i.test(hostHeader)) {
+    const proto = req.nextUrl.protocol.replace(/:$/, '') || 'https';
+    return `${proto}://${hostHeader}`;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    return 'https://masdika.id';
+  }
+
+  return req.nextUrl.origin;
+}
