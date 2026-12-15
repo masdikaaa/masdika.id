@@ -90,6 +90,28 @@ export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
   const paymentMethod = (invoice?.paymentMethod || '').toUpperCase();
   const payg = isPaygInvoice(invoice, details);
 
+  if (type === 'BALANCE_TRANSFER' || invNum.startsWith('INV-TRF-')) {
+    const isIncoming = ref === 'TRANSFER_IN' || details?.direction === 'IN' || invNum.startsWith('INV-TRF-IN-');
+    const counterpartyName = String(details?.counterpartyName || 'Masdika User');
+    const counterpartyEmail = details?.counterpartyEmail ? ` (${details.counterpartyEmail})` : '';
+    const note = details?.note ? ` • Note: ${details.note}` : '';
+    const fmt = (n: number) => `Rp ${n.toLocaleString('id-ID')}`;
+    const amountVal = Number(invoice?.amount || 0);
+    return {
+      category: 'TOP_UP',
+      title: isIncoming ? 'Balance Transfer (Received)' : 'Balance Transfer (Sent)',
+      subtitle: isIncoming
+        ? `From ${counterpartyName}${counterpartyEmail}`
+        : `To ${counterpartyName}${counterpartyEmail}`,
+      description: `${isIncoming ? 'Incoming' : 'Outgoing'} encrypted wallet balance transfer of ${fmt(amountVal)}${note}.`,
+      billingTypeLabel: isIncoming ? 'Transfer In' : 'Transfer Out',
+      specs: [
+        { kind: 'plan', label: isIncoming ? `Received: +${fmt(amountVal)}` : `Sent: -${fmt(amountVal)}` },
+      ],
+      parsedDetails: details,
+    };
+  }
+
   if (type === 'AI_CREDIT' || invNum.startsWith('INV-AI-')) {
     const aiCredit = Number(details?.aiCreditAmount || invoice?.amount || 0);
     const fee = Number(details?.adminFeeRp || 0);

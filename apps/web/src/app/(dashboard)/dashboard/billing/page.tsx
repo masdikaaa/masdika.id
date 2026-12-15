@@ -2,7 +2,7 @@
 
 import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { useState, useEffect } from "react";
-import { Receipt, Globe, Clock, CheckCircle, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter, AppWindow, Mail } from "lucide-react";
+import { Receipt, Globe, Clock, CheckCircle, CheckCircle2, XCircle, CreditCard, ExternalLink, ArrowUpCircle, Printer, Plus, X, Wallet, Building2, Store, QrCode, Database, Layers, ArrowRight, RefreshCw, HardDrive, Cloud, Activity, Music, PlaySquare, FileText, Code2, Server, Terminal, Network, Box, Boxes, Loader2, Search, Calendar, Filter, AppWindow, Mail, Send, Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah, getCycleText } from "@/lib/billing";
 import { AnimatedBalance } from "@/components/ui/AnimatedBalance";
@@ -85,6 +85,94 @@ export default function CustomerBillingPage() {
   const servicesPerPage = 4;
   const [searchQuery, setSearchQuery] = useUrlString<string>("searchQuery", "");
   const [selectedDate, setSelectedDate] = useUrlString<string>("selectedDate", "");
+
+  // Balance Transfer Modal State
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [transferEmail, setTransferEmail] = useState("");
+  const [verifiedRecipient, setVerifiedRecipient] = useState<{ name: string; maskedEmail: string } | null>(null);
+  const [verifyingRecipient, setVerifyingRecipient] = useState(false);
+  const [recipientError, setRecipientError] = useState<string | null>(null);
+  const [transferAmount, setTransferAmount] = useState("10000");
+  const [transferNote, setTransferNote] = useState("");
+  const [transferTotpCode, setTransferTotpCode] = useState("");
+  const [transferRequires2fa, setTransferRequires2fa] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+
+  const handleVerifyRecipient = async () => {
+    const cleanEmail = transferEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setRecipientError("Enter recipient email address.");
+      return;
+    }
+    setVerifyingRecipient(true);
+    setRecipientError(null);
+    try {
+      const res = await fetch(`/api/user/balance-transfer?email=${encodeURIComponent(cleanEmail)}`);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setVerifiedRecipient(null);
+        setRecipientError(json.error || "Recipient account not found.");
+        return;
+      }
+      setVerifiedRecipient(json.recipient);
+      setRecipientError(null);
+    } catch {
+      setRecipientError("Failed to verify recipient account.");
+    } finally {
+      setVerifyingRecipient(false);
+    }
+  };
+
+  const handleConfirmTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amountNum = Number(transferAmount);
+    if (!Number.isSafeInteger(amountNum) || amountNum < 1000) {
+      toast.error("Minimum transfer amount is Rp 1.000");
+      return;
+    }
+    if (!verifiedRecipient) {
+      toast.error("Please verify the recipient email first.");
+      return;
+    }
+    setTransferring(true);
+    try {
+      const res = await fetch("/api/user/balance-transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipientEmail: transferEmail.trim().toLowerCase(),
+          amount: amountNum,
+          note: transferNote.trim() || undefined,
+          totpCode: transferTotpCode.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (json.requires2fa) {
+          setTransferRequires2fa(true);
+        }
+        toast.error(json.error || "Balance transfer failed");
+        return;
+      }
+      toast.success(
+        `Transferred ${formatRupiah(amountNum)} to ${json.data.recipientName} (${json.data.recipientEmail})`
+      );
+      setShowTransferModal(false);
+      setTransferEmail("");
+      setVerifiedRecipient(null);
+      setRecipientError(null);
+      setTransferAmount("10000");
+      setTransferNote("");
+      setTransferTotpCode("");
+      setTransferRequires2fa(false);
+      await fetchBilling();
+      window.dispatchEvent(new Event("balance-updated"));
+    } catch {
+      toast.error("Failed to process balance transfer");
+    } finally {
+      setTransferring(false);
+    }
+  };
 
   const filteredInvoices = data.invoices.filter((inv) => {
     const invDate = new Date(inv.createdAt);
@@ -728,13 +816,28 @@ export default function CustomerBillingPage() {
              </div>
            </div>
            
-           <Link
-             href="/dashboard/topup"
-             className="w-full h-11 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs mt-auto"
-           >
-             <Plus className="w-4 h-4" />
-             Top Up Balance
-           </Link>
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
+             <button
+               type="button"
+               onClick={() => setShowTransferModal(true)}
+               className={cn(
+                 "w-full h-11 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 border cursor-pointer",
+                 isDark
+                   ? "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.1] text-white"
+                   : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800"
+               )}
+             >
+               <Send className="w-4 h-4 text-cyan-400" />
+               Transfer Balance
+             </button>
+             <Link
+               href="/dashboard/topup"
+               className="w-full h-11 px-4 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
+             >
+               <Plus className="w-4 h-4" />
+               Top Up Balance
+             </Link>
+           </div>
         </motion.div>
       </div>
 
@@ -904,6 +1007,191 @@ export default function CustomerBillingPage() {
           fetchBilling();
         }}
       />
+
+      {/* Encrypted Balance Transfer Modal */}
+      {showTransferModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl",
+              isDark ? "bg-[#0c0c0e] border-white/[0.1] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 text-cyan-400 flex items-center justify-center">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Transfer Account Balance</h3>
+                  <p className="text-[11px] text-zinc-400">Encrypted wallet transfer to another Masdika account</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !transferring && setShowTransferModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmTransfer} className="space-y-4">
+              <div>
+                <label className={cn("text-xs font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Recipient Email
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={transferEmail}
+                    onChange={(e) => {
+                      setTransferEmail(e.target.value);
+                      setVerifiedRecipient(null);
+                      setRecipientError(null);
+                    }}
+                    placeholder="recipient@example.com"
+                    className={cn(
+                      "flex-1 px-3.5 py-2.5 rounded-xl text-xs border outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#141418] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    disabled={verifyingRecipient || !transferEmail.trim()}
+                    onClick={handleVerifyRecipient}
+                    className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/25 cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    {verifyingRecipient ? "Checking..." : "Verify"}
+                  </button>
+                </div>
+                {recipientError && (
+                  <p className="mt-1.5 text-[11px] text-rose-400 font-medium">{recipientError}</p>
+                )}
+                {verifiedRecipient && (
+                  <p className="mt-1.5 text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Verified: {verifiedRecipient.name} ({verifiedRecipient.maskedEmail})</span>
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className={cn("text-xs font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Transfer Amount (Min Rp 1.000)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-500">Rp</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={transferAmount ? Number(transferAmount).toLocaleString("id-ID") : ""}
+                    onChange={(e) => setTransferAmount(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                    placeholder="50.000"
+                    className={cn(
+                      "w-full pl-9 pr-4 py-2.5 rounded-xl text-sm font-mono border outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#141418] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={cn("text-xs font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={transferNote}
+                  onChange={(e) => setTransferNote(e.target.value)}
+                  placeholder="e.g. Top up secondary workspace"
+                  className={cn(
+                    "w-full px-3.5 py-2 rounded-xl text-xs border outline-none focus:border-cyan-400",
+                    isDark ? "bg-[#141418] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900"
+                  )}
+                />
+              </div>
+
+              {transferRequires2fa && (
+                <div>
+                  <label className={cn("text-xs font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                    2FA Authenticator Code
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={transferTotpCode}
+                    onChange={(e) => setTransferTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="6-digit code"
+                    className={cn(
+                      "w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tracking-widest border outline-none focus:border-cyan-400",
+                      isDark ? "bg-[#141418] border-cyan-500/30 text-white" : "bg-slate-50 border-cyan-400 text-slate-900"
+                    )}
+                  />
+                </div>
+              )}
+
+              {(() => {
+                const amt = Number(transferAmount) || 0;
+                const remaining = Math.max(0, (data.balance || 0) - amt);
+                const overBalance = amt > (data.balance || 0);
+                return (
+                  <>
+                    <div className={cn("rounded-xl border p-3.5 space-y-2 text-xs", isDark ? "bg-[#141418] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-zinc-400">Available Balance:</span>
+                        <span className="font-mono font-bold">{formatRupiah(data.balance || 0)}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-zinc-400">Transfer Amount:</span>
+                        <span className="font-mono font-bold text-cyan-400">{formatRupiah(amt)}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-zinc-400">Transfer Fee:</span>
+                        <span className="font-mono text-emerald-400">Rp 0 (Free)</span>
+                      </div>
+                      <div className={cn("flex items-center justify-between pt-2 border-t font-bold", isDark ? "border-white/[0.08]" : "border-slate-200")}>
+                        <span>Balance After Transfer:</span>
+                        <span className={cn("font-mono", overBalance ? "text-rose-400" : "text-emerald-400")}>
+                          {formatRupiah(remaining)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className={cn("flex items-center gap-2 text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
+                      <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Active service commitments are protected &amp; cannot be drained.</span>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={transferring}
+                        onClick={() => setShowTransferModal(false)}
+                        className={cn("px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={transferring || !verifiedRecipient || amt < 1000 || overBalance}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {transferring ? "Transferring..." : `Confirm Transfer (${formatRupiah(amt)})`}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
+            </form>
+          </div>
+        </div>
+      )}
 
     </motion.div>
   );

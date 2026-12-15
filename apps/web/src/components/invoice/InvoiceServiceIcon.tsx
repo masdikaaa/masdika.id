@@ -35,6 +35,9 @@ export function getInvoiceServiceIcon(serviceOrInvoice?: any, className = "w-4 h
     const invNum = (inv.invoiceNumber || '').toUpperCase();
     const pm = (inv.paymentMethod || '').toUpperCase();
 
+    if (t === 'BALANCE_TRANSFER' || invNum.startsWith('INV-TRF-')) {
+      return <Wallet className={cn(className, "text-cyan-400")} />;
+    }
     if (t === 'AI_CREDIT' || invNum.startsWith('INV-AI-')) {
       return <Sparkles className={cn(className, "text-cyan-400")} />;
     }
