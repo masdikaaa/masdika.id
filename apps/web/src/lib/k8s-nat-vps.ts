@@ -427,8 +427,10 @@ function buildNatVpsBootstrapScript(osTemplateId: string): string {
       ? 'apk add --no-cache -q openssh bash curl sudo shadow procps iproute2 nano'
       : tpl.packageManager === 'dnf'
       ? 'dnf install -y -q --allowerasing --setopt=install_weak_deps=False --setopt=tsflags=nodocs --setopt=fastestmirror=True openssh-server passwd shadow-utils sudo curl iproute procps-ng nano && dnf clean all -q'
+      : tpl.packageManager === 'zypper'
+      ? 'zypper --non-interactive --gpg-auto-import-keys install --no-recommends openssh-server sudo curl iproute2 procps shadow nano gawk coreutils && zypper clean --all'
       : tpl.packageManager === 'pacman'
-      ? 'pacman -Sy --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano && rm -rf /var/cache/pacman/pkg/*'
+      ? 'pacman -Syu --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano && rm -rf /var/cache/pacman/pkg/*'
       : 'export DEBIAN_FRONTEND=noninteractive && apt-get update -qq -o Acquire::Languages=none && apt-get install -y -qq --no-install-recommends -o Acquire::Languages=none -o Dpkg::Options::="--force-unsafe-io" openssh-server sudo curl ca-certificates iproute2 procps nano && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb';
 
   return `#!/bin/sh

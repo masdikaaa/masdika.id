@@ -47,7 +47,7 @@ import {
   Clock,
   Bell,
 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora, SiOpensuse, SiManjaro, SiRedhat } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import {
   AreaChart,
@@ -621,6 +621,9 @@ export default function NatVpsDetailPage() {
     }
     if (lower.includes("fedora")) return <SiFedora className="w-6 h-6 text-[#3B82F6]" />;
     if (lower.includes("arch")) return <SiArchlinux className="w-6 h-6 text-[#1793D1]" />;
+    if (lower.includes("manjaro")) return <SiManjaro className="w-6 h-6 text-[#35BF5C]" />;
+    if (lower.includes("opensuse") || lower.includes("suse")) return <SiOpensuse className="w-6 h-6 text-[#73BA25]" />;
+    if (lower.includes("rhel") || lower.includes("redhat")) return <SiRedhat className="w-6 h-6 text-[#EE0000]" />;
     if (lower.includes("alpine")) {
       return (
         <img
@@ -3116,6 +3119,9 @@ export default function NatVpsDetailPage() {
                   }
                   if (family.includes("fedora")) return <SiFedora className="w-5 h-5 text-[#3B82F6]" />;
                   if (family.includes("arch")) return <SiArchlinux className="w-5 h-5 text-[#1793D1]" />;
+                  if (family.includes("manjaro")) return <SiManjaro className="w-5 h-5 text-[#35BF5C]" />;
+                  if (family.includes("opensuse") || family.includes("suse")) return <SiOpensuse className="w-5 h-5 text-[#73BA25]" />;
+                  if (family.includes("rhel") || family.includes("redhat")) return <SiRedhat className="w-5 h-5 text-[#EE0000]" />;
                   if (family.includes("alpine")) {
                     return <img referrerPolicy="no-referrer" src="https://www.vectorlogo.zone/logos/alpinelinux/alpinelinux-icon.svg" alt="Alpine Linux" className="w-5 h-5" />;
                   }

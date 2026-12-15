@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Rocket, Server, Loader2, RefreshCw, AlertTriangle, HardDrive, Gauge, Cpu, Disc3 } from "lucide-react";
-import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora } from "react-icons/si";
+import { SiUbuntu, SiDebian, SiRockylinux, SiArchlinux, SiFedora, SiOpensuse, SiManjaro, SiRedhat } from "react-icons/si";
 import { Select } from "@/components/ui/Select";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
@@ -49,6 +49,9 @@ const DISTRO_META: Record<string, { label: string }> = {
   linuxmint: { label: "Linux Mint" },
   alpine: { label: "Alpine Linux" },
   archlinux: { label: "Arch Linux" },
+  manjaro: { label: "Manjaro Linux" },
+  opensuse: { label: "openSUSE" },
+  rhel: { label: "Red Hat (RHEL)" },
 };
 
 function renderDistroIcon(family: string, className = "w-6 h-6") {
@@ -94,6 +97,9 @@ function renderDistroIcon(family: string, className = "w-6 h-6") {
   }
   if (f.includes("fedora")) return <SiFedora className={cn(className, "text-[#3B82F6]")} />;
   if (f.includes("arch")) return <SiArchlinux className={cn(className, "text-[#1793D1]")} />;
+  if (f.includes("manjaro")) return <SiManjaro className={cn(className, "text-[#35BF5C]")} />;
+  if (f.includes("opensuse") || f.includes("suse")) return <SiOpensuse className={cn(className, "text-[#73BA25]")} />;
+  if (f.includes("rhel") || f.includes("redhat")) return <SiRedhat className={cn(className, "text-[#EE0000]")} />;
   if (f.includes("alpine")) {
     return (
       <img

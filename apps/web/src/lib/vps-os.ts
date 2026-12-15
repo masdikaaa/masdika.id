@@ -134,6 +134,7 @@ export function getOsIconUrl(name?: string | null, isDark: boolean = false): str
     return "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg";
   }
   if (lower.includes("arch")) return "https://cdn.simpleicons.org/archlinux/1793D1";
+  if (lower.includes("manjaro")) return "https://cdn.simpleicons.org/manjaro/35BF5C";
   if (lower.includes("kali")) return "https://cdn.simpleicons.org/kalilinux/557C94";
   if (lower.includes("redhat") || lower.includes("rhel")) return "https://cdn.simpleicons.org/redhat/EE0000";
   if (lower.includes("suse") || lower.includes("opensuse")) return "https://cdn.simpleicons.org/opensuse/73BA25";

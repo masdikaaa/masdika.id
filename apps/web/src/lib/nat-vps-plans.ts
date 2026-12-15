@@ -17,10 +17,10 @@ export interface NatVpsPlan {
 export interface NatVpsOsTemplate {
   id: string;
   label: string;
-  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'centos' | 'fedora' | 'linuxmint' | 'alpine' | 'archlinux';
+  family: 'ubuntu' | 'debian' | 'almalinux' | 'rockylinux' | 'centos' | 'fedora' | 'linuxmint' | 'alpine' | 'archlinux' | 'manjaro' | 'opensuse' | 'rhel';
   version: string;
   image: string;
-  packageManager: 'apt' | 'dnf' | 'apk' | 'pacman';
+  packageManager: 'apt' | 'dnf' | 'apk' | 'pacman' | 'zypper';
   badge?: string;
   /** Set true for EOL OS images so existing instances keep working while hiding from new orders/reinstalls */
   deprecated?: boolean;
@@ -343,6 +343,42 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     image: 'andikaferdialvianto/nat-vps:archlinux-devel',
     packageManager: 'pacman',
     badge: 'Dev',
+  },
+  {
+    id: 'manjaro-latest',
+    label: 'Manjaro Linux (Rolling)',
+    family: 'manjaro',
+    version: 'rolling',
+    image: 'andikaferdialvianto/nat-vps:manjaro-latest',
+    packageManager: 'pacman',
+    badge: 'Rolling',
+  },
+  {
+    id: 'opensuse-tumbleweed',
+    label: 'openSUSE Tumbleweed',
+    family: 'opensuse',
+    version: 'tumbleweed',
+    image: 'andikaferdialvianto/nat-vps:opensuse-tumbleweed',
+    packageManager: 'zypper',
+    badge: 'Rolling',
+  },
+  {
+    id: 'rhel-9',
+    label: 'Red Hat Enterprise Linux 9 (UBI)',
+    family: 'rhel',
+    version: '9',
+    image: 'andikaferdialvianto/nat-vps:rhel-9',
+    packageManager: 'dnf',
+    badge: 'Official',
+  },
+  {
+    id: 'rhel-10',
+    label: 'Red Hat Enterprise Linux 10 (UBI)',
+    family: 'rhel',
+    version: '10',
+    image: 'andikaferdialvianto/nat-vps:rhel-10',
+    packageManager: 'dnf',
+    badge: 'Latest',
   },
 ];
 
