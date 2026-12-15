@@ -952,12 +952,13 @@ export default function RegisterPage() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className={cn("text-xs sm:text-sm mt-1.5 max-w-sm mx-auto font-medium", isDark ? "text-zinc-400" : "text-slate-600")}
             >
-              Deploy high-performance Cloud VPS and integrate developer APIs in seconds.
+              Deploy high-performance Cloud VPS, Managed Apps, and AI Gateway in seconds.
             </motion.p>
           </div>
 
           {/* Character Illustration Area with Floating Badges */}
-          <div className="relative z-10 my-auto flex flex-col items-center justify-center py-4">
+          <div className="relative z-10 mt-auto pt-6 flex flex-col items-center justify-end">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-[radial-gradient(ellipse_at_50%_70%,rgba(34,211,238,0.12),transparent_70%)]" />
             {/* Floating Badge 1: Top Right */}
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
@@ -1014,11 +1015,7 @@ export default function RegisterPage() {
             </motion.div>
 
             {/* 3D Character (register.png) */}
-            <motion.div
-              animate={{ y: [-7, 7, -7] }}
-              transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-              className="relative z-10 flex flex-col items-center"
-            >
+            <div className="relative z-10 flex flex-col items-center">
               <Image
                 src="/images/auth/register.webp"
                 alt="Masdika Assistant"
@@ -1026,26 +1023,16 @@ export default function RegisterPage() {
                 height={500}
                 preload={true}
                 style={{
-                  maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 76%, rgba(0,0,0,0.55) 90%, rgba(0,0,0,0) 100%)",
-                  WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 76%, rgba(0,0,0,0.55) 90%, rgba(0,0,0,0) 100%)",
+                  maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 68%, rgba(0,0,0,0.45) 86%, rgba(0,0,0,0) 100%)",
+                  WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 68%, rgba(0,0,0,0.45) 86%, rgba(0,0,0,0) 100%)",
                 }}
-                className="max-h-[320px] xl:max-h-[380px] w-auto object-contain drop-shadow-2xl select-none pointer-events-none"
+                className="max-h-[340px] xl:max-h-[400px] w-auto object-contain drop-shadow-2xl select-none pointer-events-none"
               />
-
-              {/* Dynamic Pedestal Grounding Shadow */}
-              <motion.div
-                animate={{ scale: [1, 0.86, 1], opacity: [0.55, 0.28, 0.55] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-                className={cn(
-                  "w-44 xl:w-52 h-4 rounded-[100%] blur-md -mt-2 transition-colors pointer-events-none",
-                  isDark ? "bg-cyan-500/30" : "bg-slate-900/15"
-                )}
-              />
-            </motion.div>
+            </div>
           </div>
 
           {/* Bottom Showcase Trust Badges */}
-          <div className="relative z-10 pt-2 border-t border-slate-200/60 dark:border-white/10">
+          <div className={cn("relative z-10 pt-3 border-t", isDark ? "border-white/10" : "border-slate-200/80")}>
             <div className="flex items-center justify-around text-center">
               <div className="flex items-center gap-1.5">
                 <Zap className={cn("w-3.5 h-3.5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -1054,7 +1041,7 @@ export default function RegisterPage() {
               <span className={cn("w-1 h-1 rounded-full", isDark ? "bg-white/20" : "bg-slate-300")} />
               <div className="flex items-center gap-1.5">
                 <Server className={cn("w-3.5 h-3.5", isDark ? "text-cyan-400" : "text-cyan-700")} />
-                <span className={cn("text-[11px] font-bold", isDark ? "text-zinc-300" : "text-slate-700")}>HA Kubernetes</span>
+                <span className={cn("text-[11px] font-bold", isDark ? "text-zinc-300" : "text-slate-700")}>Managed DB &amp; Apps</span>
               </div>
               <span className={cn("w-1 h-1 rounded-full", isDark ? "bg-white/20" : "bg-slate-300")} />
               <div className="flex items-center gap-1.5">
