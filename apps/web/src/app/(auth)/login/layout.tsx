@@ -2,11 +2,11 @@ import { OG_IMAGE_PATH } from "@/lib/og-image";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Sign In to Your Masdika Cloud & AI Gateway Account',
-  description: 'Sign in to your Masdika account to manage Cloud VPS, Managed Databases, Managed Apps, Object Storage, File CDN, and unified AI Gateway API keys securely.',
+  title: 'Login | Masdika',
+  description: 'Sign in to your Masdika Cloud account to manage Cloud VPS, Managed Databases, Managed Apps, Object Storage, and AI Gateway.',
   openGraph: {
-    title: 'Sign In to Your Masdika Cloud & AI Gateway Account',
-    description: 'Sign in to your Masdika account to manage Cloud VPS, Managed Databases, Managed Apps, Object Storage, File CDN, and unified AI Gateway API keys securely.',
+    title: 'Login | Masdika',
+    description: 'Sign in to your Masdika Cloud account to manage Cloud VPS, Managed Databases, Managed Apps, Object Storage, and AI Gateway.',
     images: [OG_IMAGE_PATH],
   }
 };

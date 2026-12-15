@@ -6,6 +6,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Public routes to be indexed by Google
   const routes = [
     { path: '', priority: 1.0, changeFrequency: 'daily' },
+    { path: '/login', priority: 0.9, changeFrequency: 'monthly' },
+    { path: '/register', priority: 0.9, changeFrequency: 'monthly' },
     { path: '/vps', priority: 0.95, changeFrequency: 'daily' },
     { path: '/nat-vps', priority: 0.95, changeFrequency: 'daily' },
     { path: '/app-platform', priority: 0.95, changeFrequency: 'daily' },

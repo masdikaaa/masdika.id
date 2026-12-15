@@ -32,7 +32,7 @@ const getCachedMetaDescription = () =>
   );
 
 export async function generateMetadata(): Promise<Metadata> {
-  let description = "Portfolio of Masdika, Cloud & DevOps Engineer, offering Cloud VPS, Managed Databases, Managed Apps, Object Storage, File CDN, and AI Gateway services.";
+  let description = "Deploy high-performance Cloud VPS, Managed Databases, Managed Apps, Object Storage, and AI Gateway with Pay-As-You-Go billing on Masdika Cloud.";
   try {
     const metaDescSetting = await getCachedMetaDescription();
     if (metaDescSetting && metaDescSetting.value.trim() !== '') {
@@ -46,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = rawSiteUrl.replace(/^["']|["']$/g, '').trim();
   const ogImageUrl = getFreshOgImagePath();
 
-  const siteTitle = "Masdika - Cloud & DevOps Portfolio, VPS, Apps & AI Cloud";
+  const siteTitle = "Masdika: Deploy Cloud VPS, Apps & AI Gateway in Seconds";
 
   return {
     metadataBase: new URL(siteUrl),
