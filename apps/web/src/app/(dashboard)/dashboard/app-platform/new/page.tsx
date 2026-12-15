@@ -1261,7 +1261,7 @@ export default function NewAppPlatformPage() {
                   className={cn(
                     "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
                     sourceType === "GIT"
-                      ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                      ? "bg-cyan-400 text-slate-950 font-bold shadow-xs"
                       : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                   )}
                 >
@@ -1273,7 +1273,7 @@ export default function NewAppPlatformPage() {
                   className={cn(
                     "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap",
                     sourceType === "IMAGE"
-                      ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                      ? "bg-cyan-400 text-slate-950 font-bold shadow-xs"
                       : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                   )}
                 >
@@ -1495,7 +1495,7 @@ export default function NewAppPlatformPage() {
                       ) : ghOauthConfigured ? (
                         <a
                           href="/api/auth/github/login?returnTo=/dashboard/app-platform/new"
-                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors cursor-pointer shrink-0"
                         >
                           Connect
                         </a>
@@ -1506,7 +1506,7 @@ export default function NewAppPlatformPage() {
                             setGhPatProvider("github");
                             setShowGhPatBox(true);
                           }}
-                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors cursor-pointer shrink-0"
                         >
                           Connect
                         </button>
@@ -1551,7 +1551,7 @@ export default function NewAppPlatformPage() {
                       ) : glOauthConfigured ? (
                         <a
                           href="/api/auth/gitlab/login?returnTo=/dashboard/app-platform/new"
-                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors cursor-pointer shrink-0"
                         >
                           Connect
                         </a>
@@ -1562,7 +1562,7 @@ export default function NewAppPlatformPage() {
                             setGhPatProvider("gitlab");
                             setShowGhPatBox(true);
                           }}
-                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors cursor-pointer shrink-0"
+                          className="px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors cursor-pointer shrink-0"
                         >
                           Connect
                         </button>
@@ -1990,7 +1990,7 @@ export default function NewAppPlatformPage() {
                       className={cn(
                         "px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap truncate",
                         dockerfileSource === "REPO"
-                          ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                          ? "bg-cyan-400 text-slate-950 font-bold shadow-xs"
                           : isDark
                           ? "text-zinc-400 hover:text-white"
                           : "text-slate-600 hover:text-slate-900"
@@ -2004,7 +2004,7 @@ export default function NewAppPlatformPage() {
                       className={cn(
                         "px-3 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap truncate",
                         dockerfileSource === "INLINE"
-                          ? "bg-cyan-500 text-slate-950 font-bold shadow-xs"
+                          ? "bg-cyan-400 text-slate-950 font-bold shadow-xs"
                           : isDark
                           ? "text-zinc-400 hover:text-white"
                           : "text-slate-600 hover:text-slate-900"
