@@ -201,8 +201,6 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                         </button>
                         <a
                           href={promo.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
                           className="flex-1 font-bold px-3 py-2 rounded-xl transition-all text-center flex items-center justify-center gap-1.5 text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 shadow-2xs text-xs"
                         >
                           <span>Visit Link</span>
@@ -283,8 +281,6 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                 {selectedPromo.link && (
                   <a
                     href={selectedPromo.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5"
                   >
                     <span>Visit Link</span>
