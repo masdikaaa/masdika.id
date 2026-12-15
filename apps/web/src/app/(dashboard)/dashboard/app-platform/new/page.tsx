@@ -1358,7 +1358,7 @@ export default function NewAppPlatformPage() {
                     isDark ? "bg-black/30 border-white/[0.06]" : "bg-slate-50 border-slate-200"
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
                         Private Registry Credentials (Optional)
@@ -1371,7 +1371,7 @@ export default function NewAppPlatformPage() {
                       type="button"
                       onClick={() => setShowRegistryAuth((v) => !v)}
                       className={cn(
-                        "px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0",
+                        "w-full sm:w-auto px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0",
                         showRegistryAuth
                           ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-400"
                           : isDark
@@ -1441,7 +1441,7 @@ export default function NewAppPlatformPage() {
                 )}
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <GitBranch className="w-4 h-4 text-cyan-400" />
                       <span className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -1570,7 +1570,7 @@ export default function NewAppPlatformPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setShowGhPatBox((v) => !v)}
