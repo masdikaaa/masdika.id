@@ -535,6 +535,7 @@ export default function NewAppPlatformPage() {
   const [ghPatInput, setGhPatInput] = useState("");
   const [showGhPatBox, setShowGhPatBox] = useState(false);
   const [ghLoading, setGhLoading] = useState(false);
+  const [refreshingRepos, setRefreshingRepos] = useState(false);
 
   // Advanced PaaS Options (Health Check, Persistent Volume, Cache, PR Previews)
   const [healthCheckPath, setHealthCheckPath] = useState("");
@@ -1569,16 +1570,6 @@ export default function NewAppPlatformPage() {
                       )}
                     </div>
                   </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowGhPatBox((v) => !v)}
-                      className={cn("text-[11px] font-semibold hover:underline cursor-pointer", isDark ? "text-cyan-400" : "text-cyan-700")}
-                    >
-                      {showGhPatBox ? "Hide Personal Access Token (PAT) form" : "Or connect via Personal Access Token (GitHub / GitLab / Bitbucket)"}
-                    </button>
-                  </div>
                 </div>
 
                 {showGhPatBox && (
@@ -1623,39 +1614,85 @@ export default function NewAppPlatformPage() {
                   </div>
                 )}
 
-                {ghConnected && ghRepos.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                        Select Repository ({ghRepos.length})
-                      </label>
-                      <Select
-                        value={selectedGhRepo}
-                        onChange={(val) => {
-                          setSelectedGhRepo(String(val));
-                          handleSelectGithubRepo(String(val));
-                        }}
-                        placeholder="-- Choose a repository --"
-                        options={ghRepos.map((r) => ({
-                          value: r.fullName,
-                          label: `${r.fullName} (${r.private ? "Private" : "Public"})${r.language ? ` • ${r.language}` : ""}`,
-                        }))}
-                      />
-                    </div>
-
-                    {ghBranches.length > 0 && (
+                {ghConnected && (
+                  ghRepos.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                       <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                          Select Branch
-                        </label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            Select Repository ({ghRepos.length})
+                          </label>
+                          <button
+                            type="button"
+                            disabled={refreshingRepos}
+                            onClick={async () => {
+                              setRefreshingRepos(true);
+                              try {
+                                const res = await fetch("/api/user/app-platform/github");
+                                const json = await res.json();
+                                if (json.success) {
+                                  setGhRepos(Array.isArray(json.repos) ? json.repos : []);
+                                }
+                              } finally {
+                                setRefreshingRepos(false);
+                              }
+                            }}
+                            className="text-[10px] font-semibold text-cyan-400 hover:underline cursor-pointer disabled:opacity-50"
+                          >
+                            {refreshingRepos ? "Refreshing..." : "Refresh"}
+                          </button>
+                        </div>
                         <Select
-                          value={branch}
-                          onChange={(val) => setBranch(String(val))}
-                          options={ghBranches.map((b) => ({ value: b, label: b }))}
+                          value={selectedGhRepo}
+                          onChange={(val) => {
+                            setSelectedGhRepo(String(val));
+                            handleSelectGithubRepo(String(val));
+                          }}
+                          placeholder="-- Choose a repository --"
+                          options={ghRepos.map((r) => ({
+                            value: r.fullName,
+                            label: `${r.fullName} (${r.private ? "Private" : "Public"})${r.language ? ` • ${r.language}` : ""}`,
+                          }))}
                         />
                       </div>
-                    )}
-                  </div>
+
+                      {ghBranches.length > 0 && (
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                            Select Branch
+                          </label>
+                          <Select
+                            value={branch}
+                            onChange={(val) => setBranch(String(val))}
+                            options={ghBranches.map((b) => ({ value: b, label: b }))}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={cn("flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-xs", isDark ? "bg-[#09090b] border-white/[0.08] text-zinc-400" : "bg-white border-slate-200 text-slate-600")}>
+                      <span>No repositories found in your connected Git account. Create one on GitHub/GitLab or paste a repository URL below.</span>
+                      <button
+                        type="button"
+                        disabled={refreshingRepos}
+                        onClick={async () => {
+                          setRefreshingRepos(true);
+                          try {
+                            const res = await fetch("/api/user/app-platform/github");
+                            const json = await res.json();
+                            if (json.success) {
+                              setGhRepos(Array.isArray(json.repos) ? json.repos : []);
+                            }
+                          } finally {
+                            setRefreshingRepos(false);
+                          }
+                        }}
+                        className="px-3 py-1 rounded-lg text-[11px] font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer shrink-0 disabled:opacity-50"
+                      >
+                        {refreshingRepos ? "Refreshing..." : "Refresh"}
+                      </button>
+                    </div>
+                  )
                 )}
               </div>
             </div>
