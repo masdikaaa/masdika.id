@@ -22,7 +22,16 @@ export async function GET(req: Request) {
         take: fetchAll ? 50 : limit
       }),
       prisma.invoice.findMany({
-        where: fetchAll ? { userId: user.id } : { userId: user.id, status: 'PENDING', isReadByUser: false },
+        where: fetchAll
+          ? { userId: user.id }
+          : {
+              userId: user.id,
+              isReadByUser: false,
+              OR: [
+                { status: 'PENDING' },
+                { type: 'BALANCE_TRANSFER', reference: 'TRANSFER_IN' },
+              ],
+            },
         orderBy: { createdAt: 'desc' },
         take: fetchAll ? 50 : limit
       })
@@ -49,6 +58,34 @@ export async function GET(req: Request) {
     });
 
     invoices.forEach(invoice => {
+      if (invoice.type === 'BALANCE_TRANSFER') {
+        let parsed: Record<string, any> = {};
+        try {
+          parsed = invoice.details ? JSON.parse(invoice.details) : {};
+        } catch {
+          parsed = {};
+        }
+        const counterparty = parsed.counterpartyName || parsed.counterpartyEmail || 'another Masdika user';
+        const noteSuffix = parsed.note ? ` ("${parsed.note}")` : '';
+        const isIncoming = invoice.reference === 'TRANSFER_IN';
+
+        notifications.push({
+          id: `invoice-${invoice.id}`,
+          type: 'INVOICE',
+          subject: isIncoming
+            ? `Balance Received: +Rp ${invoice.amount.toLocaleString('id-ID')}`
+            : `Balance Sent: -Rp ${invoice.amount.toLocaleString('id-ID')}`,
+          name: 'Balance Transfer',
+          content: isIncoming
+            ? `You received Rp ${invoice.amount.toLocaleString('id-ID')} from ${counterparty}${noteSuffix}.`
+            : `You transferred Rp ${invoice.amount.toLocaleString('id-ID')} to ${counterparty}${noteSuffix}.`,
+          createdAt: invoice.createdAt,
+          link: `/dashboard/billing`,
+          isRead: invoice.isReadByUser
+        });
+        return;
+      }
+
       let subject = `Pending Payment: ${invoice.invoiceNumber}`;
       if (invoice.status === 'PAID') subject = `Payment Successful: ${invoice.invoiceNumber}`;
       if (invoice.status === 'CANCELLED') subject = `Invoice Cancelled: ${invoice.invoiceNumber}`;

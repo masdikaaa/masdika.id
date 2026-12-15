@@ -181,6 +181,7 @@ export async function executeBalanceTransferTx(
         paymentMethod: 'Account Balance',
         reference: 'TRANSFER_OUT',
         paidAt: now,
+        isReadByUser: true,
         details: JSON.stringify({
           transferRef,
           direction: 'OUT',
