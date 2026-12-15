@@ -1957,7 +1957,10 @@ export default function NewAppPlatformPage() {
               </div>
 
               {/* Active Selection Badge */}
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border text-xs font-semibold shrink-0 self-start sm:self-auto bg-[#2496ED]/10 border-[#2496ED]/25 text-[#2496ED]">
+              <div className={cn(
+                "inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border text-xs font-semibold shrink-0 self-start sm:self-auto",
+                isDark ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700"
+              )}>
                 <SiDocker className="w-3.5 h-3.5" />
                 <span>
                   Engine: <strong>{sourceType === "IMAGE" ? "Direct Registry Pull" : "Dockerfile (BuildKit)"}</strong>
