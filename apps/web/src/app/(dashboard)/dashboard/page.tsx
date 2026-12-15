@@ -73,18 +73,25 @@ export default function DashboardOverview() {
 
   useEffect(() => {
     document.title = "Dashboard";
-    const safeJson = (res: Response) => (res.ok ? res.json() : Promise.resolve(null));
+    const safeFetchJson = async (url: string) => {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+        return res.ok ? await res.json() : null;
+      } catch {
+        return null;
+      }
+    };
 
     Promise.all([
-      fetch("/api/user/billing").then(safeJson),
-      fetch("/api/user/cdn/quota").then(safeJson),
-      fetch("/api/user/vps").then(safeJson),
-      fetch("/api/user/apps").then(safeJson),
-      fetch("/api/user/reserved-ips").then(safeJson),
-      fetch("/api/dashboard/vpc").then(safeJson),
-      fetch("/api/announcements").then(safeJson),
-      fetch("/api/banners").then(safeJson),
-      fetch("/api/tickets").then(safeJson),
+      safeFetchJson("/api/user/billing"),
+      safeFetchJson("/api/user/cdn/quota"),
+      safeFetchJson("/api/user/vps"),
+      safeFetchJson("/api/user/apps"),
+      safeFetchJson("/api/user/reserved-ips"),
+      safeFetchJson("/api/dashboard/vpc"),
+      safeFetchJson("/api/announcements"),
+      safeFetchJson("/api/banners"),
+      safeFetchJson("/api/tickets"),
     ])
       .then(([billingRes, cdnData, vpsData, appsData, ipsData, vpcData, beritaData, bannersData, ticketsData]) => {
         if (billingRes?.success) setBillingData(billingRes.data);
