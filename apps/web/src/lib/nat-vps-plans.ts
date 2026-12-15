@@ -327,11 +327,11 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     badge: 'Ultra Light',
   },
   {
-    id: 'archlinux-latest',
+    id: 'archlinux-rolling',
     label: 'Arch Linux (Rolling Base)',
     family: 'archlinux',
     version: 'rolling',
-    image: 'andikaferdialvianto/nat-vps:archlinux-latest',
+    image: 'andikaferdialvianto/nat-vps:archlinux-rolling',
     packageManager: 'pacman',
     badge: 'Rolling',
   },
@@ -345,20 +345,20 @@ export const NAT_VPS_OS_TEMPLATES: NatVpsOsTemplate[] = [
     badge: 'Dev',
   },
   {
-    id: 'manjaro-latest',
+    id: 'manjaro-27.0',
     label: 'Manjaro Linux 27.0 (Rolling)',
     family: 'manjaro',
     version: '27.0',
-    image: 'andikaferdialvianto/nat-vps:manjaro-latest',
+    image: 'andikaferdialvianto/nat-vps:manjaro-27.0',
     packageManager: 'pacman',
     badge: 'Rolling',
   },
   {
-    id: 'manjaro-devel',
+    id: 'manjaro-27.0-devel',
     label: 'Manjaro Linux 27.0 (Base-Devel)',
     family: 'manjaro',
     version: '27.0-devel',
-    image: 'andikaferdialvianto/nat-vps:manjaro-devel',
+    image: 'andikaferdialvianto/nat-vps:manjaro-27.0-devel',
     packageManager: 'pacman',
     badge: 'Dev',
   },
@@ -440,9 +440,17 @@ export function getActiveNatVpsOsTemplates(): NatVpsOsTemplate[] {
   return NAT_VPS_OS_TEMPLATES.filter((t) => !t.deprecated);
 }
 
+const LEGACY_NAT_VPS_OS_ALIASES: Record<string, string> = {
+  'archlinux-latest': 'archlinux-rolling',
+  'manjaro-latest': 'manjaro-27.0',
+  'manjaro-devel': 'manjaro-27.0-devel',
+};
+
 export function getNatVpsOsTemplate(osId: string): NatVpsOsTemplate {
+  const normalized = (osId || '').toLowerCase();
+  const resolved = LEGACY_NAT_VPS_OS_ALIASES[normalized] || normalized;
   return (
-    NAT_VPS_OS_TEMPLATES.find((t) => t.id.toLowerCase() === (osId || '').toLowerCase()) ||
+    NAT_VPS_OS_TEMPLATES.find((t) => t.id.toLowerCase() === resolved) ||
     NAT_VPS_OS_TEMPLATES[0]
   );
 }
