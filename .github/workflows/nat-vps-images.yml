@@ -93,6 +93,14 @@ jobs:
           - id: manjaro-latest
             base: manjarolinux/base:latest
             dockerfile: Dockerfile.pacman
+          - id: manjaro-devel
+            base: manjarolinux/base:latest
+            dockerfile: Dockerfile.pacman
+            build_args: |
+              EXTRA_PKGS=base-devel
+          - id: opensuse-16.0
+            base: opensuse/leap:16.0
+            dockerfile: Dockerfile.zypper
           - id: opensuse-tumbleweed
             base: opensuse/tumbleweed
             dockerfile: Dockerfile.zypper

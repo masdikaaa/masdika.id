@@ -1,4 +1,5 @@
 ARG BASE_IMAGE=archlinux:latest
 FROM ${BASE_IMAGE}
-RUN pacman -Syu --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano && \
+ARG EXTRA_PKGS=""
+RUN pacman -Syu --noconfirm --needed openssh sudo curl iproute2 procps-ng shadow nano ${EXTRA_PKGS} && \
     rm -rf /var/cache/pacman/pkg/* /etc/ssh/ssh_host_*
