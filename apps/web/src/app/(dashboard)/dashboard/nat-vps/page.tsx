@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -105,7 +105,6 @@ export default function NatVpsDashboardPage() {
   const [overviewById, setOverviewById] = useState<Record<number, typeof overview>>({});
   const [selectedOverviewVpsId, setSelectedOverviewVpsId] = useState<number | null>(null);
   const [overviewRange, setOverviewRange] = useState<"live" | "12h" | "24h" | "30d">("live");
-  const inFlightRef = useRef(false);
   const [recentActivity, setRecentActivity] = useState<
     Array<{
       id: number;
@@ -137,8 +136,6 @@ export default function NatVpsDashboardPage() {
     silent = false,
     vpsIdOverride?: number | null
   ) => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
     if (!silent) setRefreshing(true);
     const activeRange = rangeOverride || overviewRange;
     const targetVpsId = vpsIdOverride !== undefined ? vpsIdOverride : selectedOverviewVpsId;
@@ -166,7 +163,6 @@ export default function NatVpsDashboardPage() {
     } catch {
       if (!silent) toast.error("Failed to fetch NAT VPS data");
     } finally {
-      inFlightRef.current = false;
       setLoading(false);
       if (!silent) setRefreshing(false);
     }
