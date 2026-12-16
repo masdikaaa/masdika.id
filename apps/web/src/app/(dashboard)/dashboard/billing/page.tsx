@@ -446,7 +446,7 @@ export default function CustomerBillingPage() {
                   <span className={cn("text-xs font-bold uppercase tracking-widest", isDark ? "text-zinc-400" : "text-slate-500")}>Active Services</span>
                   <span className={cn("text-xs font-bold px-2.5 py-0.5 rounded-full border", isDark ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" : "text-cyan-800 bg-cyan-500/10 border-cyan-500/20")}>{totalActive} Total</span>
                 </div>
-                <div className="flex-1 overflow-y-auto max-h-[340px] custom-scrollbar p-2.5 space-y-1.5">
+                <div className="flex-1 overflow-y-auto max-h-[340px] custom-scrollbar p-2.5 space-y-2">
                   {unifiedServices.slice((servicesPage - 1) * servicesPerPage, servicesPage * servicesPerPage).map((item) => {
                     const type = item.type;
                     const key = item.key;
@@ -455,7 +455,7 @@ export default function CustomerBillingPage() {
                       const s = item.data;
                       const isSuspended = s.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <div className="shrink-0">{getInvoiceServiceIcon(s.plan?.service)}</div>
                             <div className="min-w-0">
@@ -497,7 +497,7 @@ export default function CustomerBillingPage() {
                       const v = item.data;
                       const isSuspended = v.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Terminal className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -535,7 +535,7 @@ export default function CustomerBillingPage() {
                       const db = item.data;
                       const isSuspended = db.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Database className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -567,7 +567,7 @@ export default function CustomerBillingPage() {
                       const app = item.data;
                       const isSuspended = app.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Boxes className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -599,7 +599,7 @@ export default function CustomerBillingPage() {
                       const nv = item.data;
                       const isSuspended = nv.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Server className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -639,7 +639,7 @@ export default function CustomerBillingPage() {
                       const app = item.data;
                       const isSuspended = app.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <AppWindow className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -679,7 +679,7 @@ export default function CustomerBillingPage() {
                       const obj = item.data;
                       const isSuspended = obj.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -719,7 +719,7 @@ export default function CustomerBillingPage() {
                       const mailSvc = item.data;
                       const isSuspended = mailSvc.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Mail className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -759,7 +759,7 @@ export default function CustomerBillingPage() {
                       const waSvc = item.data;
                       const isSuspended = waSvc.status === 'SUSPENDED';
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Terminal className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
@@ -798,7 +798,7 @@ export default function CustomerBillingPage() {
                     } else if (type === 'RESERVED_IP') {
                       const ip = item.data;
                       return (
-                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "hover:bg-white/[0.04] border-transparent hover:border-white/[0.08]" : "hover:bg-white border-transparent hover:border-slate-200/90")}>
+                        <div key={key} className={cn("flex items-center justify-between p-3 rounded-xl transition-colors border mb-1", isDark ? "bg-[#0c0d12] border-white/[0.08] hover:border-cyan-500/30 hover:bg-white/[0.03]" : "bg-white border-slate-200/90 hover:border-cyan-400 shadow-2xs")}>
                           <div className="flex items-center gap-3 overflow-hidden">
                             <Network className="w-4 h-4 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
