@@ -3060,7 +3060,7 @@ export default function VpsManagementPage() {
                               <button
                                 onClick={() => assignIp(ip.ip)}
                                 disabled={ipLoading}
-                                className="opacity-0 group-hover:opacity-100 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold disabled:opacity-50 px-3 py-1 rounded-md text-xs shadow-sm transition-all"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold disabled:opacity-50 px-3 py-1 rounded-md text-xs shadow-sm transition-all shrink-0 cursor-pointer"
                               >
                                 Assign
                               </button>
@@ -3117,7 +3117,7 @@ export default function VpsManagementPage() {
                             ) : (
                               <>
                                 <div className="flex-1 min-w-0">
-                                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <button
                                       type="button"
                                       onClick={() => handleCopyIp(ip.ipAddress, "Local IP")}
@@ -3131,7 +3131,7 @@ export default function VpsManagementPage() {
                                       {copiedIp === ip.ipAddress ? (
                                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                                       ) : (
-                                        <Copy className="w-3.5 h-3.5 text-zinc-500 opacity-0 group-hover/modal-ip:opacity-100 transition-opacity shrink-0" />
+                                        <Copy className="w-3.5 h-3.5 text-zinc-500 hidden group-hover/modal-ip:inline-block shrink-0" />
                                       )}
                                     </button>
                                     {ip.publicIp && (
@@ -3139,17 +3139,17 @@ export default function VpsManagementPage() {
                                         type="button"
                                         onClick={() => handleCopyIp(ip.publicIp, "Public IP")}
                                         className={cn(
-                                          "inline-flex items-center gap-1 bg-cyan-500/10 text-[10px] font-mono px-2 py-0.5 rounded-full border border-cyan-500/20 w-fit hover:bg-cyan-500/20 transition-colors cursor-pointer group/modal-pub",
+                                          "inline-flex items-center gap-1 bg-cyan-500/10 text-[10px] font-mono px-2.5 py-0.5 rounded-full border border-cyan-500/20 w-fit hover:bg-cyan-500/20 transition-colors cursor-pointer group/modal-pub max-w-full",
                                           isDark ? "text-cyan-400" : "text-cyan-700"
                                         )}
                                         title={`Click to copy Public IP ${ip.publicIp}`}
                                       >
                                         <Globe className="w-3 h-3 shrink-0" />
-                                        <span>{ip.publicIp}</span>
+                                        <span className="truncate">{ip.publicIp}</span>
                                         {copiedIp === ip.publicIp ? (
                                           <Check className="w-3 h-3 text-emerald-400 ml-0.5 shrink-0" />
                                         ) : (
-                                          <Copy className="w-3 h-3 opacity-0 group-hover/modal-pub:opacity-100 transition-opacity ml-0.5 shrink-0" />
+                                          <Copy className="w-3 h-3 hidden group-hover/modal-pub:inline-block ml-0.5 shrink-0" />
                                         )}
                                       </button>
                                     )}
