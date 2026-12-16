@@ -1,6 +1,8 @@
 # ==============================================================================
 # CLAMAV ANTIVIRUS & ANTI-RANSOMWARE DAEMON (Internal ClusterIP Only)
-# Protects File CDN & Object Storage Console uploads from malware/ransomware.
+# Protects File CDN, Customer S3 Object Storage, and Masdika Internal RustFS
+# Storage (Admin Assets, Secure Media, Blog, Portfolio, Profile Avatars)
+# against malware, ransomware, trojans, and webshell uploads.
 # ==============================================================================
 apiVersion: v1
 kind: PersistentVolumeClaim

@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 
 const CDN_LOGS = [
   { time: "00:01", module: "INGEST", message: "Receiving multipart file payload via File CDN gateway..." },
-  { time: "00:02", module: "ENCRYPT", message: "Applying AES-256 at-rest encryption & TLS 1.3 session..." },
+  { time: "00:02", module: "AVSCAN", message: "Running ClamAV antivirus, magic-byte & AES-256 encryption checks..." },
   { time: "00:03", module: "BUCKET", message: "Provisioning isolated CDN space & generating REST API key..." },
   { time: "00:04", module: "EDGE", message: "Propagating edge delivery routes on Sidoarjo & IIX nodes..." },
   { time: "00:05", module: "READY", message: "curl -I https://www.masdika.id/api/v1/cdn/files/b8f9e0a2", isCommand: true },
@@ -55,8 +55,8 @@ const CDN_FAQS = [
     a: "Deploy an isolated File CDN space in seconds, upload static assets or files via dashboard or REST API, and distribute instant delivery links backed by enterprise SSD storage and low-latency Indonesian peering."
   },
   {
-    q: "What encryption standards protect my uploaded assets?",
-    a: "Every asset is protected in-transit using TLS 1.3 with forward secrecy, and encrypted at-rest using AES-256 bit keys inside your isolated CDN space."
+    q: "What encryption and antivirus standards protect my uploaded assets?",
+    a: "Every upload is scanned in real time by our ClamAV antivirus daemon, validated against webshell, executable, and polyglot signatures, protected in-transit via TLS 1.3, and encrypted at-rest using AES-256 keys inside your isolated CDN space."
   },
   {
     q: "Can I use Masdika File CDN as an image & static asset CDN for my web app?",
@@ -227,7 +227,7 @@ export default function FileCdnClient({
                 imageHeight={1024}
                 badges={[
                   { icon: Globe, label: "Anycast Edge", value: "Sub-15ms Edge Ping" },
-                  { icon: ShieldCheck, label: "Data Privacy", value: "AES-256 & TLS 1.3" },
+                  { icon: ShieldCheck, label: "Malware Shield", value: "ClamAV & AES-256" },
                   { icon: Clock, label: "Auto-Scrubbing", value: "Zero-Trace Expiry" },
                   { icon: Zap, label: "Fast Ingestion", value: "100MB Direct Ingest" },
                 ]}
@@ -269,8 +269,8 @@ export default function FileCdnClient({
               },
               { 
                 icon: ShieldCheck, 
-                title: "Enterprise Shielding", 
-                desc: "DDoS-mitigated infrastructure backed by redundant enterprise SSD arrays and high-availability Anycast." 
+                title: "Antivirus & Enterprise Shield", 
+                desc: "Real-time ClamAV malware & webshell scanning, Sharp image verification, and DDoS-mitigated enterprise SSD arrays." 
               },
             ].map((pillar, i) => (
               <FadeIn key={i} delay={i * 0.1} direction="up" className="h-full">

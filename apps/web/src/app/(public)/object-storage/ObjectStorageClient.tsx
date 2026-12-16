@@ -30,8 +30,8 @@ import { cn } from "@/lib/utils";
 const S3_LOGS = [
   { time: "00:01", module: "BUCKET", message: "Allocating isolated S3 namespace & quota policy on storage cluster..." },
   { time: "00:02", module: "IAM", message: "Minting scoped Access Key ID & Secret Access Key with AES-256..." },
-  { time: "00:03", module: "TLS", message: "Binding S3-compatible endpoint https://s3.masdika.id with TLS 1.3..." },
-  { time: "00:04", module: "CORS", message: "Applying bucket ACL & presigned URL signing policies..." },
+  { time: "00:03", module: "AVSCAN", message: "Enabling ClamAV anti-ransomware & executable payload guard..." },
+  { time: "00:04", module: "TLS", message: "Binding S3-compatible endpoint https://s3.masdika.id with TLS 1.3..." },
   { time: "00:05", module: "READY", message: "aws s3 ls s3://masdika-s3-prod --endpoint-url https://s3.masdika.id", isCommand: true },
 ];
 
@@ -52,8 +52,8 @@ const S3_FAQS = [
     a: "Yes! Upgrades are completely non-destructive and take effect immediately. Your existing buckets, objects, folder structure, and IAM access keys remain intact while your storage quota, max buckets, and max IAM keys expand seamlessly."
   },
   {
-    q: "How are buckets and IAM credentials isolated?",
-    a: "Each Object Storage instance runs inside its own isolated tenant namespace with dedicated IAM Access Keys and Secret Keys. You can create multiple buckets, toggle public-read or private ACLs per bucket, and rotate or revoke keys anytime from the dashboard."
+    q: "How are buckets, uploads, and IAM credentials protected?",
+    a: "Each Object Storage instance runs inside its own isolated tenant namespace with dedicated IAM Access Keys and Secret Keys. Console uploads are automatically scanned in real time by ClamAV antivirus, checked against executable/webshell signatures, and served with anti-XSS Content-Type safeguards."
   },
   {
     q: "What is the difference between Object Storage and File CDN?",
@@ -222,7 +222,7 @@ export default function ObjectStorageClient({
                 imageHeight={1024}
                 badges={[
                   { icon: HardDrive, label: "S3 Compatible", value: "AWS v4 Signature" },
-                  { icon: ShieldCheck, label: "Data Privacy", value: "AES-256 & TLS 1.3" },
+                  { icon: ShieldCheck, label: "Malware Shield", value: "ClamAV & TLS 1.3" },
                   { icon: KeyRound, label: "IAM Control", value: "Scoped Access Keys" },
                   { icon: Zap, label: "Local Peering", value: "Sub-15ms IIX Speed" },
                 ]}
@@ -264,8 +264,8 @@ export default function ObjectStorageClient({
               },
               {
                 icon: ShieldCheck,
-                title: "Enterprise Isolation",
-                desc: "Isolated bucket namespaces backed by redundant storage arrays in Sidoarjo DC with encrypted TLS 1.3 transport."
+                title: "Antivirus & Ransomware Guard",
+                desc: "Isolated bucket namespaces with real-time ClamAV malware scanning, executable/webshell blocking, and encrypted TLS 1.3 transport."
               },
             ].map((pillar, i) => (
               <FadeIn key={i} delay={i * 0.1} direction="up" className="h-full">
