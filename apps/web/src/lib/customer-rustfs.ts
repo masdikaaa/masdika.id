@@ -13,6 +13,7 @@ import {
   ListObjectsV2Command,
   PutBucketPolicyCommand,
   DeleteBucketPolicyCommand,
+  PutBucketVersioningCommand,
 } from '@aws-sdk/client-s3';
 import * as crypto from 'crypto';
 import { Readable } from 'stream';
@@ -281,6 +282,7 @@ export async function ensureCustomerBucketExists(
     } catch (err: any) {
       if (err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404 || err.Code === 'NoSuchBucket') {
         await client.send(new CreateBucketCommand({ Bucket: bucketName }));
+        await enableCustomerBucketVersioning(bucketName).catch(() => {});
         verifiedCustomerBuckets.add(bucketName);
       } else {
         throw err;
@@ -291,6 +293,19 @@ export async function ensureCustomerBucketExists(
   if (visibility === 'PUBLIC') {
     await setCustomerBucketVisibility(bucketName, 'PUBLIC');
   }
+  return true;
+}
+
+export async function enableCustomerBucketVersioning(bucketName: string): Promise<boolean> {
+  const { client, enabled } = await getCustomerRustFSS3Client();
+  if (!enabled || !client) return false;
+
+  await client.send(
+    new PutBucketVersioningCommand({
+      Bucket: bucketName,
+      VersioningConfiguration: { Status: 'Enabled' },
+    })
+  );
   return true;
 }
 

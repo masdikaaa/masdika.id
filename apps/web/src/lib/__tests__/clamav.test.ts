@@ -1,6 +1,7 @@
 import net from 'net';
 import { describe, it, expect, afterEach } from 'vitest';
 import { parseClamAvResponse, scanBufferWithClamAV } from '../clamav';
+import { evaluateS3ObjectThreat } from '../s3-malware-scanner';
 
 describe('ClamAV Antivirus Scanner', () => {
   const originalHost = process.env.CLAMAV_HOST;
@@ -66,5 +67,69 @@ describe('ClamAV Antivirus Scanner', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it('4. enforces Strict Fail-Closed mode by default on scanner error and retries 1x automatically', async () => {
+    delete process.env.CLAMAV_STRICT;
+
+    let attempts = 0;
+    const retryServer = net.createServer((socket) => {
+      attempts += 1;
+      if (attempts === 1) {
+        // Simulate transient socket drop on first attempt
+        socket.destroy();
+        return;
+      }
+      const chunks: Buffer[] = [];
+      socket.on('data', (d) => {
+        chunks.push(d);
+        const all = Buffer.concat(chunks);
+        if (all.length >= 14 && all.subarray(all.length - 4).readUInt32BE(0) === 0) {
+          socket.end('stream: OK\0');
+        }
+      });
+    });
+
+    await new Promise<void>((resolve) => retryServer.listen(0, '127.0.0.1', resolve));
+    const addr = retryServer.address() as net.AddressInfo;
+    process.env.CLAMAV_HOST = '127.0.0.1';
+    process.env.CLAMAV_PORT = String(addr.port);
+
+    try {
+      const recovered = await scanBufferWithClamAV(Buffer.from('safe payload'));
+      expect(attempts).toBe(2);
+      expect(recovered).toEqual({ clean: true, status: 'CLEAN' });
+    } finally {
+      await new Promise<void>((resolve) => retryServer.close(() => resolve()));
+    }
+
+    // Now test unreachable port -> strict fail-closed rejects upload
+    const deadServer = net.createServer();
+    await new Promise<void>((resolve) => deadServer.listen(0, '127.0.0.1', resolve));
+    const deadPort = (deadServer.address() as net.AddressInfo).port;
+    await new Promise<void>((resolve) => deadServer.close(() => resolve()));
+
+    process.env.CLAMAV_PORT = String(deadPort);
+    const strictBlocked = await scanBufferWithClamAV(Buffer.from('safe payload'));
+    expect(strictBlocked.clean).toBe(false);
+    expect(strictBlocked.status).toBe('ERROR');
+
+    // Non-strict override allows fail-open
+    const nonStrict = await scanBufferWithClamAV(Buffer.from('safe payload'), { strict: false, retries: 0 });
+    expect(nonStrict.clean).toBe(true);
+    expect(nonStrict.status).toBe('ERROR');
+  });
+
+  it('5. evaluateS3ObjectThreat detects forbidden extensions, webshells, and ClamAV malware', async () => {
+    delete process.env.CLAMAV_HOST;
+
+    const phpExt = await evaluateS3ObjectThreat('uploads/shell.php.jpg', Buffer.from('hello'));
+    expect(phpExt.infected).toBe(true);
+
+    const phpBody = await evaluateS3ObjectThreat('uploads/readme.txt', Buffer.from('<?php system($_GET["c"]); ?>'));
+    expect(phpBody.infected).toBe(true);
+
+    const cleanTxt = await evaluateS3ObjectThreat('docs/config.json', Buffer.from('{"ok":true}'));
+    expect(cleanTxt).toEqual({ infected: false });
   });
 });

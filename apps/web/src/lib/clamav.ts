@@ -22,10 +22,22 @@ function getClamAvTarget(): { host: string; port: number } | null {
   };
 }
 
-export function parseClamAvResponse(raw: string): ClamAvScanResult {
+export interface ClamAvScanOptions {
+  /** Override strict (fail-closed) mode. Defaults to true whenever CLAMAV_HOST is configured, unless CLAMAV_STRICT=false. */
+  strict?: boolean;
+  /** Number of automatic retries on transient connection/timeout errors (default 1). */
+  retries?: number;
+}
+
+export function isClamAvStrictMode(override?: boolean): boolean {
+  if (typeof override === 'boolean') return override;
+  return process.env.CLAMAV_STRICT !== 'false';
+}
+
+export function parseClamAvResponse(raw: string, strict = isClamAvStrictMode()): ClamAvScanResult {
   const trimmed = raw.replace(/\0/g, '').trim();
   if (!trimmed) {
-    return { clean: true, status: 'ERROR', error: 'Empty response from ClamAV' };
+    return { clean: !strict, status: 'ERROR', error: 'Empty response from ClamAV' };
   }
   const foundMatch = trimmed.match(/:\s*(.+?)\s+FOUND$/i);
   if (foundMatch) {
@@ -43,7 +55,7 @@ export function parseClamAvResponse(raw: string): ClamAvScanResult {
   if (/:\s*OK$/i.test(trimmed)) {
     return { clean: true, status: 'CLEAN' };
   }
-  return { clean: true, status: 'ERROR', error: trimmed };
+  return { clean: !strict, status: 'ERROR', error: trimmed };
 }
 
 function encodeChunkHeader(length: number): Buffer {
@@ -52,19 +64,11 @@ function encodeChunkHeader(length: number): Buffer {
   return header;
 }
 
-/**
- * Streams a ReadableStream or Buffer to clamd over TCP using the zINSTREAM protocol.
- */
-async function scanStreamWithClamAV(
+async function runSingleClamAvStream(
+  target: { host: string; port: number },
+  strictMode: boolean,
   feedChunks: (writeChunk: (chunk: Buffer) => Promise<void>) => Promise<void>
 ): Promise<ClamAvScanResult> {
-  const target = getClamAvTarget();
-  if (!target) {
-    return { clean: true, status: 'SKIPPED' };
-  }
-
-  const strictMode = process.env.CLAMAV_STRICT === 'true';
-
   return new Promise<ClamAvScanResult>((resolve) => {
     const socket = new net.Socket();
     let settled = false;
@@ -78,19 +82,19 @@ async function scanStreamWithClamAV(
     };
 
     socket.setTimeout(SCAN_TIMEOUT_MS, () => {
-      finish(
-        strictMode
-          ? { clean: false, status: 'ERROR', error: 'Antivirus scanner timed out' }
-          : { clean: true, status: 'ERROR', error: 'Antivirus scanner timed out' }
-      );
+      finish({
+        clean: !strictMode,
+        status: 'ERROR',
+        error: 'Antivirus scanner timed out',
+      });
     });
 
     socket.on('error', (err) => {
-      finish(
-        strictMode
-          ? { clean: false, status: 'ERROR', error: err.message }
-          : { clean: true, status: 'ERROR', error: err.message }
-      );
+      finish({
+        clean: !strictMode,
+        status: 'ERROR',
+        error: err.message,
+      });
     });
 
     socket.on('data', (chunk) => {
@@ -98,7 +102,7 @@ async function scanStreamWithClamAV(
     });
 
     socket.on('end', () => {
-      finish(parseClamAvResponse(responseData));
+      finish(parseClamAvResponse(responseData, strictMode));
     });
 
     socket.connect(target.port, target.host, async () => {
@@ -120,30 +124,69 @@ async function scanStreamWithClamAV(
 
         await feedChunks(writeChunk);
         socket.write(encodeChunkHeader(0));
-      } catch (err: any) {
-        finish(
-          strictMode
-            ? { clean: false, status: 'ERROR', error: err?.message || 'ClamAV stream failed' }
-            : { clean: true, status: 'ERROR', error: err?.message || 'ClamAV stream failed' }
-        );
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'ClamAV stream failed';
+        finish({
+          clean: !strictMode,
+          status: 'ERROR',
+          error: message,
+        });
       }
     });
   });
 }
 
-export async function scanBufferWithClamAV(buffer: Buffer): Promise<ClamAvScanResult> {
-  return scanStreamWithClamAV(async (writeChunk) => {
-    for (let offset = 0; offset < buffer.length; offset += CHUNK_SIZE) {
-      await writeChunk(buffer.subarray(offset, Math.min(offset + CHUNK_SIZE, buffer.length)));
-    }
-  });
+/**
+ * Streams a ReadableStream or Buffer to clamd over TCP using the zINSTREAM protocol.
+ * Includes 1x automatic retry on transient connection/timeout errors and defaults to
+ * fail-closed (strict) mode whenever CLAMAV_HOST is configured.
+ */
+async function scanStreamWithClamAV(
+  feedChunks: (writeChunk: (chunk: Buffer) => Promise<void>) => Promise<void>,
+  options?: ClamAvScanOptions
+): Promise<ClamAvScanResult> {
+  const target = getClamAvTarget();
+  if (!target) {
+    return { clean: true, status: 'SKIPPED' };
+  }
+
+  const strictMode = isClamAvStrictMode(options?.strict);
+  const maxRetries = Math.max(0, options?.retries ?? 1);
+
+  let lastResult = await runSingleClamAvStream(target, strictMode, feedChunks);
+  for (let attempt = 0; attempt < maxRetries && lastResult.status === 'ERROR'; attempt++) {
+    await new Promise((r) => setTimeout(r, 200));
+    lastResult = await runSingleClamAvStream(target, strictMode, feedChunks);
+  }
+
+  return lastResult;
 }
 
-export async function scanFileWithClamAV(filePath: string): Promise<ClamAvScanResult> {
-  return scanStreamWithClamAV(async (writeChunk) => {
-    const stream = fs.createReadStream(filePath, { highWaterMark: CHUNK_SIZE });
-    for await (const chunk of stream) {
-      await writeChunk(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    }
-  });
+export async function scanBufferWithClamAV(
+  buffer: Buffer,
+  options?: ClamAvScanOptions
+): Promise<ClamAvScanResult> {
+  return scanStreamWithClamAV(
+    async (writeChunk) => {
+      for (let offset = 0; offset < buffer.length; offset += CHUNK_SIZE) {
+        await writeChunk(buffer.subarray(offset, Math.min(offset + CHUNK_SIZE, buffer.length)));
+      }
+    },
+    options
+  );
+}
+
+export async function scanFileWithClamAV(
+  filePath: string,
+  options?: ClamAvScanOptions
+): Promise<ClamAvScanResult> {
+  return scanStreamWithClamAV(
+    async (writeChunk) => {
+      const stream = fs.createReadStream(filePath, { highWaterMark: CHUNK_SIZE });
+      for await (const chunk of stream) {
+        await writeChunk(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+    },
+    options
+  );
 }
