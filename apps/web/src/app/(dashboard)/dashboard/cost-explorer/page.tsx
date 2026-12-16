@@ -787,8 +787,14 @@ export default function CostExplorerPage() {
                   className="mt-0.5 rounded border-slate-600 text-cyan-500"
                 />
                 <span>
-                  <strong className="block text-sm">Enforce Hard Stop (AI Gateway)</strong>
-                  Automatically reject AI Gateway API requests when monthly spend reaches 100% of this limit.
+                  <strong className="block text-sm">
+                    Enforce Hard Stop ({SERVICE_OPTIONS.find((o) => o.value === formCategory)?.label || formCategory})
+                  </strong>
+                  {formCategory === 'ai_gateway'
+                    ? 'Automatically reject AI Gateway API requests when monthly spend reaches 100% of this limit.'
+                    : formCategory === 'ALL'
+                      ? 'Automatically block new orders & chargeable AI Gateway requests across your account when total monthly spend reaches 100% of this limit.'
+                      : `Automatically block new ${SERVICE_OPTIONS.find((o) => o.value === formCategory)?.label || formCategory} deployments & chargeable usage when monthly spend reaches 100% of this limit.`}
                 </span>
               </label>
 
