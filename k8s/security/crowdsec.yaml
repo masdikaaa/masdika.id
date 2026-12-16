@@ -20,6 +20,9 @@ spec:
   valuesContent: |-
     container_runtime: containerd
     agent:
+      env:
+        - name: COLLECTIONS
+          value: "crowdsecurity/traefik crowdsecurity/base-http-scenarios crowdsecurity/http-cve crowdsecurity/linux crowdsecurity/sshd crowdsecurity/whitelist-good-actors"
       acquisition:
         - namespace: kube-system
           podName: traefik-*
