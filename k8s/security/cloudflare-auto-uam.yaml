@@ -1,0 +1,195 @@
+# ==============================================================================
+# CLOUDFLARE AUTO UNDER ATTACK MODE CONTROLLER
+# Memantau metrik RPS & 403/429 Traefik via Prometheus setiap 15 detik.
+# - Otomatis mengaktifkan Cloudflare "under_attack" saat ada flood/DDoS.
+# - Otomatis mengembalikan ke "medium" setelah trafik tenang >= 5 menit.
+# Requires secret: cloudflare-autouam-secret (key: CF_API_TOKEN)
+# ==============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudflare-auto-uam-script
+  namespace: masdika
+data:
+  controller.js: |
+    'use strict';
+    const http = require('http');
+    const https = require('https');
+
+    const CF_ZONE_ID = process.env.CF_ZONE_ID || '2e1c04b3400d88ecf3c38ba5dda481c0';
+    const CF_API_TOKEN = process.env.CF_API_TOKEN || '';
+    const PROM_URL = process.env.PROM_URL || 'http://masdika-prometheus.masdika.svc.cluster.local:9090';
+    const NORMAL_LEVEL = process.env.CF_NORMAL_LEVEL || 'medium';
+    const POLL_MS = 15000;
+    const COOLDOWN_MS = 5 * 60 * 1000; // Wait at least 5m of calm traffic before disabling UAM
+
+    const TRIGGER_TOTAL_RPS = Number(process.env.TRIGGER_TOTAL_RPS || '80');
+    const TRIGGER_BLOCKED_RPS = Number(process.env.TRIGGER_BLOCKED_RPS || '15');
+    const TRIGGER_APP_RPS = Number(process.env.TRIGGER_APP_RPS || '60');
+
+    const CALM_TOTAL_RPS = Number(process.env.CALM_TOTAL_RPS || '25');
+    const CALM_BLOCKED_RPS = Number(process.env.CALM_BLOCKED_RPS || '3');
+    const CALM_APP_RPS = Number(process.env.CALM_APP_RPS || '20');
+
+    let currentLevel = null;
+    let lastAttackSeenAt = Date.now();
+    let lastSyncAt = 0;
+
+    function requestJson(urlStr, opts = {}) {
+      return new Promise((resolve, reject) => {
+        const u = new URL(urlStr);
+        const lib = u.protocol === 'https:' ? https : http;
+        const req = lib.request(
+          {
+            hostname: u.hostname,
+            port: u.port || (u.protocol === 'https:' ? 443 : 80),
+            path: u.pathname + u.search,
+            method: opts.method || 'GET',
+            headers: opts.headers || {},
+            timeout: 8000,
+          },
+          (res) => {
+            let body = '';
+            res.on('data', (c) => (body += c));
+            res.on('end', () => {
+              try {
+                resolve({ status: res.statusCode, data: JSON.parse(body) });
+              } catch {
+                resolve({ status: res.statusCode, data: null });
+              }
+            });
+          }
+        );
+        req.on('error', reject);
+        req.on('timeout', () => {
+          req.destroy();
+          reject(new Error('timeout'));
+        });
+        if (opts.body) req.write(opts.body);
+        req.end();
+      });
+    }
+
+    async function promQuery(expr) {
+      const url = `${PROM_URL}/api/v1/query?query=${encodeURIComponent(expr)}`;
+      const res = await requestJson(url);
+      const val = res?.data?.data?.result?.[0]?.value?.[1];
+      const num = Number(val);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    async function getCfLevel() {
+      const res = await requestJson(
+        `https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/settings/security_level`,
+        { headers: { Authorization: `Bearer ${CF_API_TOKEN}` } }
+      );
+      return res?.data?.result?.value || null;
+    }
+
+    async function setCfLevel(level, reason) {
+      const res = await requestJson(
+        `https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/settings/security_level`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${CF_API_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ value: level }),
+        }
+      );
+      if (res?.data?.success) {
+        currentLevel = level;
+        console.log(JSON.stringify({ level: 'warn', msg: `Cloudflare security_level -> ${level}`, reason, time: new Date().toISOString() }));
+      } else {
+        console.error(JSON.stringify({ level: 'error', msg: 'Failed updating Cloudflare security_level', status: res?.status, data: res?.data }));
+      }
+    }
+
+    async function tick() {
+      if (!CF_API_TOKEN) return;
+      try {
+        const now = Date.now();
+        if (!currentLevel || now - lastSyncAt > 60000) {
+          const live = await getCfLevel();
+          if (live) currentLevel = live;
+          lastSyncAt = now;
+        }
+
+        const [totalRps, blockedRps, appRps] = await Promise.all([
+          promQuery('sum(rate(traefik_entrypoint_requests_total[1m])) or vector(0)'),
+          promQuery('sum(rate(traefik_entrypoint_requests_total{code=~"403|429"}[1m])) or vector(0)'),
+          promQuery('sum(rate(traefik_service_requests_total{service=~"masdika-masdika-app.*"}[1m])) or vector(0)'),
+        ]);
+
+        const isAttack = totalRps >= TRIGGER_TOTAL_RPS || blockedRps >= TRIGGER_BLOCKED_RPS || appRps >= TRIGGER_APP_RPS;
+        const isCalm = totalRps < CALM_TOTAL_RPS && blockedRps < CALM_BLOCKED_RPS && appRps < CALM_APP_RPS;
+
+        if (isAttack) {
+          lastAttackSeenAt = now;
+          if (currentLevel !== 'under_attack') {
+            await setCfLevel('under_attack', `totalRps=${totalRps.toFixed(1)}, blockedRps=${blockedRps.toFixed(1)}, appRps=${appRps.toFixed(1)}`);
+          }
+        } else if (currentLevel === 'under_attack' && isCalm && now - lastAttackSeenAt >= COOLDOWN_MS) {
+          await setCfLevel(NORMAL_LEVEL, `traffic calm >=5m (totalRps=${totalRps.toFixed(1)}, blockedRps=${blockedRps.toFixed(1)}, appRps=${appRps.toFixed(1)})`);
+        }
+      } catch (err) {
+        console.error(JSON.stringify({ level: 'error', msg: 'tick error', error: err.message }));
+      }
+    }
+
+    console.log(JSON.stringify({ level: 'info', msg: 'cloudflare-auto-uam controller started', zone: CF_ZONE_ID, normalLevel: NORMAL_LEVEL }));
+    tick();
+    setInterval(tick, POLL_MS);
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflare-auto-uam
+  namespace: masdika
+  labels:
+    app: cloudflare-auto-uam
+    app.kubernetes.io/part-of: masdika
+    security.kubernetes.io/tier: edge-automation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudflare-auto-uam
+  template:
+    metadata:
+      labels:
+        app: cloudflare-auto-uam
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: controller
+          image: node:24-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/app/controller.js"]
+          env:
+            - name: CF_ZONE_ID
+              value: "2e1c04b3400d88ecf3c38ba5dda481c0"
+            - name: CF_NORMAL_LEVEL
+              value: "medium"
+            - name: CF_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: cloudflare-autouam-secret
+                  key: CF_API_TOKEN
+          volumeMounts:
+            - name: script
+              mountPath: /app/controller.js
+              subPath: controller.js
+              readOnly: true
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "96Mi"
+      volumes:
+        - name: script
+          configMap:
+            name: cloudflare-auto-uam-script
