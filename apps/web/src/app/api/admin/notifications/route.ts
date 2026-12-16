@@ -28,41 +28,43 @@ export async function GET(req: Request) {
       });
     }
 
-    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 10;
-
     const fetchAll = searchParams.get('all') === 'true';
+    const limitParam = searchParams.get('limit');
+    const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : (fetchAll ? null : 10);
+    const perSourceTake = fetchAll ? 100 : (limit ?? 10);
 
     const [messages, comments, groups, activeChats, openTickets, withdrawals] = await Promise.all([
       prisma.message.findMany({
         where: fetchAll ? {} : { isRead: false },
         orderBy: { createdAt: 'desc' },
-        take: fetchAll ? 30 : limit
+        take: perSourceTake
       }),
       prisma.comment.findMany({
         where: fetchAll ? { isAdmin: false } : { isVerified: false, isAdmin: false },
         orderBy: { createdAt: 'desc' },
-        take: fetchAll ? 30 : limit
+        take: perSourceTake
       }),
       prisma.communityGroup.findMany({
         where: fetchAll ? {} : { isPublished: false },
         orderBy: { createdAt: 'desc' },
-        take: fetchAll ? 30 : limit
+        take: perSourceTake
       }),
       prisma.chatSession.findMany({
         where: fetchAll ? {} : { status: 'ACTIVE' },
         orderBy: { lastActiveAt: 'desc' },
-        take: fetchAll ? 30 : limit
+        take: perSourceTake
       }),
       prisma.supportTicket.findMany({
         where: fetchAll ? {} : { status: { in: ['OPEN', 'CUSTOMER_REPLY'] }, isReadByAdmin: false },
         orderBy: { updatedAt: 'desc' },
-        take: fetchAll ? 30 : limit,
+        take: perSourceTake,
         include: { user: { select: { name: true } } }
       }),
       prisma.withdrawalRequest.findMany({
         where: fetchAll ? {} : { status: 'PENDING' },
         orderBy: { createdAt: 'desc' },
-        take: fetchAll ? 30 : limit,
+        take: perSourceTake,
         include: { user: { select: { name: true, email: true } } }
       })
     ]);
@@ -170,8 +172,8 @@ export async function GET(req: Request) {
 
     const totalUnread = notifications.length;
 
-    // Limit to requested amount
-    if (limit) {
+    // Limit to requested amount (skip slicing when ?all=true and no explicit limit)
+    if (limit !== null) {
       notifications = notifications.slice(0, limit);
     }
 

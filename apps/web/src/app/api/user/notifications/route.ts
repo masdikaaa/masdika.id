@@ -11,15 +11,17 @@ export async function GET(req: Request) {
 
     const user = auth.user!;
     const { searchParams } = new URL(req.url);
-    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 10;
-
     const fetchAll = searchParams.get('all') === 'true';
+    const limitParam = searchParams.get('limit');
+    const parsedLimit = limitParam ? parseInt(limitParam, 10) : NaN;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : (fetchAll ? null : 10);
+    const perSourceTake = fetchAll ? 200 : (limit ?? 10);
 
     const [tickets, invoices] = await Promise.all([
       prisma.supportTicket.findMany({
         where: fetchAll ? { userId: user.id } : { userId: user.id, isReadByUser: false },
         orderBy: { updatedAt: 'desc' },
-        take: fetchAll ? 50 : limit
+        take: perSourceTake
       }),
       prisma.invoice.findMany({
         where: fetchAll
@@ -33,7 +35,7 @@ export async function GET(req: Request) {
               ],
             },
         orderBy: { createdAt: 'desc' },
-        take: fetchAll ? 50 : limit
+        take: perSourceTake
       })
     ]);
 
@@ -107,8 +109,8 @@ export async function GET(req: Request) {
     
     const totalUnread = notifications.length;
 
-    // Limit to requested amount
-    if (limit) {
+    // Limit to requested amount (skip slicing when ?all=true and no explicit limit)
+    if (limit !== null) {
       notifications = notifications.slice(0, limit);
     }
 
