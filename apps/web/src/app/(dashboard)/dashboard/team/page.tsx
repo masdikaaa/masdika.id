@@ -657,7 +657,7 @@ export default function TeamIamPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  AWS-Managed &amp; Custom Permission Sets
+                  Masdika-Managed &amp; Custom Permission Sets
                 </h3>
                 <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
                   Assign any Permission Set to invited users to grant scoped Read, Write, or Admin access.
@@ -688,7 +688,7 @@ export default function TeamIamPage() {
                         <span>{p.label}</span>
                       </div>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                        AWS Preset
+                        Masdika Preset
                       </span>
                     </div>
                     <p className={cn("text-xs mt-1.5 line-clamp-2", isDark ? "text-zinc-400" : "text-slate-500")}>
@@ -904,7 +904,7 @@ export default function TeamIamPage() {
                     {editingMember ? `Edit IAM Policy — ${editingMember.invitedEmail}` : "Invite Workspace Member"}
                   </h3>
                   <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
-                    Choose an AWS-style role preset or customize Read/Write/Admin per service
+                    Choose a Permission Set or customize Read/Write/Admin per service
                   </p>
                 </div>
               </div>
