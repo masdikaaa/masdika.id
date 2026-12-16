@@ -155,7 +155,7 @@ export function validateBudgetGuardInput(input: {
       serviceCategory: category,
       monthlyLimitRp: limitNum,
       alertThresholdPct: thresholdRaw,
-      enforceHardStop: Boolean(input.enforceHardStop),
+      enforceHardStop: (category === 'ai_gateway' || category === 'ALL') ? Boolean(input.enforceHardStop) : false,
       isEnabled: input.isEnabled === undefined ? true : Boolean(input.isEnabled),
     },
   };

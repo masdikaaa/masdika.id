@@ -137,7 +137,7 @@ export default function CostExplorerPage() {
           serviceCategory: formCategory,
           monthlyLimitRp: limitNum,
           alertThresholdPct: thresholdNum,
-          enforceHardStop: formHardStop,
+          enforceHardStop: (formCategory === 'ai_gateway' || formCategory === 'ALL') ? formHardStop : false,
           isEnabled: formEnabled,
         }),
       });
@@ -731,7 +731,13 @@ export default function CostExplorerPage() {
                 <label className="mb-1.5 block text-xs font-semibold">Service Scope</label>
                 <Select
                   value={formCategory}
-                  onChange={(val) => setFormCategory(val as BudgetScopeCategory)}
+                  onChange={(val) => {
+                    const next = val as BudgetScopeCategory;
+                    setFormCategory(next);
+                    if (next !== 'ai_gateway' && next !== 'ALL') {
+                      setFormHardStop(false);
+                    }
+                  }}
                   options={SERVICE_OPTIONS}
                 />
               </div>
@@ -771,28 +777,37 @@ export default function CostExplorerPage() {
                 </div>
               </div>
 
-              <div
-                onClick={() => setFormHardStop((v) => !v)}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${
-                  isDark
-                    ? 'border-white/10 bg-white/[0.02] hover:border-cyan-500/30'
-                    : 'border-slate-200 bg-slate-50/70 hover:border-cyan-300'
-                }`}
-              >
-                <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
-                  <AdminCheckbox checked={formHardStop} onChange={setFormHardStop} />
+              {(formCategory === 'ai_gateway' || formCategory === 'ALL') ? (
+                <div
+                  onClick={() => setFormHardStop((v) => !v)}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${
+                    isDark
+                      ? 'border-white/10 bg-white/[0.02] hover:border-cyan-500/30'
+                      : 'border-slate-200 bg-slate-50/70 hover:border-cyan-300'
+                  }`}
+                >
+                  <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
+                    <AdminCheckbox checked={formHardStop} onChange={setFormHardStop} />
+                  </div>
+                  <span>
+                    <strong className="block text-sm">Enforce Hard Stop (AI Gateway)</strong>
+                    Automatically pause AI Gateway API requests when monthly spend reaches 100% of this limit.
+                  </span>
                 </div>
-                <span>
-                  <strong className="block text-sm">
-                    Enforce Hard Stop ({SERVICE_OPTIONS.find((o) => o.value === formCategory)?.label || formCategory})
+              ) : (
+                <div
+                  className={`rounded-xl border p-3 text-xs ${
+                    isDark
+                      ? 'border-white/10 bg-white/[0.02] text-zinc-400'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                  }`}
+                >
+                  <strong className={`block text-xs mb-0.5 ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                    Budget Alert Mode
                   </strong>
-                  {formCategory === 'ai_gateway'
-                    ? 'Automatically reject AI Gateway API requests when monthly spend reaches 100% of this limit.'
-                    : formCategory === 'ALL'
-                      ? 'Automatically block new orders & chargeable AI Gateway requests across your account when total monthly spend reaches 100% of this limit.'
-                      : `Automatically block new ${SERVICE_OPTIONS.find((o) => o.value === formCategory)?.label || formCategory} deployments & chargeable usage when monthly spend reaches 100% of this limit.`}
-                </span>
-              </div>
+                  Infrastructure &amp; PaaS services continue hourly billing while provisioned. You will receive an alert when monthly spend reaches {formThreshold || 80}% of your limit.
+                </div>
+              )}
 
               <AdminCheckbox
                 checked={formEnabled}
