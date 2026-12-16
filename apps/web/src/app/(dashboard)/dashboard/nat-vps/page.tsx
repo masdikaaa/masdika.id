@@ -620,15 +620,32 @@ export default function NatVpsDashboardPage() {
                           padding={{ left: 10, right: 10 }}
                         />
                         <YAxis
-                          width={68}
-                          tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
+                          width={58}
                           tickLine={false}
                           axisLine={false}
-                          tickFormatter={(v: number) => {
-                            if (v === 0) return "0 GB";
-                            if (v < 0.1) return `${(v * 1024).toFixed(1)} MB`;
-                            if (v < 1) return `${v.toFixed(2)} GB`;
-                            return `${v.toFixed(1)} GB`;
+                          tick={(props: any) => {
+                            const { x, y, payload } = props;
+                            const v = Number(payload?.value || 0);
+                            const label =
+                              v === 0
+                                ? "0 GB"
+                                : v < 0.1
+                                ? `${(v * 1024).toFixed(1)} MB`
+                                : v < 1
+                                ? `${v.toFixed(2)} GB`
+                                : `${v.toFixed(1)} GB`;
+                            return (
+                              <text
+                                x={x}
+                                y={y}
+                                dy={3}
+                                textAnchor="end"
+                                fontSize={10}
+                                fill={isDark ? "#a1a1aa" : "#475569"}
+                              >
+                                {label}
+                              </text>
+                            );
                           }}
                         />
                         <Tooltip
