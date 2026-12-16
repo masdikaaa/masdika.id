@@ -79,7 +79,7 @@ claude mcp add masdika -- npx -y @masdika/mcp
 
 ---
 
-### Available Tools (72 Tools)
+### Available Tools (78 Tools)
 
 #### 1. Billing & Account (6)
 | Tool | Description |
@@ -200,6 +200,20 @@ claude mcp add masdika -- npx -y @masdika/mcp
 | `masdika_list_app_platform` | List all App Platform (PaaS) deployments including build mode, subdomain URL, and build status. |
 | `masdika_control_app_platform` | Control an App Platform deployment (`start`, `stop`, `restart`, or `rebuild`). |
 | `masdika_get_app_platform_logs` | Fetch runtime container logs or latest build logs for an App Platform deployment. |
+
+#### 13. Cost Explorer & Budget Guard (3)
+| Tool | Description |
+| :--- | :--- |
+| `masdika_get_cost_explorer` | Get real-time FinOps breakdown across all 11 Masdika Cloud services, 7-day burn rate, estimated balance runout date, and active Budget Guards. |
+| `masdika_set_budget_guard` | Create or update a monthly Budget Guard limit and email alert threshold (`ai_gateway` supports Hard Stop). |
+| `masdika_delete_budget_guard` | Delete a Budget Guard rule by ID. |
+
+#### 14. IAM Identity Center (3)
+| Tool | Description |
+| :--- | :--- |
+| `masdika_list_iam_members` | List invited/active workspace users, assigned Permission Sets, and recent IAM audit events. |
+| `masdika_list_iam_permission_sets` | List Masdika-managed and custom Permission Sets. |
+| `masdika_revoke_iam_member` | Revoke workspace IAM access for a member by ID. |
 
 ---
 

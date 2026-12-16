@@ -864,4 +864,69 @@ export const MASDIKA_MCP_TOOLS: McpToolDefinition[] = [
       required: ["appId"],
     },
   },
+
+  // ── 14. COST EXPLORER & BUDGET GUARD (FINOPS) ──
+  {
+    name: "masdika_get_cost_explorer",
+    description: "Get real-time FinOps Cost Explorer breakdown across all 11 Masdika Cloud services, 7-day burn rate, estimated balance runout date, and active Budget Guard rules.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        days: { type: "number", enum: [7, 14, 30], description: "Trend lookback window in days (7, 14, or 30; default 30)." },
+      },
+    },
+  },
+  {
+    name: "masdika_set_budget_guard",
+    description: "Create or update a monthly Budget Guard limit and email alert threshold for any of the 11 cloud service categories or 'ALL'. Hard Stop is supported for 'ai_gateway'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        serviceCategory: {
+          type: "string",
+          enum: ["ALL", "vps", "nat_vps", "database", "apps", "app_platform", "object_storage", "file_cdn", "email_smtp", "whatsapp_otp", "network", "ai_gateway"],
+          description: "Service scope or 'ALL' for account-wide.",
+        },
+        monthlyLimitRp: { type: "number", description: "Monthly spend limit in IDR (1,000 - 1,000,000,000)." },
+        alertThresholdPct: { type: "number", description: "Alert threshold percentage (10 - 100, default 80)." },
+        enforceHardStop: { type: "boolean", description: "Only for 'ai_gateway': pause AI Gateway API requests at 100%." },
+        isEnabled: { type: "boolean", description: "Whether the rule is active (default true)." },
+      },
+      required: ["serviceCategory", "monthlyLimitRp"],
+    },
+  },
+  {
+    name: "masdika_delete_budget_guard",
+    description: "Delete a Budget Guard rule by its ID.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        budgetId: { type: "number", description: "The ID of the Budget Guard rule to remove." },
+      },
+      required: ["budgetId"],
+    },
+  },
+
+  // ── 15. IAM IDENTITY CENTER ──
+  {
+    name: "masdika_list_iam_members",
+    description: "List workspace IAM users (pending/active/revoked), their assigned Permission Sets, and recent IAM audit events.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_list_iam_permission_sets",
+    description: "List built-in Masdika Permission Sets and custom workspace Permission Sets.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "masdika_revoke_iam_member",
+    description: "Revoke workspace IAM access for an invited or active member by memberId.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        memberId: { type: "number", description: "The ID of the WorkspaceMember record to revoke." },
+      },
+      required: ["memberId"],
+    },
+  },
 ];

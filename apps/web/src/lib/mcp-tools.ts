@@ -3305,6 +3305,134 @@ export async function executeMcpTool(
         };
       }
 
+      case "masdika_get_cost_explorer": {
+        const rawDays = Number(args.days || 30);
+        const days = rawDays === 7 || rawDays === 14 || rawDays === 30 ? rawDays : 30;
+        const { calculateUserCostExplorer } = await import("@/lib/cost-explorer");
+        const data = await calculateUserCostExplorer(user.id, days);
+
+        const activeRows = data.breakdown
+          .filter((b) => b.activeCount > 0 || b.mtdSpendRp > 0)
+          .map(
+            (b) =>
+              `- **${b.label}**: ${b.activeCount} active | Rp ${b.hourlyRateRp.toLocaleString("id-ID")}/hr | MTD Rp ${b.mtdSpendRp.toLocaleString("id-ID")} (${b.sharePct}%)`
+          )
+          .join("\n");
+
+        const budgetRows = data.budgets
+          .map(
+            (g) =>
+              `- **#${g.id} ${g.serviceLabel}**: Rp ${g.usedRp.toLocaleString("id-ID")} / Rp ${g.monthlyLimitRp.toLocaleString("id-ID")} (${g.usagePct}% - ${g.status})`
+          )
+          .join("\n");
+
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                `### Cost Explorer (${days}D)\n` +
+                `- **Balance:** Rp ${data.summary.balanceRp.toLocaleString("id-ID")}\n` +
+                `- **Avg Daily Burn (7D):** Rp ${data.summary.avgDailyTotalBurn7dRp.toLocaleString("id-ID")}/day\n` +
+                `- **MTD Total Spend:** Rp ${data.summary.mtdTotalSpendRp.toLocaleString("id-ID")}\n` +
+                `- **Est. Runway:** ${data.summary.estimatedDaysRemaining !== null ? `${data.summary.estimatedDaysRemaining} days` : "Unlimited"}\n\n` +
+                `#### Service Breakdown\n${activeRows || "No active service spend yet."}\n\n` +
+                `#### Budget Guards\n${budgetRows || "No Budget Guards configured."}`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_set_budget_guard": {
+        const { validateBudgetGuardInput } = await import("@/lib/cost-explorer");
+        const parsed = validateBudgetGuardInput(args);
+        if (!parsed.valid) {
+          return { content: [{ type: "text", text: parsed.error }], isError: true };
+        }
+        const { serviceCategory, monthlyLimitRp, alertThresholdPct, enforceHardStop, isEnabled } = parsed.data;
+        const guard = await prisma.budgetGuard.upsert({
+          where: { userId_serviceCategory: { userId: user.id, serviceCategory } },
+          create: { userId: user.id, serviceCategory, monthlyLimitRp, alertThresholdPct, enforceHardStop, isEnabled },
+          update: { monthlyLimitRp, alertThresholdPct, enforceHardStop, isEnabled, lastAlertSentAt: null, lastAlertPct: null },
+        });
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Budget Guard #${guard.id} saved for **${serviceCategory}** (Limit: Rp ${monthlyLimitRp.toLocaleString("id-ID")}, Alert: ${alertThresholdPct}%, Hard Stop: ${enforceHardStop ? "ON" : "OFF"}).`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_delete_budget_guard": {
+        const budgetId = Number(args.budgetId);
+        if (!Number.isInteger(budgetId) || budgetId <= 0) {
+          return { content: [{ type: "text", text: "Invalid budgetId." }], isError: true };
+        }
+        const existing = await prisma.budgetGuard.findFirst({ where: { id: budgetId, userId: user.id }, select: { id: true } });
+        if (!existing) {
+          return { content: [{ type: "text", text: `Budget Guard #${budgetId} not found.` }], isError: true };
+        }
+        await prisma.budgetGuard.delete({ where: { id: budgetId } });
+        return { content: [{ type: "text", text: `Budget Guard #${budgetId} deleted.` }] };
+      }
+
+      case "masdika_list_iam_members": {
+        const { decryptDeterministic } = await import("@/lib/encryption");
+        const [members, logs] = await Promise.all([
+          prisma.workspaceMember.findMany({ where: { ownerUserId: user.id }, orderBy: { createdAt: "desc" }, take: 50 }),
+          prisma.workspaceAuditLog.findMany({ where: { ownerUserId: user.id }, orderBy: { createdAt: "desc" }, take: 15 }),
+        ]);
+        const lines = members.map(
+          (m) => `- **#${m.id}** ${decryptDeterministic(m.invitedEmail) || m.invitedEmail} · Role: \`${m.rolePreset}\` · Status: **${m.status}**`
+        );
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                `### IAM Identity Center Members (${members.length})\n` +
+                `${lines.join("\n") || "No team members invited yet."}\n\n` +
+                `Recent Audit Events: **${logs.length}**`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_list_iam_permission_sets": {
+        const { IAM_ROLE_PRESETS } = await import("@/lib/iam");
+        const customRoles = await prisma.workspaceRole.findMany({ where: { ownerUserId: user.id }, orderBy: { createdAt: "desc" } });
+        const builtIn = Object.entries(IAM_ROLE_PRESETS).map(([k, v]) => `- **${v.label}** (\`${k}\`): ${v.description}`);
+        const custom = customRoles.map((r) => `- **#${r.id} ${r.name}**: ${r.description || "Custom Permission Set"}`);
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                `### Masdika-Managed Permission Sets\n${builtIn.join("\n")}\n\n` +
+                `### Custom Permission Sets (${custom.length})\n${custom.join("\n") || "None created yet."}`,
+            },
+          ],
+        };
+      }
+
+      case "masdika_revoke_iam_member": {
+        const memberId = Number(args.memberId);
+        if (!Number.isInteger(memberId) || memberId <= 0) {
+          return { content: [{ type: "text", text: "Invalid memberId." }], isError: true };
+        }
+        const member = await prisma.workspaceMember.findFirst({ where: { id: memberId, ownerUserId: user.id } });
+        if (!member) {
+          return { content: [{ type: "text", text: `Workspace member #${memberId} not found.` }], isError: true };
+        }
+        await prisma.workspaceMember.update({
+          where: { id: memberId },
+          data: { status: "REVOKED", revokedAt: new Date() },
+        });
+        return { content: [{ type: "text", text: `Workspace IAM access revoked for member #${memberId}.` }] };
+      }
+
       default:
         return {
           content: [{ type: "text", text: `Unknown tool: ${toolName}` }],

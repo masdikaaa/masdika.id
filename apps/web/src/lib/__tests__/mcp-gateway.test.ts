@@ -274,7 +274,15 @@ describe("Masdika Model Context Protocol (MCP) Gateway", () => {
     expect(toolNames).toContain("masdika_control_app_platform");
     expect(toolNames).toContain("masdika_get_app_platform_logs");
 
-    expect(MASDIKA_MCP_TOOLS.length).toBe(72);
+    // Cost Explorer, Budget Guard & IAM Identity Center (v1.4.0)
+    expect(toolNames).toContain("masdika_get_cost_explorer");
+    expect(toolNames).toContain("masdika_set_budget_guard");
+    expect(toolNames).toContain("masdika_delete_budget_guard");
+    expect(toolNames).toContain("masdika_list_iam_members");
+    expect(toolNames).toContain("masdika_list_iam_permission_sets");
+    expect(toolNames).toContain("masdika_revoke_iam_member");
+
+    expect(MASDIKA_MCP_TOOLS.length).toBe(78);
   });
 
   it("2. masdika_get_account correctly formats wallet balance and counts", async () => {
