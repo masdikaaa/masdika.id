@@ -3,6 +3,7 @@ import { decryptDeterministic } from "@/lib/encryption";
 import { sendLowBalanceAlertEmail } from "@/lib/email";
 import { getEffectiveHourlyRate } from "@/lib/vps-billing-rate";
 import { formatEmailStorageLabel } from "@/lib/email-service-plans";
+import { checkAndSendBudgetGuardAlerts } from "@/lib/cost-explorer";
 
 export interface LowBalanceCheckResult {
   checkedCustomers: number;
@@ -407,6 +408,13 @@ export async function checkAndSendLowBalanceAlerts(): Promise<LowBalanceCheckRes
     }
   } catch (err: any) {
     console.error("checkAndSendLowBalanceAlerts error:", err);
+    result.errors.push(err.message || String(err));
+  }
+
+  try {
+    await checkAndSendBudgetGuardAlerts();
+  } catch (err: any) {
+    console.error("checkAndSendBudgetGuardAlerts error:", err);
     result.errors.push(err.message || String(err));
   }
 

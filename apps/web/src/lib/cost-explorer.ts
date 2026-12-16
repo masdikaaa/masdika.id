@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getEffectiveHourlyRate } from '@/lib/vps-billing-rate';
+import { sendBudgetGuardAlertEmail } from '@/lib/email';
 
 export type CostServiceCategory =
   | 'vps'
@@ -632,4 +633,86 @@ export async function checkBudgetGuardForAction(
   }
 
   return { allowed: true };
+}
+
+/**
+ * Evaluates all enabled BudgetGuard rules across customers and dispatches email alerts
+ * when spend crosses alertThresholdPct (or hits 100%), deduplicated per UTC month.
+ */
+export async function checkAndSendBudgetGuardAlerts(): Promise<{
+  checked: number;
+  alertsSent: number;
+}> {
+  const guards = await prisma.budgetGuard.findMany({
+    where: { isEnabled: true },
+    include: {
+      user: { select: { id: true, name: true, email: true, isSuspended: true } },
+    },
+  });
+
+  if (guards.length === 0) {
+    return { checked: 0, alertsSent: 0 };
+  }
+
+  const now = new Date();
+  const monthStart = startOfUtcMonth(now);
+  const byUser = new Map<number, typeof guards>();
+  for (const g of guards) {
+    if (g.user.isSuspended) continue;
+    const list = byUser.get(g.userId) || [];
+    list.push(g);
+    byUser.set(g.userId, list);
+  }
+
+  let alertsSent = 0;
+
+  for (const [userId, userGuards] of byUser.entries()) {
+    try {
+      const explorer = await calculateUserCostExplorer(userId, 30);
+      const statusMap = new Map(explorer.budgets.map((b) => [b.id, b]));
+      const userInfo = userGuards[0].user;
+
+      for (const guard of userGuards) {
+        const statusItem = statusMap.get(guard.id);
+        if (!statusItem) continue;
+
+        if (statusItem.usagePct < guard.alertThresholdPct) continue;
+
+        const alreadyAlertedThisMonth =
+          guard.lastAlertSentAt && guard.lastAlertSentAt >= monthStart;
+        const escalatedTo100 =
+          statusItem.usagePct >= 100 && (guard.lastAlertPct ?? 0) < 100;
+
+        if (alreadyAlertedThisMonth && !escalatedTo100) {
+          continue;
+        }
+
+        await sendBudgetGuardAlertEmail({
+          userId,
+          toEmail: userInfo.email,
+          userName: userInfo.name,
+          serviceLabel: statusItem.serviceLabel,
+          monthlyLimitRp: guard.monthlyLimitRp,
+          usedRp: statusItem.usedRp,
+          usagePct: statusItem.usagePct,
+          alertThresholdPct: guard.alertThresholdPct,
+          enforceHardStop: guard.enforceHardStop,
+        });
+
+        await prisma.budgetGuard.update({
+          where: { id: guard.id },
+          data: {
+            lastAlertSentAt: now,
+            lastAlertPct: Math.round(statusItem.usagePct),
+          },
+        });
+
+        alertsSent += 1;
+      }
+    } catch (err) {
+      console.error(`[budget-guard-alert] user ${userId} failed:`, err);
+    }
+  }
+
+  return { checked: guards.length, alertsSent };
 }

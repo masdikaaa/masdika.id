@@ -385,7 +385,7 @@ export default function CostExplorerPage() {
 
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dailyTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={dailyTrend} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="infraGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
@@ -409,6 +409,7 @@ export default function CostExplorerPage() {
                   minTickGap={20}
                 />
                 <YAxis
+                  width={42}
                   tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
@@ -468,7 +469,7 @@ export default function CostExplorerPage() {
                 <BarChart
                   data={chartServices}
                   layout="vertical"
-                  margin={{ top: 5, right: 16, left: 0, bottom: 5 }}
+                  margin={{ top: 5, right: 12, left: -8, bottom: 5 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -485,7 +486,7 @@ export default function CostExplorerPage() {
                   <YAxis
                     type="category"
                     dataKey="label"
-                    width={110}
+                    width={96}
                     tick={{ fill: isDark ? '#cbd5e1' : '#334155', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}

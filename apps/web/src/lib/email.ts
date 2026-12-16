@@ -3126,3 +3126,79 @@ export async function sendWorkspaceInviteEmail(params: {
   }
 }
 
+export async function sendBudgetGuardAlertEmail(params: {
+  userId: number;
+  toEmail: string;
+  userName: string;
+  serviceLabel: string;
+  monthlyLimitRp: number;
+  usedRp: number;
+  usagePct: number;
+  alertThresholdPct: number;
+  enforceHardStop: boolean;
+}) {
+  const decEmail = decryptDeterministic(params.toEmail) || params.toEmail;
+  const decName = (decryptDeterministic(params.userName) || params.userName || "Customer").replace(/[<>&"]/g, "");
+  const safeService = String(params.serviceLabel || "Cloud Service").replace(/[<>&"]/g, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://masdika.id").replace(/\/$/, "");
+  const isExceeded = params.usagePct >= 100;
+  const accentColor = isExceeded ? "#fb7185" : "#f59e0b";
+  const badgeText = isExceeded ? "BUDGET EXCEEDED (100%+)" : `BUDGET THRESHOLD (${params.usagePct}%)`;
+
+  const content = `
+    <div style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.06em;background:${isExceeded ? "rgba(251,113,133,0.12)" : "rgba(245,158,11,0.12)"};color:${accentColor};border:1px solid ${isExceeded ? "rgba(251,113,133,0.35)" : "rgba(245,158,11,0.35)"};margin-bottom:14px;">
+      ${badgeText}
+    </div>
+    <h1 style="font-size:22px;margin:0 0 12px 0;color:#ffffff;">Budget Guard Alert: ${safeService}</h1>
+    <p style="font-size:14px;color:#d1d5db;line-height:1.6;">
+      Hi <strong>${decName}</strong>,<br/><br/>
+      Your monthly spend for <strong>${safeService}</strong> has reached <strong>${params.usagePct}%</strong> of your configured Budget Guard limit (alert threshold: ${params.alertThresholdPct}%).
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#0b1322;border:1px solid #1e293b;border-radius:10px;margin:20px 0;">
+      <tr>
+        <td style="padding:16px 18px;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            <tr>
+              <td style="padding:5px 0;color:#9ca3af;">Service Scope</td>
+              <td style="padding:5px 0;color:#ffffff;text-align:right;font-weight:600;">${safeService}</td>
+            </tr>
+            <tr>
+              <td style="padding:5px 0;color:#9ca3af;">Month-to-Date Spend</td>
+              <td style="padding:5px 0;color:${accentColor};text-align:right;font-weight:700;">Rp ${params.usedRp.toLocaleString("id-ID")}</td>
+            </tr>
+            <tr>
+              <td style="padding:5px 0;color:#9ca3af;">Monthly Limit</td>
+              <td style="padding:5px 0;color:#ffffff;text-align:right;font-weight:600;">Rp ${params.monthlyLimitRp.toLocaleString("id-ID")}</td>
+            </tr>
+            <tr>
+              <td style="padding:5px 0;color:#9ca3af;">Hard Stop Mode</td>
+              <td style="padding:5px 0;color:#22d3ee;text-align:right;font-weight:600;">${params.enforceHardStop ? "Enabled (AI Gateway paused at 100%)" : "Alert Only"}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    ${getButtonHtml("Review Cost Explorer", `${baseUrl}/dashboard/cost-explorer`)}
+    <p style="margin-top:24px;font-size:12px;color:#9ca3af;">
+      You can adjust or disable this Budget Guard anytime from Cost Explorer in your Masdika Cloud dashboard.
+    </p>
+  `;
+
+  try {
+    if (!process.env.SMTP_HOST) return;
+    const transporter = getTransporter();
+    const location = await getLocationSetting();
+    await transporter.sendMail({
+      from: `"${FROM_NAME} FinOps" <${FROM_EMAIL}>`,
+      to: decEmail,
+      subject: `[Masdika FinOps] ${isExceeded ? "Budget Exceeded" : "Budget Alert"}: ${params.serviceLabel} (${params.usagePct}%)`,
+      html: getBaseHtml(content, location),
+      userId: params.userId,
+    } as any);
+  } catch (error) {
+    console.error("Error sending Budget Guard alert email:", error);
+  }
+}
+
