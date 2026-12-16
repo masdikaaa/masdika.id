@@ -137,7 +137,7 @@ export default function CostExplorerPage() {
           serviceCategory: formCategory,
           monthlyLimitRp: limitNum,
           alertThresholdPct: thresholdNum,
-          enforceHardStop: (formCategory === 'ai_gateway' || formCategory === 'ALL') ? formHardStop : false,
+          enforceHardStop: formCategory === 'ai_gateway' ? formHardStop : false,
           isEnabled: formEnabled,
         }),
       });
@@ -734,7 +734,7 @@ export default function CostExplorerPage() {
                   onChange={(val) => {
                     const next = val as BudgetScopeCategory;
                     setFormCategory(next);
-                    if (next !== 'ai_gateway' && next !== 'ALL') {
+                    if (next !== 'ai_gateway') {
                       setFormHardStop(false);
                     }
                   }}
@@ -777,7 +777,7 @@ export default function CostExplorerPage() {
                 </div>
               </div>
 
-              {(formCategory === 'ai_gateway' || formCategory === 'ALL') ? (
+              {formCategory === 'ai_gateway' ? (
                 <div
                   onClick={() => setFormHardStop((v) => !v)}
                   className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${
@@ -805,7 +805,10 @@ export default function CostExplorerPage() {
                   <strong className={`block text-xs mb-0.5 ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
                     Budget Alert Mode
                   </strong>
-                  Infrastructure &amp; PaaS services continue hourly billing while provisioned. You will receive an alert when monthly spend reaches {formThreshold || 80}% of your limit.
+                  {formCategory === 'ALL'
+                    ? 'Account-wide budget alert across all provisioned services. You will be notified when total monthly spend reaches '
+                    : 'Infrastructure & PaaS services continue hourly billing while provisioned. You will receive an alert when monthly spend reaches '}
+                  {formThreshold || 80}% of your limit.
                 </div>
               )}
 
