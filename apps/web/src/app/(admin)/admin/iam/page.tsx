@@ -111,6 +111,14 @@ export default function AdminIamMonitorPage() {
     isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90"
   );
 
+  if (loading && members.length === 0 && auditLogs.length === 0) {
+    return (
+      <div className="min-h-[60vh] w-full flex items-center justify-center">
+        <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

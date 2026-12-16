@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { TrendingUp, ShieldAlert, ShieldCheck, AlertTriangle, RefreshCw, Loader2, Users } from 'lucide-react';
+import { TrendingUp, ShieldAlert, ShieldCheck, AlertTriangle, RefreshCw, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
@@ -85,8 +85,8 @@ export default function AdminCostExplorerPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+      <div className="min-h-[60vh] w-full flex items-center justify-center">
+        <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
       </div>
     );
   }

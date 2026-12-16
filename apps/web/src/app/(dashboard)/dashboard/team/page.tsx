@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { IAM_SERVICES, IAM_ROLE_PRESETS } from "@/lib/iam";
 
 type AccessLevel = "NONE" | "READ" | "WRITE" | "ADMIN";
@@ -596,44 +597,51 @@ export default function TeamIamPage() {
       {/* Tabs: Members vs Audit Log */}
       <div className={cardClass}>
         <div className={cn("p-4 border-b flex flex-wrap items-center justify-between gap-3", isDark ? "border-white/[0.06]" : "border-slate-200")}>
-          <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+          <HorizontalScrollRow
+            isDark={isDark}
+            className={cn("p-1 rounded-xl border w-fit max-w-full", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-100 border-slate-200")}
+            innerClassName="gap-1"
+          >
             <button
               type="button"
               onClick={() => setActiveTab("members")}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
                 activeTab === "members"
-                  ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
-                  : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
+                  ? "bg-cyan-500 text-slate-950 shadow-sm"
+                  : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
               )}
             >
-              Users ({members.length})
+              <Users className="w-3.5 h-3.5" />
+              <span>Users ({members.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("roles")}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
                 activeTab === "roles"
-                  ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
-                  : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
+                  ? "bg-cyan-500 text-slate-950 shadow-sm"
+                  : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
               )}
             >
-              Permission Sets ({presets.length + customRoles.length})
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Permission Sets ({presets.length + customRoles.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("audit")}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
                 activeTab === "audit"
-                  ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
-                  : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
+                  ? "bg-cyan-500 text-slate-950 shadow-sm"
+                  : isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-white"
               )}
             >
-              Audit Trail ({auditLogs.length})
+              <Activity className="w-3.5 h-3.5" />
+              <span>Audit Trail ({auditLogs.length})</span>
             </button>
-          </div>
+          </HorizontalScrollRow>
           <div className={cn("flex items-center gap-1.5 text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
             <Lock className="w-3.5 h-3.5 text-emerald-400" />
             <span>Wallet balance transfers &amp; 2FA remain strictly Owner-only</span>
@@ -641,8 +649,8 @@ export default function TeamIamPage() {
         </div>
 
         {loading ? (
-          <div className="p-12 flex items-center justify-center">
-            <RefreshCw className="w-7 h-7 text-cyan-400 animate-spin" />
+          <div className="min-h-[40vh] w-full flex items-center justify-center">
+            <RefreshCw className="w-10 h-10 text-cyan-500 animate-[spin_1.6s_linear_infinite]" />
           </div>
         ) : activeTab === "roles" ? (
           <div className="p-4 sm:p-5 space-y-5">
@@ -970,7 +978,7 @@ export default function TeamIamPage() {
                     <label className={cn("text-xs font-bold uppercase tracking-wider block mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
                       Your Custom Roles
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                       {customRoles.map((role) => {
                         const active = selectedCustomRoleId === role.id;
                         return (
@@ -1033,7 +1041,7 @@ export default function TeamIamPage() {
 
                 {/* Granular 15-Service Matrix */}
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                     <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
                       Service Permissions ({selectedPreset})
                     </label>
@@ -1051,16 +1059,16 @@ export default function TeamIamPage() {
                             <div className="text-[11px] text-zinc-500 truncate">{svc.description}</div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto shrink-0">
                             <input
                               type="text"
                               value={scopeInputs[svc.key] || ""}
                               onChange={(e) => setScopeInputs((prev) => ({ ...prev, [svc.key]: e.target.value }))}
                               placeholder="All (*)"
                               title="Optional: comma-separated instance IDs, e.g. 12, 15"
-                              className={cn("w-20 px-2 py-1 rounded-lg text-[11px] font-mono border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-800")}
+                              className={cn("w-full sm:w-20 px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-mono border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/[0.08] text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-800")}
                             />
-                            <div className={cn("inline-flex p-0.5 rounded-lg border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+                            <div className={cn("grid grid-cols-4 sm:inline-flex p-0.5 rounded-lg border w-full sm:w-auto", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
                               {LEVELS.map((lvl) => {
                                 const isSel = curLevel === lvl;
                                 return (
@@ -1176,7 +1184,7 @@ export default function TeamIamPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                   <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
                     Service Permissions
                   </label>
@@ -1198,15 +1206,15 @@ export default function TeamIamPage() {
                             {svc.description}
                           </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto shrink-0">
                           <input
                             type="text"
                             placeholder="IDs (all)"
                             value={roleScopeInputs[svc.key] || ""}
                             onChange={(e) => setRoleScopeInputs((prev) => ({ ...prev, [svc.key]: e.target.value }))}
-                            className={cn("w-24 px-2 py-1 rounded-lg text-[11px] font-mono border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/10 text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}
+                            className={cn("w-full sm:w-24 px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-mono border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/10 text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}
                           />
-                          <div className={cn("inline-flex rounded-lg border p-0.5", isDark ? "bg-black/40 border-white/10" : "bg-slate-100 border-slate-200")}>
+                          <div className={cn("grid grid-cols-4 sm:inline-flex rounded-lg border p-0.5 w-full sm:w-auto", isDark ? "bg-black/40 border-white/10" : "bg-slate-100 border-slate-200")}>
                             {LEVELS.map((lvl) => (
                               <button
                                 key={lvl}
