@@ -82,6 +82,7 @@ model User {
   whatsappSessions      WhatsAppSession[]
   workspaceMembersOwned WorkspaceMember[]      @relation("WorkspaceOwner")
   workspaceMemberships  WorkspaceMember[]      @relation("WorkspaceMemberUser")
+  workspaceRoles        WorkspaceRole[]        @relation("WorkspaceRoleOwner")
   whatsappDeliveryLogs  WhatsAppDeliveryLog[]
   emailDomains          EmailDomain[]
   emailMailboxes        EmailMailbox[]
@@ -2017,6 +2018,21 @@ model WorkspaceAuditLog {
 
   @@index([ownerUserId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+model WorkspaceRole {
+  id             Int      @id @default(autoincrement())
+  ownerUserId    Int
+  name           String
+  description    String?
+  permissions    Json
+  resourceScopes Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  owner          User     @relation("WorkspaceRoleOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, name])
+  @@index([ownerUserId])
 }
 
 model BudgetGuard {

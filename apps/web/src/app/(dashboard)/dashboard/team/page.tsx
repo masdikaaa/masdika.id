@@ -23,8 +23,33 @@ import { toast } from "sonner";
 import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { IAM_SERVICES, IAM_ROLE_PRESETS } from "@/lib/iam";
 
 type AccessLevel = "NONE" | "READ" | "WRITE" | "ADMIN";
+
+interface CustomRoleItem {
+  id: number;
+  name: string;
+  description: string;
+  permissions: Record<string, AccessLevel>;
+  resourceScopes: Record<string, number[]>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const DEFAULT_SERVICES: ServiceItem[] = IAM_SERVICES.map((s) => ({
+  key: s.key,
+  label: s.label,
+  category: s.category,
+  description: s.description,
+}));
+
+const DEFAULT_PRESETS: PresetItem[] = Object.entries(IAM_ROLE_PRESETS).map(([key, val]) => ({
+  key,
+  label: val.label,
+  description: val.description,
+  permissions: val.permissions as Record<string, AccessLevel>,
+}));
 
 interface ServiceItem {
   key: string;
@@ -85,12 +110,25 @@ export default function TeamIamPage() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<"members" | "audit">("members");
+  const [activeTab, setActiveTab] = useState<"members" | "roles" | "audit">("members");
   const [members, setMembers] = useState<MemberItem[]>([]);
+  const [customRoles, setCustomRoles] = useState<CustomRoleItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditItem[]>([]);
-  const [services, setServices] = useState<ServiceItem[]>([]);
-  const [presets, setPresets] = useState<PresetItem[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>(DEFAULT_SERVICES);
+  const [presets, setPresets] = useState<PresetItem[]>(DEFAULT_PRESETS);
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
+
+  // Custom Role Modal
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [editingRole, setEditingRole] = useState<CustomRoleItem | null>(null);
+  const [roleName, setRoleName] = useState("");
+  const [roleDescription, setRoleDescription] = useState("");
+  const [rolePermissions, setRolePermissions] = useState<Record<string, AccessLevel>>({});
+  const [roleScopeInputs, setRoleScopeInputs] = useState<Record<string, string>>({});
+  const [savingRole, setSavingRole] = useState(false);
+  const [deleteRoleTarget, setDeleteRoleTarget] = useState<CustomRoleItem | null>(null);
+  const [deletingRole, setDeletingRole] = useState(false);
+  const [selectedCustomRoleId, setSelectedCustomRoleId] = useState<number | null>(null);
 
   // Invite / Edit Policy Modal
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -110,16 +148,21 @@ export default function TeamIamPage() {
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true);
     try {
-      const [ctxRes, memRes] = await Promise.all([
+      const [ctxRes, memRes, rolesRes] = await Promise.all([
         fetch("/api/user/iam/context", { cache: "no-store" }),
         fetch("/api/user/iam/members", { cache: "no-store" }),
+        fetch("/api/user/iam/roles", { cache: "no-store" }),
       ]);
       const ctxJson = await ctxRes.json();
       if (ctxRes.ok && ctxJson.success) {
         setPendingInvites(ctxJson.data.pendingInvites || []);
         if (ctxJson.data.catalog) {
-          setServices(ctxJson.data.catalog.services || []);
-          setPresets(ctxJson.data.catalog.presets || []);
+          if (Array.isArray(ctxJson.data.catalog.services) && ctxJson.data.catalog.services.length > 0) {
+            setServices(ctxJson.data.catalog.services);
+          }
+          if (Array.isArray(ctxJson.data.catalog.presets) && ctxJson.data.catalog.presets.length > 0) {
+            setPresets(ctxJson.data.catalog.presets);
+          }
         }
       }
       if (memRes.ok) {
@@ -128,6 +171,15 @@ export default function TeamIamPage() {
           setMembers(memJson.data.members || []);
           setAuditLogs(memJson.data.auditLogs || []);
         }
+      }
+      if (rolesRes.ok) {
+        const rolesJson = await rolesRes.json();
+        if (rolesJson.success) {
+          setCustomRoles(rolesJson.data || []);
+        }
+      }
+      if (!ctxRes.ok && !memRes.ok && !silent) {
+        toast.error("Failed to load Team & IAM data");
       }
     } catch {
       if (!silent) toast.error("Failed to load Team & IAM data");
@@ -176,6 +228,7 @@ export default function TeamIamPage() {
   const openInviteModal = () => {
     setEditingMember(null);
     setInviteEmail("");
+    setSelectedCustomRoleId(null);
     const devPreset = presets.find((p) => p.key === "DEVELOPER") || presets[0];
     setSelectedPreset(devPreset?.key || "DEVELOPER");
     setPermissions({ ...(devPreset?.permissions || {}) });
@@ -187,6 +240,7 @@ export default function TeamIamPage() {
   const openEditModal = (m: MemberItem) => {
     setEditingMember(m);
     setInviteEmail(m.invitedEmail);
+    setSelectedCustomRoleId(null);
     setSelectedPreset(m.rolePreset || "CUSTOM");
     setPermissions({ ...(m.permissions || {}) });
     const scopes: Record<string, string> = {};
@@ -201,10 +255,115 @@ export default function TeamIamPage() {
   };
 
   const handlePresetChange = (presetKey: string) => {
+    setSelectedCustomRoleId(null);
     setSelectedPreset(presetKey);
     const found = presets.find((p) => p.key === presetKey);
     if (found) {
       setPermissions({ ...found.permissions });
+    }
+  };
+
+  const handleApplyCustomRole = (role: CustomRoleItem) => {
+    setSelectedCustomRoleId(role.id);
+    setSelectedPreset("CUSTOM");
+    setPermissions({ ...role.permissions });
+    const scopes: Record<string, string> = {};
+    for (const [k, ids] of Object.entries(role.resourceScopes || {})) {
+      if (Array.isArray(ids) && ids.length > 0) {
+        scopes[k] = ids.join(", ");
+      }
+    }
+    setScopeInputs(scopes);
+  };
+
+  const openCreateRoleModal = () => {
+    setEditingRole(null);
+    setRoleName("");
+    setRoleDescription("");
+    const devPreset = presets.find((p) => p.key === "DEVELOPER") || presets[0];
+    setRolePermissions({ ...(devPreset?.permissions || {}) });
+    setRoleScopeInputs({});
+    setShowRoleModal(true);
+  };
+
+  const openEditRoleModal = (role: CustomRoleItem) => {
+    setEditingRole(role);
+    setRoleName(role.name);
+    setRoleDescription(role.description || "");
+    setRolePermissions({ ...role.permissions });
+    const scopes: Record<string, string> = {};
+    for (const [k, ids] of Object.entries(role.resourceScopes || {})) {
+      if (Array.isArray(ids) && ids.length > 0) {
+        scopes[k] = ids.join(", ");
+      }
+    }
+    setRoleScopeInputs(scopes);
+    setShowRoleModal(true);
+  };
+
+  const handleSaveCustomRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (roleName.trim().length < 2) {
+      toast.error("Role name must be at least 2 characters");
+      return;
+    }
+    setSavingRole(true);
+    try {
+      const resourceScopes: Record<string, number[]> = {};
+      for (const [k, raw] of Object.entries(roleScopeInputs)) {
+        const ids = raw
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isInteger(n) && n > 0);
+        if (ids.length > 0) resourceScopes[k] = ids;
+      }
+
+      const url = editingRole ? `/api/user/iam/roles/${editingRole.id}` : "/api/user/iam/roles";
+      const method = editingRole ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: roleName.trim(),
+          description: roleDescription.trim(),
+          permissions: rolePermissions,
+          resourceScopes,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed to save IAM role");
+        return;
+      }
+      toast.success(editingRole ? "IAM role updated" : "IAM role created");
+      setShowRoleModal(false);
+      loadData(true);
+    } catch {
+      toast.error("Network error saving IAM role");
+    } finally {
+      setSavingRole(false);
+    }
+  };
+
+  const handleDeleteCustomRole = async () => {
+    if (!deleteRoleTarget) return;
+    setDeletingRole(true);
+    try {
+      const res = await fetch(`/api/user/iam/roles/${deleteRoleTarget.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (res.ok) {
+        toast.success(`Deleted role "${deleteRoleTarget.name}"`);
+        setDeleteRoleTarget(null);
+        loadData(true);
+      } else {
+        toast.error(json.error || "Failed to delete role");
+      }
+    } catch {
+      toast.error("Failed to delete role");
+    } finally {
+      setDeletingRole(false);
     }
   };
 
@@ -332,14 +491,14 @@ export default function TeamIamPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className={cn("text-xl sm:text-2xl font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
-              Team &amp; IAM Access Control
+              IAM Identity Center
             </h1>
             <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-              <ShieldCheck className="w-3 h-3" /> Granular RBAC
+              <ShieldCheck className="w-3 h-3" /> Identity Center Active
             </span>
           </div>
           <p className={cn("text-xs sm:text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>
-            Invite collaborators and assign fine-grained Read, Write, or Admin permissions across every Masdika Cloud service.
+            Invite users by email, create reusable Permission Sets, assign users to your Masdika Account, and switch workspaces seamlessly.
           </p>
         </div>
 
@@ -358,11 +517,22 @@ export default function TeamIamPage() {
           </button>
           <button
             type="button"
+            onClick={openCreateRoleModal}
+            className={cn(
+              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer",
+              isDark ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400" : "border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-700"
+            )}
+          >
+            <Sliders className="w-4 h-4" />
+            <span>Create Permission Set</span>
+          </button>
+          <button
+            type="button"
             onClick={openInviteModal}
             className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 cursor-pointer shadow-sm"
           >
             <UserPlus className="w-4 h-4" />
-            <span>Invite Member</span>
+            <span>Invite User</span>
           </button>
         </div>
       </div>
@@ -448,7 +618,19 @@ export default function TeamIamPage() {
                   : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
               )}
             >
-              IAM Members ({members.length})
+              Users ({members.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("roles")}
+              className={cn(
+                "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                activeTab === "roles"
+                  ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
+                  : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
+              )}
+            >
+              Permission Sets ({customRoles.length})
             </button>
             <button
               type="button"
@@ -473,6 +655,88 @@ export default function TeamIamPage() {
           <div className="p-12 flex items-center justify-center">
             <RefreshCw className="w-7 h-7 text-cyan-400 animate-spin" />
           </div>
+        ) : activeTab === "roles" ? (
+          customRoles.length === 0 ? (
+            <div className="p-12 text-center space-y-3">
+              <div className={cn("w-14 h-14 rounded-2xl border mx-auto flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                <Sliders className="w-7 h-7" />
+              </div>
+              <div className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+                No Custom IAM Roles Yet
+              </div>
+              <p className={cn("text-xs max-w-md mx-auto", isDark ? "text-zinc-400" : "text-slate-500")}>
+                Create reusable IAM roles first (e.g. Backend Dev, VPS Operator, Finance Viewer), then assign them in one click when inviting teammates.
+              </p>
+              <button
+                type="button"
+                onClick={openCreateRoleModal}
+                className="h-9 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sliders className="w-3.5 h-3.5" /> Create First Role
+              </button>
+            </div>
+          ) : (
+            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {customRoles.map((role) => {
+                const enabledServices = Object.values(role.permissions).filter((v) => v !== "NONE").length;
+                return (
+                  <div
+                    key={role.id}
+                    className={cn(
+                      "rounded-xl border p-4 flex flex-col justify-between gap-3",
+                      isDark ? "bg-[#121216] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                          {role.name}
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                          {enabledServices} services
+                        </span>
+                      </div>
+                      <p className={cn("text-xs mt-1 line-clamp-2", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        {role.description || "Custom workspace IAM policy"}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openInviteModal();
+                          handleApplyCustomRole(role);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer"
+                      >
+                        Invite with Role
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditRoleModal(role)}
+                          className={cn(
+                            "px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer",
+                            isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-white"
+                          )}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteRoleTarget(role)}
+                          className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                          title="Delete Role"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
         ) : activeTab === "members" ? (
           members.length === 0 ? (
             <div className="p-12 text-center space-y-3">
@@ -676,6 +940,40 @@ export default function TeamIamPage() {
                   </div>
                 )}
 
+                {customRoles.length > 0 && (
+                  <div>
+                    <label className={cn("text-xs font-bold uppercase tracking-wider block mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      Your Custom Roles
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {customRoles.map((role) => {
+                        const active = selectedCustomRoleId === role.id;
+                        return (
+                          <button
+                            key={role.id}
+                            type="button"
+                            onClick={() => handleApplyCustomRole(role)}
+                            className={cn(
+                              "p-2.5 rounded-xl border text-left transition-all cursor-pointer",
+                              active
+                                ? "border-cyan-400 bg-cyan-500/10"
+                                : isDark ? "border-white/[0.08] bg-white/[0.02] hover:border-white/20" : "border-slate-200 bg-slate-50 hover:border-slate-300"
+                            )}
+                          >
+                            <div className={cn("text-xs font-bold flex items-center gap-1.5", active ? "text-cyan-400" : isDark ? "text-white" : "text-slate-900")}>
+                              <Sliders className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{role.name}</span>
+                            </div>
+                            <div className={cn("text-[10px] mt-1 line-clamp-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                              {role.description || "Saved custom policy"}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className={cn("text-xs font-bold uppercase tracking-wider block mb-2", isDark ? "text-zinc-400" : "text-slate-600")}>
                     Role Preset
@@ -793,6 +1091,147 @@ export default function TeamIamPage() {
         </div>
       )}
 
+      {/* Create / Edit Custom IAM Role Modal */}
+      {showRoleModal && (
+        <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={cn("w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border p-5 sm:p-6 space-y-5 shadow-2xl", isDark ? "bg-[#09090b] border-white/[0.1] text-white" : "bg-white border-slate-200 text-slate-900")}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/25 text-cyan-400 flex items-center justify-center">
+                  <Sliders className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">
+                    {editingRole ? `Edit IAM Role — ${editingRole.name}` : "Create Custom IAM Role"}
+                  </h3>
+                  <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    Define a reusable permission policy before inviting team members
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRoleModal(false)}
+                className="text-zinc-400 hover:text-cyan-400 cursor-pointer"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCustomRole} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={cn("text-xs font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                    Role Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={48}
+                    value={roleName}
+                    onChange={(e) => setRoleName(e.target.value)}
+                    placeholder="e.g. Backend Developer"
+                    className={cn("w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  />
+                </div>
+                <div>
+                  <label className={cn("text-xs font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                    Description
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={roleDescription}
+                    onChange={(e) => setRoleDescription(e.target.value)}
+                    placeholder="Optional short description"
+                    className={cn("w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className={cn("text-xs font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-600")}>
+                    Service Permissions
+                  </label>
+                  <span className="text-[11px] text-zinc-500">Optional: restrict to Instance IDs (comma-separated)</span>
+                </div>
+                <div className={cn("rounded-xl border divide-y", isDark ? "border-white/[0.08] divide-white/[0.06]" : "border-slate-200 divide-slate-200")}>
+                  {services.map((svc) => {
+                    const current = rolePermissions[svc.key] || "NONE";
+                    return (
+                      <div key={svc.key} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold">{svc.label}</span>
+                            <span className={cn("text-[10px] px-1.5 py-0.5 rounded", isDark ? "bg-white/5 text-zinc-400" : "bg-slate-100 text-slate-500")}>
+                              {svc.category}
+                            </span>
+                          </div>
+                          <div className={cn("text-[11px] truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                            {svc.description}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <input
+                            type="text"
+                            placeholder="IDs (all)"
+                            value={roleScopeInputs[svc.key] || ""}
+                            onChange={(e) => setRoleScopeInputs((prev) => ({ ...prev, [svc.key]: e.target.value }))}
+                            className={cn("w-24 px-2 py-1 rounded-lg text-[11px] font-mono border outline-none focus:border-cyan-400", isDark ? "bg-[#141418] border-white/10 text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}
+                          />
+                          <div className={cn("inline-flex rounded-lg border p-0.5", isDark ? "bg-black/40 border-white/10" : "bg-slate-100 border-slate-200")}>
+                            {LEVELS.map((lvl) => (
+                              <button
+                                key={lvl}
+                                type="button"
+                                onClick={() => setRolePermissions((prev) => ({ ...prev, [svc.key]: lvl }))}
+                                className={cn(
+                                  "px-2 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer",
+                                  current === lvl
+                                    ? lvl === "NONE"
+                                      ? isDark ? "bg-zinc-700 text-white" : "bg-slate-600 text-white"
+                                      : lvl === "ADMIN"
+                                        ? "bg-rose-500 text-white"
+                                        : lvl === "WRITE"
+                                          ? "bg-amber-400 text-slate-950"
+                                          : "bg-cyan-400 text-slate-950"
+                                    : isDark ? "text-zinc-500 hover:text-zinc-200" : "text-slate-500 hover:text-slate-900"
+                                )}
+                              >
+                                {lvl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => setShowRoleModal(false)}
+                  className={cn("h-10 px-4 rounded-xl text-xs font-semibold border cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-50")}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRole}
+                  className="h-10 px-5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 cursor-pointer"
+                >
+                  {savingRole ? "Saving..." : editingRole ? "Save Role" : "Create Role"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Revoke Member Confirm Modal */}
       {revokeTarget && (
         <ConfirmModal
@@ -804,6 +1243,20 @@ export default function TeamIamPage() {
           title="Revoke Workspace Access"
           description={`Revoke workspace access for ${revokeTarget.invitedEmail}? They will immediately lose all permissions across your services.`}
           confirmText="Revoke Access"
+        />
+      )}
+
+      {/* Delete Custom Role Confirm Modal */}
+      {deleteRoleTarget && (
+        <ConfirmModal
+          isOpen={true}
+          onClose={() => !deletingRole && setDeleteRoleTarget(null)}
+          onConfirm={handleDeleteCustomRole}
+          isLoading={deletingRole}
+          variant="danger"
+          title="Delete Custom IAM Role"
+          description={`Delete custom role "${deleteRoleTarget.name}"? Existing members will keep their assigned permissions.`}
+          confirmText="Delete Role"
         />
       )}
     </div>

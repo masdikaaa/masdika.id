@@ -171,9 +171,9 @@ export default function CostExplorerPage() {
   };
 
   const cardBg = isDark
-    ? 'bg-[#0b1322]/90 border-slate-800/80 text-slate-100'
-    : 'bg-white border-slate-200 text-slate-900 shadow-sm';
-  const mutedText = isDark ? 'text-slate-400' : 'text-slate-500';
+    ? 'bg-[#09090b] border-white/[0.08] text-white shadow-2xs'
+    : 'bg-white border-slate-200/90 text-slate-900 shadow-2xs';
+  const mutedText = isDark ? 'text-zinc-400' : 'text-slate-500';
 
   if (loading && !data) {
     return (
@@ -201,29 +201,33 @@ export default function CostExplorerPage() {
     : 'No active burn';
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-10">
+    <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                Cost Explorer &amp; Budget Guard
-              </h1>
-              <p className={`text-sm ${mutedText}`}>
-                Real-time FinOps breakdown across all 11 Masdika Cloud services, 7-day burn runway, and automated spend caps.
-              </p>
-            </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              Cost Explorer &amp; Budget Guard
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                isDark
+                  ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400'
+                  : 'bg-cyan-50 border-cyan-200 text-cyan-700'
+              }`}
+            >
+              <TrendingUp className="w-3 h-3" /> FinOps &amp; Spend Guard
+            </span>
           </div>
+          <p className={`text-xs sm:text-sm ${mutedText}`}>
+            Real-time FinOps breakdown across all 11 Masdika Cloud services, 7-day burn runway, and automated spend caps.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <div
-            className={`inline-flex rounded-xl border p-1 ${
-              isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-slate-100'
+            className={`inline-flex h-10 items-center rounded-xl border p-1 ${
+              isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-100'
             }`}
           >
             {([7, 14, 30] as const).map((d) => (
@@ -231,11 +235,11 @@ export default function CostExplorerPage() {
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   days === d
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                    ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
                     : isDark
-                      ? 'text-slate-400 hover:text-white'
+                      ? 'text-zinc-400 hover:text-white'
                       : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -248,37 +252,39 @@ export default function CostExplorerPage() {
             type="button"
             onClick={() => loadData(days, true)}
             disabled={refreshing}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer transition ${
               isDark
-                ? 'border-slate-800 bg-slate-900 text-slate-200 hover:bg-slate-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'
+                : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
             }`}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-cyan-400' : ''}`} />
+            <span>Refresh</span>
           </button>
 
           <button
             type="button"
             onClick={() => openBudgetModal('ai_gateway')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-sm transition hover:bg-cyan-400"
+            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 cursor-pointer shadow-sm transition"
           >
             <Plus className="h-4 w-4" />
-            New Budget Guard
+            <span>New Budget Guard</span>
           </button>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase tracking-wider ${mutedText}`}>
-              Balance Runway (7D Burn)
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${cardBg}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${mutedText}`}>
+              Balance Runway (7D)
             </span>
-            <Calendar className="h-4 w-4 text-cyan-400" />
+            <div className={`p-2 rounded-xl border ${isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600'}`}>
+              <Calendar className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold">
+          <div className="mt-3 text-xl sm:text-2xl font-bold tracking-tight">
             {summary?.estimatedDaysRemaining !== null && summary?.estimatedDaysRemaining !== undefined
               ? `${summary.estimatedDaysRemaining} days`
               : 'Unlimited'}
@@ -288,14 +294,16 @@ export default function CostExplorerPage() {
           </p>
         </div>
 
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase tracking-wider ${mutedText}`}>
+        <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${cardBg}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${mutedText}`}>
               Avg Daily Burn (7D)
             </span>
-            <Clock className="h-4 w-4 text-emerald-400" />
+            <div className={`p-2 rounded-xl border ${isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600'}`}>
+              <Clock className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold">
+          <div className="mt-3 text-xl sm:text-2xl font-bold tracking-tight">
             {formatRupiah(summary?.avgDailyTotalBurn7dRp ?? 0)}
             <span className={`text-xs font-normal ${mutedText}`}>/day</span>
           </div>
@@ -304,14 +312,16 @@ export default function CostExplorerPage() {
           </p>
         </div>
 
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase tracking-wider ${mutedText}`}>
+        <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${cardBg}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${mutedText}`}>
               Month-to-Date Spend
             </span>
-            <Wallet className="h-4 w-4 text-indigo-400" />
+            <div className={`p-2 rounded-xl border ${isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600'}`}>
+              <Wallet className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold">
+          <div className="mt-3 text-xl sm:text-2xl font-bold tracking-tight">
             {formatRupiah(summary?.mtdTotalSpendRp ?? 0)}
           </div>
           <p className={`mt-1 text-xs ${mutedText}`}>
@@ -319,20 +329,22 @@ export default function CostExplorerPage() {
           </p>
         </div>
 
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase tracking-wider ${mutedText}`}>
+        <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${cardBg}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${mutedText}`}>
               Budget Guards
             </span>
-            {exceededCount > 0 ? (
-              <ShieldAlert className="h-4 w-4 text-rose-400" />
-            ) : warningCount > 0 ? (
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
-            ) : (
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            )}
+            <div className={`p-2 rounded-xl border ${isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600'}`}>
+              {exceededCount > 0 ? (
+                <ShieldAlert className="h-4 w-4 text-rose-400" />
+              ) : warningCount > 0 ? (
+                <AlertTriangle className="h-4 w-4 text-amber-400" />
+              ) : (
+                <ShieldCheck className="h-4 w-4" />
+              )}
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold">{budgets.length} Active</div>
+          <div className="mt-3 text-xl sm:text-2xl font-bold tracking-tight">{budgets.length} Active</div>
           <p className={`mt-1 text-xs ${mutedText}`}>
             {exceededCount > 0 ? (
               <span className="font-semibold text-rose-400">{exceededCount} exceeded</span>
