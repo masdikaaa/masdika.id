@@ -610,7 +610,14 @@ export default function NatVpsDashboardPage() {
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"} vertical={false} />
-                        <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }} tickLine={false} axisLine={false} minTickGap={22} />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
+                          tickLine={false}
+                          axisLine={false}
+                          interval={overviewRange === "24h" ? 3 : overviewRange === "30d" ? 4 : 1}
+                          padding={{ left: 8, right: 8 }}
+                        />
                         <YAxis
                           width={60}
                           tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
