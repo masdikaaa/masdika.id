@@ -101,7 +101,7 @@ export default function NatVpsDashboardPage() {
   });
   const [overviewById, setOverviewById] = useState<Record<number, typeof overview>>({});
   const [selectedOverviewVpsId, setSelectedOverviewVpsId] = useState<number | null>(null);
-  const [overviewRange, setOverviewRange] = useState<"live" | "12h" | "24h" | "14d" | "30d">("14d");
+  const [overviewRange, setOverviewRange] = useState<"live" | "12h" | "24h" | "30d">("live");
   const inFlightRef = useRef(false);
   const [recentActivity, setRecentActivity] = useState<
     Array<{
@@ -130,7 +130,7 @@ export default function NatVpsDashboardPage() {
   } | null>(null);
 
   const fetchList = async (
-    rangeOverride?: "live" | "12h" | "24h" | "14d" | "30d",
+    rangeOverride?: "live" | "12h" | "24h" | "30d",
     silent = false
   ) => {
     if (inFlightRef.current) return;
@@ -550,7 +550,6 @@ export default function NatVpsDashboardPage() {
                       { key: "live", label: "Live" },
                       { key: "12h", label: "12h" },
                       { key: "24h", label: "24h" },
-                      { key: "14d", label: "14d" },
                       { key: "30d", label: "30d" },
                     ] as const
                   ).map((opt) => {
