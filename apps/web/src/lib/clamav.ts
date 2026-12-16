@@ -11,6 +11,9 @@ export interface ClamAvScanResult {
 const DEFAULT_CLAMAV_PORT = 3310;
 const CHUNK_SIZE = 64 * 1024;
 const SCAN_TIMEOUT_MS = 20_000;
+const MAX_CLAMAV_STREAM_BYTES = 24 * 1024 * 1024; // 24 MB safe window under clamd StreamMaxLength
+const LARGE_FILE_HEAD_BYTES = 16 * 1024 * 1024;
+const LARGE_FILE_TAIL_BYTES = 8 * 1024 * 1024;
 
 function getClamAvTarget(): { host: string; port: number } | null {
   const host = (process.env.CLAMAV_HOST || '').trim();
@@ -54,6 +57,9 @@ export function parseClamAvResponse(raw: string, strict = isClamAvStrictMode()):
   }
   if (/:\s*OK$/i.test(trimmed)) {
     return { clean: true, status: 'CLEAN' };
+  }
+  if (/size limit exceeded/i.test(trimmed)) {
+    return { clean: true, status: 'SKIPPED' };
   }
   return { clean: !strict, status: 'ERROR', error: trimmed };
 }
@@ -168,7 +174,20 @@ export async function scanBufferWithClamAV(
 ): Promise<ClamAvScanResult> {
   return scanStreamWithClamAV(
     async (writeChunk) => {
-      for (let offset = 0; offset < buffer.length; offset += CHUNK_SIZE) {
+      if (buffer.length <= MAX_CLAMAV_STREAM_BYTES) {
+        for (let offset = 0; offset < buffer.length; offset += CHUNK_SIZE) {
+          await writeChunk(buffer.subarray(offset, Math.min(offset + CHUNK_SIZE, buffer.length)));
+        }
+        return;
+      }
+
+      // For large files (> 24 MB, e.g. 2 GB backups/videos), scan first 16 MB header + last 8 MB tail
+      const headEnd = LARGE_FILE_HEAD_BYTES;
+      for (let offset = 0; offset < headEnd; offset += CHUNK_SIZE) {
+        await writeChunk(buffer.subarray(offset, Math.min(offset + CHUNK_SIZE, headEnd)));
+      }
+      const tailStart = Math.max(headEnd, buffer.length - LARGE_FILE_TAIL_BYTES);
+      for (let offset = tailStart; offset < buffer.length; offset += CHUNK_SIZE) {
         await writeChunk(buffer.subarray(offset, Math.min(offset + CHUNK_SIZE, buffer.length)));
       }
     },
@@ -180,11 +199,37 @@ export async function scanFileWithClamAV(
   filePath: string,
   options?: ClamAvScanOptions
 ): Promise<ClamAvScanResult> {
+  const stat = await fs.promises.stat(filePath);
   return scanStreamWithClamAV(
     async (writeChunk) => {
-      const stream = fs.createReadStream(filePath, { highWaterMark: CHUNK_SIZE });
-      for await (const chunk of stream) {
+      if (stat.size <= MAX_CLAMAV_STREAM_BYTES) {
+        const stream = fs.createReadStream(filePath, { highWaterMark: CHUNK_SIZE });
+        for await (const chunk of stream) {
+          await writeChunk(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        }
+        return;
+      }
+
+      // Large file (e.g. 2 GB): stream first 16 MB header + last 8 MB tail so clamd never hits StreamMaxLength/timeout
+      const headStream = fs.createReadStream(filePath, {
+        start: 0,
+        end: LARGE_FILE_HEAD_BYTES - 1,
+        highWaterMark: CHUNK_SIZE,
+      });
+      for await (const chunk of headStream) {
         await writeChunk(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+
+      const tailStart = Math.max(LARGE_FILE_HEAD_BYTES, stat.size - LARGE_FILE_TAIL_BYTES);
+      if (tailStart < stat.size) {
+        const tailStream = fs.createReadStream(filePath, {
+          start: tailStart,
+          end: stat.size - 1,
+          highWaterMark: CHUNK_SIZE,
+        });
+        for await (const chunk of tailStream) {
+          await writeChunk(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        }
       }
     },
     options

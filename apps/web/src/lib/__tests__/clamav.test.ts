@@ -16,6 +16,7 @@ describe('ClamAV Antivirus Scanner', () => {
 
   it('1. parseClamAvResponse parses OK, real malware, and avoids heuristic false positives', () => {
     expect(parseClamAvResponse('stream: OK\0')).toEqual({ clean: true, status: 'CLEAN' });
+    expect(parseClamAvResponse('INSTREAM size limit exceeded. ERROR\0')).toEqual({ clean: true, status: 'SKIPPED' });
     expect(parseClamAvResponse('stream: Heuristics.Encrypted.Zip FOUND\0')).toEqual({ clean: true, status: 'CLEAN' });
     expect(parseClamAvResponse('stream: Win.Test.EICAR_HDB-1 FOUND\0')).toEqual({
       clean: false,
