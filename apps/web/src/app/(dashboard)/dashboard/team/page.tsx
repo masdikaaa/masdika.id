@@ -24,6 +24,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
+import { Pagination } from "@/components/ui/Pagination";
 import { IAM_SERVICES, IAM_ROLE_PRESETS } from "@/lib/iam";
 
 type AccessLevel = "NONE" | "READ" | "WRITE" | "ADMIN";
@@ -112,6 +113,9 @@ export default function TeamIamPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<"members" | "roles" | "audit">("members");
+  const [membersPage, setMembersPage] = useState(1);
+  const [auditPage, setAuditPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [customRoles, setCustomRoles] = useState<CustomRoleItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditItem[]>([]);
@@ -785,7 +789,9 @@ export default function TeamIamPage() {
             </div>
           ) : (
             <div className="divide-y divide-white/[0.06]">
-              {members.map((m) => {
+              {members
+                .slice((membersPage - 1) * ITEMS_PER_PAGE, membersPage * ITEMS_PER_PAGE)
+                .map((m) => {
                 const grantedCount = Object.values(m.permissions || {}).filter((v) => v !== "NONE").length;
                 return (
                   <div key={m.id} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -851,41 +857,71 @@ export default function TeamIamPage() {
                   </div>
                 );
               })}
+              {Math.ceil(members.length / ITEMS_PER_PAGE) > 1 && (
+                <div className="p-4 flex justify-center">
+                  <Pagination
+                    currentPage={membersPage}
+                    totalPages={Math.ceil(members.length / ITEMS_PER_PAGE)}
+                    onPageChange={setMembersPage}
+                  />
+                </div>
+              )}
             </div>
           )
         ) : auditLogs.length === 0 ? (
-          <div className={cn("p-12 text-center text-xs", isDark ? "text-zinc-500" : "text-slate-500")}>
-            No IAM audit events recorded yet.
+          <div className="p-12 text-center space-y-3">
+            <div className={cn("w-14 h-14 rounded-2xl border mx-auto flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+              <Activity className="w-7 h-7" />
+            </div>
+            <h3 className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
+              No IAM Audit Events Yet
+            </h3>
+            <p className={cn("text-xs max-w-md mx-auto", isDark ? "text-zinc-400" : "text-slate-500")}>
+              Write and admin actions performed by invited team members across your Masdika Cloud services will appear here.
+            </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className={cn("border-b text-[10px] uppercase font-bold", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
-                  <th className="py-3 px-4">Actor</th>
-                  <th className="py-3 px-4">Service</th>
-                  <th className="py-3 px-4">Action</th>
-                  <th className="py-3 px-4">Endpoint</th>
-                  <th className="py-3 px-4">IP</th>
-                  <th className="py-3 px-4">Timestamp</th>
-                </tr>
-              </thead>
-              <tbody className={cn("divide-y", isDark ? "divide-white/[0.05]" : "divide-slate-100")}>
-                {auditLogs.map((log) => (
-                  <tr key={log.id}>
-                    <td className="py-3 px-4">
-                      <div className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>{log.actorName}</div>
-                      <div className="text-[11px] text-zinc-500">{log.actorEmail}</div>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-cyan-400">{log.service}</td>
-                    <td className="py-3 px-4 font-mono font-bold">{log.action}</td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-zinc-400">{log.method} {log.path}</td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-zinc-500">{log.ipAddress || "-"}</td>
-                    <td className="py-3 px-4 text-zinc-400 whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+          <div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className={cn("border-b text-[10px] uppercase font-bold", isDark ? "border-white/[0.06] text-zinc-500" : "border-slate-200 text-slate-500")}>
+                    <th className="py-3 px-4">Actor</th>
+                    <th className="py-3 px-4">Service</th>
+                    <th className="py-3 px-4">Action</th>
+                    <th className="py-3 px-4">Endpoint</th>
+                    <th className="py-3 px-4">IP</th>
+                    <th className="py-3 px-4">Timestamp</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className={cn("divide-y", isDark ? "divide-white/[0.05]" : "divide-slate-100")}>
+                  {auditLogs
+                    .slice((auditPage - 1) * ITEMS_PER_PAGE, auditPage * ITEMS_PER_PAGE)
+                    .map((log) => (
+                    <tr key={log.id}>
+                      <td className="py-3 px-4">
+                        <div className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>{log.actorName}</div>
+                        <div className="text-[11px] text-zinc-500">{log.actorEmail}</div>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-cyan-400">{log.service}</td>
+                      <td className="py-3 px-4 font-mono font-bold">{log.action}</td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-zinc-400">{log.method} {log.path}</td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-zinc-500">{log.ipAddress || "-"}</td>
+                      <td className="py-3 px-4 text-zinc-400 whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {Math.ceil(auditLogs.length / ITEMS_PER_PAGE) > 1 && (
+              <div className={cn("p-4 border-t flex justify-center", isDark ? "border-white/[0.06]" : "border-slate-200")}>
+                <Pagination
+                  currentPage={auditPage}
+                  totalPages={Math.ceil(auditLogs.length / ITEMS_PER_PAGE)}
+                  onPageChange={setAuditPage}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
