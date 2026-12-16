@@ -241,6 +241,8 @@ Sebelum menandai pembuatan layanan baru selesai, pastikan checklist ini terpenuh
 - [ ] Pembersihan resource fisik saat user di-delete oleh admin.
 - [ ] Pre-flight capacity check & order rollback error handling.
 - [ ] Tampil di customer `/dashboard/billing` dengan badge Grace Period jika suspended.
+- [ ] Terdaftar di `IamServiceKey` & `IAM_SERVICES` (`apps/web/src/lib/iam.ts`) serta mencatat mutasi ke `WorkspaceAuditLog`.
+- [ ] Terdaftar di `CostServiceCategory` & `COST_SERVICE_CATALOG` (`apps/web/src/lib/cost-explorer.ts`) untuk breakdown biaya & Budget Guard.
 - [ ] Semua email notifikasi terkirim simetris.
 - [ ] `npx tsc --noEmit` lulus tanpa error.
 - [ ] Seluruh unit test vitest lulus.
@@ -263,3 +265,19 @@ Setiap kali menambah atau memperbarui OS template NAT VPS (`apps/web/src/lib/nat
    * Pastikan container OS baru mendukung POSIX `/bin/sh`, `awk`, `base64`, `du` untuk `nat-vps-resource-shims.ts` (`nproc`, `lscpu`, `free`, `df`, `systemctl`).
    * Seluruh limit CPU & RAM memakai **Pod-level `spec.resources`** (`PodLevelResources` k3s) agar container `vps` & `dind` berbagi 100% kuota paket tanpa terpotong masing-masing.
    * PVC baru wajib memakai `StorageClass: nat-vps-xfs` (XFS `prjquota` untuk hard limit disk kernel `No space left on device` tanpa suspend).
+
+---
+
+## 11. Standar Workspace IAM (RBAC) & Cost Explorer / Budget Guard (FinOps)
+
+Setiap layanan baru **wajib** terintegrasi dengan sistem **Workspace IAM** dan **Cost Explorer & Budget Guard**:
+
+### A. Workspace IAM (`apps/web/src/lib/iam.ts`)
+* Daftarkan layanan baru ke union type `IamServiceKey` dan katalog `IAM_SERVICES` (level akses: `NONE`, `READ`, `WRITE`, `ADMIN`) serta preset role (`ADMINISTRATOR`, `DEVELOPER`, `OPERATOR`, `BILLING`, `VIEWER`, `CUSTOM`).
+* Endpoint customer `/api/user/*` wajib memvalidasi izin workspace aktif dan mencatat aksi mutasi/admin ke `WorkspaceAuditLog` (dengan retensi otomatis **30 hari** di `/api/cron/cleanup/route.ts`).
+* Undangan anggota memakai alur IAM Identity Center (`/dashboard/team` + popup modal otomatis di `DashboardLayoutClient.tsx` untuk pending invite, serta hapus permanen untuk status `REVOKED`). Operasi sensitif (wallet balance transfer & 2FA) tetap **strictly Owner-only**.
+* Admin monitoring tersedia di `/admin/iam` (`/api/admin/iam`).
+
+### B. Cost Explorer & Budget Guard (`apps/web/src/lib/cost-explorer.ts`)
+* Daftarkan layanan baru ke `CostServiceCategory` dan `COST_SERVICE_CATALOG` agar muncul di grafik breakdown biaya per layanan, proyeksi burn rate 7 hari terakhir, dan estimasi saldo habis (`/dashboard/cost-explorer` & `/admin/cost-explorer`).
+* **Kebijakan Hard Stop Budget:** Hard Stop otomatis hanya berlaku untuk **AI Gateway** (`ai_gateway` atau `ALL` scope untuk request AI Gateway) ketika batas bulanan tercapai. Layanan compute/storage/DB tetap hanya mengirim peringatan email (`sendBudgetGuardAlertEmail`) karena infrastruktur tetap terhitung biaya meski dihentikan.
