@@ -17,6 +17,7 @@ export default function MyServicesPage() {
   const isDark = theme === 'dark';
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [vpsServices, setVpsServices] = useState<any[]>([]);
+  const [natVpsServices, setNatVpsServices] = useState<any[]>([]);
   const [databaseServices, setDatabaseServices] = useState<any[]>([]);
   const [appServices, setAppServices] = useState<any[]>([]);
   const [emailServices, setEmailServices] = useState<any[]>([]);
@@ -30,9 +31,10 @@ export default function MyServicesPage() {
 
   const fetchServices = async () => {
     try {
-      const [billingRes, vpsRes, dbRes, appRes, emailRes, plansRes] = await Promise.all([
+      const [billingRes, vpsRes, natVpsRes, dbRes, appRes, emailRes, plansRes] = await Promise.all([
         fetch("/api/user/billing"),
         fetch("/api/user/vps"),
+        fetch("/api/user/nat-vps"),
         fetch("/api/user/database"),
         fetch("/api/user/apps"),
         fetch("/api/user/email"),
@@ -47,6 +49,16 @@ export default function MyServicesPage() {
       if (vpsRes.ok) {
         const vpsData = await vpsRes.json();
         setVpsServices(Array.isArray(vpsData) ? vpsData : []);
+      }
+
+      if (natVpsRes.ok) {
+        const natData = await natVpsRes.json();
+        const list = Array.isArray(natData?.data?.services)
+          ? natData.data.services
+          : Array.isArray(natData?.data)
+            ? natData.data
+            : [];
+        setNatVpsServices(list.map((item: any) => ({ ...item, isNatVps: true })));
       }
 
       if (dbRes.ok) {
@@ -147,7 +159,7 @@ export default function MyServicesPage() {
     return higherPlans.length > 0;
   };
 
-  const allServices = [...subscriptions, ...vpsServices, ...databaseServices, ...appServices, ...emailServices];
+  const allServices = [...subscriptions, ...vpsServices, ...natVpsServices, ...databaseServices, ...appServices, ...emailServices];
 
   const totalHourlyBurnRate = allServices.reduce((sum, service) => {
     if (service.status === 'TERMINATED' || service.status === 'SUSPENDED') return sum;
@@ -242,7 +254,7 @@ export default function MyServicesPage() {
         </div>
       </motion.div>
 
-      {subscriptions.length === 0 && vpsServices.length === 0 && databaseServices.length === 0 && appServices.length === 0 ? (
+      {subscriptions.length === 0 && vpsServices.length === 0 && natVpsServices.length === 0 && databaseServices.length === 0 && appServices.length === 0 && emailServices.length === 0 ? (
         <motion.div variants={itemVariants} className={cn("border rounded-2xl p-8 sm:p-12 text-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
           <div className="relative z-10">
             <div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 border", isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
@@ -262,6 +274,70 @@ export default function MyServicesPage() {
         <motion.div variants={itemVariants} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {paginatedServices.map((item, idx) => {
+              if (item.isNatVps) {
+                const nat = item;
+                return (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
+                    key={`nat-vps-${nat.id}`}
+                    className={cn("group border rounded-2xl p-5 sm:p-6 transition-colors flex flex-col h-full relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08] hover:border-white/[0.16]" : "bg-white border-slate-200/90 shadow-2xs hover:border-slate-300", nat.status === 'TERMINATED' && "opacity-75 grayscale-[30%]")}
+                  >
+                    <div className="flex justify-between items-start mb-6 relative z-10">
+                      <div className="flex gap-3.5 items-center min-w-0">
+                        <div className={cn("w-12 h-12 rounded-xl bg-gradient-to-br border flex items-center justify-center shrink-0", getServiceColor('VPS'))}>
+                          <Server className="w-6 h-6 text-cyan-400 group-hover:scale-110 transition-transform duration-300" strokeWidth={1.5} />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className={cn("text-base sm:text-lg font-bold group-hover:text-cyan-400 transition-colors leading-tight mb-1 truncate", isDark ? "text-white" : "text-slate-900")}>{nat.name || nat.hostname}</h3>
+                          <p className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>NAT VPS</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 flex-1 relative z-10">
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest", isDark ? "text-zinc-500" : "text-slate-400")}>Status</span>
+                        {getStatusBadge(nat.status)}
+                      </div>
+
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>SSH Endpoint</span>
+                        <span className={cn("text-xs font-bold tracking-wide truncate", isDark ? "text-white" : "text-slate-900")}>{nat.publicIp || nat.host}:{nat.sshPort}</span>
+                      </div>
+
+                      <div className={cn("border p-3.5 rounded-xl flex flex-col justify-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest mb-1", isDark ? "text-zinc-500" : "text-slate-400")}>Specs</span>
+                        <span className={cn("text-xs font-bold tracking-wide truncate", isDark ? "text-white" : "text-slate-900")}>{nat.cpuShares} vCPU · {nat.memoryMb} MB</span>
+                      </div>
+
+                      <div className={cn("col-span-2 border p-3.5 rounded-xl flex justify-between items-center", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-slate-50/80 border-slate-200/90")}>
+                        <div>
+                          <span className={cn("text-[10px] font-black uppercase tracking-widest block mb-0.5", isDark ? "text-zinc-500" : "text-slate-400")}>Rate</span>
+                          <span className="text-xs font-bold text-cyan-400">
+                            {nat.billingMode === 'MONTHLY' ? 'Monthly Plan' : `${formatRupiah(nat.hourlyRate || 0)}/hr (PAYG)`}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className={cn("text-base sm:text-lg font-black", isDark ? "text-white" : "text-slate-900")}>{formatRupiah(nat.monthlyPrice || 0)}</span>
+                          <span className="text-[10px] text-zinc-500"> /mo</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={cn("mt-5 pt-4 border-t relative z-10", isDark ? "border-white/[0.06]" : "border-slate-200")}>
+                      <Link
+                        href={`/dashboard/nat-vps/${nat.id}`}
+                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-2xs flex items-center justify-center gap-2"
+                      >
+                        Manage NAT VPS
+                      </Link>
+                    </div>
+                  </motion.div>
+                );
+              }
+
               const isVps = item.hostname !== undefined;
 
               if (isVps) {
