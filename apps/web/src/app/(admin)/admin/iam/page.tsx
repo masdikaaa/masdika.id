@@ -145,14 +145,14 @@ export default function AdminIamMonitorPage() {
           type="button"
           onClick={() => fetchData(false)}
           disabled={loading}
-          className={cn("h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer self-start sm:self-auto", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
+          className={cn("h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
         >
           <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin text-cyan-400")} />
           <span>Refresh</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { label: "Total Invites", value: members.length, icon: Users },
           { label: "Active Collaborators", value: members.filter((m) => m.status === "ACTIVE").length, icon: CheckCircle2 },
