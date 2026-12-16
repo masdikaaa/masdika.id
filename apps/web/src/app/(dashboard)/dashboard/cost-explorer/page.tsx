@@ -371,11 +371,11 @@ export default function CostExplorerPage() {
             </div>
             <div className="flex items-center gap-4 text-xs">
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" />
                 Infra &amp; PaaS
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-purple-400" />
+                <span className="h-2.5 w-2.5 rounded-full bg-cyan-300" />
                 AI Gateway
               </span>
             </div>
@@ -390,8 +390,8 @@ export default function CostExplorerPage() {
                     <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="aiGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
@@ -413,12 +413,15 @@ export default function CostExplorerPage() {
                   tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
                 />
                 <Tooltip
+                  cursor={{ stroke: isDark ? '#334155' : '#cbd5e1', strokeWidth: 1 }}
                   contentStyle={{
                     backgroundColor: isDark ? '#0f172a' : '#ffffff',
                     borderColor: isDark ? '#1e293b' : '#cbd5e1',
                     borderRadius: '12px',
                     fontSize: '12px',
                   }}
+                  labelStyle={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 600 }}
+                  itemStyle={{ color: isDark ? '#22d3ee' : '#0891b2' }}
                   formatter={(value) => [formatRupiah(Number(value ?? 0))]}
                 />
                 <Area
@@ -435,7 +438,7 @@ export default function CostExplorerPage() {
                   dataKey="aiGatewayRp"
                   name="AI Gateway"
                   stackId="1"
-                  stroke="#a855f7"
+                  stroke="#22d3ee"
                   strokeWidth={2}
                   fill="url(#aiGrad)"
                 />
@@ -486,12 +489,15 @@ export default function CostExplorerPage() {
                     tickLine={false}
                   />
                   <Tooltip
+                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)' }}
                     contentStyle={{
                       backgroundColor: isDark ? '#0f172a' : '#ffffff',
                       borderColor: isDark ? '#1e293b' : '#cbd5e1',
                       borderRadius: '12px',
                       fontSize: '12px',
                     }}
+                    labelStyle={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 600 }}
+                    itemStyle={{ color: isDark ? '#22d3ee' : '#0891b2' }}
                     formatter={(value) => [formatRupiah(Number(value ?? 0)), 'MTD Spend']}
                   />
                   <Bar dataKey="mtdSpendRp" radius={[0, 6, 6, 0]}>
