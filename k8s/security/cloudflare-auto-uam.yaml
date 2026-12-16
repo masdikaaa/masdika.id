@@ -1,7 +1,25 @@
 # ==============================================================================
-# CLOUDFLARE AUTO UNDER ATTACK MODE CONTROLLER
-# Memantau metrik RPS & 403/429 Traefik via Prometheus setiap 15 detik.
-# - Otomatis mengaktifkan Cloudflare "under_attack" saat ada flood/DDoS.
+# TRAEFIK METRICS SERVICE (Internal ClusterIP for sub-2s DDoS telemetry)
+# ==============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik-metrics
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: traefik-metrics
+spec:
+  selector:
+    app.kubernetes.io/name: traefik
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: 9100
+---
+# ==============================================================================
+# CLOUDFLARE AUTO UNDER ATTACK MODE CONTROLLER (2s Real-Time Traefik Telemetry)
+# Membaca /metrics Traefik langsung setiap 2 detik (fallback Prometheus).
+# - Otomatis mengaktifkan Cloudflare "under_attack" dalam ~2 detik saat flood dadakan.
 # - Otomatis mengembalikan ke "medium" setelah trafik tenang >= 5 menit.
 # Requires secret: cloudflare-autouam-secret (key: CF_API_TOKEN)
 # ==============================================================================
@@ -18,9 +36,10 @@ data:
 
     const CF_ZONE_ID = process.env.CF_ZONE_ID || '2e1c04b3400d88ecf3c38ba5dda481c0';
     const CF_API_TOKEN = process.env.CF_API_TOKEN || '';
+    const TRAEFIK_METRICS_URL = process.env.TRAEFIK_METRICS_URL || 'http://traefik-metrics.kube-system.svc.cluster.local:9100/metrics';
     const PROM_URL = process.env.PROM_URL || 'http://masdika-prometheus.masdika.svc.cluster.local:9090';
     const NORMAL_LEVEL = process.env.CF_NORMAL_LEVEL || 'medium';
-    const POLL_MS = 15000;
+    const POLL_MS = 2000; // 2-second real-time reaction for sudden floods
     const COOLDOWN_MS = 5 * 60 * 1000; // Wait at least 5m of calm traffic before disabling UAM
 
     const TRIGGER_TOTAL_RPS = Number(process.env.TRIGGER_TOTAL_RPS || '80');
@@ -34,8 +53,10 @@ data:
     let currentLevel = null;
     let lastAttackSeenAt = Date.now();
     let lastSyncAt = 0;
+    let prevSample = null;
+    let tickRunning = false;
 
-    function requestJson(urlStr, opts = {}) {
+    function requestRaw(urlStr, opts = {}) {
       return new Promise((resolve, reject) => {
         const u = new URL(urlStr);
         const lib = u.protocol === 'https:' ? https : http;
@@ -46,18 +67,12 @@ data:
             path: u.pathname + u.search,
             method: opts.method || 'GET',
             headers: opts.headers || {},
-            timeout: 8000,
+            timeout: 4000,
           },
           (res) => {
             let body = '';
             res.on('data', (c) => (body += c));
-            res.on('end', () => {
-              try {
-                resolve({ status: res.statusCode, data: JSON.parse(body) });
-              } catch {
-                resolve({ status: res.statusCode, data: null });
-              }
-            });
+            res.on('end', () => resolve({ status: res.statusCode, body }));
           }
         );
         req.on('error', reject);
@@ -70,12 +85,74 @@ data:
       });
     }
 
+    async function requestJson(urlStr, opts = {}) {
+      const res = await requestRaw(urlStr, opts);
+      try {
+        return { status: res.status, data: JSON.parse(res.body) };
+      } catch {
+        return { status: res.status, data: null };
+      }
+    }
+
+    function parseTraefikMetrics(text) {
+      let total = 0;
+      let blocked = 0;
+      let app = 0;
+      const lines = text.split('\n');
+      for (const line of lines) {
+        if (!line || line[0] === '#') continue;
+        if (line.startsWith('traefik_entrypoint_requests_total{')) {
+          const sp = line.lastIndexOf(' ');
+          if (sp === -1) continue;
+          const val = Number(line.slice(sp + 1));
+          if (!Number.isFinite(val)) continue;
+          total += val;
+          if (line.includes('code="403"') || line.includes('code="429"')) {
+            blocked += val;
+          }
+        } else if (line.startsWith('traefik_service_requests_total{') && line.includes('service="masdika-masdika-app')) {
+          const sp = line.lastIndexOf(' ');
+          if (sp === -1) continue;
+          const val = Number(line.slice(sp + 1));
+          if (Number.isFinite(val)) app += val;
+        }
+      }
+      return { total, blocked, app };
+    }
+
     async function promQuery(expr) {
       const url = `${PROM_URL}/api/v1/query?query=${encodeURIComponent(expr)}`;
       const res = await requestJson(url);
       const val = res?.data?.data?.result?.[0]?.value?.[1];
       const num = Number(val);
       return Number.isFinite(num) ? num : 0;
+    }
+
+    async function sampleRps() {
+      try {
+        const res = await requestRaw(TRAEFIK_METRICS_URL);
+        if (res.status === 200 && res.body) {
+          const now = Date.now();
+          const cur = parseTraefikMetrics(res.body);
+          if (!prevSample || cur.total < prevSample.total) {
+            prevSample = { ...cur, ts: now };
+            return { totalRps: 0, blockedRps: 0, appRps: 0, ready: false };
+          }
+          const dt = Math.max(0.5, (now - prevSample.ts) / 1000);
+          const totalRps = Math.max(0, (cur.total - prevSample.total) / dt);
+          const blockedRps = Math.max(0, (cur.blocked - prevSample.blocked) / dt);
+          const appRps = Math.max(0, (cur.app - prevSample.app) / dt);
+          prevSample = { ...cur, ts: now };
+          return { totalRps, blockedRps, appRps, ready: true };
+        }
+      } catch {}
+
+      const [totalRps, blockedRps, appRps] = await Promise.all([
+        promQuery('sum(rate(traefik_entrypoint_requests_total[1m])) or vector(0)'),
+        promQuery('sum(rate(traefik_entrypoint_requests_total{code=~"403|429"}[1m])) or vector(0)'),
+        promQuery('sum(rate(traefik_service_requests_total{service=~"masdika-masdika-app.*"}[1m])) or vector(0)'),
+      ]);
+      return { totalRps, blockedRps, appRps, ready: true };
     }
 
     async function getCfLevel() {
@@ -107,7 +184,8 @@ data:
     }
 
     async function tick() {
-      if (!CF_API_TOKEN) return;
+      if (!CF_API_TOKEN || tickRunning) return;
+      tickRunning = true;
       try {
         const now = Date.now();
         if (!currentLevel || now - lastSyncAt > 60000) {
@@ -116,11 +194,8 @@ data:
           lastSyncAt = now;
         }
 
-        const [totalRps, blockedRps, appRps] = await Promise.all([
-          promQuery('sum(rate(traefik_entrypoint_requests_total[1m])) or vector(0)'),
-          promQuery('sum(rate(traefik_entrypoint_requests_total{code=~"403|429"}[1m])) or vector(0)'),
-          promQuery('sum(rate(traefik_service_requests_total{service=~"masdika-masdika-app.*"}[1m])) or vector(0)'),
-        ]);
+        const { totalRps, blockedRps, appRps, ready } = await sampleRps();
+        if (!ready) return;
 
         const isAttack = totalRps >= TRIGGER_TOTAL_RPS || blockedRps >= TRIGGER_BLOCKED_RPS || appRps >= TRIGGER_APP_RPS;
         const isCalm = totalRps < CALM_TOTAL_RPS && blockedRps < CALM_BLOCKED_RPS && appRps < CALM_APP_RPS;
@@ -135,10 +210,12 @@ data:
         }
       } catch (err) {
         console.error(JSON.stringify({ level: 'error', msg: 'tick error', error: err.message }));
+      } finally {
+        tickRunning = false;
       }
     }
 
-    console.log(JSON.stringify({ level: 'info', msg: 'cloudflare-auto-uam controller started', zone: CF_ZONE_ID, normalLevel: NORMAL_LEVEL }));
+    console.log(JSON.stringify({ level: 'info', msg: 'cloudflare-auto-uam controller started (2s real-time mode)', zone: CF_ZONE_ID, normalLevel: NORMAL_LEVEL }));
     tick();
     setInterval(tick, POLL_MS);
 ---
