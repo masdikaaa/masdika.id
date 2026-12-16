@@ -13,8 +13,9 @@ describe('ClamAV Antivirus Scanner', () => {
     else process.env.CLAMAV_PORT = originalPort;
   });
 
-  it('1. parseClamAvResponse parses OK and FOUND signatures accurately', () => {
+  it('1. parseClamAvResponse parses OK, real malware, and avoids heuristic false positives', () => {
     expect(parseClamAvResponse('stream: OK\0')).toEqual({ clean: true, status: 'CLEAN' });
+    expect(parseClamAvResponse('stream: Heuristics.Encrypted.Zip FOUND\0')).toEqual({ clean: true, status: 'CLEAN' });
     expect(parseClamAvResponse('stream: Win.Test.EICAR_HDB-1 FOUND\0')).toEqual({
       clean: false,
       status: 'INFECTED',

@@ -29,10 +29,15 @@ export function parseClamAvResponse(raw: string): ClamAvScanResult {
   }
   const foundMatch = trimmed.match(/:\s*(.+?)\s+FOUND$/i);
   if (foundMatch) {
+    const signature = foundMatch[1].trim();
+    // Avoid false positives on legitimate encrypted archives, oversized files, or non-malware heuristics
+    if (/^Heuristics\.(Encrypted|Limits|Broken)\./i.test(signature)) {
+      return { clean: true, status: 'CLEAN' };
+    }
     return {
       clean: false,
       status: 'INFECTED',
-      signature: foundMatch[1].trim(),
+      signature,
     };
   }
   if (/:\s*OK$/i.test(trimmed)) {

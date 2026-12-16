@@ -2,8 +2,15 @@ import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
-import { hasForbiddenExtension } from '@/lib/upload-security';
 import { scanBufferWithClamAV } from '@/lib/clamav';
+
+const S3_BLOCKED_EXTENSIONS = new Set([
+  'exe', 'dll', 'so', 'dylib', 'sys', 'drv', 'scr', 'cpl', 'msi', 'msp',
+  'bat', 'cmd', 'ps1', 'psm1', 'psd1', 'vbs', 'vbe', 'wsf', 'wsh', 'hta',
+  'elf', 'run', 'sh', 'bash',
+  'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
+  'jsp', 'jspx', 'asp', 'aspx', 'cgi', 'fcgi',
+]);
 import {
   createS3PresignedUrl,
   deleteFromCustomerRustFS,
@@ -140,11 +147,17 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid object key or filename.' }, { status: 400 });
   }
 
-  // Block dangerous executables, scripts & webshells (e.g. .exe, .dll, .ps1, .bat, .php, .sh)
-  const baseFilename = path.posix.basename(cleanName);
-  const extCheck = hasForbiddenExtension(baseFilename);
-  if (extCheck.forbidden) {
-    return NextResponse.json({ error: extCheck.reason || 'Forbidden file type.' }, { status: 415 });
+  // Block dangerous executables, OS droppers & server webshells (while allowing web assets/backups like .html/.js/.svg/.sql/.zip)
+  const baseFilename = path.posix.basename(cleanName).toLowerCase();
+  const extParts = baseFilename.split('.');
+  for (let i = 1; i < extParts.length; i++) {
+    const seg = extParts[i].trim();
+    if (S3_BLOCKED_EXTENSIONS.has(seg)) {
+      return NextResponse.json(
+        { error: `Executable or server script extension (.${seg}) is blocked for security.` },
+        { status: 415 }
+      );
+    }
   }
 
   // Block disguised PE/ELF/Mach-O executable binaries regardless of extension
