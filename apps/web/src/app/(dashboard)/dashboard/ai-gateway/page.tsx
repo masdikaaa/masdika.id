@@ -3607,7 +3607,8 @@ aider --model openai/glm-5.3
                     <thead>
                       <tr className={cn('text-[11px] font-bold uppercase tracking-wider border-b whitespace-nowrap', isDark ? 'text-zinc-400 border-white/[0.08] bg-[#0a0a0c]' : 'text-slate-500 border-slate-200 bg-slate-50')}>
                         <th className="px-5 py-3.5">Request ID</th>
-                        <th className="px-4 py-3.5">Model &amp; Key</th>
+                        <th className="px-4 py-3.5">Model</th>
+                        <th className="px-4 py-3.5">Key</th>
                         <th className="px-4 py-3.5 text-right">Input</th>
                         <th className="px-4 py-3.5 text-right">Cached</th>
                         <th className="px-4 py-3.5 text-right">Output</th>
@@ -3650,10 +3651,10 @@ aider --model openai/glm-5.3
                                 </div>
                               </td>
                               <td className="px-4 py-3 whitespace-nowrap">
-                                <div className={cn('font-bold font-mono', isDark ? 'text-white' : 'text-slate-900')}>{u.modelId}</div>
-                                <div className={cn('text-[11px]', isDark ? 'text-zinc-500' : 'text-slate-500')}>
-                                  {u.apiKey?.name || 'Key'}
-                                </div>
+                                <span className={cn('font-bold font-mono', isDark ? 'text-white' : 'text-slate-900')}>{u.modelId}</span>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className={cn('text-xs font-medium', isDark ? 'text-zinc-400' : 'text-slate-600')}>{u.apiKey?.name || 'Key'}</span>
                               </td>
                               <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{u.inputTokens.toLocaleString('id-ID')}</td>
                               <td className="px-4 py-3 text-right font-mono text-zinc-400 whitespace-nowrap">{u.cachedTokens.toLocaleString('id-ID')}</td>
@@ -3696,7 +3697,7 @@ aider --model openai/glm-5.3
                             </tr>
                             {isExpanded && (
                               <tr className={isDark ? 'bg-white/[0.015]' : 'bg-slate-50/70'}>
-                                <td colSpan={8} className="px-5 py-3">
+                                <td colSpan={9} className="px-5 py-3">
                                   <div className={cn('p-4 rounded-xl border text-xs font-sans tabular-nums space-y-2 max-w-2xl', isDark ? 'bg-[#09090b] border-white/[0.08] text-zinc-300' : 'bg-white border-slate-200 text-slate-700')}>
                                     <div className={cn('text-[11px] mb-1.5', isDark ? 'text-zinc-400' : 'text-slate-500')}>
                                       {u.modelId} {u.isPeak ? 'peak-hour' : modelMeta?.hasPeakPricing ? 'off-peak' : 'standard'} rate breakdown (rounded up to min Rp 1 per request).
