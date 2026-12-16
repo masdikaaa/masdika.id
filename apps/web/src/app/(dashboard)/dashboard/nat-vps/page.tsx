@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -101,6 +101,8 @@ export default function NatVpsDashboardPage() {
   });
   const [overviewById, setOverviewById] = useState<Record<number, typeof overview>>({});
   const [selectedOverviewVpsId, setSelectedOverviewVpsId] = useState<number | null>(null);
+  const [overviewRange, setOverviewRange] = useState<"live" | "12h" | "24h" | "14d" | "30d">("14d");
+  const inFlightRef = useRef(false);
   const [recentActivity, setRecentActivity] = useState<
     Array<{
       id: number;
@@ -127,10 +129,16 @@ export default function NatVpsDashboardPage() {
     onConfirm: () => Promise<void>;
   } | null>(null);
 
-  const fetchList = async () => {
-    setRefreshing(true);
+  const fetchList = async (
+    rangeOverride?: "live" | "12h" | "24h" | "14d" | "30d",
+    silent = false
+  ) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    if (!silent) setRefreshing(true);
+    const activeRange = rangeOverride || overviewRange;
     try {
-      const res = await fetch("/api/user/nat-vps");
+      const res = await fetch(`/api/user/nat-vps?range=${activeRange}`, { cache: "no-store" });
       const json = await res.json();
       if (json.success) {
         const list = json.data.services || [];
@@ -146,14 +154,15 @@ export default function NatVpsDashboardPage() {
           });
         }
         if (Array.isArray(json.data.recentActivity)) setRecentActivity(json.data.recentActivity);
-      } else {
+      } else if (!silent) {
         toast.error(json.error || "Failed to load NAT VPS instances");
       }
     } catch {
-      toast.error("Failed to fetch NAT VPS data");
+      if (!silent) toast.error("Failed to fetch NAT VPS data");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
-      setRefreshing(false);
+      if (!silent) setRefreshing(false);
     }
   };
 
@@ -163,10 +172,15 @@ export default function NatVpsDashboardPage() {
 
   useEffect(() => {
     const hasBuilding = services.some((s) => s.status === "PROVISIONING" || (s.status === "RUNNING" && s.podReady === false));
-    if (!hasBuilding) return;
-    const t = setInterval(fetchList, 5000);
+    if (!hasBuilding && overviewRange !== "live") return;
+    const intervalMs = hasBuilding ? 5000 : 10000;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchList(overviewRange, true);
+      }
+    }, intervalMs);
     return () => clearInterval(t);
-  }, [services]);
+  }, [services, overviewRange]);
 
   const runningCount = services.filter((s) => s.status === "RUNNING").length;
   const stoppedCount = services.filter((s) => s.status === "STOPPED" || s.status === "SUSPENDED").length;
@@ -401,7 +415,7 @@ export default function NatVpsDashboardPage() {
 
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
           <button
-            onClick={fetchList}
+            onClick={() => fetchList()}
             disabled={refreshing || loading}
             className={cn(
               "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
@@ -530,9 +544,44 @@ export default function NatVpsDashboardPage() {
                     </select>
                   )}
                 </div>
-                <span className={cn("text-[11px] font-semibold px-2.5 py-1 rounded-lg border", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
-                  Last 14 Days
-                </span>
+                <div className={cn("inline-flex items-center gap-0.5 p-0.5 rounded-lg border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+                  {(
+                    [
+                      { key: "live", label: "Live" },
+                      { key: "12h", label: "12h" },
+                      { key: "24h", label: "24h" },
+                      { key: "14d", label: "14d" },
+                      { key: "30d", label: "30d" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = overviewRange === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setOverviewRange(opt.key);
+                          fetchList(opt.key, true);
+                        }}
+                        className={cn(
+                          "px-2 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer inline-flex items-center gap-1.5",
+                          active
+                            ? isDark
+                              ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+                              : "bg-white text-cyan-700 shadow-2xs border border-slate-200"
+                            : isDark
+                            ? "text-zinc-400 hover:text-zinc-200 border border-transparent"
+                            : "text-slate-600 hover:text-slate-900 border border-transparent"
+                        )}
+                      >
+                        {opt.key === "live" && (
+                          <span className={cn("w-1.5 h-1.5 rounded-full", active ? "bg-emerald-400 animate-pulse" : "bg-zinc-500")} />
+                        )}
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">

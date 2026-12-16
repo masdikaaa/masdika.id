@@ -46,11 +46,17 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
     if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const user = auth.user!;
+
+    const rangeParam = (req.nextUrl.searchParams.get('range') || '14d').toLowerCase();
+    const overviewRange: 'live' | '12h' | '24h' | '14d' | '30d' =
+      rangeParam === 'live' || rangeParam === '12h' || rangeParam === '24h' || rangeParam === '14d' || rangeParam === '30d'
+        ? rangeParam
+        : '14d';
 
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const [services, clusterConfig, capacity, dbUser, commitment, dynamicPlans, recentLogs, metricSamples] = await Promise.all([
@@ -146,24 +152,100 @@ export async function GET() {
       if (totalBytes > prev) maxBytesByVpsDay.set(key, totalBytes);
     }
 
-    const dailyBytes = new Map<string, number>();
-    for (const [key, bytes] of maxBytesByVpsDay.entries()) {
-      const dayKey = key.split(':')[1];
-      dailyBytes.set(dayKey, (dailyBytes.get(dayKey) || 0) + bytes);
-    }
+    const buildSeriesForSamples = (filterVpsId: number | null) => {
+      const now = Date.now();
+      const series: Array<{ label: string; gb: number; mb: number }> = [];
 
-    const bandwidthSeries: Array<{ label: string; gb: number; mb: number }> = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-      const dayKey = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const bytes = dailyBytes.get(dayKey) || 0;
-      bandwidthSeries.push({
-        label,
-        gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
-        mb: Number((bytes / (1024 * 1024)).toFixed(2)),
-      });
-    }
+      if (overviewRange === 'live') {
+        // Last 60 minutes in 5-minute buckets (12 points)
+        const bucketMs = 5 * 60 * 1000;
+        const bucketMax = new Map<number, number>();
+        const cutoff = now - 60 * 60 * 1000;
+        for (const sample of metricSamples) {
+          if (filterVpsId !== null && sample.natVpsId !== filterVpsId) continue;
+          const t = new Date(sample.createdAt).getTime();
+          if (t < cutoff) continue;
+          const bKey = Math.floor(t / bucketMs) * bucketMs;
+          const bytes = Number(sample.rxBytes || 0) + Number(sample.txBytes || 0);
+          if (bytes > (bucketMax.get(bKey) || 0)) bucketMax.set(bKey, bytes);
+        }
+        const currentBucket = Math.floor(now / bucketMs) * bucketMs;
+        for (let i = 11; i >= 0; i--) {
+          const bTs = currentBucket - i * bucketMs;
+          const d = new Date(bTs);
+          const label = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+          const bytes = bucketMax.get(bTs) || 0;
+          series.push({
+            label,
+            gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
+            mb: Number((bytes / (1024 * 1024)).toFixed(2)),
+          });
+        }
+        return series;
+      }
+
+      if (overviewRange === '12h' || overviewRange === '24h') {
+        const hours = overviewRange === '12h' ? 12 : 24;
+        const hourMs = 60 * 60 * 1000;
+        const cutoff = now - hours * hourMs;
+        const vpsHourMax = new Map<string, number>();
+        for (const sample of metricSamples) {
+          if (filterVpsId !== null && sample.natVpsId !== filterVpsId) continue;
+          const t = new Date(sample.createdAt).getTime();
+          if (t < cutoff) continue;
+          const hTs = Math.floor(t / hourMs) * hourMs;
+          const key = `${sample.natVpsId}:${hTs}`;
+          const bytes = Number(sample.rxBytes || 0) + Number(sample.txBytes || 0);
+          if (bytes > (vpsHourMax.get(key) || 0)) vpsHourMax.set(key, bytes);
+        }
+        const hourTotals = new Map<number, number>();
+        for (const [k, b] of vpsHourMax.entries()) {
+          const hTs = Number(k.split(':')[1]);
+          hourTotals.set(hTs, (hourTotals.get(hTs) || 0) + b);
+        }
+        const currentHour = Math.floor(now / hourMs) * hourMs;
+        for (let i = hours - 1; i >= 0; i--) {
+          const hTs = currentHour - i * hourMs;
+          const label = new Date(hTs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+          const bytes = hourTotals.get(hTs) || 0;
+          series.push({
+            label,
+            gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
+            mb: Number((bytes / (1024 * 1024)).toFixed(2)),
+          });
+        }
+        return series;
+      }
+
+      const days = overviewRange === '30d' ? 30 : 14;
+      const vpsDayMax = new Map<string, number>();
+      for (const sample of metricSamples) {
+        if (filterVpsId !== null && sample.natVpsId !== filterVpsId) continue;
+        const dayKey = new Date(sample.createdAt).toISOString().slice(0, 10);
+        const key = `${sample.natVpsId}:${dayKey}`;
+        const bytes = Number(sample.rxBytes || 0) + Number(sample.txBytes || 0);
+        if (bytes > (vpsDayMax.get(key) || 0)) vpsDayMax.set(key, bytes);
+      }
+      const dayTotals = new Map<string, number>();
+      for (const [k, b] of vpsDayMax.entries()) {
+        const dayKey = k.split(':')[1];
+        dayTotals.set(dayKey, (dayTotals.get(dayKey) || 0) + b);
+      }
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now - i * 24 * 60 * 60 * 1000);
+        const dayKey = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const bytes = dayTotals.get(dayKey) || 0;
+        series.push({
+          label,
+          gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
+          mb: Number((bytes / (1024 * 1024)).toFixed(2)),
+        });
+      }
+      return series;
+    };
+
+    const bandwidthSeries = buildSeriesForSamples(null);
 
     const totalBandwidthBytes = Array.from(peakBytesByVps.values()).reduce(
       (sum, bytes) => sum + bytes,
@@ -213,18 +295,7 @@ export async function GET() {
     > = {};
 
     for (const s of safeServices) {
-      const vmSeries: Array<{ label: string; gb: number; mb: number }> = [];
-      for (let i = 13; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-        const dayKey = d.toISOString().slice(0, 10);
-        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const bytes = maxBytesByVpsDay.get(`${s.id}:${dayKey}`) || 0;
-        vmSeries.push({
-          label,
-          gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
-          mb: Number((bytes / (1024 * 1024)).toFixed(2)),
-        });
-      }
+      const vmSeries = buildSeriesForSamples(s.id);
       const vmBwBytes = peakBytesByVps.get(s.id) || 0;
       const latest = latestByVps.get(s.id);
       const isRunning = s.status === 'RUNNING';
