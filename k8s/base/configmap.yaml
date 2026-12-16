@@ -29,3 +29,5 @@ data:
   ELASTIC_APM_SERVICE_NAME: "masdika-web"
   ELASTIC_APM_ENVIRONMENT: "production"
   NEXT_PUBLIC_APP_URL: "https://masdika.id"
+  CLAMAV_HOST: "masdika-clamav.masdika.svc.cluster.local"
+  CLAMAV_PORT: "3310"

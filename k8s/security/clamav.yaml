@@ -1,0 +1,129 @@
+# ==============================================================================
+# CLAMAV ANTIVIRUS & ANTI-RANSOMWARE DAEMON (Internal ClusterIP Only)
+# Protects File CDN & Object Storage Console uploads from malware/ransomware.
+# ==============================================================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: masdika-clamav-db
+  namespace: masdika
+  labels:
+    app: masdika-clamav
+    app.kubernetes.io/part-of: masdika
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: masdika-clamav
+  namespace: masdika
+  labels:
+    app: masdika-clamav
+    app.kubernetes.io/part-of: masdika
+    security.kubernetes.io/tier: antivirus
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: masdika-clamav
+  template:
+    metadata:
+      labels:
+        app: masdika-clamav
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: clamav
+          image: clamav/clamav:stable
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: clamd
+              containerPort: 3310
+              protocol: TCP
+          env:
+            - name: CLAMAV_NO_CLAMD
+              value: "false"
+            - name: CLAMAV_NO_FRESHCLAMD
+              value: "false"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "1536Mi"
+            limits:
+              cpu: "1000m"
+              memory: "2560Mi"
+          volumeMounts:
+            - name: clamav-db
+              mountPath: /var/lib/clamav
+          startupProbe:
+            tcpSocket:
+              port: 3310
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 36
+          readinessProbe:
+            tcpSocket:
+              port: 3310
+            periodSeconds: 15
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: 3310
+            periodSeconds: 30
+            timeoutSeconds: 5
+      volumes:
+        - name: clamav-db
+          persistentVolumeClaim:
+            claimName: masdika-clamav-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: masdika-clamav
+  namespace: masdika
+  labels:
+    app: masdika-clamav
+    app.kubernetes.io/part-of: masdika
+spec:
+  type: ClusterIP
+  selector:
+    app: masdika-clamav
+  ports:
+    - name: clamd
+      port: 3310
+      targetPort: 3310
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: masdika-clamav-isolation
+  namespace: masdika
+  labels:
+    app.kubernetes.io/part-of: masdika
+    security.kubernetes.io/tier: antivirus
+spec:
+  podSelector:
+    matchLabels:
+      app: masdika-clamav
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: masdika-app
+        - podSelector:
+            matchLabels:
+              app: masdika-worker
+      ports:
+        - protocol: TCP
+          port: 3310

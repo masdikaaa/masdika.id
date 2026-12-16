@@ -1,6 +1,9 @@
+import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-middleware';
+import { hasForbiddenExtension } from '@/lib/upload-security';
+import { scanBufferWithClamAV } from '@/lib/clamav';
 import {
   createS3PresignedUrl,
   deleteFromCustomerRustFS,
@@ -136,6 +139,42 @@ export async function POST(
   if (!cleanName) {
     return NextResponse.json({ error: 'Invalid object key or filename.' }, { status: 400 });
   }
+
+  // Block dangerous executables, scripts & webshells (e.g. .exe, .dll, .ps1, .bat, .php, .sh)
+  const baseFilename = path.posix.basename(cleanName);
+  const extCheck = hasForbiddenExtension(baseFilename);
+  if (extCheck.forbidden) {
+    return NextResponse.json({ error: extCheck.reason || 'Forbidden file type.' }, { status: 415 });
+  }
+
+  // Block disguised PE/ELF/Mach-O executable binaries regardless of extension
+  if (buf.length >= 4) {
+    const m0 = buf[0];
+    const m1 = buf[1];
+    const m2 = buf[2];
+    const m3 = buf[3];
+    const isPeExe = m0 === 0x4d && m1 === 0x5a; // MZ
+    const isElf = m0 === 0x7f && m1 === 0x45 && m2 === 0x4c && m3 === 0x46; // \x7fELF
+    const isMachO =
+      (m0 === 0xfe && m1 === 0xed && m2 === 0xfa && (m3 === 0xce || m3 === 0xcf)) ||
+      ((m0 === 0xce || m0 === 0xcf) && m1 === 0xfa && m2 === 0xed && m3 === 0xfe);
+    if (isPeExe || isElf || isMachO) {
+      return NextResponse.json(
+        { error: 'Executable binary files (PE/ELF/Mach-O) are blocked for security.' },
+        { status: 415 }
+      );
+    }
+  }
+
+  // Antivirus & anti-ransomware scan via ClamAV daemon (when CLAMAV_HOST is configured)
+  const avScan = await scanBufferWithClamAV(buf);
+  if (!avScan.clean) {
+    return NextResponse.json(
+      { error: `Malware or ransomware detected (${avScan.signature || 'Suspicious payload'}). Upload blocked.` },
+      { status: 422 }
+    );
+  }
+
   const key = prefix ? `${prefix.replace(/\/+$/, '')}/${cleanName}` : cleanName;
 
   const lowerName = cleanName.toLowerCase();

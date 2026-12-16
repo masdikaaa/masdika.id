@@ -16,6 +16,7 @@ import {
   validateFileUploadSecurity,
   validateRealImageBuffer,
 } from "@/lib/upload-security";
+import { scanFileWithClamAV } from "@/lib/clamav";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -232,6 +233,16 @@ export async function POST(req: NextRequest) {
     }
 
     const resolvedMime = securityCheck.resolvedMime;
+
+    // Antivirus & anti-ransomware scan via ClamAV daemon (when CLAMAV_HOST is configured)
+    const avScan = await scanFileWithClamAV(tempPath);
+    if (!avScan.clean) {
+      await unlink(tempPath).catch(() => {});
+      return NextResponse.json(
+        { error: `Malware or ransomware detected (${avScan.signature || "Suspicious payload"}). Upload blocked.` },
+        { status: 422 }
+      );
+    }
 
     // Storage
     const secureDir = path.join(process.cwd(), "storage", "secure-media");
