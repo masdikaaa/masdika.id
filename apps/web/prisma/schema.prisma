@@ -80,6 +80,8 @@ model User {
   emailServices         EmailService[]
   whatsappServices      WhatsAppService[]
   whatsappSessions      WhatsAppSession[]
+  workspaceMembersOwned WorkspaceMember[]      @relation("WorkspaceOwner")
+  workspaceMemberships  WorkspaceMember[]      @relation("WorkspaceMemberUser")
   whatsappDeliveryLogs  WhatsAppDeliveryLog[]
   emailDomains          EmailDomain[]
   emailMailboxes        EmailMailbox[]
@@ -1972,6 +1974,48 @@ model NatVpsMetric {
 
   @@index([natVpsId, createdAt])
   @@index([createdAt])
+}
+
+model WorkspaceMember {
+  id                 Int       @id @default(autoincrement())
+  ownerUserId        Int
+  memberUserId       Int?
+  invitedEmail       String
+  rolePreset         String    @default("VIEWER") // "ADMINISTRATOR" | "DEVELOPER" | "OPERATOR" | "BILLING" | "VIEWER" | "CUSTOM"
+  permissionsJson    String    @db.Text
+  resourceScopesJson String?   @db.Text
+  status             String    @default("PENDING") // "PENDING" | "ACTIVE" | "REVOKED"
+  inviteTokenHash    String    @unique
+  invitedByName      String?
+  expiresAt          DateTime
+  acceptedAt         DateTime?
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  owner      User  @relation("WorkspaceOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  memberUser User? @relation("WorkspaceMemberUser", fields: [memberUserId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, invitedEmail])
+  @@index([memberUserId, status])
+  @@index([invitedEmail, status])
+}
+
+model WorkspaceAuditLog {
+  id          Int      @id @default(autoincrement())
+  ownerUserId Int
+  actorUserId Int
+  memberId    Int?
+  service     String
+  action      String
+  method      String
+  path        String
+  resourceId  String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([ownerUserId, createdAt])
+  @@index([actorUserId, createdAt])
 }
 
 

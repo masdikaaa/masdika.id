@@ -3069,3 +3069,60 @@ export async function sendAiBalanceTopupEmail(details: {
   }
 }
 
+export async function sendWorkspaceInviteEmail(params: {
+  toEmail: string;
+  ownerName: string;
+  rolePreset: string;
+  inviteUrl: string;
+  expiresAt: Date;
+}) {
+  const safeOwner = String(params.ownerName || 'Workspace Owner').replace(/[<>&"]/g, '');
+  const safeRole = String(params.rolePreset || 'VIEWER').replace(/[<>&"]/g, '');
+  const expText = params.expiresAt.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const content = `
+    <h1 style="font-size: 22px; font-weight: 700; color: #ffffff; margin: 0 0 12px 0;">
+      Workspace IAM Invitation
+    </h1>
+    <p style="font-size: 14px; color: #d4d4d8; line-height: 1.6; margin: 0 0 18px 0;">
+      <strong>${safeOwner}</strong> has invited you to collaborate on their <strong>Masdika Cloud Workspace</strong> with the role <strong style="color: #22d3ee;">${safeRole}</strong>.
+    </p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="background: #141418; border: 1px solid #27272a; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+      <tr>
+        <td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Workspace Owner</td>
+        <td style="padding: 4px 0; color: #ffffff; font-size: 13px; text-align: right; font-weight: 600;">${safeOwner}</td>
+      </tr>
+      <tr>
+        <td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Assigned IAM Role</td>
+        <td style="padding: 4px 0; color: #22d3ee; font-size: 13px; text-align: right; font-weight: 700;">${safeRole}</td>
+      </tr>
+      <tr>
+        <td style="padding: 4px 0; color: #9ca3af; font-size: 13px;">Invitation Expires</td>
+        <td style="padding: 4px 0; color: #ffffff; font-size: 13px; text-align: right;">${expText}</td>
+      </tr>
+    </table>
+    ${getButtonHtml("Accept Workspace Invitation", params.inviteUrl)}
+    <p style="margin-top: 20px; font-size: 12px; color: #9ca3af; line-height: 1.5;">
+      Sign in to your Masdika account with <strong>${params.toEmail}</strong> to accept or decline this invitation. If you were not expecting this invite, you can safely ignore this email.
+    </p>
+  `;
+
+  try {
+    if (!process.env.SMTP_HOST) return;
+    const transporter = getTransporter();
+    const location = await getLocationSetting();
+    await transporter.sendMail({
+      from: `"${FROM_NAME} IAM" <${FROM_EMAIL}>`,
+      to: params.toEmail,
+      subject: `Workspace Invitation from ${safeOwner} (${safeRole})`,
+      html: getBaseHtml(content, location),
+    } as any);
+  } catch (error) {
+    console.error("Error sending workspace invite email:", error);
+  }
+}
+

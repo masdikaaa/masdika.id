@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, FolderGit2, FileText, MessageSquare, Settings, LogOut, Search, Bell, MessageCircle, Briefcase, ShieldBan, ShieldAlert, Heart, Mail, Users, HardDrive, Calendar, BookOpen, LayoutList, Bot, Key, Receipt, CreditCard, Ticket, Network, Terminal, Server, Activity, Gift, Wallet, Sun, Moon, Globe, Star, UploadCloud, Boxes, AppWindow, Send, ChevronDown, Database, Sparkles, Smartphone } from "lucide-react";
+import { LayoutDashboard, FolderGit2, FileText, MessageSquare, Settings, LogOut, Search, Bell, MessageCircle, Briefcase, ShieldBan, ShieldAlert, ShieldCheck, Heart, Mail, Users, HardDrive, Calendar, BookOpen, LayoutList, Bot, Key, Receipt, CreditCard, Ticket, Network, Terminal, Server, Activity, Gift, Wallet, Sun, Moon, Globe, Star, UploadCloud, Boxes, AppWindow, Send, ChevronDown, Database, Sparkles, Smartphone } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
@@ -59,6 +59,7 @@ const SIDEBAR_LINKS = [
   { name: "Revenue", href: "/admin/revenue", icon: Wallet, color: "text-cyan-400", group: "Billing & Subscriptions" },
 
   { name: "Blocked Users", href: "/admin/blocked", icon: ShieldBan, color: "text-cyan-400", group: "System & Security" },
+  { name: "Workspace IAM", href: "/admin/iam", icon: ShieldCheck, color: "text-cyan-400", group: "System & Security" },
   { name: "Login Logs", href: "/admin/login-logs", icon: ShieldAlert, color: "text-cyan-400", group: "System & Security" },
   { name: "Announcements", href: "/admin/announcements", icon: Bell, color: "text-cyan-400", group: "System & Security" },
   { name: "Menu Order", href: "/admin/settings/menu-order", icon: LayoutList, color: "text-cyan-400", group: "System & Security" },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Key, Settings, LogOut, Bell, Menu, LayoutDashboard, BarChart3, Database, Receipt, HardDrive, Server, Layers, MessageSquare, Wallet, Ticket, Network, Terminal, UploadCloud, MapPin, Flame, Activity, Gift, Clock, Code2, Sun, Moon, ShieldAlert, Loader2, Plus, ChevronDown, Search, Rocket, Boxes, AppWindow, Sparkles, Bot, Globe, Mail, Smartphone } from "lucide-react";
+import { Key, Settings, LogOut, Bell, Menu, LayoutDashboard, BarChart3, Database, Receipt, HardDrive, Server, Layers, MessageSquare, Wallet, Ticket, Network, Terminal, UploadCloud, MapPin, Flame, Activity, Gift, Clock, Code2, Sun, Moon, ShieldAlert, ShieldCheck, Users, Loader2, Plus, ChevronDown, Search, Rocket, Boxes, AppWindow, Sparkles, Bot, Globe, Mail, Smartphone } from "lucide-react";
 import { SiKubernetes, SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -110,6 +110,7 @@ const SIDEBAR_LINKS = [
   { name: "Affiliate Program", href: "/dashboard/affiliate", icon: Gift, color: "text-cyan-400", group: "Affiliate" },
   { name: "Promo & Rewards", href: "/dashboard/promos", icon: Ticket, color: "text-cyan-400", group: "Promotions" },
   { name: "Billing & Invoices", href: "/dashboard/billing", icon: Receipt, color: "text-cyan-400", group: "Billing & Account" },
+  { name: "Team & IAM", href: "/dashboard/team", icon: ShieldCheck, color: "text-cyan-400", group: "Billing & Account", badge: "New" },
   { name: "Settings", href: "/dashboard/settings", icon: Settings, color: "text-zinc-400", group: "Billing & Account" },
 ];
 
@@ -135,6 +136,66 @@ export default function DashboardLayoutClient({
   const pathname = usePathname();
   const router = useRouter();
   const [isStoppingImpersonation, setIsStoppingImpersonation] = useState(false);
+  const [iamContext, setIamContext] = useState<{
+    activeWorkspace: {
+      isTeamWorkspace: boolean;
+      ownerUserId: number;
+      ownerName: string;
+      rolePreset: string;
+    };
+    availableWorkspaces: Array<{
+      memberId: number;
+      ownerUserId: number;
+      ownerName: string;
+      ownerEmail: string;
+      rolePreset: string;
+    }>;
+    pendingInvites: Array<{ memberId: number; ownerName: string; rolePreset: string }>;
+  } | null>(null);
+  const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
+  const [switchingWorkspace, setSwitchingWorkspace] = useState(false);
+
+  const fetchIamContext = async () => {
+    try {
+      const res = await fetch('/api/user/iam/context', { cache: 'no-store' });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setIamContext(json.data);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    fetchIamContext();
+    const onIamChanged = () => fetchIamContext();
+    window.addEventListener('iam-context-updated', onIamChanged);
+    return () => window.removeEventListener('iam-context-updated', onIamChanged);
+  }, []);
+
+  const handleSwitchWorkspace = async (ownerUserId: number | null) => {
+    setSwitchingWorkspace(true);
+    try {
+      const res = await fetch('/api/user/iam/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ownerUserId }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || 'Failed to switch workspace');
+        return;
+      }
+      setShowWorkspaceMenu(false);
+      toast.success(ownerUserId ? 'Switched to Team Workspace' : 'Switched to Personal Workspace');
+      window.location.reload();
+    } catch {
+      toast.error('Failed to switch workspace');
+    } finally {
+      setSwitchingWorkspace(false);
+    }
+  };
 
   const handleStopImpersonation = async () => {
     setIsStoppingImpersonation(true);
@@ -533,8 +594,120 @@ export default function DashboardLayoutClient({
             </div>
           </div>
 
-          {/* Right: Wallet Capsule + Action Dock + Profile Pill */}
+          {/* Right: Workspace Switcher + Wallet Capsule + Action Dock + Profile Pill */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 ml-auto shrink-0">
+            {/* 0. Workspace Switcher (shown when member of any workspace or has pending invites) */}
+            {iamContext && (iamContext.availableWorkspaces.length > 0 || iamContext.activeWorkspace.isTeamWorkspace || iamContext.pendingInvites.length > 0) && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowWorkspaceMenu(!showWorkspaceMenu);
+                    setShowNotifications(false);
+                    setShowProfileMenu(false);
+                  }}
+                  className={cn(
+                    "h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl border flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer",
+                    iamContext.activeWorkspace.isTeamWorkspace
+                      ? "bg-amber-500/15 border-amber-500/35 text-amber-400 hover:bg-amber-500/20"
+                      : isDark
+                      ? "bg-white/[0.03] border-white/[0.08] text-zinc-200 hover:border-cyan-500/40"
+                      : "bg-slate-50 border-slate-200 text-slate-800 hover:border-cyan-500/40"
+                  )}
+                >
+                  <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span className="hidden md:inline max-w-[130px] truncate">
+                    {iamContext.activeWorkspace.isTeamWorkspace
+                      ? iamContext.activeWorkspace.ownerName
+                      : "Personal"}
+                  </span>
+                  {iamContext.pendingInvites.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-black leading-none">
+                      {iamContext.pendingInvites.length}
+                    </span>
+                  )}
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                </button>
+
+                {showWorkspaceMenu && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Close workspace menu"
+                      className="fixed inset-0 z-40 cursor-default"
+                      onClick={() => setShowWorkspaceMenu(false)}
+                    />
+                    <div
+                      className={cn(
+                        "absolute right-0 top-12 w-72 rounded-2xl border p-2 z-50 space-y-1.5",
+                        isDark ? "bg-[#0c0c0e] border-white/[0.1] shadow-2xl" : "bg-white border-slate-200 shadow-xl"
+                      )}
+                    >
+                      <div className={cn("px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        Switch Workspace
+                      </div>
+                      <button
+                        type="button"
+                        disabled={switchingWorkspace}
+                        onClick={() => handleSwitchWorkspace(null)}
+                        className={cn(
+                          "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer",
+                          !iamContext.activeWorkspace.isTeamWorkspace
+                            ? isDark ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30" : "bg-cyan-50 text-cyan-800 border border-cyan-200"
+                            : isDark ? "text-zinc-300 hover:bg-white/[0.05]" : "text-slate-700 hover:bg-slate-100"
+                        )}
+                      >
+                        <span className="truncate">Personal Workspace</span>
+                        <span className="text-[10px] font-mono uppercase opacity-75">OWNER</span>
+                      </button>
+
+                      {iamContext.availableWorkspaces.map((ws) => {
+                        const isActive = iamContext.activeWorkspace.isTeamWorkspace && iamContext.activeWorkspace.ownerUserId === ws.ownerUserId;
+                        return (
+                          <button
+                            key={ws.memberId}
+                            type="button"
+                            disabled={switchingWorkspace}
+                            onClick={() => handleSwitchWorkspace(ws.ownerUserId)}
+                            className={cn(
+                              "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer",
+                              isActive
+                                ? isDark ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30" : "bg-cyan-50 text-cyan-800 border border-cyan-200"
+                                : isDark ? "text-zinc-300 hover:bg-white/[0.05]" : "text-slate-700 hover:bg-slate-100"
+                            )}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate">{ws.ownerName}</div>
+                              <div className={cn("text-[10px] truncate", isDark ? "text-zinc-500" : "text-slate-500")}>{ws.ownerEmail}</div>
+                            </div>
+                            <span className="text-[10px] font-mono uppercase text-cyan-400 shrink-0">{ws.rolePreset}</span>
+                          </button>
+                        );
+                      })}
+
+                      <div className={cn("pt-1 border-t", isDark ? "border-white/[0.07]" : "border-slate-100")}>
+                        <Link
+                          href="/dashboard/team"
+                          onClick={() => setShowWorkspaceMenu(false)}
+                          className={cn(
+                            "flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors",
+                            isDark ? "text-cyan-400 hover:bg-white/[0.05]" : "text-cyan-700 hover:bg-slate-100"
+                          )}
+                        >
+                          <span>Manage Team &amp; Invites</span>
+                          {iamContext.pendingInvites.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-black">
+                              {iamContext.pendingInvites.length} pending
+                            </span>
+                          )}
+                        </Link>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
             {/* 1. Wallet & Top-Up Capsule */}
             <Link
               href="/dashboard/billing"
@@ -856,6 +1029,33 @@ export default function DashboardLayoutClient({
         {/* Scrollable Content */}
         <div className="flex-1 min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden relative">
           <div key={pathname} className="panel-page-enter w-full max-w-full min-w-0 p-3.5 sm:p-6 lg:px-8 lg:py-8 box-border">
+            {iamContext?.activeWorkspace.isTeamWorkspace && (
+              <div className={cn(
+                "mb-5 rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3",
+                isDark ? "bg-amber-500/10 border-amber-500/25 text-amber-200" : "bg-amber-50 border-amber-200 text-amber-900"
+              )}>
+                <div className="flex items-center gap-2.5 text-xs">
+                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    Acting in <strong>{iamContext.activeWorkspace.ownerName}</strong>&apos;s workspace with IAM Role{" "}
+                    <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                      {iamContext.activeWorkspace.rolePreset}
+                    </span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={switchingWorkspace}
+                  onClick={() => handleSwitchWorkspace(null)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
+                    isDark ? "border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200" : "border-amber-300 bg-white hover:bg-amber-100 text-amber-900"
+                  )}
+                >
+                  Return to Personal Workspace
+                </button>
+              </div>
+            )}
             {children}
           </div>
         </div>

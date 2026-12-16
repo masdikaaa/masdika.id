@@ -324,7 +324,10 @@ export default function proxy(request: NextRequest) {
   }
 
   if (!response) {
-    response = NextResponse.next();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-masdika-path', pathname);
+    requestHeaders.set('x-masdika-method', request.method);
+    response = NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   // 3. Security Headers
