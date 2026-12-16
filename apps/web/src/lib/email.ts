@@ -608,7 +608,7 @@ export const sendNatVpsHighResourceWarningEmail = async ({
   await getTransporter().sendMail({
     from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
     to: decEmail,
-    subject: `[WARNING] High Resource Usage (${Math.max(cpuPercent, ramPercent).toFixed(0)}%) on ${vpsName} — Check or Upgrade - Masdika Cloud`,
+    subject: `[WARNING] High Resource Usage (${Math.max(cpuPercent, ramPercent).toFixed(0)}%) on ${vpsName} - Check or Upgrade - Masdika Cloud`,
     html: getBaseHtml(content),
   });
 };
@@ -2312,7 +2312,7 @@ export async function sendCustomerWelcomeEmail({
     await transporter.sendMail({
       from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
       to: decEmail,
-      subject: `Welcome to ${FROM_NAME} — Your Account Registration is Complete!`,
+      subject: `Welcome to ${FROM_NAME} - Your Account Registration is Complete!`,
       html: getBaseHtml(content, location),
     });
   } catch (error) {
