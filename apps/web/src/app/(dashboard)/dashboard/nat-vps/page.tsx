@@ -510,10 +510,10 @@ export default function NatVpsDashboardPage() {
                   <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                     Resource Overview
                   </h2>
-                  {services.length > 1 ? (
+                  {activeVps && (
                     <select
                       aria-label="Select NAT VPS for resource overview"
-                      value={activeVps?.id || ""}
+                      value={activeVps.id}
                       onChange={(e) => setSelectedOverviewVpsId(Number(e.target.value))}
                       className={cn(
                         "text-xs font-semibold px-2.5 py-1 rounded-lg border outline-none cursor-pointer transition-colors",
@@ -528,12 +528,7 @@ export default function NatVpsDashboardPage() {
                         </option>
                       ))}
                     </select>
-                  ) : activeVps ? (
-                    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-                      <span className={cn("w-1.5 h-1.5 rounded-full", activeVps.status === "RUNNING" ? "bg-emerald-400" : "bg-zinc-400")} />
-                      {activeVps.name} (#{activeVps.id})
-                    </span>
-                  ) : null}
+                  )}
                 </div>
                 <span className={cn("text-[11px] font-semibold px-2.5 py-1 rounded-lg border", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                   Last 14 Days
@@ -565,7 +560,7 @@ export default function NatVpsDashboardPage() {
                         <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"} vertical={false} />
                         <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }} tickLine={false} axisLine={false} minTickGap={22} />
                         <YAxis
-                          width={52}
+                          width={60}
                           tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
                           tickLine={false}
                           axisLine={false}
