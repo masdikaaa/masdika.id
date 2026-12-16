@@ -5,6 +5,8 @@ import { TrendingUp, ShieldAlert, ShieldCheck, AlertTriangle, RefreshCw, Users }
 import { toast } from 'sonner';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
+import { Pagination } from '@/components/ui/Pagination';
+import { cn } from '@/lib/utils';
 
 interface AdminGuardItem {
   id: number;
@@ -42,6 +44,10 @@ export default function AdminCostExplorerPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [guards, setGuards] = useState<AdminGuardItem[]>([]);
   const [customers, setCustomers] = useState<CustomerFinOpsSummary[]>([]);
+  const [customerPage, setCustomerPage] = useState(1);
+  const [guardPage, setGuardPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+
   const [stats, setStats] = useState({
     totalGuards: 0,
     exceededGuards: 0,
@@ -91,174 +97,250 @@ export default function AdminCostExplorerPage() {
     );
   }
 
+  const totalCustomerPages = Math.ceil(customers.length / ITEMS_PER_PAGE);
+  const paginatedCustomers = customers.slice(
+    (customerPage - 1) * ITEMS_PER_PAGE,
+    customerPage * ITEMS_PER_PAGE
+  );
+
+  const totalGuardPages = Math.ceil(guards.length / ITEMS_PER_PAGE);
+  const paginatedGuards = guards.slice(
+    (guardPage - 1) * ITEMS_PER_PAGE,
+    guardPage * ITEMS_PER_PAGE
+  );
+
   return (
     <div className="space-y-6 pb-10">
+      {/* Header matching Revenue Monitoring */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              Cost &amp; Budget Guard Monitor
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                isDark
-                  ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400'
-                  : 'bg-cyan-50 border-cyan-200 text-cyan-700'
-              }`}
-            >
-              <TrendingUp className="w-3 h-3" /> FinOps Monitor
-            </span>
-          </div>
-          <p className={`text-xs sm:text-sm ${mutedText}`}>
+          <h1 className={cn('text-xl sm:text-2xl font-bold tracking-tight', isDark ? 'text-white' : 'text-slate-900')}>
+            Cost &amp; Budget Guard Monitor
+          </h1>
+          <p className={cn('text-xs sm:text-sm', mutedText)}>
             Platform-wide FinOps telemetry, customer 7-day burn runway, and active Budget Guard rules.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => loadData(true)}
-          disabled={refreshing}
-          className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 self-start cursor-pointer transition ${
-            isDark
-              ? 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'
-              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-          }`}
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-cyan-400' : ''}`} />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
+          <span
+            className={cn(
+              'h-10 px-4 rounded-xl text-xs font-bold border inline-flex items-center',
+              isDark
+                ? 'bg-cyan-500/10 border-cyan-500/25 text-cyan-400'
+                : 'bg-cyan-50 border-cyan-200 text-cyan-700'
+            )}
+          >
+            Active Customers: {customers.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => loadData(true)}
+            disabled={refreshing}
+            className={cn(
+              'h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer transition',
+              isDark
+                ? 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'
+                : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+            )}
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin text-cyan-400')} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
-      {/* Stats */}
+      {/* KPI Cards matching Revenue Monitoring */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase ${mutedText}`}>Total Budget Guards</span>
-            <ShieldCheck className="h-4 w-4 text-cyan-400" />
+        <div className={cn('rounded-2xl border p-5 transition-all', cardBg)}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn('text-[11px] font-bold uppercase tracking-wider', mutedText)}>
+              Total Budget Guards
+            </span>
+            <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center shrink-0', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
+              <TrendingUp className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold">{stats.totalGuards}</div>
+          <div className="mt-3 text-2xl font-bold tracking-tight">{stats.totalGuards}</div>
+          <div className="mt-1.5 text-xs font-medium text-cyan-400">Configured customer rules</div>
         </div>
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase ${mutedText}`}>Exceeded Caps</span>
-            <ShieldAlert className="h-4 w-4 text-rose-400" />
+
+        <div className={cn('rounded-2xl border p-5 transition-all', cardBg)}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn('text-[11px] font-bold uppercase tracking-wider', mutedText)}>
+              Exceeded Caps
+            </span>
+            <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center shrink-0', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-rose-400' : 'bg-rose-50 border-rose-200 text-rose-600')}>
+              <ShieldAlert className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold text-rose-400">{stats.exceededGuards}</div>
+          <div className="mt-3 text-2xl font-bold tracking-tight text-rose-400">{stats.exceededGuards}</div>
+          <div className="mt-1.5 text-xs font-medium text-cyan-400">100%+ monthly limit reached</div>
         </div>
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase ${mutedText}`}>Near Threshold</span>
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+
+        <div className={cn('rounded-2xl border p-5 transition-all', cardBg)}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn('text-[11px] font-bold uppercase tracking-wider', mutedText)}>
+              Near Threshold
+            </span>
+            <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center shrink-0', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-600')}>
+              <AlertTriangle className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold text-amber-400">{stats.warningGuards}</div>
+          <div className="mt-3 text-2xl font-bold tracking-tight text-amber-400">{stats.warningGuards}</div>
+          <div className="mt-1.5 text-xs font-medium text-cyan-400">Warning alerts triggered</div>
         </div>
-        <div className={`rounded-2xl border p-5 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium uppercase ${mutedText}`}>Hard Stop Active</span>
-            <Users className="h-4 w-4 text-emerald-400" />
+
+        <div className={cn('rounded-2xl border p-5 transition-all', cardBg)}>
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn('text-[11px] font-bold uppercase tracking-wider', mutedText)}>
+              Hard Stop Active
+            </span>
+            <div className={cn('w-9 h-9 rounded-xl border flex items-center justify-center shrink-0', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
+              <ShieldCheck className="h-4 w-4" />
+            </div>
           </div>
-          <div className="mt-2 text-2xl font-bold">{stats.hardStopEnabled}</div>
+          <div className="mt-3 text-2xl font-bold tracking-tight">{stats.hardStopEnabled}</div>
+          <div className="mt-1.5 text-xs font-medium text-cyan-400">AI Gateway auto-pause guards</div>
         </div>
       </div>
 
       {/* Customer Burn & Runway Table */}
-      <div className={`rounded-2xl border p-5 ${cardBg}`}>
-        <h2 className="mb-4 text-base font-semibold">Top Customer Spend &amp; Runway</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-left text-sm">
-            <thead>
-              <tr className={`border-b text-xs uppercase ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
-                <th className="pb-3 font-semibold">Customer</th>
-                <th className="pb-3 font-semibold">Balance</th>
-                <th className="pb-3 font-semibold">Hourly Burn</th>
-                <th className="pb-3 font-semibold">Avg Daily (7D)</th>
-                <th className="pb-3 font-semibold">MTD Spend</th>
-                <th className="pb-3 font-semibold">Est. Runway</th>
-              </tr>
-            </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-slate-800/70' : 'divide-slate-100'}`}>
-              {customers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className={`py-6 text-center text-xs ${mutedText}`}>
-                    No active customer FinOps data yet.
-                  </td>
-                </tr>
-              ) : (
-                customers.map((c) => (
-                  <tr key={c.userId}>
-                    <td className="py-3 pr-4">
-                      <div className="font-semibold">{c.name}</div>
-                      <div className={`text-xs ${mutedText}`}>{c.email}</div>
-                    </td>
-                    <td className="py-3 pr-4 font-mono text-xs">{formatRupiah(c.balanceRp)}</td>
-                    <td className="py-3 pr-4 font-mono text-xs">{formatRupiah(c.activeHourlyBurnRp)}/hr</td>
-                    <td className="py-3 pr-4 font-mono text-xs">{formatRupiah(c.avgDailyTotalBurn7dRp)}/day</td>
-                    <td className="py-3 pr-4 font-mono text-xs font-semibold">{formatRupiah(c.mtdTotalSpendRp)}</td>
-                    <td className="py-3 text-xs">
-                      {c.estimatedDaysRemaining !== null ? `${c.estimatedDaysRemaining} days` : 'Unlimited'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      <div className={cn('rounded-2xl border overflow-hidden', cardBg)}>
+        <div className={cn('px-5 py-4 border-b flex items-center justify-between', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
+          <h2 className="text-base font-bold">Top Customer Spend &amp; Runway</h2>
+          <span className={cn('text-xs font-mono', mutedText)}>{customers.length} accounts</span>
         </div>
+
+        {customers.length === 0 ? (
+          <div className="p-12 text-center space-y-3">
+            <div className={cn('w-14 h-14 rounded-2xl border mx-auto flex items-center justify-center', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
+              <Users className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold">No Active FinOps Telemetry Yet</h3>
+            <p className={cn('text-xs max-w-md mx-auto', mutedText)}>
+              Customer hourly burn rates, 7-day averages, and runway forecasts will appear here.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-sm">
+                <thead>
+                  <tr className={cn('border-b text-[11px] font-bold uppercase tracking-wider', isDark ? 'border-white/[0.06] text-zinc-400 bg-[#0a0a0c]' : 'border-slate-200 text-slate-500 bg-slate-50')}>
+                    <th className="py-3.5 px-5">Customer</th>
+                    <th className="py-3.5 px-4">Balance</th>
+                    <th className="py-3.5 px-4">Hourly Burn</th>
+                    <th className="py-3.5 px-4">Avg Daily (7D)</th>
+                    <th className="py-3.5 px-4">MTD Spend</th>
+                    <th className="py-3.5 px-5 text-right">Est. Runway</th>
+                  </tr>
+                </thead>
+                <tbody className={cn('divide-y text-xs', isDark ? 'divide-white/[0.05]' : 'divide-slate-100')}>
+                  {paginatedCustomers.map((c) => (
+                    <tr key={c.userId} className={isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50'}>
+                      <td className="py-3.5 px-5">
+                        <div className="font-bold text-sm">{c.name}</div>
+                        <div className={cn('text-xs', mutedText)}>{c.email}</div>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono">{formatRupiah(c.balanceRp)}</td>
+                      <td className="py-3.5 px-4 font-mono">{formatRupiah(c.activeHourlyBurnRp)}/hr</td>
+                      <td className="py-3.5 px-4 font-mono">{formatRupiah(c.avgDailyTotalBurn7dRp)}/day</td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-cyan-400">{formatRupiah(c.mtdTotalSpendRp)}</td>
+                      <td className="py-3.5 px-5 text-right font-mono">
+                        {c.estimatedDaysRemaining !== null ? `${c.estimatedDaysRemaining} days` : 'Unlimited'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {totalCustomerPages > 1 && (
+              <div className={cn('p-4 border-t flex justify-center', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
+                <Pagination
+                  currentPage={customerPage}
+                  totalPages={totalCustomerPages}
+                  onPageChange={setCustomerPage}
+                />
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* All Budget Guards Table */}
-      <div className={`rounded-2xl border p-5 ${cardBg}`}>
-        <h2 className="mb-4 text-base font-semibold">Customer Budget Guards ({guards.length})</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[740px] text-left text-sm">
-            <thead>
-              <tr className={`border-b text-xs uppercase ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
-                <th className="pb-3 font-semibold">Customer</th>
-                <th className="pb-3 font-semibold">Scope</th>
-                <th className="pb-3 font-semibold">Used / Limit</th>
-                <th className="pb-3 font-semibold">Mode</th>
-                <th className="pb-3 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-slate-800/70' : 'divide-slate-100'}`}>
-              {guards.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className={`py-6 text-center text-xs ${mutedText}`}>
-                    No Budget Guard rules created by customers yet.
-                  </td>
-                </tr>
-              ) : (
-                guards.map((g) => (
-                  <tr key={g.id}>
-                    <td className="py-3 pr-4">
-                      <div className="font-semibold">{g.userName}</div>
-                      <div className={`text-xs ${mutedText}`}>{g.userEmail}</div>
-                    </td>
-                    <td className="py-3 pr-4 text-xs font-medium">{g.serviceLabel}</td>
-                    <td className="py-3 pr-4 font-mono text-xs">
-                      {formatRupiah(g.usedRp)} / {formatRupiah(g.monthlyLimitRp)} ({g.usagePct}%)
-                    </td>
-                    <td className="py-3 pr-4 text-xs">
-                      {g.enforceHardStop ? 'Hard Stop' : `Alert (${g.alertThresholdPct}%)`}
-                    </td>
-                    <td className="py-3 text-xs font-semibold">
-                      <span
-                        className={
-                          g.status === 'EXCEEDED'
-                            ? 'text-rose-400'
-                            : g.status === 'WARNING'
-                              ? 'text-amber-400'
-                              : 'text-emerald-400'
-                        }
-                      >
-                        {g.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      <div className={cn('rounded-2xl border overflow-hidden', cardBg)}>
+        <div className={cn('px-5 py-4 border-b flex items-center justify-between', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
+          <h2 className="text-base font-bold">Customer Budget Guards</h2>
+          <span className={cn('text-xs font-mono', mutedText)}>{guards.length} rules</span>
         </div>
+
+        {guards.length === 0 ? (
+          <div className="p-12 text-center space-y-3">
+            <div className={cn('w-14 h-14 rounded-2xl border mx-auto flex items-center justify-center', isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700')}>
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold">No Budget Guards Configured Yet</h3>
+            <p className={cn('text-xs max-w-md mx-auto', mutedText)}>
+              Customer monthly spend caps and AI Gateway Hard Stop rules will appear here once created.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[740px] text-left text-sm">
+                <thead>
+                  <tr className={cn('border-b text-[11px] font-bold uppercase tracking-wider', isDark ? 'border-white/[0.06] text-zinc-400 bg-[#0a0a0c]' : 'border-slate-200 text-slate-500 bg-slate-50')}>
+                    <th className="py-3.5 px-5">Customer</th>
+                    <th className="py-3.5 px-4">Scope</th>
+                    <th className="py-3.5 px-4">Used / Limit</th>
+                    <th className="py-3.5 px-4">Mode</th>
+                    <th className="py-3.5 px-5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className={cn('divide-y text-xs', isDark ? 'divide-white/[0.05]' : 'divide-slate-100')}>
+                  {paginatedGuards.map((g) => (
+                    <tr key={g.id} className={isDark ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50'}>
+                      <td className="py-3.5 px-5">
+                        <div className="font-bold text-sm">{g.userName}</div>
+                        <div className={cn('text-xs', mutedText)}>{g.userEmail}</div>
+                      </td>
+                      <td className="py-3.5 px-4 font-medium">{g.serviceLabel}</td>
+                      <td className="py-3.5 px-4 font-mono">
+                        {formatRupiah(g.usedRp)} / {formatRupiah(g.monthlyLimitRp)} ({g.usagePct}%)
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {g.enforceHardStop ? 'Hard Stop' : `Alert (${g.alertThresholdPct}%)`}
+                      </td>
+                      <td className="py-3.5 px-5 text-right font-bold">
+                        <span
+                          className={
+                            g.status === 'EXCEEDED'
+                              ? 'text-rose-400'
+                              : g.status === 'WARNING'
+                                ? 'text-amber-400'
+                                : 'text-emerald-400'
+                          }
+                        >
+                          {g.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {totalGuardPages > 1 && (
+              <div className={cn('p-4 border-t flex justify-center', isDark ? 'border-white/[0.06]' : 'border-slate-200')}>
+                <Pagination
+                  currentPage={guardPage}
+                  totalPages={totalGuardPages}
+                  onPageChange={setGuardPage}
+                />
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

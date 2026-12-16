@@ -539,12 +539,16 @@ export default function CostExplorerPage() {
         </div>
 
         {budgets.length === 0 ? (
-          <div
-            className={`rounded-xl border border-dashed p-6 text-center text-sm ${
-              isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'
-            }`}
-          >
-            No Budget Guards configured yet. Click <strong>New Budget Guard</strong> or pick any service below to protect your monthly spend.
+          <div className="p-10 text-center space-y-3">
+            <div className={`w-14 h-14 rounded-2xl border mx-auto flex items-center justify-center ${isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700'}`}>
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h3 className={`text-base font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              No Budget Guards Configured Yet
+            </h3>
+            <p className={`text-xs max-w-md mx-auto ${mutedText}`}>
+              Click <strong>New Budget Guard</strong> or pick any service below to set monthly spend alerts and protect your balance.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

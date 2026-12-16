@@ -55,8 +55,8 @@ export async function GET() {
     return {
       id: g.id,
       userId: g.userId,
-      userName: g.user.name,
-      userEmail: decryptDeterministic(g.user.email),
+      userName: decryptDeterministic(g.user.name) || g.user.name || `User #${g.userId}`,
+      userEmail: decryptDeterministic(g.user.email) || g.user.email || '',
       userBalanceRp: g.user.balance,
       serviceCategory: g.serviceCategory,
       serviceLabel:
@@ -85,8 +85,8 @@ export async function GET() {
       const meta = userMetaMap.get(uid);
       return {
         userId: uid,
-        name: meta?.name ?? `User #${uid}`,
-        email: meta ? decryptDeterministic(meta.email) : '',
+        name: meta ? decryptDeterministic(meta.name) || meta.name || `User #${uid}` : `User #${uid}`,
+        email: meta ? decryptDeterministic(meta.email) || meta.email || '' : '',
         balanceRp: exp.summary.balanceRp,
         activeHourlyBurnRp: exp.summary.activeHourlyBurnRp,
         avgDailyTotalBurn7dRp: exp.summary.avgDailyTotalBurn7dRp,
