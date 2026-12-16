@@ -502,13 +502,13 @@ export default function TeamIamPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => loadData(false)}
             disabled={refreshing}
             className={cn(
-              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer",
+              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex-1 sm:flex-initial flex items-center justify-center gap-2 cursor-pointer",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >
@@ -518,7 +518,7 @@ export default function TeamIamPage() {
           <button
             type="button"
             onClick={openInviteModal}
-            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 cursor-pointer shadow-sm"
+            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex-1 sm:flex-initial flex items-center justify-center gap-2 cursor-pointer shadow-sm"
           >
             <UserPlus className="w-4 h-4" />
             <span>Invite User</span>
@@ -567,7 +567,7 @@ export default function TeamIamPage() {
       )}
 
       {/* KPI Summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { label: "Total Members", value: members.length, icon: Users },
           { label: "Active Access", value: activeCount, icon: CheckCircle2 },
@@ -577,11 +577,11 @@ export default function TeamIamPage() {
           const Icon = kpi.icon;
           return (
             <div key={kpi.label} className={cn(cardClass, "p-4 sm:p-5")}>
-              <div className="flex items-center justify-between mb-2">
-                <span className={cn("text-[11px] font-bold uppercase tracking-wider", isDark ? "text-zinc-400" : "text-slate-500")}>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className={cn("text-[11px] font-bold uppercase tracking-wider truncate", isDark ? "text-zinc-400" : "text-slate-500")}>
                   {kpi.label}
                 </span>
-                <div className={cn("w-8 h-8 rounded-xl border flex items-center justify-center", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                <div className={cn("w-8 h-8 rounded-xl border flex items-center justify-center shrink-0", isDark ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
@@ -596,12 +596,12 @@ export default function TeamIamPage() {
       {/* Tabs: Members vs Audit Log */}
       <div className={cardClass}>
         <div className={cn("p-4 border-b flex flex-wrap items-center justify-between gap-3", isDark ? "border-white/[0.06]" : "border-slate-200")}>
-          <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
+          <div className={cn("inline-flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
             <button
               type="button"
               onClick={() => setActiveTab("members")}
               className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                 activeTab === "members"
                   ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
                   : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
@@ -613,7 +613,7 @@ export default function TeamIamPage() {
               type="button"
               onClick={() => setActiveTab("roles")}
               className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                 activeTab === "roles"
                   ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
                   : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
@@ -625,7 +625,7 @@ export default function TeamIamPage() {
               type="button"
               onClick={() => setActiveTab("audit")}
               className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                 activeTab === "audit"
                   ? isDark ? "bg-white/[0.1] text-white" : "bg-white text-slate-900 shadow-xs"
                   : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"

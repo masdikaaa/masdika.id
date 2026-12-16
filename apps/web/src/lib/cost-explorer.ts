@@ -307,7 +307,7 @@ export async function calculateUserCostExplorer(userId: number, days = 30): Prom
     }),
     prisma.vpsService.findMany({
       where: { userId, status: { not: 'TERMINATED' } },
-      select: { id: true, status: true, hourlyRate: true, monthlyPrice: true, billingMode: true },
+      select: { id: true, status: true, hourlyRate: true },
     }),
     prisma.natVpsService.findMany({
       where: { userId, status: { not: 'TERMINATED' } },
@@ -343,7 +343,7 @@ export async function calculateUserCostExplorer(userId: number, days = 30): Prom
     }),
     prisma.reservedIp.findMany({
       where: { userId },
-      select: { id: true, hourlyRate: true, monthlyPrice: true, billingMode: true },
+      select: { id: true, hourlyRate: true },
     }),
     prisma.aiUsageLog.findMany({
       where: { userId, createdAt: { gte: queryStart } },
@@ -435,7 +435,7 @@ export async function calculateUserCostExplorer(userId: number, days = 30): Prom
     reservedIpList.map((ip) => ({
       status: 'ACTIVE',
       hourlyRate: ip.hourlyRate,
-      monthlyPrice: ip.monthlyPrice,
+      monthlyPrice: ip.hourlyRate * 720,
     }))
   );
 

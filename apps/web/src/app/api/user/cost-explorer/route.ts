@@ -13,6 +13,14 @@ export async function GET(req: NextRequest) {
   const daysParam = Number(req.nextUrl.searchParams.get('days') || '30');
   const days = daysParam === 7 || daysParam === 14 || daysParam === 30 ? daysParam : 30;
 
-  const data = await calculateUserCostExplorer(auth.user.id, days);
-  return NextResponse.json(data);
+  try {
+    const data = await calculateUserCostExplorer(auth.user.id, days);
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('[cost-explorer GET]', error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to calculate Cost Explorer' },
+      { status: 500 }
+    );
+  }
 }

@@ -224,48 +224,50 @@ export default function CostExplorerPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div
-            className={`inline-flex h-10 items-center rounded-xl border p-1 ${
-              isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-100'
-            }`}
-          >
-            {([7, 14, 30] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDays(d)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  days === d
-                    ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
-                    : isDark
-                      ? 'text-zinc-400 hover:text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {d}D
-              </button>
-            ))}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2">
+            <div
+              className={`inline-flex h-10 flex-1 sm:flex-initial items-center justify-center rounded-xl border p-1 ${
+                isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-100'
+              }`}
+            >
+              {([7, 14, 30] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDays(d)}
+                  className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                    days === d
+                      ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
+                      : isDark
+                        ? 'text-zinc-400 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {d}D
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => loadData(days, true)}
+              disabled={refreshing}
+              className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center justify-center gap-2 cursor-pointer transition shrink-0 ${
+                isDark
+                  ? 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-cyan-400' : ''}`} />
+              <span>Refresh</span>
+            </button>
           </div>
 
           <button
             type="button"
-            onClick={() => loadData(days, true)}
-            disabled={refreshing}
-            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer transition ${
-              isDark
-                ? 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'
-                : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-            }`}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-cyan-400' : ''}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => openBudgetModal('ai_gateway')}
-            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 cursor-pointer shadow-sm transition"
+            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center justify-center gap-2 cursor-pointer shadow-sm transition w-full sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             <span>New Budget Guard</span>
@@ -274,7 +276,7 @@ export default function CostExplorerPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${cardBg}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-[11px] font-bold uppercase tracking-wider ${mutedText}`}>
@@ -621,6 +623,17 @@ export default function CostExplorerPage() {
           </p>
         </div>
 
+        {breakdown.length === 0 ? (
+          <div className="py-10 text-center space-y-2.5">
+            <div className={`w-12 h-12 rounded-2xl border mx-auto flex items-center justify-center ${isDark ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-700'}`}>
+              <Wallet className="w-6 h-6" />
+            </div>
+            <div className="text-sm font-bold">No Service Breakdown Loaded</div>
+            <p className={`text-xs max-w-md mx-auto ${mutedText}`}>
+              Click Refresh to load live cost telemetry across all 11 Masdika Cloud service categories.
+            </p>
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead>
@@ -693,6 +706,7 @@ export default function CostExplorerPage() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* Create / Edit Budget Guard Modal */}
