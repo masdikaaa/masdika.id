@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { formatRupiah } from "@/lib/billing";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Pagination } from "@/components/ui/Pagination";
+import { Select } from "@/components/ui/Select";
 import { NatVpsKpiGrid } from "@/components/nat-vps/NatVpsKpiGrid";
 import { toast } from "sonner";
 
@@ -88,6 +89,8 @@ export default function NatVpsDashboardPage() {
     usedMemoryMb: number;
     totalStorageGb: number;
     usedStorageGb: number;
+    liveUplinkKbps?: number;
+    uplinkPercent?: number;
   }>({
     totalBandwidthBytes: 0,
     totalBandwidthGb: 0,
@@ -131,14 +134,17 @@ export default function NatVpsDashboardPage() {
 
   const fetchList = async (
     rangeOverride?: "live" | "12h" | "24h" | "30d",
-    silent = false
+    silent = false,
+    vpsIdOverride?: number | null
   ) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     if (!silent) setRefreshing(true);
     const activeRange = rangeOverride || overviewRange;
+    const targetVpsId = vpsIdOverride !== undefined ? vpsIdOverride : selectedOverviewVpsId;
     try {
-      const res = await fetch(`/api/user/nat-vps?range=${activeRange}`, { cache: "no-store" });
+      const vpsQuery = targetVpsId ? `&vpsId=${targetVpsId}` : "";
+      const res = await fetch(`/api/user/nat-vps?range=${activeRange}${vpsQuery}`, { cache: "no-store" });
       const json = await res.json();
       if (json.success) {
         const list = json.data.services || [];
@@ -471,6 +477,12 @@ export default function NatVpsDashboardPage() {
         const usedRamPct = vmOverview.totalMemoryMb > 0 ? Math.min(100, Math.round((vmOverview.usedMemoryMb / vmOverview.totalMemoryMb) * 100)) : 0;
         const usedStoragePct = vmOverview.totalStorageGb > 0 ? Math.min(100, Math.round((vmOverview.usedStorageGb / vmOverview.totalStorageGb) * 100)) : 0;
         const cpuPct = Math.min(100, Math.round(vmOverview.avgCpuPercent || 0));
+        const liveKbps = Number(vmOverview.liveUplinkKbps || 0);
+        const uplinkPct = Math.min(100, Number(vmOverview.uplinkPercent || 0));
+        const uplinkThroughputLabel =
+          liveKbps >= 1000
+            ? `${(liveKbps / 1000).toFixed(2)} Mbps`
+            : `${liveKbps} Kbps`;
 
         const masdikaIconTone = isDark
           ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400"
@@ -525,23 +537,19 @@ export default function NatVpsDashboardPage() {
                     Resource Overview
                   </h2>
                   {activeVps && (
-                    <select
-                      aria-label="Select NAT VPS for resource overview"
+                    <Select
                       value={activeVps.id}
-                      onChange={(e) => setSelectedOverviewVpsId(Number(e.target.value))}
-                      className={cn(
-                        "text-xs font-semibold px-2.5 py-1 rounded-lg border outline-none cursor-pointer transition-colors",
-                        isDark
-                          ? "bg-[#141418] border-white/[0.1] text-cyan-400 hover:border-cyan-500/40"
-                          : "bg-slate-50 border-slate-200 text-cyan-700 hover:border-cyan-400"
-                      )}
-                    >
-                      {services.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} (#{s.id} · {s.status})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => {
+                        const nextId = Number(val);
+                        setSelectedOverviewVpsId(nextId);
+                        fetchList(overviewRange, true, nextId);
+                      }}
+                      options={services.map((s) => ({
+                        value: s.id,
+                        label: `${s.name} (#${s.id} · ${s.status})`,
+                      }))}
+                      className="min-w-[210px] [&_button]:!py-1.5 [&_button]:!px-3 [&_button]:!text-xs [&_button]:!rounded-lg"
+                    />
                   )}
                 </div>
                 <div className={cn("inline-flex items-center gap-0.5 p-0.5 rounded-lg border", isDark ? "bg-black/40 border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
@@ -721,8 +729,8 @@ export default function NatVpsDashboardPage() {
                         <Gauge className="w-3.5 h-3.5 text-cyan-400" />
                         Uplink
                       </span>
-                      <span className={cn("text-[10px] font-mono font-bold", isDark ? "text-emerald-400" : "text-emerald-700")}>
-                        {activeVps?.status === "RUNNING" ? "LIVE" : "IDLE"}
+                      <span className={cn("text-[10px] font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        {activeVps?.status === "RUNNING" ? `${uplinkPct}%` : "IDLE"}
                       </span>
                     </div>
                     <div>
@@ -730,10 +738,13 @@ export default function NatVpsDashboardPage() {
                         {activeVps?.bandwidthMbps || 100} Mbps
                       </div>
                       <div className={cn("h-1.5 rounded-full overflow-hidden mt-2", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                        <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: activeVps?.status === "RUNNING" ? "100%" : "0%" }} />
+                        <div
+                          className="h-full rounded-full bg-cyan-400 transition-all"
+                          style={{ width: activeVps?.status === "RUNNING" ? `${Math.max(3, uplinkPct)}%` : "0%" }}
+                        />
                       </div>
                       <div className={cn("text-[10px] mt-1.5 truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
-                        Unmetered traffic
+                        {activeVps?.status === "RUNNING" ? `${uplinkThroughputLabel} live throughput` : "Container stopped"}
                       </div>
                     </div>
                   </div>

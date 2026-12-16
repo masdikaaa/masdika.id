@@ -23,6 +23,8 @@ import {
   Cpu,
   Layers,
   HardDrive,
+  Gauge,
+  CreditCard,
   ArrowUpCircle,
   RefreshCw,
   Copy,
@@ -1201,133 +1203,185 @@ export default function NatVpsDetailPage() {
 
       {/* TAB: OVERVIEW */}
       {activeTab === "overview" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className={cn(cardClass, "space-y-4")}>
-            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-              <Terminal className="w-4 h-4 text-cyan-400" /> SSH &amp; Root Credentials
-            </h2>
-
-            <div className="space-y-3">
-              <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  SSH Command (NodePort {vps.sshPort} -&gt; 22)
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          <div className={cn(cardClass, "flex flex-col justify-between gap-4")}>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                  <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                    <Terminal className="w-4 h-4" />
+                  </div>
+                  <span>SSH &amp; Root Credentials</span>
+                </h2>
+                <span className={cn("text-[10px] font-mono font-semibold px-2.5 py-1 rounded-lg border", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+                  Port {vps.sshPort} → 22
                 </span>
-                <div className="flex items-center justify-between gap-2">
-                  <code className="text-xs font-mono text-cyan-400 break-all">{vps.sshCommand}</code>
-                  <button onClick={() => copyText("ssh", vps.sshCommand, "SSH command")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer shrink-0">
-                    {copiedKey === "ssh" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                  </button>
-                </div>
               </div>
 
-              <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  Root Password
-                </span>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
-                    <code className={cn("text-xs font-mono break-all", isDark ? "text-white" : "text-slate-900")}>
-                      {showPassword ? vps.rootPassword : "••••••••••••••••••••"}
-                    </code>
-                    <div className="flex items-center gap-1 shrink-0 sm:hidden">
-                      <button onClick={() => setShowPassword(!showPassword)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+              <div className="space-y-3">
+                <div className={cn("p-3.5 rounded-xl border transition-colors", isDark ? "bg-white/[0.02] border-white/[0.06] hover:border-white/[0.12]" : "bg-slate-50/80 border-slate-200")}>
+                  <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    SSH Command
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className={cn("text-xs font-mono break-all", isDark ? "text-cyan-400" : "text-cyan-700")}>{vps.sshCommand}</code>
+                    <button onClick={() => copyText("ssh", vps.sshCommand, "SSH command")} className={cn("p-1.5 rounded-lg cursor-pointer shrink-0 transition-colors", isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}>
+                      {copiedKey === "ssh" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className={cn("p-3.5 rounded-xl border transition-colors", isDark ? "bg-white/[0.02] border-white/[0.06] hover:border-white/[0.12]" : "bg-slate-50/80 border-slate-200")}>
+                  <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    Root Password
+                  </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+                      <code className={cn("text-xs font-mono break-all", isDark ? "text-white" : "text-slate-900")}>
+                        {showPassword ? vps.rootPassword : "••••••••••••••••••••"}
+                      </code>
+                      <div className="flex items-center gap-1 shrink-0 sm:hidden">
+                        <button onClick={() => setShowPassword(!showPassword)} className={cn("p-1.5 rounded-lg cursor-pointer", isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}>
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                        <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className={cn("p-1.5 rounded-lg cursor-pointer", isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}>
+                          {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:flex items-center gap-1.5 shrink-0">
+                      <button onClick={() => setShowPassword(!showPassword)} className={cn("hidden sm:inline-flex p-1.5 rounded-lg cursor-pointer", isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}>
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
-                      <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
+                      <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className={cn("hidden sm:inline-flex p-1.5 rounded-lg cursor-pointer", isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}>
                         {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setNewRootPassword("");
+                          setShowNewRootPassword(false);
+                          setShowChangePwdModal(true);
+                        }}
+                        disabled={!!actionLoading || isProvisioning}
+                        className={cn(
+                          "px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] sm:text-[10px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1",
+                          isDark
+                            ? "bg-white/5 hover:bg-white/10 text-zinc-200 border-white/15"
+                            : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                        )}
+                      >
+                        <KeyRound className="w-3 h-3" /> Change
+                      </button>
+                      <button
+                        onClick={() =>
+                          setConfirmModal({
+                            open: true,
+                            title: "Reset Root Password",
+                            message: "Generate a new random 16-character root password and apply it to this container? Your current root password will stop working.",
+                            variant: "warning",
+                            confirmText: "Reset Password",
+                            onConfirm: async () => {
+                              await runAction("reset-password", {}, "Root password reset and applied");
+                            },
+                          })
+                        }
+                        disabled={!!actionLoading || isProvisioning}
+                        className="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-[11px] sm:text-[10px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
+                      >
+                        <RotateCw className="w-3 h-3" /> Reset
                       </button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 sm:flex items-center gap-1.5 shrink-0">
-                    <button onClick={() => setShowPassword(!showPassword)} className="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                    <button onClick={() => copyText("pwd", vps.rootPassword, "Root password")} className="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer">
-                      {copiedKey === "pwd" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setNewRootPassword("");
-                        setShowNewRootPassword(false);
-                        setShowChangePwdModal(true);
-                      }}
-                      disabled={!!actionLoading || isProvisioning}
-                      className={cn(
-                        "px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] sm:text-[10px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1",
-                        isDark
-                          ? "bg-white/5 hover:bg-white/10 text-zinc-200 border-white/15"
-                          : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
-                      )}
-                    >
-                      <KeyRound className="w-3 h-3" /> Change
-                    </button>
-                    <button
-                      onClick={() =>
-                        setConfirmModal({
-                          open: true,
-                          title: "Reset Root Password",
-                          message: "Generate a new random 16-character root password and apply it to this container? Your current root password will stop working.",
-                          variant: "warning",
-                          confirmText: "Reset Password",
-                          onConfirm: async () => {
-                            await runAction("reset-password", {}, "Root password reset and applied");
-                          },
-                        })
-                      }
-                      disabled={!!actionLoading || isProvisioning}
-                      className="px-2.5 py-1.5 sm:py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-[11px] sm:text-[10px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
-                    >
-                      <RotateCw className="w-3 h-3" /> Reset
+                </div>
+
+                <div className={cn("p-3.5 rounded-xl border transition-colors", isDark ? "bg-white/[0.02] border-white/[0.06] hover:border-white/[0.12]" : "bg-slate-50/80 border-slate-200")}>
+                  <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    Public IP Address (SSH, TCP Ports &amp; DNS A Record)
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className={cn("text-xs font-mono", isDark ? "text-cyan-400" : "text-cyan-700")}>{vps.publicIp || vps.host}</code>
+                    <button onClick={() => copyText("pubip", vps.publicIp || vps.host, "Public IP")} className={cn("p-1.5 rounded-lg cursor-pointer shrink-0 transition-colors", isDark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}>
+                      {copiedKey === "pubip" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-black/40 border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] font-bold uppercase tracking-wider block mb-1", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  Public IP Address (For SSH, TCP Ports &amp; DNS A Record)
-                </span>
-                <div className="flex items-center justify-between gap-2">
-                  <code className="text-xs font-mono text-cyan-400">{vps.publicIp || vps.host}</code>
-                  <button onClick={() => copyText("pubip", vps.publicIp || vps.host, "Public IP")} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 cursor-pointer shrink-0">
-                    {copiedKey === "pubip" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-center gap-2", isDark ? "bg-white/[0.02] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>SSH keys and password authentication are synced automatically across container restarts.</span>
             </div>
           </div>
 
-          <div className={cn(cardClass, "space-y-4")}>
-            <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
-              <Cpu className="w-4 h-4 text-cyan-400" /> Resource Allocation &amp; Billing
-            </h2>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>vCPU Shares</span>
-                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.cpuShares} Core(s)</p>
+          <div className={cn(cardClass, "flex flex-col justify-between gap-4")}>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={cn("text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
+                  <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                    <Cpu className="w-4 h-4" />
+                  </div>
+                  <span>Resource Allocation &amp; Billing</span>
+                </h2>
+                <span className={cn("text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                  {vps.planName}
+                </span>
               </div>
-              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Memory Limit</span>
-                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.memoryMb} MB RAM</p>
-              </div>
-              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Persistent Storage</span>
-                <p className={cn("text-sm font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>{vps.storageGb} GB HDD</p>
-              </div>
-              <div className={cn("p-3 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Bandwidth Limit</span>
-                <p className={cn("text-sm font-bold mt-1 text-cyan-400")}>{vps.bandwidthMbps || 100} Mbps</p>
-              </div>
-              <div className={cn("p-3 rounded-xl border col-span-2", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200")}>
-                <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>Billing Rate</span>
-                <p className="text-sm font-bold mt-1 text-cyan-400">
-                  {vps.billingMode === "MONTHLY" ? `${formatRupiah(vps.monthlyPrice)}/mo` : `${formatRupiah(vps.hourlyRate)}/hr`}
-                </p>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/80 border-slate-200")}>
+                  <div className={cn("flex items-center gap-1.5 text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>vCPU Shares</span>
+                  </div>
+                  <p className={cn("text-sm font-extrabold font-mono mt-1.5", isDark ? "text-white" : "text-slate-900")}>{vps.cpuShares} Core(s)</p>
+                </div>
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/80 border-slate-200")}>
+                  <div className={cn("flex items-center gap-1.5 text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    <Layers className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Memory Limit</span>
+                  </div>
+                  <p className={cn("text-sm font-extrabold font-mono mt-1.5", isDark ? "text-white" : "text-slate-900")}>{vps.memoryMb} MB RAM</p>
+                </div>
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/80 border-slate-200")}>
+                  <div className={cn("flex items-center gap-1.5 text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Persistent Storage</span>
+                  </div>
+                  <p className={cn("text-sm font-extrabold font-mono mt-1.5", isDark ? "text-white" : "text-slate-900")}>{vps.storageGb} GB XFS</p>
+                </div>
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/80 border-slate-200")}>
+                  <div className={cn("flex items-center gap-1.5 text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    <Gauge className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Bandwidth Limit</span>
+                  </div>
+                  <p className={cn("text-sm font-extrabold font-mono mt-1.5", isDark ? "text-cyan-400" : "text-cyan-700")}>{vps.bandwidthMbps || 100} Mbps</p>
+                </div>
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/80 border-slate-200")}>
+                  <div className={cn("flex items-center gap-1.5 text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    <CreditCard className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Billing Rate</span>
+                  </div>
+                  <p className={cn("text-sm font-extrabold font-mono mt-1.5", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                    {vps.billingMode === "MONTHLY" ? `${formatRupiah(vps.monthlyPrice)}/mo` : `${formatRupiah(vps.hourlyRate)}/hr`}
+                  </p>
+                </div>
+                <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/80 border-slate-200")}>
+                  <div className={cn("flex items-center gap-1.5 text-[10px] uppercase font-bold", isDark ? "text-zinc-500" : "text-slate-500")}>
+                    <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Billing Mode</span>
+                  </div>
+                  <p className={cn("text-sm font-extrabold font-mono mt-1.5", isDark ? "text-white" : "text-slate-900")}>
+                    {vps.billingMode === "MONTHLY" ? "Monthly" : "Pay-As-You-Go"}
+                  </p>
+                </div>
               </div>
             </div>
-            <p className={cn("text-[11px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-              Spec upgrades preserve your persistent storage, installed packages, and data without losing files. OS reinstall reprovisions rootfs while keeping your NodePort and domain configuration intact.
-            </p>
+
+            <div className={cn("rounded-xl border px-3.5 py-2.5 text-[11px] flex items-center gap-2", isDark ? "bg-white/[0.02] border-white/[0.06] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
+              <HardDrive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span>Spec upgrades preserve your persistent XFS data; OS reinstall keeps your NodePort &amp; domains intact.</span>
+            </div>
           </div>
         </div>
       )}

@@ -38,6 +38,7 @@ import {
   generateNatVpsPassword,
   getNatVpsClusterConfig,
   getNatVpsLiveClusterCapacity,
+  getNatVpsMetrics,
   getNatVpsPodStatus,
   getNatVpsUsedK8sNodePorts,
   NAT_VPS_GLOBAL_LOCK_KEY,
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
       rangeParam === 'live' || rangeParam === '12h' || rangeParam === '24h' || rangeParam === '14d' || rangeParam === '30d'
         ? rangeParam
         : '14d';
+    const requestedVpsId = Number(req.nextUrl.searchParams.get('vpsId') || 0);
 
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const [services, clusterConfig, capacity, dbUser, commitment, dynamicPlans, recentLogs, metricSamples] = await Promise.all([
@@ -91,6 +93,8 @@ export async function GET(req: NextRequest) {
           diskPercent: true,
           rxBytes: true,
           txBytes: true,
+          rxKbps: true,
+          txKbps: true,
           createdAt: true,
         },
       }).catch(() => []),
@@ -279,6 +283,20 @@ export async function GET(req: NextRequest) {
         .toFixed(1)
     );
 
+    // When in 'live' mode, sample live pod metrics for the selected running VM
+    let liveSample: Awaited<ReturnType<typeof getNatVpsMetrics>> | null = null;
+    let liveSampleVpsId: number | null = null;
+    if (overviewRange === 'live') {
+      const targetVm =
+        (requestedVpsId > 0 && safeServices.find((s) => s.id === requestedVpsId && s.status === 'RUNNING')) ||
+        safeServices.find((s) => s.status === 'RUNNING') ||
+        null;
+      if (targetVm) {
+        liveSampleVpsId = targetVm.id;
+        liveSample = await getNatVpsMetrics(targetVm, { sampleWindowMs: 400 }).catch(() => null);
+      }
+    }
+
     const overviewById: Record<
       number,
       {
@@ -291,6 +309,8 @@ export async function GET(req: NextRequest) {
         usedMemoryMb: number;
         totalStorageGb: number;
         usedStorageGb: number;
+        liveUplinkKbps: number;
+        uplinkPercent: number;
       }
     > = {};
 
@@ -300,16 +320,45 @@ export async function GET(req: NextRequest) {
       const latest = latestByVps.get(s.id);
       const isRunning = s.status === 'RUNNING';
       const vmStorageGb = Number(s.storageGb || 0);
+      const useLive = liveSample && liveSampleVpsId === s.id;
+      const cpuPct = isRunning
+        ? Number(Number(useLive ? liveSample!.cpuPercent : latest?.cpuPercent || 0).toFixed(1))
+        : 0;
+      const memUsed = isRunning
+        ? Number(useLive ? liveSample!.memoryUsedMb : latest?.memoryUsedMb || 0)
+        : 0;
+      const diskUsed = useLive
+        ? Number(Number(liveSample!.diskUsedGb || 0).toFixed(1))
+        : Number(((vmStorageGb * Number(latest?.diskPercent || 0)) / 100).toFixed(1));
+      const bwCapMbps = Math.max(1, Number(s.bandwidthMbps || 100));
+      const totalKbps = isRunning
+        ? Math.max(
+            0,
+            Math.round(
+              useLive
+                ? Number((liveSample as any)?.rxKbps || 0) + Number((liveSample as any)?.txKbps || 0)
+                : Number(latest?.rxKbps || 0) + Number(latest?.txKbps || 0)
+            )
+          )
+        : 0;
+      const uplinkPct = isRunning
+        ? Math.min(100, Number(((totalKbps / (bwCapMbps * 1000)) * 100).toFixed(1)))
+        : 0;
+
       overviewById[s.id] = {
-        totalBandwidthBytes: vmBwBytes,
+        totalBandwidthBytes: useLive
+          ? Math.max(vmBwBytes, Number(liveSample!.rxBytes || 0) + Number(liveSample!.txBytes || 0))
+          : vmBwBytes,
         totalBandwidthGb: Number((vmBwBytes / (1024 * 1024 * 1024)).toFixed(2)),
         bandwidthSeries: vmSeries,
         totalCpuShares: Number(s.cpuShares || 0),
-        avgCpuPercent: isRunning ? Number(Number(latest?.cpuPercent || 0).toFixed(1)) : 0,
+        avgCpuPercent: cpuPct,
         totalMemoryMb: Number(s.memoryMb || 0),
-        usedMemoryMb: isRunning ? Number(latest?.memoryUsedMb || 0) : 0,
+        usedMemoryMb: memUsed,
         totalStorageGb: vmStorageGb,
-        usedStorageGb: Number(((vmStorageGb * Number(latest?.diskPercent || 0)) / 100).toFixed(1)),
+        usedStorageGb: diskUsed,
+        liveUplinkKbps: totalKbps,
+        uplinkPercent: uplinkPct,
       };
     }
 
