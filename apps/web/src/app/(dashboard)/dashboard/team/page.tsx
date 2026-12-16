@@ -830,7 +830,7 @@ export default function TeamIamPage() {
                     </div>
 
                     <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
-                      {m.status !== "REVOKED" && (
+                      {m.status !== "REVOKED" ? (
                         <>
                           <button
                             type="button"
@@ -852,6 +852,15 @@ export default function TeamIamPage() {
                             <span>Revoke</span>
                           </button>
                         </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setRevokeTarget(m)}
+                          className="col-span-2 sm:col-span-1 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
                       )}
                     </div>
                   </div>
@@ -1309,9 +1318,13 @@ export default function TeamIamPage() {
           onConfirm={handleRevoke}
           isLoading={revoking}
           variant="danger"
-          title="Revoke Workspace Access"
-          description={`Revoke workspace access for ${revokeTarget.invitedEmail}? They will immediately lose all permissions across your services.`}
-          confirmText="Revoke Access"
+          title={revokeTarget.status === "REVOKED" ? "Delete Member Record" : "Revoke Workspace Access"}
+          description={
+            revokeTarget.status === "REVOKED"
+              ? `Permanently delete ${revokeTarget.invitedEmail} from your workspace user list?`
+              : `Revoke workspace access for ${revokeTarget.invitedEmail}? They will immediately lose all permissions across your services.`
+          }
+          confirmText={revokeTarget.status === "REVOKED" ? "Delete Permanently" : "Revoke Access"}
         />
       )}
 

@@ -155,6 +155,8 @@ export default function DashboardLayoutClient({
   } | null>(null);
   const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
   const [switchingWorkspace, setSwitchingWorkspace] = useState(false);
+  const [dismissedInviteIds, setDismissedInviteIds] = useState<number[]>([]);
+  const [respondingInviteId, setRespondingInviteId] = useState<number | null>(null);
 
   const fetchIamContext = async () => {
     try {
@@ -174,6 +176,37 @@ export default function DashboardLayoutClient({
     window.addEventListener('iam-context-updated', onIamChanged);
     return () => window.removeEventListener('iam-context-updated', onIamChanged);
   }, []);
+
+  const activePendingInvite = (iamContext?.pendingInvites || []).find(
+    (inv) => !dismissedInviteIds.includes(inv.memberId)
+  );
+
+  const handleRespondPendingInvite = async (memberId: number, action: 'accept' | 'decline') => {
+    setRespondingInviteId(memberId);
+    try {
+      const res = await fetch('/api/user/iam/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memberId, action }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error || 'Failed to respond to invitation');
+        return;
+      }
+      toast.success(
+        action === 'accept'
+          ? 'Workspace invitation accepted! Use the Workspace Switcher at the top right.'
+          : 'Invitation declined.'
+      );
+      window.dispatchEvent(new Event('iam-context-updated'));
+      await fetchIamContext();
+    } catch {
+      toast.error('Network error processing invitation');
+    } finally {
+      setRespondingInviteId(null);
+    }
+  };
 
   const handleSwitchWorkspace = async (ownerUserId: number | null) => {
     setSwitchingWorkspace(true);
@@ -1061,6 +1094,80 @@ export default function DashboardLayoutClient({
           </div>
         </div>
       </main>
+
+      {/* Auto Workspace Invitation Popup Modal */}
+      {activePendingInvite && (
+        <div className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-5 sm:p-6 space-y-4 shadow-2xl",
+              isDark ? "bg-[#09090b] border-white/[0.1] text-white" : "bg-white border-slate-200 text-slate-900"
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/25 text-cyan-400 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold">Workspace IAM Invitation</h3>
+                <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  <strong>{activePendingInvite.ownerName}</strong> invited you to collaborate in their Masdika Cloud workspace.
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                "rounded-xl border p-3.5 flex items-center justify-between text-xs",
+                isDark ? "bg-[#121216] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+              )}
+            >
+              <span className={isDark ? "text-zinc-400" : "text-slate-500"}>Assigned Permission Set</span>
+              <span className="font-mono font-bold text-cyan-400">{activePendingInvite.rolePreset}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={respondingInviteId === activePendingInvite.memberId}
+                onClick={() => handleRespondPendingInvite(activePendingInvite.memberId, 'decline')}
+                className={cn(
+                  "h-10 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-50 transition",
+                  isDark
+                    ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300"
+                    : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                )}
+              >
+                Decline
+              </button>
+              <button
+                type="button"
+                disabled={respondingInviteId === activePendingInvite.memberId}
+                onClick={() => handleRespondPendingInvite(activePendingInvite.memberId, 'accept')}
+                className="h-10 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition"
+              >
+                {respondingInviteId === activePendingInvite.memberId && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                <span>Accept Invitation</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setDismissedInviteIds((prev) => [...prev, activePendingInvite.memberId])
+              }
+              className={cn(
+                "w-full text-center text-[11px] font-medium cursor-pointer",
+                isDark ? "text-zinc-500 hover:text-zinc-300" : "text-slate-400 hover:text-slate-600"
+              )}
+            >
+              Remind me later
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

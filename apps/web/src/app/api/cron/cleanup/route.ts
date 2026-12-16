@@ -270,6 +270,7 @@ export async function GET(req: Request) {
         prisma.clientActivityLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
         prisma.natVpsLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
         prisma.natVpsMetric.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
+        prisma.workspaceAuditLog.deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } }),
       ]);
       deletedLoginLogsCount = prunedLogin.count;
       deletedSystemEmailLogsCount = prunedSysEmail.count;

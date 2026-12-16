@@ -107,22 +107,28 @@ export async function DELETE(
     return NextResponse.json({ error: 'You cannot revoke your own membership.' }, { status: 403 });
   }
 
-  await prisma.workspaceMember.update({
-    where: { id: memberId },
-    data: {
-      status: 'REVOKED',
-      revokedAt: new Date(),
-    },
-  });
+  const isPermanentDelete = existing.status === 'REVOKED' || req.nextUrl.searchParams.get('permanent') === 'true';
+
+  if (isPermanentDelete) {
+    await prisma.workspaceMember.delete({ where: { id: memberId } });
+  } else {
+    await prisma.workspaceMember.update({
+      where: { id: memberId },
+      data: {
+        status: 'REVOKED',
+        revokedAt: new Date(),
+      },
+    });
+  }
 
   await prisma.workspaceAuditLog
     .create({
       data: {
         ownerUserId,
         actorUserId,
-        memberId,
+        memberId: isPermanentDelete ? null : memberId,
         service: 'iam',
-        action: 'MEMBER_REVOKED',
+        action: isPermanentDelete ? 'MEMBER_DELETED' : 'MEMBER_REVOKED',
         method: 'DELETE',
         path: `/api/user/iam/members/${memberId}`,
         resourceId: String(memberId),
