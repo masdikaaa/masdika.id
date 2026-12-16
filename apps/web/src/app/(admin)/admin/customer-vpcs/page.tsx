@@ -689,8 +689,8 @@ export default function AdminCustomerVpcsPage() {
           isDark ? "bg-[#0c0c0e] border-white/[0.08]" : "bg-white border-slate-200 shadow-sm"
         )}
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex-1 min-w-[280px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+          <div className="min-w-0">
             <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
               Select Customer Account (Isolated View):
             </label>
@@ -698,11 +698,11 @@ export default function AdminCustomerVpcsPage() {
               options={customerOptions}
               value={selectedCustomerId}
               onChange={(val) => setSelectedCustomerId(val)}
-              className="w-full text-xs"
+              className="w-full text-xs h-10"
             />
           </div>
 
-          <div className="w-full md:w-96">
+          <div className="min-w-0">
             <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-300" : "text-slate-700")}>
               Search Network / VM / Hostname:
             </label>
@@ -717,7 +717,7 @@ export default function AdminCustomerVpcsPage() {
                   if (e.key === "Enter") fetchData();
                 }}
                 className={cn(
-                  "w-full pl-9 pr-3 py-2 text-xs rounded-xl border focus:outline-none transition-colors",
+                  "w-full h-10 pl-9 pr-3 text-xs rounded-xl border focus:outline-none transition-colors",
                   isDark
                     ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder-zinc-500 focus:border-cyan-500"
                     : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-cyan-500"
