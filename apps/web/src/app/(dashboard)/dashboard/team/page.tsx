@@ -517,17 +517,6 @@ export default function TeamIamPage() {
           </button>
           <button
             type="button"
-            onClick={openCreateRoleModal}
-            className={cn(
-              "h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-2 cursor-pointer",
-              isDark ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400" : "border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-700"
-            )}
-          >
-            <Sliders className="w-4 h-4" />
-            <span>Create Permission Set</span>
-          </button>
-          <button
-            type="button"
             onClick={openInviteModal}
             className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 cursor-pointer shadow-sm"
           >
@@ -630,7 +619,7 @@ export default function TeamIamPage() {
                   : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600"
               )}
             >
-              Permission Sets ({customRoles.length})
+              Permission Sets ({presets.length + customRoles.length})
             </button>
             <button
               type="button"
@@ -656,27 +645,63 @@ export default function TeamIamPage() {
             <RefreshCw className="w-7 h-7 text-cyan-400 animate-spin" />
           </div>
         ) : activeTab === "roles" ? (
-          customRoles.length === 0 ? (
-            <div className="p-12 text-center space-y-3">
-              <div className={cn("w-14 h-14 rounded-2xl border mx-auto flex items-center justify-center", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
-                <Sliders className="w-7 h-7" />
+          <div className="p-4 sm:p-5 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                  AWS-Managed &amp; Custom Permission Sets
+                </h3>
+                <p className={cn("text-xs", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Assign any Permission Set to invited users to grant scoped Read, Write, or Admin access.
+                </p>
               </div>
-              <div className={cn("text-base font-bold", isDark ? "text-white" : "text-slate-900")}>
-                No Custom IAM Roles Yet
-              </div>
-              <p className={cn("text-xs max-w-md mx-auto", isDark ? "text-zinc-400" : "text-slate-500")}>
-                Create reusable IAM roles first (e.g. Backend Dev, VPS Operator, Finance Viewer), then assign them in one click when inviting teammates.
-              </p>
               <button
                 type="button"
                 onClick={openCreateRoleModal}
-                className="h-9 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 self-start cursor-pointer"
               >
-                <Sliders className="w-3.5 h-3.5" /> Create First Role
+                <Sliders className="w-3.5 h-3.5" /> Create Custom Permission Set
               </button>
             </div>
-          ) : (
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {presets.map((p) => (
+                <div
+                  key={p.key}
+                  className={cn(
+                    "rounded-xl border p-4 flex flex-col justify-between gap-3",
+                    isDark ? "bg-[#121216] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className={cn("text-sm font-bold flex items-center gap-1.5", isDark ? "text-white" : "text-slate-900")}>
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>{p.label}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                        AWS Preset
+                      </span>
+                    </div>
+                    <p className={cn("text-xs mt-1.5 line-clamp-2", isDark ? "text-zinc-400" : "text-slate-500")}>
+                      {p.description}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-white/[0.06]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openInviteModal();
+                        handlePresetChange(p.key);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer"
+                    >
+                      Assign / Invite User
+                    </button>
+                  </div>
+                </div>
+              ))}
+
               {customRoles.map((role) => {
                 const enabledServices = Object.values(role.permissions).filter((v) => v !== "NONE").length;
                 return (
@@ -693,11 +718,11 @@ export default function TeamIamPage() {
                           {role.name}
                         </div>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                          {enabledServices} services
+                          Custom ({enabledServices})
                         </span>
                       </div>
-                      <p className={cn("text-xs mt-1 line-clamp-2", isDark ? "text-zinc-400" : "text-slate-500")}>
-                        {role.description || "Custom workspace IAM policy"}
+                      <p className={cn("text-xs mt-1.5 line-clamp-2", isDark ? "text-zinc-400" : "text-slate-500")}>
+                        {role.description || "Custom workspace Permission Set"}
                       </p>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
@@ -709,7 +734,7 @@ export default function TeamIamPage() {
                         }}
                         className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer"
                       >
-                        Invite with Role
+                        Assign / Invite User
                       </button>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -726,7 +751,7 @@ export default function TeamIamPage() {
                           type="button"
                           onClick={() => setDeleteRoleTarget(role)}
                           className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15 cursor-pointer"
-                          title="Delete Role"
+                          title="Delete Permission Set"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -736,7 +761,7 @@ export default function TeamIamPage() {
                 );
               })}
             </div>
-          )
+          </div>
         ) : activeTab === "members" ? (
           members.length === 0 ? (
             <div className="p-12 text-center space-y-3">

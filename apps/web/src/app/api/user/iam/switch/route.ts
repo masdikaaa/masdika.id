@@ -6,7 +6,7 @@ import { WORKSPACE_COOKIE_NAME, signWorkspaceCookie } from '@/lib/iam';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth();
+  const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }

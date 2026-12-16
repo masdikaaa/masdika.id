@@ -8,7 +8,7 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAuth();
+  const auth = await requireAuth({ allowedRoles: ['USER', 'ADMIN'] });
   if (auth.error) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
