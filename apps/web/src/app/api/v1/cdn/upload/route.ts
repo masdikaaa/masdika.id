@@ -11,6 +11,7 @@ import {
   validateFileUploadSecurity,
   validateRealImageBuffer,
 } from '@/lib/upload-security';
+import { scanBufferWithClamAV } from '@/lib/clamav';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -161,6 +162,15 @@ export async function POST(req: NextRequest) {
       if (!imgCheck.valid) {
         return NextResponse.json({ error: imgCheck.error }, { status: 400 });
       }
+    }
+
+    // Antivirus & anti-ransomware scan on plaintext buffer before encryption
+    const avScan = await scanBufferWithClamAV(rawBuffer);
+    if (!avScan.clean) {
+      return NextResponse.json(
+        { error: `Malware or ransomware detected (${avScan.signature || 'Suspicious payload'}). Upload blocked.` },
+        { status: 422 }
+      );
     }
 
     let payloadToUpload = rawBuffer;

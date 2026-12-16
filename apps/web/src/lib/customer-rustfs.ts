@@ -18,6 +18,7 @@ import * as crypto from 'crypto';
 import { Readable } from 'stream';
 import { prisma } from './prisma';
 import { validateClusterOrStorageEndpoint } from './ssrf';
+import { scanBufferWithClamAV } from './clamav';
 
 export interface CustomerRustFSConfig {
   enabled: boolean;
@@ -361,6 +362,11 @@ export async function uploadBufferToCustomerRustFS(
 ): Promise<boolean> {
   const { client, enabled } = await getCustomerRustFSS3Client();
   if (!enabled || !client) return false;
+
+  const avScan = await scanBufferWithClamAV(buffer);
+  if (!avScan.clean) {
+    throw new Error(`Malware or ransomware detected (${avScan.signature || 'Suspicious payload'}). Upload blocked.`);
+  }
 
   await ensureCustomerBucketExists(bucketName);
   await client.send(

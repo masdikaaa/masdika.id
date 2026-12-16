@@ -10,6 +10,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { prisma } from './prisma';
 import { validateClusterOrStorageEndpoint } from './ssrf';
+import { scanBufferWithClamAV, scanFileWithClamAV } from './clamav';
 import fs from 'fs';
 import path from 'path';
 import { Readable } from 'stream';
@@ -462,6 +463,11 @@ export async function uploadBufferToRustFS(
   const { client, bucket, enabled } = await getRustFSS3Client();
   if (!enabled) return false;
 
+  const avScan = await scanBufferWithClamAV(buffer);
+  if (!avScan.clean) {
+    throw new Error(`Malware or ransomware detected (${avScan.signature || 'Suspicious payload'}). Upload blocked.`);
+  }
+
   await ensureBucketExists(client, bucket);
 
   await client.send(new PutObjectCommand({
@@ -488,6 +494,11 @@ export async function uploadFileToRustFS(
 
   if (!fs.existsSync(filePath)) {
     throw new Error(`Local file not found on disk: ${filePath}`);
+  }
+
+  const avScan = await scanFileWithClamAV(filePath);
+  if (!avScan.clean) {
+    throw new Error(`Malware or ransomware detected (${avScan.signature || 'Suspicious payload'}). Upload blocked.`);
   }
 
   await ensureBucketExists(client, bucket);
@@ -867,6 +878,11 @@ export async function uploadPublicUploadToRustFS(
 ): Promise<boolean> {
   const { client, bucket, enabled } = await getRustFSMediaClient();
   if (!enabled) return false;
+
+  const avScan = await scanBufferWithClamAV(buffer);
+  if (!avScan.clean) {
+    throw new Error(`Malware or ransomware detected (${avScan.signature || 'Suspicious payload'}). Upload blocked.`);
+  }
 
   await ensureBucketExists(client, bucket);
 
