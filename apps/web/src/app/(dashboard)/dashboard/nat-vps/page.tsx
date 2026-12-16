@@ -526,7 +526,7 @@ export default function NatVpsDashboardPage() {
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Resource Overview (Per Selected VM) */}
-            <div className={cn(cardClass, "lg:col-span-8 p-5 flex flex-col justify-between gap-4")}>
+            <div className={cn(cardClass, "lg:col-span-8 p-4 sm:p-5 flex flex-col justify-between gap-4")}>
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
@@ -589,20 +589,20 @@ export default function NatVpsDashboardPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
                 {/* Bandwidth Area Chart */}
-                <div className={cn("md:col-span-7 rounded-xl border p-3.5 flex flex-col justify-between gap-2", isDark ? "bg-white/[0.015] border-white/[0.06]" : "bg-slate-50/60 border-slate-200/80")}>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
+                <div className={cn("md:col-span-7 rounded-xl border p-3 sm:p-3.5 flex flex-col justify-between gap-2.5", isDark ? "bg-white/[0.015] border-white/[0.06]" : "bg-slate-50/60 border-slate-200/80")}>
+                  <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                    <span className={cn("inline-flex items-center gap-1.5 font-semibold whitespace-nowrap", isDark ? "text-zinc-300" : "text-slate-700")}>
                       <span className="w-2 h-2 rounded-full bg-cyan-400" />
                       Bandwidth Usage
                     </span>
-                    <span className={cn("font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                    <span className={cn("font-mono font-bold whitespace-nowrap", isDark ? "text-cyan-400" : "text-cyan-700")}>
                       {vmBwDisplay.val} {vmBwDisplay.unit}{" "}
                       <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-500")}>/ Unmetered</span>
                     </span>
                   </div>
                   <div className="h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={vmOverview.bandwidthSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                      <AreaChart data={vmOverview.bandwidthSeries} margin={{ top: 12, right: 12, left: 4, bottom: 2 }}>
                         <defs>
                           <linearGradient id="natVpsBwGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor={isDark ? "#22d3ee" : "#0891b2"} stopOpacity={0.32} />
@@ -615,11 +615,12 @@ export default function NatVpsDashboardPage() {
                           tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
                           tickLine={false}
                           axisLine={false}
-                          interval={overviewRange === "24h" ? 3 : overviewRange === "30d" ? 4 : 1}
-                          padding={{ left: 8, right: 8 }}
+                          tickMargin={8}
+                          interval={overviewRange === "24h" ? 5 : overviewRange === "30d" ? 6 : 2}
+                          padding={{ left: 10, right: 10 }}
                         />
                         <YAxis
-                          width={60}
+                          width={68}
                           tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
                           tickLine={false}
                           axisLine={false}
