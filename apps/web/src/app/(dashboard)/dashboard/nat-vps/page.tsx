@@ -99,6 +99,8 @@ export default function NatVpsDashboardPage() {
     totalStorageGb: 0,
     usedStorageGb: 0,
   });
+  const [overviewById, setOverviewById] = useState<Record<number, typeof overview>>({});
+  const [selectedOverviewVpsId, setSelectedOverviewVpsId] = useState<number | null>(null);
   const [recentActivity, setRecentActivity] = useState<
     Array<{
       id: number;
@@ -131,9 +133,18 @@ export default function NatVpsDashboardPage() {
       const res = await fetch("/api/user/nat-vps");
       const json = await res.json();
       if (json.success) {
-        setServices(json.data.services || []);
+        const list = json.data.services || [];
+        setServices(list);
         if (json.data.accountStatus) setAccountStatus(json.data.accountStatus);
         if (json.data.overview) setOverview(json.data.overview);
+        if (json.data.overviewById) setOverviewById(json.data.overviewById);
+        if (list.length > 0) {
+          setSelectedOverviewVpsId((prev) => {
+            if (prev && list.some((s: any) => s.id === prev)) return prev;
+            const firstRunning = list.find((s: any) => s.status === "RUNNING");
+            return (firstRunning || list[0]).id;
+          });
+        }
         if (Array.isArray(json.data.recentActivity)) setRecentActivity(json.data.recentActivity);
       } else {
         toast.error(json.error || "Failed to load NAT VPS instances");
@@ -428,13 +439,24 @@ export default function NatVpsDashboardPage() {
 
       {/* Resource Overview + Quick Actions */}
       {!loading && services.length > 0 && (() => {
-        const primaryVps = services.find((s) => s.status === "RUNNING") || services[0];
-        const totalRamGb = overview.totalMemoryMb >= 1024
-          ? `${(overview.totalMemoryMb / 1024).toFixed(1).replace(/\.0$/, "")} GB`
-          : `${overview.totalMemoryMb} MB`;
-        const usedRamPct = overview.totalMemoryMb > 0 ? Math.min(100, Math.round((overview.usedMemoryMb / overview.totalMemoryMb) * 100)) : 0;
-        const usedStoragePct = overview.totalStorageGb > 0 ? Math.min(100, Math.round((overview.usedStorageGb / overview.totalStorageGb) * 100)) : 0;
-        const cpuPct = Math.min(100, Math.round(overview.avgCpuPercent || 0));
+        const activeVps =
+          services.find((s) => s.id === selectedOverviewVpsId) ||
+          services.find((s) => s.status === "RUNNING") ||
+          services[0];
+        const vmOverview = (activeVps && overviewById[activeVps.id]) || overview;
+        const vmBwBytes = vmOverview.totalBandwidthBytes || 0;
+        const vmBwDisplay =
+          vmBwBytes === 0
+            ? { val: "0", unit: "GB" }
+            : vmBwBytes < 1024 * 1024 * 1024
+            ? { val: (vmBwBytes / (1024 * 1024)).toFixed(1), unit: "MB" }
+            : { val: (vmBwBytes / (1024 * 1024 * 1024)).toFixed(2), unit: "GB" };
+        const totalRamGb = vmOverview.totalMemoryMb >= 1024
+          ? `${(vmOverview.totalMemoryMb / 1024).toFixed(1).replace(/\.0$/, "")} GB`
+          : `${vmOverview.totalMemoryMb} MB`;
+        const usedRamPct = vmOverview.totalMemoryMb > 0 ? Math.min(100, Math.round((vmOverview.usedMemoryMb / vmOverview.totalMemoryMb) * 100)) : 0;
+        const usedStoragePct = vmOverview.totalStorageGb > 0 ? Math.min(100, Math.round((vmOverview.usedStorageGb / vmOverview.totalStorageGb) * 100)) : 0;
+        const cpuPct = Math.min(100, Math.round(vmOverview.avgCpuPercent || 0));
 
         const masdikaIconTone = isDark
           ? "bg-cyan-500/15 border-cyan-500/25 text-cyan-400"
@@ -443,31 +465,31 @@ export default function NatVpsDashboardPage() {
         const quickActions = [
           {
             label: "Firewall",
-            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=firewall` : "/dashboard/nat-vps",
+            href: activeVps ? `/dashboard/nat-vps/${activeVps.id}?tab=firewall` : "/dashboard/nat-vps",
             icon: Shield,
             tone: masdikaIconTone,
           },
           {
             label: "Domains",
-            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=domains` : "/dashboard/nat-vps",
+            href: activeVps ? `/dashboard/nat-vps/${activeVps.id}?tab=domains` : "/dashboard/nat-vps",
             icon: Globe,
             tone: masdikaIconTone,
           },
           {
             label: "Port Forward",
-            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=ports` : "/dashboard/nat-vps",
+            href: activeVps ? `/dashboard/nat-vps/${activeVps.id}?tab=ports` : "/dashboard/nat-vps",
             icon: Network,
             tone: masdikaIconTone,
           },
           {
             label: "Web Terminal",
-            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=terminal` : "/dashboard/nat-vps",
+            href: activeVps ? `/dashboard/nat-vps/${activeVps.id}?tab=terminal` : "/dashboard/nat-vps",
             icon: Terminal,
             tone: masdikaIconTone,
           },
           {
             label: "Activity Logs",
-            href: primaryVps ? `/dashboard/nat-vps/${primaryVps.id}?tab=logs` : "/dashboard/nat-vps",
+            href: activeVps ? `/dashboard/nat-vps/${activeVps.id}?tab=logs` : "/dashboard/nat-vps",
             icon: ListTodo,
             tone: masdikaIconTone,
           },
@@ -480,33 +502,60 @@ export default function NatVpsDashboardPage() {
         ];
 
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Resource Overview */}
-            <div className={cn(cardClass, "lg:col-span-8 p-5 space-y-4")}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
-                  Resource Overview
-                </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Resource Overview (Per Selected VM) */}
+            <div className={cn(cardClass, "lg:col-span-8 p-5 flex flex-col justify-between gap-4")}>
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    Resource Overview
+                  </h2>
+                  {services.length > 1 ? (
+                    <select
+                      aria-label="Select NAT VPS for resource overview"
+                      value={activeVps?.id || ""}
+                      onChange={(e) => setSelectedOverviewVpsId(Number(e.target.value))}
+                      className={cn(
+                        "text-xs font-semibold px-2.5 py-1 rounded-lg border outline-none cursor-pointer transition-colors",
+                        isDark
+                          ? "bg-[#141418] border-white/[0.1] text-cyan-400 hover:border-cyan-500/40"
+                          : "bg-slate-50 border-slate-200 text-cyan-700 hover:border-cyan-400"
+                      )}
+                    >
+                      {services.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} (#{s.id} · {s.status})
+                        </option>
+                      ))}
+                    </select>
+                  ) : activeVps ? (
+                    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-700")}>
+                      <span className={cn("w-1.5 h-1.5 rounded-full", activeVps.status === "RUNNING" ? "bg-emerald-400" : "bg-zinc-400")} />
+                      {activeVps.name} (#{activeVps.id})
+                    </span>
+                  ) : null}
+                </div>
                 <span className={cn("text-[11px] font-semibold px-2.5 py-1 rounded-lg border", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-400" : "bg-slate-50 border-slate-200 text-slate-600")}>
                   Last 14 Days
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
                 {/* Bandwidth Area Chart */}
-                <div className="md:col-span-7 space-y-2">
+                <div className={cn("md:col-span-7 rounded-xl border p-3.5 flex flex-col justify-between gap-2", isDark ? "bg-white/[0.015] border-white/[0.06]" : "bg-slate-50/60 border-slate-200/80")}>
                   <div className="flex items-center justify-between text-xs">
                     <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
                       <span className="w-2 h-2 rounded-full bg-cyan-400" />
                       Bandwidth Usage
                     </span>
                     <span className={cn("font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
-                      {bwDisplay.val} {bwDisplay.unit} <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-500")}>/ Unmetered</span>
+                      {vmBwDisplay.val} {vmBwDisplay.unit}{" "}
+                      <span className={cn("font-normal", isDark ? "text-zinc-500" : "text-slate-500")}>/ Unmetered</span>
                     </span>
                   </div>
                   <div className="h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={overview.bandwidthSeries} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                      <AreaChart data={vmOverview.bandwidthSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                         <defs>
                           <linearGradient id="natVpsBwGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor={isDark ? "#22d3ee" : "#0891b2"} stopOpacity={0.32} />
@@ -514,9 +563,9 @@ export default function NatVpsDashboardPage() {
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.08)"} vertical={false} />
-                        <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }} tickLine={false} axisLine={false} minTickGap={20} />
+                        <XAxis dataKey="label" tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }} tickLine={false} axisLine={false} minTickGap={22} />
                         <YAxis
-                          width={64}
+                          width={52}
                           tick={{ fontSize: 10, fill: isDark ? "#a1a1aa" : "#475569" }}
                           tickLine={false}
                           axisLine={false}
@@ -548,74 +597,101 @@ export default function NatVpsDashboardPage() {
                   </div>
                 </div>
 
-                {/* Resource Allocation Bars */}
-                <div className="md:col-span-5 space-y-3.5">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                {/* 2x2 Per-VM Resource Allocation Cards */}
+                <div className="md:col-span-5 grid grid-cols-2 gap-3">
+                  {/* vCPU */}
+                  <div className={cn("rounded-xl border p-3.5 flex flex-col justify-between gap-2.5", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/70 border-slate-200/80")}>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        <Cpu className="w-3.5 h-3.5 text-cyan-400" />
                         vCPU
                       </span>
-                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        {overview.totalCpuShares} cores
+                      <span className={cn("text-[10px] font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        {cpuPct}%
                       </span>
                     </div>
-                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, cpuPct)}%` }} />
-                    </div>
-                    <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                      {cpuPct}% average load
+                    <div>
+                      <div className={cn("text-sm font-extrabold font-mono", isDark ? "text-white" : "text-slate-900")}>
+                        {vmOverview.totalCpuShares} cores
+                      </div>
+                      <div className={cn("h-1.5 rounded-full overflow-hidden mt-2", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                        <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, cpuPct)}%` }} />
+                      </div>
+                      <div className={cn("text-[10px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        {cpuPct}% live load
+                      </div>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                  {/* Memory */}
+                  <div className={cn("rounded-xl border p-3.5 flex flex-col justify-between gap-2.5", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/70 border-slate-200/80")}>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        <Activity className="w-3.5 h-3.5 text-cyan-400" />
                         Memory
                       </span>
-                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        {totalRamGb}
+                      <span className={cn("text-[10px] font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        {usedRamPct}%
                       </span>
                     </div>
-                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, usedRamPct)}%` }} />
-                    </div>
-                    <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                      {overview.usedMemoryMb} MB / {overview.totalMemoryMb} MB used
+                    <div>
+                      <div className={cn("text-sm font-extrabold font-mono", isDark ? "text-white" : "text-slate-900")}>
+                        {totalRamGb}
+                      </div>
+                      <div className={cn("h-1.5 rounded-full overflow-hidden mt-2", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                        <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, usedRamPct)}%` }} />
+                      </div>
+                      <div className={cn("text-[10px] mt-1.5 truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        {vmOverview.usedMemoryMb} / {vmOverview.totalMemoryMb} MB
+                      </div>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                  {/* Storage */}
+                  <div className={cn("rounded-xl border p-3.5 flex flex-col justify-between gap-2.5", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/70 border-slate-200/80")}>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
                         Storage
                       </span>
-                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        {overview.totalStorageGb} GB
+                      <span className={cn("text-[10px] font-mono font-bold", isDark ? "text-cyan-400" : "text-cyan-700")}>
+                        {usedStoragePct}%
                       </span>
                     </div>
-                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, usedStoragePct)}%` }} />
-                    </div>
-                    <div className={cn("text-[10px]", isDark ? "text-zinc-500" : "text-slate-500")}>
-                      {overview.usedStorageGb} GB / {overview.totalStorageGb} GB XFS quota
+                    <div>
+                      <div className={cn("text-sm font-extrabold font-mono", isDark ? "text-white" : "text-slate-900")}>
+                        {vmOverview.totalStorageGb} GB
+                      </div>
+                      <div className={cn("h-1.5 rounded-full overflow-hidden mt-2", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                        <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${Math.max(4, usedStoragePct)}%` }} />
+                      </div>
+                      <div className={cn("text-[10px] mt-1.5 truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        {vmOverview.usedStorageGb} / {vmOverview.totalStorageGb} GB XFS
+                      </div>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={cn("inline-flex items-center gap-1.5 font-semibold", isDark ? "text-zinc-300" : "text-slate-700")}>
-                        <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                        Bandwidth
+                  {/* Uplink */}
+                  <div className={cn("rounded-xl border p-3.5 flex flex-col justify-between gap-2.5", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50/70 border-slate-200/80")}>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold", isDark ? "text-zinc-400" : "text-slate-600")}>
+                        <Gauge className="w-3.5 h-3.5 text-cyan-400" />
+                        Uplink
                       </span>
-                      <span className={cn("font-mono font-bold", isDark ? "text-white" : "text-slate-900")}>
-                        {bwDisplay.val} {bwDisplay.unit} / ∞
+                      <span className={cn("text-[10px] font-mono font-bold", isDark ? "text-emerald-400" : "text-emerald-700")}>
+                        {activeVps?.status === "RUNNING" ? "LIVE" : "IDLE"}
                       </span>
                     </div>
-                    <div className={cn("h-1.5 rounded-full overflow-hidden", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
-                      <div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: overview.totalBandwidthBytes > 0 ? "35%" : "6%" }} />
+                    <div>
+                      <div className={cn("text-sm font-extrabold font-mono", isDark ? "text-white" : "text-slate-900")}>
+                        {activeVps?.bandwidthMbps || 100} Mbps
+                      </div>
+                      <div className={cn("h-1.5 rounded-full overflow-hidden mt-2", isDark ? "bg-white/[0.06]" : "bg-slate-200")}>
+                        <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: activeVps?.status === "RUNNING" ? "100%" : "0%" }} />
+                      </div>
+                      <div className={cn("text-[10px] mt-1.5 truncate", isDark ? "text-zinc-500" : "text-slate-500")}>
+                        Unmetered traffic
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -624,18 +700,19 @@ export default function NatVpsDashboardPage() {
 
             {/* Quick Actions */}
             <div className={cn(cardClass, "lg:col-span-4 p-5 flex flex-col justify-between gap-4")}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className={cn("text-sm font-bold", isDark ? "text-white" : "text-slate-900")}>
                   Quick Actions
                 </h2>
-                {primaryVps && (
-                  <span className={cn("text-[11px] font-mono truncate max-w-[130px]", isDark ? "text-zinc-500" : "text-slate-400")}>
-                    {primaryVps.name}
+                {activeVps && (
+                  <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md border truncate max-w-[145px]", isDark ? "bg-white/[0.03] border-white/[0.08] text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+                    <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", activeVps.status === "RUNNING" ? "bg-emerald-400" : "bg-zinc-400")} />
+                    {activeVps.name}
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-3 my-auto">
+              <div className="grid grid-cols-3 gap-2.5 flex-1">
                 {quickActions.map((qa) => {
                   const Icon = qa.icon;
                   return (
@@ -644,7 +721,9 @@ export default function NatVpsDashboardPage() {
                       href={qa.href}
                       className={cn(
                         "p-3 rounded-xl border flex flex-col items-center justify-center gap-2 text-center transition-all hover:scale-[1.02]",
-                        isDark ? "bg-white/[0.02] border-white/[0.06] hover:border-white/[0.15]" : "bg-slate-50/70 border-slate-200/80 hover:border-slate-300"
+                        isDark
+                          ? "bg-white/[0.02] border-white/[0.06] hover:border-cyan-500/35 hover:bg-cyan-500/[0.04]"
+                          : "bg-slate-50/70 border-slate-200/80 hover:border-cyan-400 hover:bg-cyan-50/50"
                       )}
                     >
                       <div className={cn("w-9 h-9 rounded-xl border flex items-center justify-center", qa.tone)}>
@@ -1179,8 +1258,8 @@ export default function NatVpsDashboardPage() {
                 No recent container activity yet.
               </div>
             ) : (
-              <div className="space-y-3">
-                {recentActivity.slice(0, 6).map((act) => {
+              <div className="space-y-2.5">
+                {recentActivity.slice(0, 4).map((act) => {
                   const isFailed = act.status === "FAILED";
                   const dateLabel = new Date(act.createdAt).toLocaleDateString("en-US", {
                     month: "short",

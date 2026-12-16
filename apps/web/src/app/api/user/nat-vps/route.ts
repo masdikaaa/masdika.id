@@ -197,6 +197,51 @@ export async function GET() {
         .toFixed(1)
     );
 
+    const overviewById: Record<
+      number,
+      {
+        totalBandwidthBytes: number;
+        totalBandwidthGb: number;
+        bandwidthSeries: Array<{ label: string; gb: number; mb: number }>;
+        totalCpuShares: number;
+        avgCpuPercent: number;
+        totalMemoryMb: number;
+        usedMemoryMb: number;
+        totalStorageGb: number;
+        usedStorageGb: number;
+      }
+    > = {};
+
+    for (const s of safeServices) {
+      const vmSeries: Array<{ label: string; gb: number; mb: number }> = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+        const dayKey = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const bytes = maxBytesByVpsDay.get(`${s.id}:${dayKey}`) || 0;
+        vmSeries.push({
+          label,
+          gb: Number((bytes / (1024 * 1024 * 1024)).toFixed(4)),
+          mb: Number((bytes / (1024 * 1024)).toFixed(2)),
+        });
+      }
+      const vmBwBytes = peakBytesByVps.get(s.id) || 0;
+      const latest = latestByVps.get(s.id);
+      const isRunning = s.status === 'RUNNING';
+      const vmStorageGb = Number(s.storageGb || 0);
+      overviewById[s.id] = {
+        totalBandwidthBytes: vmBwBytes,
+        totalBandwidthGb: Number((vmBwBytes / (1024 * 1024 * 1024)).toFixed(2)),
+        bandwidthSeries: vmSeries,
+        totalCpuShares: Number(s.cpuShares || 0),
+        avgCpuPercent: isRunning ? Number(Number(latest?.cpuPercent || 0).toFixed(1)) : 0,
+        totalMemoryMb: Number(s.memoryMb || 0),
+        usedMemoryMb: isRunning ? Number(latest?.memoryUsedMb || 0) : 0,
+        totalStorageGb: vmStorageGb,
+        usedStorageGb: Number(((vmStorageGb * Number(latest?.diskPercent || 0)) / 100).toFixed(1)),
+      };
+    }
+
     return NextResponse.json({
       success: true,
       data: {
@@ -219,6 +264,7 @@ export async function GET() {
           totalStorageGb,
           usedStorageGb,
         },
+        overviewById,
         recentActivity: recentLogs.map((log) => ({
           id: log.id,
           natVpsId: log.natVpsId,
