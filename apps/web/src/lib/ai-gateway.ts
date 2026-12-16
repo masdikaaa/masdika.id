@@ -8,6 +8,7 @@ import { redis } from './redis';
 import { sendAiInsufficientBalanceEmail, sendAiBalanceTopupEmail, sendAdminNewOrderEmail } from './email';
 import { circuitBreakerRegistry } from './circuit-breaker';
 import { emitAiUsageEvent } from './realtime-events';
+import { checkBudgetGuardForAction } from './cost-explorer';
 
 // Enterprise Circuit Breaker for Upstream AI Provider (protects our gateway during upstream outages)
 export const aiUpstreamCircuitBreaker = circuitBreakerRegistry.getOrCreate('ai_upstream_provider', {
@@ -1129,6 +1130,19 @@ export async function authenticateAiGatewayKey(
         'Insufficient balance. Top up your AI balance to continue.',
         'insufficient_balance',
         402,
+        requestId,
+        format
+      ),
+    };
+  }
+
+  const budgetCheck = await checkBudgetGuardForAction(keyRecord.user.id, 'ai_gateway');
+  if (!budgetCheck.allowed) {
+    return {
+      error: aiGatewayError(
+        budgetCheck.reason || 'Monthly AI Gateway Budget Guard limit exceeded.',
+        'budget_guard_exceeded',
+        429,
         requestId,
         format
       ),

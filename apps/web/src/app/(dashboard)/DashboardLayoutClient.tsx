@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Key, Settings, LogOut, Bell, Menu, LayoutDashboard, BarChart3, Database, Receipt, HardDrive, Server, Layers, MessageSquare, Wallet, Ticket, Network, Terminal, UploadCloud, MapPin, Flame, Activity, Gift, Clock, Code2, Sun, Moon, ShieldAlert, ShieldCheck, Users, Loader2, Plus, ChevronDown, Search, Rocket, Boxes, AppWindow, Sparkles, Bot, Globe, Mail, Smartphone } from "lucide-react";
+import { Key, Settings, LogOut, Bell, Menu, LayoutDashboard, BarChart3, TrendingUp, Database, Receipt, HardDrive, Server, Layers, MessageSquare, Wallet, Ticket, Network, Terminal, UploadCloud, MapPin, Flame, Activity, Gift, Clock, Code2, Sun, Moon, ShieldAlert, ShieldCheck, Users, Loader2, Plus, ChevronDown, Search, Rocket, Boxes, AppWindow, Sparkles, Bot, Globe, Mail, Smartphone } from "lucide-react";
 import { SiKubernetes, SiCloudflare } from "react-icons/si";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -110,6 +110,7 @@ const SIDEBAR_LINKS = [
   { name: "Affiliate Program", href: "/dashboard/affiliate", icon: Gift, color: "text-cyan-400", group: "Affiliate" },
   { name: "Promo & Rewards", href: "/dashboard/promos", icon: Ticket, color: "text-cyan-400", group: "Promotions" },
   { name: "Billing & Invoices", href: "/dashboard/billing", icon: Receipt, color: "text-cyan-400", group: "Billing & Account" },
+  { name: "Cost Explorer", href: "/dashboard/cost-explorer", icon: TrendingUp, color: "text-cyan-400", group: "Billing & Account", badge: "New" },
   { name: "Team & IAM", href: "/dashboard/team", icon: ShieldCheck, color: "text-cyan-400", group: "Billing & Account", badge: "New" },
   { name: "Settings", href: "/dashboard/settings", icon: Settings, color: "text-zinc-400", group: "Billing & Account" },
 ];

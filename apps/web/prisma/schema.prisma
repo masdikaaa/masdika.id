@@ -87,6 +87,7 @@ model User {
   emailMailboxes        EmailMailbox[]
   emailDeliveryLogs     EmailDeliveryLog[]
   passkeys              Passkey[]
+  budgetGuards          BudgetGuard[]
 
   @@index([createdAt])
 }
@@ -2016,6 +2017,25 @@ model WorkspaceAuditLog {
 
   @@index([ownerUserId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+model BudgetGuard {
+  id                Int       @id @default(autoincrement())
+  userId            Int
+  serviceCategory   String
+  monthlyLimitRp    Int
+  alertThresholdPct Int       @default(80)
+  enforceHardStop   Boolean   @default(false)
+  isEnabled         Boolean   @default(true)
+  lastAlertSentAt   DateTime?
+  lastAlertPct      Int?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, serviceCategory])
+  @@index([userId])
+  @@index([isEnabled])
 }
 
 

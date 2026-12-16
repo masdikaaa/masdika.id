@@ -413,6 +413,7 @@ export function resolveIamRequirement(pathname: string, method: string): IamRout
 
   if (
     pathname.startsWith('/api/user/billing') ||
+    pathname.startsWith('/api/user/cost-explorer') ||
     pathname.startsWith('/api/user/topup') ||
     pathname.startsWith('/api/user/checkout') ||
     pathname.startsWith('/api/user/vouchers')
