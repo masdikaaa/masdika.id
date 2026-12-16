@@ -32,6 +32,8 @@ import { toast } from 'sonner';
 import { useTheme } from '@/components/ThemeProvider';
 import { formatRupiah } from '@/lib/billing';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { Select } from '@/components/ui/Select';
+import { AdminCheckbox } from '@/components/ui/AdminCheckbox';
 import type {
   BudgetGuardStatusItem,
   BudgetScopeCategory,
@@ -726,22 +728,12 @@ export default function CostExplorerPage() {
 
             <form onSubmit={handleSaveBudget} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold">Service Scope</label>
-                <select
+                <label className="mb-1.5 block text-xs font-semibold">Service Scope</label>
+                <Select
                   value={formCategory}
-                  onChange={(e) => setFormCategory(e.target.value as BudgetScopeCategory)}
-                  className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${
-                    isDark
-                      ? 'border-slate-700 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-900'
-                  }`}
-                >
-                  {SERVICE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setFormCategory(val as BudgetScopeCategory)}
+                  options={SERVICE_OPTIONS}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -779,13 +771,17 @@ export default function CostExplorerPage() {
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-700/40 p-3 text-xs">
-                <input
-                  type="checkbox"
-                  checked={formHardStop}
-                  onChange={(e) => setFormHardStop(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-600 text-cyan-500"
-                />
+              <div
+                onClick={() => setFormHardStop((v) => !v)}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition ${
+                  isDark
+                    ? 'border-white/10 bg-white/[0.02] hover:border-cyan-500/30'
+                    : 'border-slate-200 bg-slate-50/70 hover:border-cyan-300'
+                }`}
+              >
+                <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
+                  <AdminCheckbox checked={formHardStop} onChange={setFormHardStop} />
+                </div>
                 <span>
                   <strong className="block text-sm">
                     Enforce Hard Stop ({SERVICE_OPTIONS.find((o) => o.value === formCategory)?.label || formCategory})
@@ -796,17 +792,13 @@ export default function CostExplorerPage() {
                       ? 'Automatically block new orders & chargeable AI Gateway requests across your account when total monthly spend reaches 100% of this limit.'
                       : `Automatically block new ${SERVICE_OPTIONS.find((o) => o.value === formCategory)?.label || formCategory} deployments & chargeable usage when monthly spend reaches 100% of this limit.`}
                 </span>
-              </label>
+              </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={formEnabled}
-                  onChange={(e) => setFormEnabled(e.target.checked)}
-                  className="rounded border-slate-600 text-cyan-500"
-                />
-                <span>Rule enabled</span>
-              </label>
+              <AdminCheckbox
+                checked={formEnabled}
+                onChange={setFormEnabled}
+                label={<span className="text-xs font-medium">Rule enabled</span>}
+              />
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
