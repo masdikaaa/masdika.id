@@ -542,9 +542,9 @@ export default function NatVpsDashboardPage() {
                       }}
                       options={services.map((s) => ({
                         value: s.id,
-                        label: `${s.name} (#${s.id} · ${s.status})`,
+                        label: `${s.name} · ${s.status}`,
                       }))}
-                      className="min-w-[210px] [&_button]:!py-1.5 [&_button]:!px-3 [&_button]:!text-xs [&_button]:!rounded-lg"
+                      className="min-w-[170px] [&_button]:!py-1.5 [&_button]:!px-3 [&_button]:!text-xs [&_button]:!rounded-lg"
                     />
                   )}
                 </div>
