@@ -2600,46 +2600,68 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 {/* Sidebar */}
                 <div className={cn("border rounded-2xl p-2 shadow-2xs h-fit flex flex-col gap-1", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
                   {[
-                    { id: "hostname", label: "Change Hostname" },
-                    { id: "password", label: "Change Password" },
-                    { id: "ssh", label: "SSH Keys" },
-                    { id: "danger", label: "Delete Instance" }
-                  ].map(item => (
-                    <button
-                      key={item.id}
-                      onClick={() => setSettingsMenu(item.id)}
-                      className={cn(
-                        "px-3.5 py-2 text-xs sm:text-xs rounded-xl text-left transition-colors cursor-pointer",
-                        settingsMenu === item.id
-                          ? (isDark ? "bg-white/10 text-white font-bold" : "bg-cyan-50 text-cyan-900 font-bold border border-cyan-200 shadow-2xs")
-                          : (isDark ? "text-zinc-400 hover:bg-white/[0.04] hover:text-white font-medium" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium")
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                    { id: "hostname", label: "Change Hostname", icon: Globe },
+                    { id: "password", label: "Change Password", icon: Lock },
+                    { id: "ssh", label: "SSH Keys", icon: Terminal },
+                    { id: "danger", label: "Delete Instance", icon: Trash2 }
+                  ].map(item => {
+                    const isActive = settingsMenu === item.id;
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSettingsMenu(item.id)}
+                        className={cn(
+                          "relative px-3.5 py-2.5 text-xs rounded-xl text-left transition-colors flex items-center gap-2.5 group cursor-pointer",
+                          isActive
+                            ? "text-slate-950 font-semibold"
+                            : (isDark ? "text-zinc-400 hover:bg-white/5 hover:text-white font-medium" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium")
+                        )}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="vps-settings-subtab-active-pill"
+                            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                            className="absolute inset-0 rounded-xl bg-cyan-400 shadow-2xs pointer-events-none"
+                          />
+                        )}
+                        <Icon className={cn(
+                          "relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:scale-105",
+                          isActive
+                            ? "text-slate-950"
+                            : item.id === "danger"
+                              ? "text-rose-400/80 group-hover:text-rose-400"
+                              : (isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-600 group-hover:text-cyan-700")
+                        )} />
+                        <span className="relative z-10 truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Content Area */}
                 <div className={cn("md:col-span-3 border rounded-2xl p-6 shadow-2xs", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>
 
                   {settingsMenu === "hostname" && (
-                    <div className="space-y-6 max-w-md">
-                      <h3 className={cn("font-bold text-lg", isDark ? "text-white" : "text-slate-950")}>Change Hostname</h3>
-                      <p className={cn("text-xs sm:text-sm font-medium", isDark ? "text-zinc-400" : "text-slate-600")}>Current Hostname: <span className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>{vps.hostname}</span></p>
-                      <form onSubmit={handleSettingsSubmit} className="space-y-4">
-                        <div className="space-y-2">
-                          <label className={cn("text-xs sm:text-sm font-bold", isDark ? "text-zinc-400" : "text-slate-900")}>New Host Name</label>
+                    <div className="space-y-5 max-w-lg">
+                      <div>
+                        <h3 className={cn("font-bold text-lg", isDark ? "text-white" : "text-slate-950")}>Change Hostname</h3>
+                        <p className={cn("text-xs sm:text-sm font-medium mt-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>Current Hostname: <span className={cn("font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>{vps.hostname}</span></p>
+                      </div>
+                      <form onSubmit={handleSettingsSubmit} className="space-y-5">
+                        <div>
+                          <label className={cn("block text-xs sm:text-sm font-semibold mb-2", isDark ? "text-zinc-300" : "text-slate-800")}>New Host Name</label>
                           <input
                             type="text"
                             value={hostnameInput}
                             onChange={(e) => setHostnameInput(e.target.value)}
                             placeholder="new-hostname.example.com"
                             className={cn(
-                              "w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:ring-1 transition-all text-xs sm:text-xs font-medium",
+                              "w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-1 transition-all",
                               isDark
-                                ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500 focus:ring-cyan-500/50"
-                                : "bg-slate-50/80 border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20"
+                                ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500 focus:ring-cyan-500/40"
+                                : "bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20"
                             )}
                             required
                           />
@@ -2647,7 +2669,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <button
                           type="submit"
                           disabled={actionLoading || isSavingSettings}
-                          className="w-full sm:w-auto px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-xs cursor-pointer"
+                          className="w-full sm:w-auto px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-sm cursor-pointer"
                         >
                           {isSavingSettings ? "Saving..." : "Change Hostname"}
                         </button>
@@ -2656,7 +2678,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                   )}
 
                   {settingsMenu === "password" && (
-                    <div className="space-y-6 max-w-md">
+                    <div className="space-y-5 max-w-lg">
                       <h3 className={cn("font-bold text-lg", isDark ? "text-white" : "text-slate-950")}>Change Root Password</h3>
                       <div className={cn("p-3.5 rounded-xl border flex items-start gap-2.5 text-xs transition-all shadow-2xs", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-200" : "bg-cyan-50 border-cyan-300 text-slate-800 font-medium")}>
                         <Info className={cn("w-4 h-4 shrink-0 mt-0.5", isDark ? "text-cyan-400" : "text-cyan-700")} />
@@ -2664,52 +2686,52 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                           <strong className={cn("mr-1 font-bold", isDark ? "text-cyan-400" : "text-cyan-950")}>Note:</strong> Requires a VPS restart to apply via Cloud-Init.
                         </p>
                       </div>
-                      <form onSubmit={handleSettingsSubmit} className="space-y-4">
-                        <div className="space-y-2">
-                          <label className={cn("text-xs sm:text-sm font-bold", isDark ? "text-zinc-400" : "text-slate-900")}>New Password</label>
+                      <form onSubmit={handleSettingsSubmit} className="space-y-5">
+                        <div>
+                          <label className={cn("block text-xs sm:text-sm font-semibold mb-2", isDark ? "text-zinc-300" : "text-slate-800")}>New Password</label>
                           <input
                             type="password"
                             value={passwordInput}
                             onChange={(e) => setPasswordInput(e.target.value)}
                             placeholder="••••••••••••"
                             className={cn(
-                              "w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:ring-1 transition-all text-xs sm:text-xs font-medium",
+                              "w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-1 transition-all",
                               isDark
-                                ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500 focus:ring-cyan-500/50"
-                                : "bg-slate-50/80 border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20"
+                                ? "bg-[#111115] border-white/[0.08] text-white placeholder:text-zinc-500 focus:border-cyan-500 focus:ring-cyan-500/40"
+                                : "bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500/20"
                             )}
                             required
                             minLength={8}
                           />
                         </div>
-                        <div className="space-y-2">
-                          <label className={cn("text-xs sm:text-sm font-bold", isDark ? "text-zinc-400" : "text-slate-900")}>Retype New Password</label>
+                        <div>
+                          <label className={cn("block text-xs sm:text-sm font-semibold mb-2", isDark ? "text-zinc-300" : "text-slate-800")}>Retype New Password</label>
                           <input
                             type="password"
                             value={passwordConfirmInput}
                             onChange={(e) => setPasswordConfirmInput(e.target.value)}
                             placeholder="••••••••••••"
                             className={cn(
-                              "w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:ring-1 transition-all text-xs sm:text-xs font-medium",
-                              isDark ? "bg-[#0a0a0c] text-white" : "bg-slate-50/80 text-slate-900",
+                              "w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-1 transition-all",
+                              isDark ? "bg-[#111115] text-white" : "bg-white text-slate-900",
                               passwordConfirmInput && passwordInput !== passwordConfirmInput
                                 ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                                : isDark ? "border-white/[0.08] focus:border-cyan-500 focus:ring-cyan-500/50" : "border-slate-200/90 focus:border-cyan-500 focus:ring-cyan-500/20"
+                                : isDark ? "border-white/[0.08] focus:border-cyan-500 focus:ring-cyan-500/40" : "border-slate-200/90 focus:border-cyan-500 focus:ring-cyan-500/20"
                             )}
                             required
                             minLength={8}
                           />
                           {passwordConfirmInput && passwordInput !== passwordConfirmInput && (
-                            <p className="text-red-500 text-xs mt-1 font-bold">Passwords do not match</p>
+                            <p className="text-red-500 text-xs mt-1.5 font-bold">Passwords do not match</p>
                           )}
                           {passwordInput && passwordInput.length < 8 && (
-                            <p className="text-red-500 text-xs mt-1 font-bold">Password must be at least 8 characters</p>
+                            <p className="text-red-500 text-xs mt-1.5 font-bold">Password must be at least 8 characters</p>
                           )}
                         </div>
                         <button
                           type="submit"
                           disabled={actionLoading || isSavingSettings || passwordInput.length < 8 || passwordInput !== passwordConfirmInput}
-                          className="w-full sm:w-auto px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-xs cursor-pointer"
+                          className="w-full sm:w-auto px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-sm cursor-pointer"
                         >
                           {isSavingSettings ? "Saving..." : "Change Password"}
                         </button>
