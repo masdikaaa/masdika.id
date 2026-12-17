@@ -2480,9 +2480,6 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
-                  Used for SSH (Port 22) & Web Console access. 1-Click App web passwords are automatically generated.
-                </p>
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
