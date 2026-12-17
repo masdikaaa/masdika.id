@@ -235,7 +235,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
             margin={{
               top: 8,
               right: 8,
-              left: 0,
+              left: 12,
               bottom: 0,
             }}
           >
@@ -278,7 +278,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
               axisLine={false}
               tickMargin={6}
               tickFormatter={(value) => formatTokenNumber(value)}
-              width={54}
+              width={64}
             />
             <Tooltip
               content={({ active, payload, label }) => {
