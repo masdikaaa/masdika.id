@@ -56,6 +56,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
+    if (!server.addonDiskStorages || server.addonDiskStoragesEnabled === false) {
+      return NextResponse.json({ error: "Add-on disk storage is currently disabled by administrator." }, { status: 503 });
+    }
 
     const targetStorage = vps.storageId;
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);

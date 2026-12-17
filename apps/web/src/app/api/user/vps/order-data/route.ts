@@ -134,6 +134,7 @@ export async function GET(req: Request) {
       bandwidthOptions,
       vpsEnabled,
       cluster,
+      activeServer,
     ] = await Promise.all([
       prisma.vpsTemplate.findMany({
         where: { isActive: true },
@@ -168,6 +169,19 @@ export async function GET(req: Request) {
             include: { nodes: true },
           })
         : Promise.resolve(null),
+      prisma.proxmoxServer.findFirst({
+        where: { isActive: true },
+        select: {
+          backupStorage: true,
+          backupStorageEnabled: true,
+          mainDiskStorage: true,
+          mainDiskStorageEnabled: true,
+          mainDiskStorageSsd: true,
+          mainDiskStorageSsdEnabled: true,
+          addonDiskStorages: true,
+          addonDiskStoragesEnabled: true,
+        },
+      }),
     ]);
 
     const pricingMap: Record<string, number> = {};
@@ -181,6 +195,13 @@ export async function GET(req: Request) {
     const forcedBillingMode: string | null =
       cluster && cluster.nodes.length > 0 ? "PAYG" : null;
 
+    const storageAvailability = {
+      backupStorageEnabled: Boolean(activeServer?.backupStorage && activeServer.backupStorageEnabled !== false),
+      hddStorageEnabled: Boolean(activeServer?.mainDiskStorage && activeServer.mainDiskStorageEnabled !== false),
+      ssdStorageEnabled: Boolean(activeServer?.mainDiskStorageSsd && activeServer.mainDiskStorageSsdEnabled !== false),
+      addonStorageEnabled: Boolean(activeServer?.addonDiskStorages && activeServer.addonDiskStoragesEnabled !== false),
+    };
+
     return NextResponse.json({
       templates,
       plans,
@@ -191,6 +212,7 @@ export async function GET(req: Request) {
       maxSpecs,
       forcedBillingMode,
       vpsEnabled,
+      storageAvailability,
       reservedIps: unattachedReservedIps,
       vpcs: userVpcs,
       apps: VPS_APPS

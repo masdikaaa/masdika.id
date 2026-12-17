@@ -26,6 +26,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Backup Addon is not enabled for this VPS" }, { status: 403 });
     }
 
+    const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
+    if (!server || !server.backupStorage || server.backupStorageEnabled === false) {
+      return NextResponse.json({ error: "Backup service is currently disabled by administrator." }, { status: 503 });
+    }
+
     await prisma.vpsService.update({
       where: { id: parseInt(id) },
       data: { backupSchedule: schedule }

@@ -15,8 +15,8 @@ async function getBackupContext(userId: number, rawId: string) {
   if (vpsRes.error) return { error: vpsRes.error };
 
   const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
-  if (!server || !server.backupStorage) {
-    return { error: vpsApiError("Backup storage is not configured", 503) };
+  if (!server || !server.backupStorage || server.backupStorageEnabled === false) {
+    return { error: vpsApiError("Backup service is currently disabled by administrator", 503) };
   }
 
   const secret = decryptDeterministic(server.tokenSecret) || server.tokenSecret;

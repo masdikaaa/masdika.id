@@ -47,7 +47,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
     
     const backupStorage = server.backupStorage;
-    if (!backupStorage) return NextResponse.json({ error: "Backup storage is not configured." }, { status: 500 });
+    if (!backupStorage || server.backupStorageEnabled === false) {
+      return NextResponse.json({ error: "Backup service is currently disabled by administrator." }, { status: 503 });
+    }
     if (volumeStorage !== backupStorage) {
       return NextResponse.json({ error: "Invalid backup storage pool" }, { status: 403 });
     }

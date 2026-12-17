@@ -208,6 +208,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
   const [addonSize, setAddonSize] = useState(20);
   const [isAddingDisk, setIsAddingDisk] = useState(false);
   const [allowedAddonStorages, setAllowedAddonStorages] = useState<string[]>([]);
+  const [backupStorageEnabled, setBackupStorageEnabled] = useState(true);
   const [addonDisks, setAddonDisks] = useState<any[]>([]);
   const [deleteDiskSlot, setDeleteDiskSlot] = useState<string | null>(null);
   const [isDeletingDisk, setIsDeletingDisk] = useState(false);
@@ -345,6 +346,12 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
       if (res.ok) {
         setVps(data.vps);
         setStatus(data.liveStatus);
+        if (typeof data.backupStorageEnabled === "boolean") {
+          setBackupStorageEnabled(data.backupStorageEnabled);
+          if (!data.backupStorageEnabled && activeTab === "backups") {
+            setActiveTab("overview");
+          }
+        }
         if (data.allowedAddonStorages) {
           setAllowedAddonStorages(data.allowedAddonStorages);
           if (!addonStorage && data.allowedAddonStorages.length > 0) {
@@ -1702,7 +1709,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
               { id: "backups", label: "Backups", icon: ShieldCheck },
               { id: "snapshots", label: "Snapshots", icon: Copy },
               { id: "tasks", label: "Tasks And Logs", icon: Terminal }
-            ].map(tab => (
+            ].filter(tab => tab.id !== "backups" || backupStorageEnabled).map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
@@ -4046,7 +4053,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
             )}
 
             {/* BACKUPS TAB */}
-            {activeTab === "backups" && (
+            {activeTab === "backups" && backupStorageEnabled && (
               <div className="animate-in fade-in duration-500 space-y-6">
                 {/* Backup Quota Widget */}
                 <div className={cn("border rounded-2xl p-6 relative overflow-hidden", isDark ? "bg-[#09090b] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-2xs")}>

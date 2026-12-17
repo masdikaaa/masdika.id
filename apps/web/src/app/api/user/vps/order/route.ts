@@ -223,6 +223,12 @@ export async function POST(req: NextRequest) {
     diskType = normalizedDiskType;
 
     const defaultBridge = serverConfig.networkBridge || "vmbr0";
+    if (diskType === "HDD" && serverConfig.mainDiskStorageEnabled === false) {
+      return NextResponse.json({ error: "HDD storage is currently disabled by administrator." }, { status: 503 });
+    }
+    if (diskType === "SSD" && serverConfig.mainDiskStorageSsdEnabled === false) {
+      return NextResponse.json({ error: "SSD storage is currently disabled by administrator." }, { status: 503 });
+    }
     const defaultStorage = diskType === "SSD" && serverConfig.mainDiskStorageSsd ? serverConfig.mainDiskStorageSsd : serverConfig.mainDiskStorage;
 
     if (!defaultStorage) {
@@ -240,6 +246,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid backup size (must be an integer between 0 and 500 GB)." }, { status: 400 });
     }
     const safeBackup = parsedBackup;
+    if (safeBackup > 0 && (!serverConfig.backupStorage || serverConfig.backupStorageEnabled === false)) {
+      return NextResponse.json({ error: "Backup storage is currently disabled by administrator." }, { status: 503 });
+    }
     if (safeBackup > 0 && (!Number.isSafeInteger(pricing.backup) || pricing.backup <= 0)) {
       return NextResponse.json({ error: "Backup storage pricing is not configured." }, { status: 503 });
     }

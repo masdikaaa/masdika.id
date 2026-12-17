@@ -43,8 +43,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
-    if (!server || !server.backupStorage) {
-      return NextResponse.json({ error: "No active Proxmox backup storage configured" }, { status: 500 });
+    if (!server || !server.backupStorage || server.backupStorageEnabled === false) {
+      return NextResponse.json({ error: "Backup service is currently disabled by administrator." }, { status: 503 });
     }
 
     if (volumeStorage !== server.backupStorage) {

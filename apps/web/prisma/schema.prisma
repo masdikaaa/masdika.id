@@ -745,24 +745,28 @@ model TicketAttachment {
 }
 
 model ProxmoxServer {
-  id                  Int      @id @default(autoincrement())
-  name                String
-  host                String
-  tokenId             String
-  tokenSecret         String
-  backupStorage       String?
-  addonDiskStorages   String?
-  mainDiskStorage     String?
-  networkBridge       String?  @default("vmbr0")
-  isActive            Boolean  @default(true)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-  primaryDns          String?  @default("8.8.8.8")
-  secondaryDns        String?  @default("1.1.1.1")
-  mainDiskStorageSsd  String?
-  publicNetworkBridge String?  @default("vmbr1")
-  password            String?
-  username            String?
+  id                       Int      @id @default(autoincrement())
+  name                     String
+  host                     String
+  tokenId                  String
+  tokenSecret              String
+  backupStorage            String?
+  backupStorageEnabled     Boolean  @default(true)
+  addonDiskStorages        String?
+  addonDiskStoragesEnabled Boolean  @default(true)
+  mainDiskStorage          String?
+  mainDiskStorageEnabled   Boolean  @default(true)
+  networkBridge            String?  @default("vmbr0")
+  isActive                 Boolean  @default(true)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+  primaryDns               String?  @default("8.8.8.8")
+  secondaryDns             String?  @default("1.1.1.1")
+  mainDiskStorageSsd       String?
+  mainDiskStorageSsdEnabled Boolean @default(true)
+  publicNetworkBridge      String?  @default("vmbr1")
+  password                 String?
+  username                 String?
 }
 
 model IpPool {

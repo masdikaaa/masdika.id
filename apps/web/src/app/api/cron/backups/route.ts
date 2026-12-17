@@ -19,6 +19,9 @@ export async function GET(req: NextRequest) {
     if (!backupStorage) {
       return NextResponse.json({ error: "Backup storage is not configured" }, { status: 500 });
     }
+    if (server.backupStorageEnabled === false) {
+      return NextResponse.json({ success: true, skipped: true, reason: "Backup storage is disabled by administrator" });
+    }
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
 

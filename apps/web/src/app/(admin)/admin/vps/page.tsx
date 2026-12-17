@@ -1210,142 +1210,118 @@ export default function VpsManagementPage() {
                   <HardDrive className={cn("w-4 h-4", isDark ? "text-cyan-400" : "text-cyan-600")} /> Storage Configuration
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <label className={cn("block text-sm font-medium", isDark ? "text-zinc-300" : "text-slate-600")}>Backup Storage</label>
-                      <button type="button" onClick={fetchStorages} disabled={syncingStorages} className={cn("text-xs hover:text-cyan-300 flex items-center gap-1", isDark ? "text-cyan-400" : "text-cyan-600")}>
-                        <RefreshCw className={cn("w-3 h-3", syncingStorages && "animate-spin")} /> Sync Storages
-                      </button>
-                    </div>
-                    {availableStorages.length > 0 ? (
-                      <Select
-                        value={settings.backupStorage || ""}
-                        onChange={(val) => setSettings({ ...settings, backupStorage: val })}
-                        options={[
-                          { value: "", label: "Select backup storage..." },
-                          ...availableStorages.map(storage => ({
-                            value: storage.storage,
-                            label: `${storage.storage} (${storage.type}) - ${(storage.avail / 1024 / 1024 / 1024).toFixed(1)} GB free`
-                          }))
-                        ]}
-                        placeholder="Select backup storage..."
-                        className={cn("w-full rounded-2xl px-3.5 py-2 text-sm", isDark ? "border-white/[0.08] bg-[#0c0c0e]" : "border-slate-200 bg-white")}
-                      />
-                    ) : (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={settings.backupStorage || ""}
-                          onChange={(e) => setSettings({ ...settings, backupStorage: e.target.value })}
-                          placeholder="e.g., backup, pbs-backup"
-                          className={cn("w-full border rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400")}
-                        />
+                  {[
+                    {
+                      label: "Backup Storage",
+                      field: "backupStorage" as const,
+                      enabledField: "backupStorageEnabled" as const,
+                      emptyOption: "Select backup storage...",
+                      placeholder: "e.g., backup, pbs-backup",
+                      desc: "Storage destination for VPS automated backups. Disabling hides & blocks customer backup panel.",
+                    },
+                    {
+                      label: "Default Storage for VPS (HDD Disk)",
+                      field: "mainDiskStorage" as const,
+                      enabledField: "mainDiskStorageEnabled" as const,
+                      emptyOption: "Select main storage...",
+                      placeholder: "e.g., local-lvm, p-net",
+                      desc: "Default storage pool for HDD VPS orders. Disabling prevents new HDD VPS orders.",
+                    },
+                    {
+                      label: "Default Storage for VPS (SSD Disk)",
+                      field: "mainDiskStorageSsd" as const,
+                      enabledField: "mainDiskStorageSsdEnabled" as const,
+                      emptyOption: "Select SSD storage...",
+                      placeholder: "e.g., local-lvm, ssd-pool",
+                      desc: "Storage pool used when a user selects SSD storage. Disabling prevents new SSD VPS orders.",
+                    },
+                    {
+                      label: "Allowed Storage for Add-on Disks",
+                      field: "addonDiskStorages" as const,
+                      enabledField: "addonDiskStoragesEnabled" as const,
+                      emptyOption: "Select add-on storage...",
+                      placeholder: "e.g., local-lvm, p-net",
+                      desc: "Storage pool for extra EBS-style add-on disks. Disabling prevents new add-on disk creation.",
+                    },
+                  ].map((item) => {
+                    const isStorageEnabled = settings[item.enabledField] !== false;
+                    return (
+                      <div
+                        key={item.field}
+                        className={cn(
+                          "rounded-2xl p-3.5 border transition-colors",
+                          isStorageEnabled
+                            ? (isDark ? "border-white/[0.06] bg-white/[0.01]" : "border-slate-200/80 bg-white/60")
+                            : (isDark ? "border-amber-500/20 bg-amber-500/[0.03]" : "border-amber-300/70 bg-amber-50/50")
+                        )}
+                      >
+                        <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                          <div className="flex items-center gap-2">
+                            <label className={cn("block text-sm font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>
+                              {item.label}
+                            </label>
+                            <span className={cn(
+                              "px-2 py-0.5 rounded-full text-[10px] font-semibold border",
+                              isStorageEnabled
+                                ? (isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25" : "bg-emerald-50 text-emerald-700 border-emerald-200")
+                                : (isDark ? "bg-amber-500/10 text-amber-400 border-amber-500/25" : "bg-amber-50 text-amber-700 border-amber-200")
+                            )}>
+                              {isStorageEnabled ? "Enabled" : "Disabled"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setSettings({ ...settings, [item.enabledField]: !isStorageEnabled })}
+                              role="switch"
+                              aria-checked={isStorageEnabled}
+                              aria-label={`Toggle ${item.label}`}
+                              className={cn(
+                                "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                                isStorageEnabled ? "bg-cyan-500" : (isDark ? "bg-zinc-700" : "bg-slate-300")
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out",
+                                  isStorageEnabled ? "translate-x-4" : "translate-x-0"
+                                )}
+                              />
+                            </button>
+                            <button type="button" onClick={fetchStorages} disabled={syncingStorages} className={cn("text-xs hover:text-cyan-300 flex items-center gap-1", isDark ? "text-cyan-400" : "text-cyan-600")}>
+                              <RefreshCw className={cn("w-3 h-3", syncingStorages && "animate-spin")} /> Sync
+                            </button>
+                          </div>
+                        </div>
+                        <div className={cn(!isStorageEnabled && "opacity-60")}>
+                          {availableStorages.length > 0 ? (
+                            <Select
+                              value={settings[item.field] || ""}
+                              onChange={(val) => setSettings({ ...settings, [item.field]: val })}
+                              options={[
+                                { value: "", label: item.emptyOption },
+                                ...availableStorages.map(storage => ({
+                                  value: storage.storage,
+                                  label: `${storage.storage} (${storage.type}) - ${(storage.avail / 1024 / 1024 / 1024).toFixed(1)} GB free`
+                                }))
+                              ]}
+                              placeholder={item.emptyOption}
+                              className={cn("w-full rounded-2xl px-3.5 py-2 text-sm", isDark ? "border-white/[0.08] bg-[#0c0c0e]" : "border-slate-200 bg-white")}
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={settings[item.field] || ""}
+                              onChange={(e) => setSettings({ ...settings, [item.field]: e.target.value })}
+                              placeholder={item.placeholder}
+                              className={cn("w-full border rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400")}
+                            />
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-1.5">{item.desc}</p>
                       </div>
-                    )}
-                    <p className="text-xs text-zinc-500 mt-1">Storage destination for VPS automated backups.</p>
-                  </div>
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <label className={cn("block text-sm font-medium", isDark ? "text-zinc-300" : "text-slate-600")}>Default Storage for VPS (HDD Disk)</label>
-                      <button type="button" onClick={fetchStorages} disabled={syncingStorages} className={cn("text-xs hover:text-cyan-300 flex items-center gap-1", isDark ? "text-cyan-400" : "text-cyan-600")}>
-                        <RefreshCw className={cn("w-3 h-3", syncingStorages && "animate-spin")} /> Sync Storages
-                      </button>
-                    </div>
-                    {availableStorages.length > 0 ? (
-                      <Select
-                        value={settings.mainDiskStorage || ""}
-                        onChange={(val) => setSettings({ ...settings, mainDiskStorage: val })}
-                        options={[
-                          { value: "", label: "Select main storage..." },
-                          ...availableStorages.map(storage => ({
-                            value: storage.storage,
-                            label: `${storage.storage} (${storage.type}) - ${(storage.avail / 1024 / 1024 / 1024).toFixed(1)} GB free`
-                          }))
-                        ]}
-                        placeholder="Select main storage..."
-                        className={cn("w-full rounded-2xl px-3.5 py-2 text-sm", isDark ? "border-white/[0.08] bg-[#0c0c0e]" : "border-slate-200 bg-white")}
-                      />
-                    ) : (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={settings.mainDiskStorage || ""}
-                          onChange={(e) => setSettings({ ...settings, mainDiskStorage: e.target.value })}
-                          placeholder="e.g., local-lvm, p-net"
-                          className={cn("w-full border rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400")}
-                        />
-                      </div>
-                    )}
-                    <p className="text-xs text-zinc-500 mt-1">Select the storage where new VPS will be created by default. If not set, users cannot order a VPS.</p>
-                  </div>
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <label className={cn("block text-sm font-medium", isDark ? "text-zinc-300" : "text-slate-600")}>Default Storage for VPS (SSD Disk)</label>
-                      <button type="button" onClick={fetchStorages} disabled={syncingStorages} className={cn("text-xs hover:text-cyan-300 flex items-center gap-1", isDark ? "text-cyan-400" : "text-cyan-600")}>
-                        <RefreshCw className={cn("w-3 h-3", syncingStorages && "animate-spin")} /> Sync Storages
-                      </button>
-                    </div>
-                    {availableStorages.length > 0 ? (
-                      <Select
-                        value={settings.mainDiskStorageSsd || ""}
-                        onChange={(val) => setSettings({ ...settings, mainDiskStorageSsd: val })}
-                        options={[
-                          { value: "", label: "Select SSD storage..." },
-                          ...availableStorages.map(storage => ({
-                            value: storage.storage,
-                            label: `${storage.storage} (${storage.type}) - ${(storage.avail / 1024 / 1024 / 1024).toFixed(1)} GB free`
-                          }))
-                        ]}
-                        placeholder="Select SSD storage..."
-                        className={cn("w-full rounded-2xl px-3.5 py-2 text-sm", isDark ? "border-white/[0.08] bg-[#0c0c0e]" : "border-slate-200 bg-white")}
-                      />
-                    ) : (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={settings.mainDiskStorageSsd || ""}
-                          onChange={(e) => setSettings({ ...settings, mainDiskStorageSsd: e.target.value })}
-                          placeholder="e.g., local-lvm, ssd-pool"
-                          className={cn("w-full border rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400")}
-                        />
-                      </div>
-                    )}
-                    <p className="text-xs text-zinc-500 mt-1">Select the storage pool used specifically when a user selects SSD storage.</p>
-                  </div>
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <label className={cn("block text-sm font-medium", isDark ? "text-zinc-300" : "text-slate-600")}>Allowed Storage for Add-on Disks</label>
-                      <button type="button" onClick={fetchStorages} disabled={syncingStorages} className={cn("text-xs hover:text-cyan-300 flex items-center gap-1", isDark ? "text-cyan-400" : "text-cyan-600")}>
-                        <RefreshCw className={cn("w-3 h-3", syncingStorages && "animate-spin")} /> Sync Storages
-                      </button>
-                    </div>
-                    {availableStorages.length > 0 ? (
-                      <Select
-                        value={settings.addonDiskStorages || ""}
-                        onChange={(val) => setSettings({ ...settings, addonDiskStorages: val })}
-                        options={[
-                          { value: "", label: "Select add-on storage..." },
-                          ...availableStorages.map(storage => ({
-                            value: storage.storage,
-                            label: `${storage.storage} (${storage.type}) - ${(storage.avail / 1024 / 1024 / 1024).toFixed(1)} GB free`
-                          }))
-                        ]}
-                        placeholder="Select add-on storage..."
-                        className={cn("w-full rounded-2xl px-3.5 py-2 text-sm", isDark ? "border-white/[0.08] bg-[#0c0c0e]" : "border-slate-200 bg-white")}
-                      />
-                    ) : (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={settings.addonDiskStorages || ""}
-                          onChange={(e) => setSettings({ ...settings, addonDiskStorages: e.target.value })}
-                          placeholder="e.g., local-lvm, p-net"
-                          className={cn("w-full border rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-cyan-500 transition-colors", isDark ? "bg-[#0c0c0e] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400")}
-                        />
-                      </div>
-                    )}
-                    <p className="text-xs text-zinc-500 mt-2">Select the storage that users are allowed to use for adding extra disks (EBS-style).</p>
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
 

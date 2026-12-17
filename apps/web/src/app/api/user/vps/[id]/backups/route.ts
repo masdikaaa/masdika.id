@@ -21,7 +21,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
     
     const backupStorage = server.backupStorage;
-    if (!backupStorage) return NextResponse.json({ error: "Backup storage is not configured by the administrator." }, { status: 500 });
+    if (!backupStorage || server.backupStorageEnabled === false) {
+      return NextResponse.json({ error: "Backup service is currently disabled by administrator." }, { status: 503 });
+    }
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
     const rawBackupList = await proxmox.getBackups(vps.node, backupStorage, vps.vmid);
@@ -74,7 +76,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
     
     const backupStorage = server.backupStorage;
-    if (!backupStorage) return NextResponse.json({ error: "Backup storage is not configured by the administrator." }, { status: 500 });
+    if (!backupStorage || server.backupStorageEnabled === false) {
+      return NextResponse.json({ error: "Backup service is currently disabled by administrator." }, { status: 503 });
+    }
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
     
@@ -130,7 +134,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (!server) return NextResponse.json({ error: "No active Proxmox server configured" }, { status: 500 });
     
     const backupStorage = server.backupStorage;
-    if (!backupStorage) return NextResponse.json({ error: "Backup storage is not configured by the administrator." }, { status: 500 });
+    if (!backupStorage || server.backupStorageEnabled === false) {
+      return NextResponse.json({ error: "Backup service is currently disabled by administrator." }, { status: 503 });
+    }
 
     const proxmox = new ProxmoxClient(server.host, server.tokenId, server.tokenSecret);
 

@@ -119,10 +119,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       disk: 2000
     };
 
+    let backupStorageEnabled = false;
+    let addonStorageEnabled = false;
+
     try {
       const server = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
       if (server) {
-          if (server.addonDiskStorages) {
+          backupStorageEnabled = Boolean(server.backupStorage && server.backupStorageEnabled !== false);
+          addonStorageEnabled = Boolean(server.addonDiskStorages && server.addonDiskStoragesEnabled !== false);
+          if (server.addonDiskStorages && server.addonDiskStoragesEnabled !== false) {
               allowedAddonStorages = server.addonDiskStorages.split(",");
           }
           if (vps.vmid) {
@@ -229,6 +234,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       vps, 
       liveStatus,
       allowedAddonStorages,
+      backupStorageEnabled,
+      addonStorageEnabled,
       addonDisks,
       maxSpecs,
       hasIpv4Pool: ipv4PoolsCount > 0,

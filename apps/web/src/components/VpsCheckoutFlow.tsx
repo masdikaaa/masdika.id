@@ -325,6 +325,12 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
   const [bandwidthOptions, setBandwidthOptions] = useState<number[]>([100, 150, 200, 250, 300]);
 
   const [maxSpecs, setMaxSpecs] = useState({ cpu: 32, ram: 128, diskHdd: 1000, diskSsd: 500, backup: 500 });
+  const [storageAvailability, setStorageAvailability] = useState({
+    backupStorageEnabled: true,
+    hddStorageEnabled: true,
+    ssdStorageEnabled: true,
+    addonStorageEnabled: true,
+  });
 
   // Dedicated switch handler to ensure minimum disk requirement is strictly preserved when switching between SSD and HDD
   const handleSwitchDiskType = (newType: "HDD" | "SSD") => {
@@ -528,6 +534,17 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
         }
 
         if (data.maxSpecs) setMaxSpecs(data.maxSpecs);
+        if (data.storageAvailability) {
+          setStorageAvailability(data.storageAvailability);
+          if (!data.storageAvailability.backupStorageEnabled) {
+            setBackupGb(0);
+          }
+          if (!data.storageAvailability.hddStorageEnabled && data.storageAvailability.ssdStorageEnabled) {
+            setDiskType("SSD");
+          } else if (!data.storageAvailability.ssdStorageEnabled && data.storageAvailability.hddStorageEnabled) {
+            setDiskType("HDD");
+          }
+        }
         if (data.templates && data.templates.length > 0) {
           const debian13 = data.templates.find((t: any) => t.name.toLowerCase() === "debian-13")
             || data.templates.find((t: any) => t.name.toLowerCase().includes("debian-13"))
@@ -1441,20 +1458,27 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
               <div className="flex flex-wrap items-center gap-2">
                 <IntelCpuBadge />
                 <div className={cn("flex rounded-lg p-0.5 border", isDark ? "bg-[#111115] border-white/[0.08]" : "bg-slate-100 border-slate-200")}>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchDiskType("HDD")}
-                    className={cn("px-3 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer", diskType === "HDD" ? "bg-cyan-400 text-slate-950 shadow-2xs font-bold" : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"))}
-                  >
-                    <HardDrive className="w-3.5 h-3.5" /> HDD
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchDiskType("SSD")}
-                    className={cn("px-3 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer", diskType === "SSD" ? "bg-cyan-400 text-slate-950 shadow-2xs font-bold" : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"))}
-                  >
-                    <Disc className="w-3.5 h-3.5" /> SSD
-                  </button>
+                  {storageAvailability.hddStorageEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchDiskType("HDD")}
+                      className={cn("px-3 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer", diskType === "HDD" ? "bg-cyan-400 text-slate-950 shadow-2xs font-bold" : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"))}
+                    >
+                      <HardDrive className="w-3.5 h-3.5" /> HDD
+                    </button>
+                  )}
+                  {storageAvailability.ssdStorageEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchDiskType("SSD")}
+                      className={cn("px-3 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer", diskType === "SSD" ? "bg-cyan-400 text-slate-950 shadow-2xs font-bold" : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"))}
+                    >
+                      <Disc className="w-3.5 h-3.5" /> SSD
+                    </button>
+                  )}
+                  {!storageAvailability.hddStorageEnabled && !storageAvailability.ssdStorageEnabled && (
+                    <span className="px-3 py-1 text-xs font-semibold text-amber-400">Storage Unavailable</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -1596,7 +1620,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
 
           {/* Network & Extra (Only for PAYG) */}
           <motion.div variants={itemVariants} className={cn("rounded-2xl p-5 sm:p-6 border relative z-[20] grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-full min-w-0 overflow-visible", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs")}>
-            <div className="flex flex-col h-full w-full max-w-full min-w-0">
+            <div className={cn("flex flex-col h-full w-full max-w-full min-w-0", !storageAvailability.backupStorageEnabled && "md:col-span-2")}>
               <div className="flex flex-wrap items-center justify-between mb-3.5 gap-2 shrink-0">
                 <h2 className={cn("text-base sm:text-lg font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}>
                   <Network className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -1813,6 +1837,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
               </div>
             </div>
 
+            {storageAvailability.backupStorageEnabled && (
             <div className="flex flex-col h-full w-full max-w-full min-w-0">
               <h2 className={cn("text-base sm:text-lg font-bold mb-3.5 flex items-center gap-2 shrink-0", isDark ? "text-white" : "text-slate-900")}>
                 <DatabaseBackup className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -1894,6 +1919,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                 )}
               </div>
             </div>
+            )}
 
             {/* Bandwidth Speed Limit Section */}
             <div className="flex flex-col h-full w-full max-w-full min-w-0 md:col-span-2">
