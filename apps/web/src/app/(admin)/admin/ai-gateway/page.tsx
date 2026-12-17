@@ -1364,22 +1364,22 @@ export default function AdminAiGatewayPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div className={cn("rounded-lg p-2 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
-                        <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Tokens</div>
-                        <div className={cn("font-mono font-semibold text-[11px] truncate", isDark ? "text-zinc-200" : "text-slate-800")}>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className={cn("col-span-2 rounded-lg p-2.5 border flex items-center justify-between gap-2", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-500 shrink-0">Tokens (In / Out)</span>
+                        <span className={cn("font-mono font-semibold text-xs whitespace-nowrap", isDark ? "text-zinc-200" : "text-slate-800")}>
                           {Number(log.inputTokens || 0).toLocaleString('id-ID')} / {Number(log.outputTokens || 0).toLocaleString('id-ID')}
-                        </div>
+                        </span>
                       </div>
                       <div className={cn("rounded-lg p-2 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
                         <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Charged</div>
-                        <div className={cn("font-mono font-bold text-xs truncate", isDark ? "text-white" : "text-slate-900")}>
+                        <div className={cn("font-mono font-bold text-xs whitespace-nowrap", isDark ? "text-white" : "text-slate-900")}>
                           Rp {costRp.toLocaleString('id-ID')}
                         </div>
                       </div>
                       <div className={cn("rounded-lg p-2 border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-white border-slate-200")}>
                         <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-0.5">Profit</div>
-                        <div className={cn("font-mono font-semibold text-xs truncate", isDark ? "text-emerald-400" : "text-emerald-600")}>
+                        <div className={cn("font-mono font-semibold text-xs whitespace-nowrap", isDark ? "text-emerald-400" : "text-emerald-600")}>
                           +Rp {profitRp.toLocaleString('id-ID')}
                         </div>
                       </div>
