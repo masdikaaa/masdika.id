@@ -2415,112 +2415,108 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                 Configure the FQDN hostname, system user, and SSH key credentials.
               </p>
             </div>
-            <div className="grid md:grid-cols-2 gap-4 sm:gap-5">
-              <div className="space-y-4">
-                <div>
-                  <label className={cn("block text-xs font-medium mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>Hostname (FQDN)</label>
+            <div className="grid md:grid-cols-2 gap-4 sm:gap-5 items-start">
+              <div>
+                <label className={cn("block text-xs font-medium mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>Hostname (FQDN)</label>
+                <input
+                  type="text"
+                  required
+                  value={hostname}
+                  onChange={(e) => setHostname(e.target.value)}
+                  placeholder="server.example.com"
+                  className={cn("w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none transition-colors", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500/60 placeholder:text-zinc-600" : "bg-white border-slate-200 text-slate-900 focus:border-cyan-500 placeholder:text-slate-400")}
+                />
+              </div>
+              <div>
+                <label className={cn("block text-xs font-medium mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>
+                  VPS Server Root Password <span className="text-cyan-400">*</span>
+                </label>
+                <div className="relative">
                   <input
-                    type="text"
+                    type={showPassword ? "text" : "password"}
                     required
-                    value={hostname}
-                    onChange={(e) => setHostname(e.target.value)}
-                    placeholder="server.example.com"
-                    className={cn("w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none transition-colors", isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500/60 placeholder:text-zinc-600" : "bg-white border-slate-200 text-slate-900 focus:border-cyan-500 placeholder:text-slate-400")}
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className={cn("block text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-600")}>System Username</label>
-                    {isWindows && (
-                      <span className="text-[10px] font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">
-                        Default Administrator
-                      </span>
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    required
-                    value={isWindows ? "Administrator" : username}
-                    disabled={isWindows}
-                    readOnly={isWindows}
-                    onChange={(e) => {
-                      if (!isWindows) {
-                        setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
-                      }
-                    }}
-                    placeholder={isWindows ? "Administrator" : "ubuntu"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 8 chars, 1 symbol..."
                     className={cn(
-                      "w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none transition-colors",
-                      isWindows
-                        ? (isDark ? "bg-[#111115]/60 border-white/[0.06] text-zinc-500 cursor-not-allowed select-none" : "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed select-none")
-                        : (isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500/60 placeholder:text-zinc-600" : "bg-white border-slate-200 text-slate-900 focus:border-cyan-500 placeholder:text-slate-400")
+                      "w-full border rounded-xl pl-4 pr-11 py-3 text-sm font-medium focus:outline-none transition-colors",
+                      isDark ? "bg-[#111115] text-white placeholder:text-zinc-600" : "bg-white text-slate-900 placeholder:text-slate-400",
+                      passwordError && password.length > 0
+                        ? "border-red-500/60 focus:border-red-500"
+                        : isDark ? "border-white/[0.08] focus:border-cyan-500/60" : "border-slate-200 focus:border-cyan-500"
                     )}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-cyan-400 transition-colors p-1"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className={cn("text-[11px] mt-1.5", isDark ? "text-zinc-500" : "text-slate-500")}>
+                  Used for SSH (Port 22) & Web Console access. 1-Click App web passwords are automatically generated.
+                </p>
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className={cn("block text-xs font-medium", isDark ? "text-zinc-400" : "text-slate-600")}>System Username</label>
                   {isWindows && (
-                    <p className={cn("text-[11px] mt-1.5 flex items-center gap-1.5 font-medium", isDark ? "text-cyan-400/90" : "text-cyan-700")}>
-                      <Info className="w-3.5 h-3.5 shrink-0" />
-                      <span>Windows requires the default user <strong>Administrator</strong>.</span>
-                    </p>
+                    <span className="text-[10px] font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">
+                      Default Administrator
+                    </span>
                   )}
                 </div>
+                <input
+                  type="text"
+                  required
+                  value={isWindows ? "Administrator" : username}
+                  disabled={isWindows}
+                  readOnly={isWindows}
+                  onChange={(e) => {
+                    if (!isWindows) {
+                      setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''));
+                    }
+                  }}
+                  placeholder={isWindows ? "Administrator" : "ubuntu"}
+                  className={cn(
+                    "w-full border rounded-xl px-4 py-3 text-sm font-medium focus:outline-none transition-colors",
+                    isWindows
+                      ? (isDark ? "bg-[#111115]/60 border-white/[0.06] text-zinc-500 cursor-not-allowed select-none" : "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed select-none")
+                      : (isDark ? "bg-[#111115] border-white/[0.08] text-white focus:border-cyan-500/60 placeholder:text-zinc-600" : "bg-white border-slate-200 text-slate-900 focus:border-cyan-500 placeholder:text-slate-400")
+                  )}
+                />
+                {isWindows && (
+                  <p className={cn("text-[11px] mt-1.5 flex items-center gap-1.5 font-medium", isDark ? "text-cyan-400/90" : "text-cyan-700")}>
+                    <Info className="w-3.5 h-3.5 shrink-0" />
+                    <span>Windows requires the default user <strong>Administrator</strong>.</span>
+                  </p>
+                )}
               </div>
-              <div className="space-y-4">
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-1.5", isDark ? "text-zinc-200" : "text-slate-800")}>
-                    VPS Server Root Password <span className="text-cyan-400">*</span>
-                    <span className={cn("block text-[10px] font-normal mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
-                      Used for SSH (Port 22) & Web Console access. 1-Click App web passwords are automatically generated.
-                    </span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Min 8 chars, 1 symbol..."
-                      className={cn(
-                        "w-full border rounded-xl pl-4 pr-11 py-3 text-sm font-medium focus:outline-none transition-colors",
-                        isDark ? "bg-[#111115] text-white placeholder:text-zinc-600" : "bg-white text-slate-900 placeholder:text-slate-400",
-                        passwordError && password.length > 0
-                          ? "border-red-500/60 focus:border-red-500"
-                          : isDark ? "border-white/[0.08] focus:border-cyan-500/60" : "border-slate-200 focus:border-cyan-500"
-                      )}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-cyan-400 transition-colors p-1"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label className={cn("block text-xs font-medium mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>Confirm Password</label>
-                  <div className="relative">
-                    <input
-                      type={showPasswordConfirm ? "text" : "password"}
-                      required
-                      value={passwordConfirm}
-                      onChange={(e) => setPasswordConfirm(e.target.value)}
-                      placeholder="Retype password..."
-                      className={cn(
-                        "w-full border rounded-xl pl-4 pr-11 py-3 text-sm font-medium focus:outline-none transition-colors",
-                        isDark ? "bg-[#111115] text-white placeholder:text-zinc-600" : "bg-white text-slate-900 placeholder:text-slate-400",
-                        password !== passwordConfirm && passwordConfirm.length > 0
-                          ? "border-red-500/60 focus:border-red-500"
-                          : isDark ? "border-white/[0.08] focus:border-cyan-500/60" : "border-slate-200 focus:border-cyan-500"
-                      )}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-cyan-400 transition-colors p-1"
-                    >
-                      {showPasswordConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
+              <div>
+                <label className={cn("block text-xs font-medium mb-1.5", isDark ? "text-zinc-400" : "text-slate-600")}>Confirm Password</label>
+                <div className="relative">
+                  <input
+                    type={showPasswordConfirm ? "text" : "password"}
+                    required
+                    value={passwordConfirm}
+                    onChange={(e) => setPasswordConfirm(e.target.value)}
+                    placeholder="Retype password..."
+                    className={cn(
+                      "w-full border rounded-xl pl-4 pr-11 py-3 text-sm font-medium focus:outline-none transition-colors",
+                      isDark ? "bg-[#111115] text-white placeholder:text-zinc-600" : "bg-white text-slate-900 placeholder:text-slate-400",
+                      password !== passwordConfirm && passwordConfirm.length > 0
+                        ? "border-red-500/60 focus:border-red-500"
+                        : isDark ? "border-white/[0.08] focus:border-cyan-500/60" : "border-slate-200 focus:border-cyan-500"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-cyan-400 transition-colors p-1"
+                  >
+                    {showPasswordConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
                 {passwordError && (
                   <p className="text-xs text-red-400 mt-1.5 flex items-center gap-1">
