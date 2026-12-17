@@ -98,4 +98,63 @@ describe('getInvoiceDisplayInfo', () => {
     expect(info.title).toBe('Promo Reward Credit');
     expect(info.subtitle).toContain('Bonus Saldo');
   });
+
+  it('detects 30-day PAYG cycle renewal invoice with cycle label', () => {
+    const info = getInvoiceDisplayInfo({
+      invoiceNumber: 'INV-PAYG-999888-AABBCC',
+      type: 'EMAIL_SMTP',
+      reference: 'PAYG_RUNNING',
+      details: JSON.stringify({
+        emailServiceId: 4,
+        name: 'MASDIKA',
+        planName: 'Mail Nano 500 MB',
+        billingMode: 'PAYG',
+        type: 'PAYG_MONTHLY_CYCLE',
+        cycle: '2026-12',
+      }),
+    });
+
+    expect(info.renewalInfo).toEqual({
+      isRenewal: true,
+      badgeLabel: '30-Day Cycle Renewal',
+      cycleLabel: '2026-12',
+      description: 'Automated 30-day billing cycle renewal (Cycle 2026-12).',
+    });
+  });
+
+  it('detects monthly renewal invoice from INV-REN prefix or RENEWAL reference', () => {
+    const info = getInvoiceDisplayInfo({
+      invoiceNumber: 'INV-REN-123456',
+      type: 'VPS',
+      reference: 'RENEWAL',
+      details: JSON.stringify({
+        vpsServiceId: 10,
+        name: 'web-prod-01',
+        billingMode: 'MONTHLY',
+      }),
+    });
+
+    expect(info.renewalInfo).toEqual({
+      isRenewal: true,
+      badgeLabel: 'Monthly Renewal',
+      cycleLabel: undefined,
+      description: 'Automated monthly service renewal billing.',
+    });
+  });
+
+  it('returns null renewalInfo for initial service order invoices', () => {
+    const info = getInvoiceDisplayInfo({
+      invoiceNumber: 'INV-PAYG-1795944358806-7B5658',
+      type: 'EMAIL_SMTP',
+      reference: 'PAYG_RUNNING',
+      details: JSON.stringify({
+        emailServiceId: 4,
+        name: 'MASDIKA',
+        planName: 'Mail Nano 500 MB',
+        billingMode: 'PAYG',
+      }),
+    });
+
+    expect(info.renewalInfo).toBeNull();
+  });
 });

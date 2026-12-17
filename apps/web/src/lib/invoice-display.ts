@@ -20,6 +20,13 @@ export interface InvoiceSpecBadge {
   label: string;
 }
 
+export interface InvoiceRenewalInfo {
+  isRenewal: boolean;
+  badgeLabel: string;
+  cycleLabel?: string;
+  description: string;
+}
+
 export interface InvoiceDisplayInfo {
   category: InvoiceDisplayCategory;
   title: string;
@@ -28,6 +35,7 @@ export interface InvoiceDisplayInfo {
   billingTypeLabel: string;
   specs: InvoiceSpecBadge[];
   parsedDetails: Record<string, any> | null;
+  renewalInfo?: InvoiceRenewalInfo | null;
 }
 
 export function parseInvoiceDetails(details?: string | null): Record<string, any> | null {
@@ -82,8 +90,61 @@ function isPaygInvoice(invoice: any, details: Record<string, any> | null): boole
   return ['PAYG_FIRST_HOUR', 'PAYG_RUNNING', 'PAYG_COMPLETED'].includes(invoice.reference || '');
 }
 
+function resolveInvoiceRenewalInfo(
+  invoice: any,
+  details: Record<string, any> | null
+): InvoiceRenewalInfo | null {
+  const detailType = String(details?.type || '').toUpperCase();
+  const ref = String(invoice?.reference || '').toUpperCase();
+  const invNum = String(invoice?.invoiceNumber || '').toUpperCase();
+  const cycleLabel =
+    typeof details?.cycle === 'string' && details.cycle.trim()
+      ? details.cycle.trim()
+      : undefined;
+
+  if (detailType === 'PAYG_MONTHLY_CYCLE') {
+    return {
+      isRenewal: true,
+      badgeLabel: '30-Day Cycle Renewal',
+      cycleLabel,
+      description: cycleLabel
+        ? `Automated 30-day billing cycle renewal (Cycle ${cycleLabel}).`
+        : 'Automated 30-day billing cycle renewal.',
+    };
+  }
+
+  if (
+    details?.isRenewal === true ||
+    detailType === 'MONTHLY_RENEWAL' ||
+    ref === 'RENEWAL' ||
+    invNum.startsWith('INV-REN-')
+  ) {
+    return {
+      isRenewal: true,
+      badgeLabel: 'Monthly Renewal',
+      cycleLabel,
+      description: cycleLabel
+        ? `Automated monthly service renewal billing (Cycle ${cycleLabel}).`
+        : 'Automated monthly service renewal billing.',
+    };
+  }
+
+  return null;
+}
+
 export function getInvoiceDisplayInfo(invoice: any): InvoiceDisplayInfo {
   const details = parseInvoiceDetails(invoice?.details);
+  const base = buildInvoiceDisplayInfo(invoice, details);
+  return {
+    ...base,
+    renewalInfo: resolveInvoiceRenewalInfo(invoice, details),
+  };
+}
+
+function buildInvoiceDisplayInfo(
+  invoice: any,
+  details: Record<string, any> | null
+): InvoiceDisplayInfo {
   const type = (invoice?.type || '').toUpperCase();
   const ref = (invoice?.reference || '').toUpperCase();
   const invNum = (invoice?.invoiceNumber || '').toUpperCase();

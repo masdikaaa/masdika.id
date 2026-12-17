@@ -408,6 +408,19 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
                     </span>
                   </div>
 
+                  {displayInfo.renewalInfo?.isRenewal && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn(isDark ? "text-slate-400" : "text-slate-500")}>Billing Cycle:</span>
+                      <span className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border",
+                        isDark ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-300" : "bg-cyan-50 border-cyan-200 text-cyan-800"
+                      )}>
+                        {displayInfo.renewalInfo.badgeLabel}
+                        {displayInfo.renewalInfo.cycleLabel ? ` (${displayInfo.renewalInfo.cycleLabel})` : ''}
+                      </span>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-slate-700/50 dark:border-slate-800">
                     <span className={cn(isDark ? "text-slate-500" : "text-slate-500")}>Transaction Ref:</span>
                     <span className={cn("font-mono text-[11px] font-semibold print-dark text-right truncate max-w-[180px] sm:max-w-none", isDark ? "text-cyan-400" : "text-cyan-700")}>
@@ -440,16 +453,29 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
                     <tr>
                       <td className="py-5 px-4 sm:px-6 align-top">
                         <div className="space-y-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             {getInvoiceServiceIcon(invoice, "w-4 h-4 shrink-0")}
                             <h3 className={cn("font-bold text-sm sm:text-base print-dark", isDark ? "text-white" : "text-slate-900")}>
                               {itemTitle}
                             </h3>
+                            {displayInfo.renewalInfo?.isRenewal && (
+                              <span className={cn(
+                                "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+                                isDark ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-300" : "bg-cyan-50 border-cyan-200 text-cyan-800"
+                              )}>
+                                {displayInfo.renewalInfo.badgeLabel}
+                              </span>
+                            )}
                           </div>
 
                           <p className={cn("text-xs leading-relaxed max-w-lg print-muted", isDark ? "text-slate-400" : "text-slate-600")}>
                             {itemDescription}
                           </p>
+                          {displayInfo.renewalInfo?.isRenewal && (
+                            <p className={cn("text-[11px] font-medium print-muted", isDark ? "text-cyan-400/90" : "text-cyan-700")}>
+                              {displayInfo.renewalInfo.description}
+                            </p>
+                          )}
 
                           {/* Specification Pills / Badges */}
                           {displayInfo.specs.length > 0 && (
@@ -490,16 +516,29 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
               {/* ── Mobile View (< sm): Clean Non-Cramped Card ── */}
               <div className="block sm:hidden p-4 space-y-3.5 print:hidden">
                 <div className="space-y-1.5">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2.5 flex-wrap">
                     {getInvoiceServiceIcon(invoice, "w-4 h-4 shrink-0 mt-0.5")}
                     <h3 className={cn("font-bold text-sm leading-snug break-words", isDark ? "text-white" : "text-slate-900")}>
                       {itemTitle}
                     </h3>
+                    {displayInfo.renewalInfo?.isRenewal && (
+                      <span className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+                        isDark ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-300" : "bg-cyan-50 border-cyan-200 text-cyan-800"
+                      )}>
+                        {displayInfo.renewalInfo.badgeLabel}
+                      </span>
+                    )}
                   </div>
 
                   <p className={cn("text-xs leading-relaxed break-words", isDark ? "text-slate-400" : "text-slate-600")}>
                     {itemDescription}
                   </p>
+                  {displayInfo.renewalInfo?.isRenewal && (
+                    <p className={cn("text-[11px] font-medium break-words", isDark ? "text-cyan-400/90" : "text-cyan-700")}>
+                      {displayInfo.renewalInfo.description}
+                    </p>
+                  )}
                 </div>
 
                 {/* Specs Badges on Mobile (Full width wrap, no vertical ladder) */}

@@ -341,7 +341,11 @@ export async function GET(req: Request) {
               type: 'SUBSCRIPTION',
               paidAt: new Date(),
               reference: 'PAYG_RUNNING',
-              details: JSON.stringify({ type: 'PAYG_MONTHLY_CYCLE', ...syncedRateMeta })
+              details: JSON.stringify({
+                type: 'PAYG_MONTHLY_CYCLE',
+                cycle: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+                ...syncedRateMeta,
+              })
             }
           });
         });
