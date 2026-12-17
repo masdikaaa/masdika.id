@@ -957,7 +957,77 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
   };
 
   if (loading) {
-    return <div className="p-6 text-center text-zinc-400">Loading order configuration...</div>;
+    const cardCls = cn("rounded-2xl p-5 sm:p-6 border", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-white border-slate-200/90 shadow-xs");
+    const skelCls = cn("rounded-lg", isDark ? "bg-white/[0.06]" : "bg-slate-200/80");
+    return (
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 w-full max-w-full min-w-0 animate-pulse">
+        {/* Left Config Skeleton */}
+        <div className="xl:col-span-2 space-y-6 w-full max-w-full min-w-0">
+          {/* OS / App Selection Card */}
+          <div className={cardCls}>
+            <div className="flex items-center justify-between mb-5">
+              <div className={cn("h-5 w-48", skelCls)} />
+              <div className={cn("h-8 w-44 rounded-xl", skelCls)} />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className={cn("h-20 rounded-xl border", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200/70")} />
+              ))}
+            </div>
+          </div>
+
+          {/* Hardware Specs Card */}
+          <div className={cardCls}>
+            <div className="flex items-center justify-between mb-5">
+              <div className={cn("h-5 w-52", skelCls)} />
+              <div className={cn("h-7 w-28", skelCls)} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className={cn("h-28 rounded-xl border p-4 space-y-3", isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-slate-50 border-slate-200/70")}>
+                  <div className={cn("h-4 w-24", skelCls)} />
+                  <div className={cn("h-2 w-full rounded-full", skelCls)} />
+                  <div className={cn("h-3 w-20", skelCls)} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Identity Card */}
+          <div className={cardCls}>
+            <div className={cn("h-5 w-56 mb-4", skelCls)} />
+            <div className="grid md:grid-cols-2 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="space-y-2">
+                  <div className={cn("h-3.5 w-28", skelCls)} />
+                  <div className={cn("h-11 w-full rounded-xl", skelCls)} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Summary Skeleton */}
+        <div className="xl:col-span-1">
+          <div className={cn(cardCls, "space-y-5")}>
+            <div className="flex items-center justify-between">
+              <div className={cn("h-5 w-36", skelCls)} />
+              <div className={cn("h-5 w-16 rounded-full", skelCls)} />
+            </div>
+            <div className="space-y-3 pt-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex justify-between items-center">
+                  <div className={cn("h-3.5 w-24", skelCls)} />
+                  <div className={cn("h-3.5 w-20", skelCls)} />
+                </div>
+              ))}
+            </div>
+            <div className={cn("h-16 rounded-xl", skelCls)} />
+            <div className={cn("h-12 rounded-xl", skelCls)} />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const containerVariants = {
