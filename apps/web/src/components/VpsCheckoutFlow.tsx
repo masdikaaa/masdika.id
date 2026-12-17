@@ -456,22 +456,26 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
   const fetchOrderData = async () => {
     try {
       const clusterQuery = isAddWorkerNode ? `&cluster_id=${clusterId}` : "";
-      const res = await fetch(`/api/user/vps/order-data?t=${Date.now()}${clusterQuery}`);
-      const data = await res.json();
+      const [res, nodesRes, pmRes, billingRes] = await Promise.all([
+        fetch(`/api/user/vps/order-data?t=${Date.now()}${clusterQuery}`),
+        fetch("/api/user/proxmox/nodes"),
+        fetch("/api/public/payment-methods"),
+        fetch("/api/user/billing"),
+      ]);
+      const [data, nodesData, pmData, billingData] = await Promise.all([
+        res.json(),
+        nodesRes.json(),
+        pmRes.json(),
+        billingRes.json(),
+      ]);
 
-      const nodesRes = await fetch("/api/user/proxmox/nodes");
-      const nodesData = await nodesRes.json();
       if (nodesData.success && nodesData.nodes && nodesData.nodes.length > 0) {
         setNodes(nodesData.nodes);
         setSelectedNode(nodesData.nodes[0].node); // Auto-select the first node
       }
 
-      const pmRes = await fetch("/api/public/payment-methods");
-      const pmData = await pmRes.json();
       const pms = pmData.success ? pmData.data : [];
 
-      const billingRes = await fetch("/api/user/billing");
-      const billingData = await billingRes.json();
       if (billingData.success) {
         setBalance(billingData.data.balance || 0);
         if (billingData.data.commitment) {
