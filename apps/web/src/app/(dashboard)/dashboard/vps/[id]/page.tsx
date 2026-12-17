@@ -11,6 +11,7 @@ import {
   Rocket, Sparkles, Search, Check, Clock, Globe, Lock, Unlock
 } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { HorizontalScrollRow } from "@/components/ui/HorizontalScrollRow";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
@@ -3474,45 +3475,65 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                     type="button"
                     onClick={() => setReinstallMode("os")}
                     className={cn(
-                      "w-full text-left px-3.5 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-between cursor-pointer",
+                      "relative w-full text-left px-3.5 py-2.5 text-xs rounded-xl transition-colors flex items-center justify-between group cursor-pointer",
                       reinstallMode === "os"
-                        ? isDark
-                          ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-xs"
-                          : "bg-cyan-50 text-cyan-950 border border-cyan-300 shadow-2xs"
+                        ? "text-slate-950 font-semibold"
                         : isDark
-                          ? "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                          ? "text-zinc-400 hover:text-white hover:bg-white/5 font-medium"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium"
                     )}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <HardDrive className="w-4 h-4 text-cyan-400" />
+                    {reinstallMode === "os" && (
+                      <motion.span
+                        layoutId="vps-reinstall-mode-active-pill"
+                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-cyan-400 shadow-2xs pointer-events-none"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-2.5">
+                      <HardDrive className={cn(
+                        "w-4 h-4 shrink-0 transition-transform group-hover:scale-105",
+                        reinstallMode === "os"
+                          ? "text-slate-950"
+                          : isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-600 group-hover:text-cyan-700"
+                      )} />
                       <span>Native OS</span>
                     </div>
-                    {reinstallMode === "os" && <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />}
+                    {reinstallMode === "os" && <div className="relative z-10 w-1.5 h-1.5 rounded-full bg-slate-950/70 animate-pulse" />}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setReinstallMode("apps")}
                     className={cn(
-                      "w-full text-left px-3.5 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-between cursor-pointer",
+                      "relative w-full text-left px-3.5 py-2.5 text-xs rounded-xl transition-colors flex items-center justify-between group cursor-pointer",
                       reinstallMode === "apps"
-                        ? isDark
-                          ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-xs"
-                          : "bg-cyan-50 text-cyan-950 border border-cyan-300 shadow-2xs"
+                        ? "text-slate-950 font-semibold"
                         : isDark
-                          ? "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                          ? "text-zinc-400 hover:text-white hover:bg-white/5 font-medium"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium"
                     )}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Rocket className="w-4 h-4 text-cyan-400" />
+                    {reinstallMode === "apps" && (
+                      <motion.span
+                        layoutId="vps-reinstall-mode-active-pill"
+                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-cyan-400 shadow-2xs pointer-events-none"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-2.5">
+                      <Rocket className={cn(
+                        "w-4 h-4 shrink-0 transition-transform group-hover:scale-105",
+                        reinstallMode === "apps"
+                          ? "text-slate-950"
+                          : isDark ? "text-cyan-400/75 group-hover:text-cyan-400" : "text-slate-600 group-hover:text-cyan-700"
+                      )} />
                       <span>1-Click App Catalog</span>
                     </div>
                     <span className={cn(
-                      "text-[10px] font-mono px-1.5 py-0.5 rounded font-bold",
+                      "relative z-10 text-[10px] font-mono px-1.5 py-0.5 rounded font-bold transition-colors",
                       reinstallMode === "apps"
-                        ? "bg-cyan-400 text-slate-950"
+                        ? "bg-slate-950/15 text-slate-950"
                         : isDark ? "bg-white/[0.08] text-zinc-400" : "bg-slate-200 text-slate-700"
                     )}>
                       {VPS_APPS.length}
@@ -4272,7 +4293,17 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                           </tr>
                         ) : snapshots.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className={cn("py-8 text-center", isDark ? "text-zinc-500" : "text-slate-700 font-medium")}>No snapshots found. Max 2 snapshots allowed.</td>
+                            <td colSpan={5} className="py-12 px-4 text-center">
+                              <div className={cn("w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto mb-3", isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" : "bg-cyan-50 border-cyan-200 text-cyan-600")}>
+                                <Copy className="w-5 h-5" />
+                              </div>
+                              <p className={cn("text-sm font-bold mb-1", isDark ? "text-white" : "text-slate-900")}>
+                                No Snapshots Created Yet
+                              </p>
+                              <p className={cn("text-xs max-w-md mx-auto leading-relaxed", isDark ? "text-zinc-400" : "text-slate-500")}>
+                                Capture a point-in-time snapshot of your VM disk and RAM state before major changes. Maximum 2 snapshots allowed per instance.
+                              </p>
+                            </td>
                           </tr>
                         ) : (
                           snapshots.map((snap, i) => (
