@@ -817,15 +817,17 @@ ${buildPkgLockdownSnippet('apt')}
             grep -q 'HERMES_HOME' /root/.profile 2>/dev/null || cat /etc/profile.d/hermes.sh >> /root/.profile
             grep -q 'HERMES_HOME' /etc/profile 2>/dev/null || cat /etc/profile.d/hermes.sh >> /etc/profile
             /usr/sbin/sshd -p 22
-            if [ ! -x /app/data/venv/bin/hermes ]; then
-              if [ -x /opt/hermes/venv/bin/hermes ]; then
-                cp -a /opt/hermes/venv /app/data/venv
-              else
-                if [ ! -x /app/data/venv/bin/pip ]; then
-                  python3 -m venv /app/data/venv
-                fi
-                /app/data/venv/bin/pip install --no-cache-dir --upgrade pip "hermes-agent[web]" >> /app/data/hermes-setup.log 2>&1 || /app/data/venv/bin/pip install --no-cache-dir --upgrade "hermes-agent" uvicorn fastapi >> /app/data/hermes-setup.log 2>&1
+            if [ -x /opt/hermes/venv/bin/hermes ]; then
+              IMG_VER=$(/opt/hermes/venv/bin/hermes --version 2>/dev/null || echo "img")
+              PVC_VER=$(/app/data/venv/bin/hermes --version 2>/dev/null || echo "none")
+              if [ ! -x /app/data/venv/bin/hermes ] || [ "$IMG_VER" != "$PVC_VER" ]; then
+                rm -rf /app/data/venv && cp -a /opt/hermes/venv /app/data/venv
               fi
+            elif [ ! -x /app/data/venv/bin/hermes ]; then
+              if [ ! -x /app/data/venv/bin/pip ]; then
+                python3 -m venv /app/data/venv
+              fi
+              /app/data/venv/bin/pip install --no-cache-dir --upgrade pip "hermes-agent[web]" >> /app/data/hermes-setup.log 2>&1 || /app/data/venv/bin/pip install --no-cache-dir --upgrade "hermes-agent" uvicorn fastapi >> /app/data/hermes-setup.log 2>&1
             fi
             ln -sf /app/data/venv/bin/hermes /usr/local/bin/hermes
             ln -sf /app/data/venv/bin/hermes-agent /usr/local/bin/hermes-agent
