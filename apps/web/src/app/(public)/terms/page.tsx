@@ -83,10 +83,10 @@ export default function TermsPage() {
           <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-8 sm:mb-10 pb-4 border-b border-[var(--border-primary)]">
             <div className="inline-flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-mono font-semibold text-[var(--text-secondary)] whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse shrink-0" />
-              <span>Last Updated: June 12, 2026</span>
+              <span>Last Updated: December 17, 2026</span>
             </div>
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 whitespace-nowrap shrink-0">
-              V4.0 LEGAL
+              V4.1 LEGAL
             </span>
           </div>
 
@@ -334,10 +334,38 @@ export default function TermsPage() {
             <div className="bg-[var(--surface)] border border-[var(--border-primary)] rounded-2xl p-6 sm:p-8 shadow-sm hover:border-cyan-500/30 transition-all">
               <div className="flex items-center gap-3.5 mb-4">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 border bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200/80 dark:border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
+                  <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5" />
+                </div>
+                <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
+                  11. Customer Data Backup &amp; Cybersecurity Responsibility
+                </h2>
+              </div>
+              <div className="space-y-3 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] font-normal">
+                <p>
+                  <strong className="text-[var(--text-primary)] font-bold">Customer Backup Obligation:</strong> Customers are solely responsible for creating, verifying, and maintaining independent, off-site backups of all data, databases, application code, configurations, and files stored on Masdika Cloud services (including Cloud VPS, NAT VPS, Managed Database, Managed Apps, App Platform, Object Storage, File CDN, and Email).
+                </p>
+                <ul className="list-disc pl-5 space-y-1.5 text-[var(--text-secondary)]">
+                  <li>
+                    <strong className="text-[var(--text-primary)] font-bold">No Data Recovery Guarantee:</strong> Masdika is an infrastructure provider and cannot perform custom data recovery or restore customer data lost due to accidental deletion, misconfiguration, hardware failure, or permanent termination after Grace Period expiration.
+                  </li>
+                  <li>
+                    <strong className="text-[var(--text-primary)] font-bold">Ransomware &amp; AI-Driven Cyber Threats:</strong> Given the rapid rise of automated and AI-assisted cyberattacks, ransomware, zero-day exploits, and credential theft, customers are strictly responsible for securing their own operating systems, applications, SSH keys, passwords, and API tokens.
+                  </li>
+                  <li>
+                    <strong className="text-[var(--text-primary)] font-bold">Limitation of Liability:</strong> Masdika shall not be held liable for any data loss, encryption, corruption, or service disruption resulting from ransomware, third-party cyberattacks, or inadequate customer backup practices.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Section 12 */}
+            <div className="bg-[var(--surface)] border border-[var(--border-primary)] rounded-2xl p-6 sm:p-8 shadow-sm hover:border-cyan-500/30 transition-all">
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 border bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200/80 dark:border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
                   <Info className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
                 <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
-                  11. Disclaimer
+                  12. Disclaimer
                 </h2>
               </div>
               <div className="space-y-3 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] font-normal">
