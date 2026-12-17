@@ -2,6 +2,7 @@
 import { useUrlNumber, useUrlString } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 import React, { useState, useEffect, Fragment } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Activity, Clock, Loader2, Save, RefreshCw, Terminal, Network, Globe, Package, Info, Users, Layers, Wallet, CheckCircle2, AlertTriangle, XCircle, AlertCircle, ChevronDown, Zap, Mail, Send, Database, HardDrive, UploadCloud, Boxes, AppWindow, Sparkles } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
@@ -827,7 +828,16 @@ export default function PaygMonitorPage() {
                             isDark={isDark}
                           />
                           <div className="min-w-0 flex-1">
-                            <div className={cn("font-bold text-xs sm:text-sm truncate", isDark ? "text-white" : "text-slate-900")}>{cust.name}</div>
+                            <Link
+                              href={`/admin/customers/${cust.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className={cn(
+                                "font-bold text-xs sm:text-sm truncate block hover:underline transition-colors",
+                                isDark ? "text-white hover:text-cyan-400" : "text-slate-900 hover:text-cyan-700"
+                              )}
+                            >
+                              {cust.name}
+                            </Link>
                             <div className={cn("text-[11px] truncate", isDark ? "text-zinc-500" : "text-slate-500")}>{cust.email}</div>
                           </div>
                         </div>
@@ -917,7 +927,16 @@ export default function PaygMonitorPage() {
                             isDark={isDark}
                           />
                           <div className="min-w-0 flex-1">
-                            <div className={cn("font-bold text-xs sm:text-sm truncate", isDark ? "text-white" : "text-slate-900")}>{cust.name}</div>
+                            <Link
+                              href={`/admin/customers/${cust.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className={cn(
+                                "font-bold text-xs sm:text-sm truncate block hover:underline transition-colors",
+                                isDark ? "text-white hover:text-cyan-400" : "text-slate-900 hover:text-cyan-700"
+                              )}
+                            >
+                              {cust.name}
+                            </Link>
                             <div className={cn("text-[10px] sm:text-xs truncate", isDark ? "text-zinc-500" : "text-slate-500")}>{cust.email}</div>
                           </div>
                         </div>
