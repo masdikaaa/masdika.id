@@ -2,8 +2,6 @@ name: Build Managed Apps Images
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 19 * * *'
   push:
     branches:
       - master
@@ -13,19 +11,44 @@ on:
 
 jobs:
   build-managed-apps:
-    name: Build ${{ matrix.app }}
+    name: Build ${{ matrix.app }}-${{ matrix.version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         include:
           - app: hermes
+            version: '0.19.0'
+            is_latest: 'true'
+            context: docker/managed-apps/hermes
+            verify: 'command -v sshd && test -x /opt/hermes/venv/bin/hermes && /opt/hermes/venv/bin/hermes --help >/dev/null'
+          - app: hermes
+            version: '0.18.2'
+            is_latest: 'false'
+            context: docker/managed-apps/hermes
+            verify: 'command -v sshd && test -x /opt/hermes/venv/bin/hermes && /opt/hermes/venv/bin/hermes --help >/dev/null'
+          - app: hermes
+            version: '0.17.0'
+            is_latest: 'false'
             context: docker/managed-apps/hermes
             verify: 'command -v sshd && test -x /opt/hermes/venv/bin/hermes && /opt/hermes/venv/bin/hermes --help >/dev/null'
           - app: opencode
+            version: '1.19.6'
+            is_latest: 'true'
             context: docker/managed-apps/opencode
-            verify: 'command -v sshd && command -v opencode'
+            verify: 'command -v sshd && command -v opencode && opencode --version'
+          - app: opencode
+            version: '1.19.5'
+            is_latest: 'false'
+            context: docker/managed-apps/opencode
+            verify: 'command -v sshd && command -v opencode && opencode --version'
+          - app: opencode
+            version: '1.19.4'
+            is_latest: 'false'
+            context: docker/managed-apps/opencode
+            verify: 'command -v sshd && command -v opencode && opencode --version'
 
     steps:
       - name: Checkout repository
@@ -39,7 +62,12 @@ jobs:
 
       - name: Build, verify, and push image
         run: |
-          IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/managed-apps:${{ matrix.app }}"
-          docker build --network=host -t "$IMAGE" "${{ matrix.context }}"
-          docker run --rm "$IMAGE" sh -c "${{ matrix.verify }}"
-          docker push "$IMAGE"
+          TAG_VER="${{ secrets.DOCKERHUB_USERNAME }}/managed-apps:${{ matrix.app }}-${{ matrix.version }}"
+          docker build --network=host --build-arg "APP_VERSION=${{ matrix.version }}" -t "$TAG_VER" "${{ matrix.context }}"
+          docker run --rm "$TAG_VER" sh -c "${{ matrix.verify }}"
+          docker push "$TAG_VER"
+          if [ "${{ matrix.is_latest }}" = "true" ]; then
+            TAG_LATEST="${{ secrets.DOCKERHUB_USERNAME }}/managed-apps:${{ matrix.app }}"
+            docker tag "$TAG_VER" "$TAG_LATEST"
+            docker push "$TAG_LATEST"
+          fi
