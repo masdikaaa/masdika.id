@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { toast } from 'sonner';
 import {
   Cpu,
   RefreshCw,
@@ -224,6 +225,11 @@ export default function AdminAiGatewayPage() {
   const [adjustingBalance, setAdjustingBalance] = useState(false);
 
   const showToast = (type: 'success' | 'error', message: string) => {
+    if (type === 'success') {
+      toast.success(message);
+    } else {
+      toast.error(message);
+    }
     setFeedback({ type, message });
     setTimeout(() => setFeedback(null), 5000);
   };
