@@ -40,6 +40,11 @@ export default function VpsSpecSlider({ pricing, serviceType = "VPS", isDisabled
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [maxSpecs, setMaxSpecs] = useState<Record<string, number>>({ cpu: 16, ram: 64, diskHdd: 1000, diskSsd: 500, backup: 500 });
+  const [storageAvailability, setStorageAvailability] = useState({
+    backupStorageEnabled: true,
+    hddStorageEnabled: true,
+    ssdStorageEnabled: true,
+  });
 
   useEffect(() => {
     fetch('/api/auth/session')
@@ -60,6 +65,17 @@ export default function VpsSpecSlider({ pricing, serviceType = "VPS", isDisabled
         }
         if (data && data.bandwidthOptions && Array.isArray(data.bandwidthOptions) && data.bandwidthOptions.length > 0) {
           setBandwidthOptions(data.bandwidthOptions);
+        }
+        if (data && data.storageAvailability) {
+          setStorageAvailability(data.storageAvailability);
+          if (!data.storageAvailability.backupStorageEnabled) {
+            setBackup(0);
+          }
+          if (!data.storageAvailability.hddStorageEnabled && data.storageAvailability.ssdStorageEnabled) {
+            setDiskType("SSD");
+          } else if (!data.storageAvailability.ssdStorageEnabled && data.storageAvailability.hddStorageEnabled) {
+            setDiskType("HDD");
+          }
         }
       })
       .catch(() => { });
@@ -177,18 +193,22 @@ export default function VpsSpecSlider({ pricing, serviceType = "VPS", isDisabled
                   <HardDrive className="w-5 h-5 text-cyan-600 dark:text-cyan-400" /> Storage
                 </label>
                 <div className={toggleContainerClass}>
-                  <button
-                    onClick={() => setDiskType("HDD")}
-                    className={cn("px-2 md:px-3 py-1 text-[10px] md:text-xs rounded-md transition-all", diskType === "HDD" ? toggleActiveClass : toggleInactiveClass)}
-                  >
-                    HDD
-                  </button>
-                  <button
-                    onClick={() => setDiskType("SSD")}
-                    className={cn("px-2 md:px-3 py-1 text-[10px] md:text-xs rounded-md transition-all", diskType === "SSD" ? toggleActiveClass : toggleInactiveClass)}
-                  >
-                    SSD
-                  </button>
+                  {storageAvailability.hddStorageEnabled && (
+                    <button
+                      onClick={() => setDiskType("HDD")}
+                      className={cn("px-2 md:px-3 py-1 text-[10px] md:text-xs rounded-md transition-all", diskType === "HDD" ? toggleActiveClass : toggleInactiveClass)}
+                    >
+                      HDD
+                    </button>
+                  )}
+                  {storageAvailability.ssdStorageEnabled && (
+                    <button
+                      onClick={() => setDiskType("SSD")}
+                      className={cn("px-2 md:px-3 py-1 text-[10px] md:text-xs rounded-md transition-all", diskType === "SSD" ? toggleActiveClass : toggleInactiveClass)}
+                    >
+                      SSD
+                    </button>
+                  )}
                 </div>
               </div>
               <span className="px-3 py-1 md:px-4 md:py-1.5 rounded-xl font-bold font-mono text-sm md:text-base border border-cyan-500/20 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 shrink-0">
@@ -208,6 +228,7 @@ export default function VpsSpecSlider({ pricing, serviceType = "VPS", isDisabled
           </div>
 
           {/* Backup */}
+          {storageAvailability.backupStorageEnabled && (
           <div>
             <div className="flex justify-between items-center mb-3 md:mb-4 gap-2">
               <label className="text-base md:text-lg font-bold flex items-center gap-2 text-[var(--text-primary)]">
@@ -246,6 +267,7 @@ export default function VpsSpecSlider({ pricing, serviceType = "VPS", isDisabled
               style={{ background: `linear-gradient(to right, #06b6d4 ${(backup / Math.max(1, currentMaxBackup)) * 100}%, ${sliderTrackBg} ${(backup / Math.max(1, currentMaxBackup)) * 100}%)` }}
             />
           </div>
+          )}
 
           {/* IPv4 Toggle */}
           {serviceType === "VPS" && (

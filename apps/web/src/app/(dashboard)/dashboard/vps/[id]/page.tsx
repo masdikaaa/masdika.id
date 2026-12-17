@@ -3041,6 +3041,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       )}
                     </div>
 
+                    {backupStorageEnabled && (
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <label className={cn(isDark ? "text-zinc-300" : "text-slate-900", "text-sm font-bold whitespace-nowrap")}>Backup Storage</label>
@@ -3089,6 +3090,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         </div>
                       )}
                     </div>
+                    )}
                   </div>
 
                   {/* Network Upgrades */}

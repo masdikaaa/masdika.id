@@ -151,6 +151,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       additionalStorageRate += addedDiskHourly;
     }
     if (safeBackup > (vps.backupGb || 0)) {
+      const activeServer = await prisma.proxmoxServer.findFirst({ where: { isActive: true } });
+      if (!activeServer || !activeServer.backupStorage || activeServer.backupStorageEnabled === false) {
+        return NextResponse.json({ error: "Backup storage is currently disabled by administrator." }, { status: 503 });
+      }
       if (!Number.isSafeInteger(pricing.backup) || pricing.backup <= 0) {
         return NextResponse.json({ error: "Backup storage pricing is not configured." }, { status: 503 });
       }
