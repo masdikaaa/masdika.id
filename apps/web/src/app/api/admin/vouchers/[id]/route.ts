@@ -4,11 +4,14 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { normalizeTargetScopes } from "@/lib/voucher-catalog";
 import {
   deleteVoucherDurationMode,
+  deleteVoucherNewUsersOnly,
   getVoucherDurationMode,
+  getVoucherNewUsersOnly,
   normalizeVoucherDurationMode,
   parseAiVoucherConfig,
   serializeAiVoucherConfig,
   setVoucherDurationMode,
+  setVoucherNewUsersOnly,
 } from "@/lib/vouchers";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -41,6 +44,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       minTopupAmount,
       maxBonusAmount,
       durationMode,
+      newUsersOnly,
       maxUses,
       validUntil,
       isActive,
@@ -138,11 +142,17 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
           ? await setVoucherDurationMode(voucherId, normalizeVoucherDurationMode(durationMode), prisma)
           : await getVoucherDurationMode(voucherId, prisma);
 
+    const resolvedNewUsersOnly =
+      newUsersOnly !== undefined
+        ? await setVoucherNewUsersOnly(voucherId, Boolean(newUsersOnly), prisma)
+        : await getVoucherNewUsersOnly(voucherId, prisma);
+
     return NextResponse.json({
       success: true,
       data: {
         ...updatedVoucher,
         durationMode: resolvedDurationMode,
+        newUsersOnly: resolvedNewUsersOnly,
         ...(resolvedAppliesTo === "AI_CREDIT"
           ? { aiConfig: parseAiVoucherConfig(updatedVoucher.targetScopes) }
           : {}),
@@ -168,6 +178,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     await prisma.voucher.delete({ where: { id: voucherId } });
     await deleteVoucherDurationMode(voucherId, prisma).catch(() => {});
+    await deleteVoucherNewUsersOnly(voucherId, prisma).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

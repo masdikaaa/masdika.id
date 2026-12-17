@@ -95,6 +95,7 @@ export default function AdminVouchersPage() {
     minTopupAmount: number;
     maxBonusAmount: number;
     durationMode: "FIRST_MONTH" | "RECURRING";
+    newUsersOnly: boolean;
     scopeMode: "ALL" | "SPECIFIC";
     targetScopes: VoucherTargetScope[];
     maxUses: number;
@@ -109,6 +110,7 @@ export default function AdminVouchersPage() {
     minTopupAmount: 0,
     maxBonusAmount: 0,
     durationMode: "FIRST_MONTH",
+    newUsersOnly: false,
     scopeMode: "ALL",
     targetScopes: [],
     maxUses: 0,
@@ -223,6 +225,7 @@ export default function AdminVouchersPage() {
         discountPercent: newVoucher.discountType === "PERCENTAGE" ? newVoucher.discountPercent : 0,
         discountAmount: newVoucher.discountType === "FIXED" ? newVoucher.discountAmount : 0,
         appliesTo: newVoucher.appliesTo,
+        newUsersOnly: Boolean(newVoucher.newUsersOnly),
         ...(newVoucher.appliesTo === "AI_CREDIT"
           ? {
               minTopupAmount: Math.max(0, Number(newVoucher.minTopupAmount) || 0),
@@ -296,6 +299,7 @@ export default function AdminVouchersPage() {
       minTopupAmount: 0,
       maxBonusAmount: 0,
       durationMode: "FIRST_MONTH",
+      newUsersOnly: false,
       scopeMode: "ALL",
       targetScopes: [],
       maxUses: 0,
@@ -329,6 +333,7 @@ export default function AdminVouchersPage() {
       minTopupAmount: Number(v.aiConfig?.minTopupAmount || 0),
       maxBonusAmount: Number(v.aiConfig?.maxBonusAmount || 0),
       durationMode: v.durationMode === "FIRST_MONTH" ? "FIRST_MONTH" : "RECURRING",
+      newUsersOnly: Boolean(v.newUsersOnly),
       scopeMode: parsedScopes.length > 0 ? "SPECIFIC" : "ALL",
       targetScopes: parsedScopes,
       maxUses: v.maxUses,
@@ -922,7 +927,16 @@ export default function AdminVouchersPage() {
                             })()}
                           </div>
                         </td>
-                        <td className={cn("px-3.5 py-2.5 font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>{v.code}</td>
+                        <td className={cn("px-3.5 py-2.5 font-bold font-mono", isDark ? "text-white" : "text-slate-900")}>
+                          <div className="flex items-center gap-2">
+                            <span>{v.code}</span>
+                            {v.newUsersOnly && (
+                              <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold border", isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-700")}>
+                                New Users Only
+                              </span>
+                            )}
+                          </div>
+                        </td>
                         <td className={cn("px-3.5 py-2.5 font-semibold", isDark ? "text-emerald-400" : "text-emerald-700")}>
                           {activeTab === "ai-vouchers" ? `+${discountText}` : discountText}
                         </td>
@@ -1313,6 +1327,35 @@ export default function AdminVouchersPage() {
                     className={cn("w-full border rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")}
                   />
                 </div>
+              </div>
+
+              {/* New Registrations Only & 1x Per User Guard (applies to both AI & Discount Vouchers) */}
+              <div className={cn("rounded-xl border p-3.5 flex items-center justify-between gap-4", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+                <div>
+                  <div className={cn("text-xs font-bold", isDark ? "text-white" : "text-slate-900")}>
+                    New Registrations Only (1x Use Per User)
+                  </div>
+                  <div className={cn("text-[11px] mt-0.5", isDark ? "text-zinc-400" : "text-slate-500")}>
+                    When enabled, only newly registered accounts with no prior paid invoices or voucher claims can redeem this voucher. All vouchers are strictly limited to 1 claim per user.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={newVoucher.newUsersOnly}
+                  onClick={() => setNewVoucher({ ...newVoucher, newUsersOnly: !newVoucher.newUsersOnly })}
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+                    newVoucher.newUsersOnly ? "bg-cyan-500" : isDark ? "bg-zinc-700" : "bg-slate-300"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition",
+                      newVoucher.newUsersOnly ? "translate-x-5" : "translate-x-0"
+                    )}
+                  />
+                </button>
               </div>
 
               {newVoucher.appliesTo === "AI_CREDIT" ? (

@@ -4,10 +4,12 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { getVoucherCatalogWithDbPlans, normalizeTargetScopes } from "@/lib/voucher-catalog";
 import {
   getVoucherDurationModesMap,
+  getVoucherNewUsersOnlyMap,
   normalizeVoucherDurationMode,
   parseAiVoucherConfig,
   serializeAiVoucherConfig,
   setVoucherDurationMode,
+  setVoucherNewUsersOnly,
 } from "@/lib/vouchers";
 
 export async function GET(req: NextRequest) {
@@ -17,7 +19,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const [vouchers, plans, durationModes] = await Promise.all([
+    const [vouchers, plans, durationModes, newUsersOnlyMap] = await Promise.all([
       prisma.voucher.findMany({
         orderBy: { createdAt: "desc" }
       }),
@@ -27,12 +29,14 @@ export async function GET(req: NextRequest) {
         orderBy: { price: "asc" },
       }),
       getVoucherDurationModesMap(prisma),
+      getVoucherNewUsersOnlyMap(prisma),
     ]);
 
     const catalog = getVoucherCatalogWithDbPlans(plans);
     const enrichedVouchers = vouchers.map((v) => ({
       ...v,
       durationMode: durationModes[String(v.id)] || "RECURRING",
+      newUsersOnly: Boolean(newUsersOnlyMap[String(v.id)]),
       ...(String(v.appliesTo || "").toUpperCase() === "AI_CREDIT"
         ? { aiConfig: parseAiVoucherConfig(v.targetScopes) }
         : {}),
@@ -63,6 +67,7 @@ export async function POST(req: NextRequest) {
       minTopupAmount,
       maxBonusAmount,
       durationMode,
+      newUsersOnly,
       maxUses,
       validUntil,
     } = body;
@@ -138,12 +143,17 @@ export async function POST(req: NextRequest) {
     if (normalizedAppliesTo === "SERVICE") {
       await setVoucherDurationMode(newVoucher.id, resolvedDurationMode, prisma);
     }
+    const resolvedNewUsersOnly = Boolean(newUsersOnly);
+    if (resolvedNewUsersOnly) {
+      await setVoucherNewUsersOnly(newVoucher.id, true, prisma);
+    }
 
     return NextResponse.json({
       success: true,
       data: {
         ...newVoucher,
         durationMode: resolvedDurationMode,
+        newUsersOnly: resolvedNewUsersOnly,
         ...(normalizedAppliesTo === "AI_CREDIT"
           ? { aiConfig: parseAiVoucherConfig(newVoucher.targetScopes) }
           : {}),

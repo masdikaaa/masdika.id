@@ -9,6 +9,7 @@ export type VoucherDiscountType = 'PERCENTAGE' | 'FIXED';
 export type VoucherDurationMode = 'FIRST_MONTH' | 'RECURRING';
 
 const VOUCHER_DURATION_MODES_KEY = 'voucher_duration_modes';
+const VOUCHER_NEW_USERS_ONLY_KEY = 'voucher_new_users_only';
 const VOUCHER_FIRST_MONTH_PAYG_REVERTS_KEY = 'voucher_first_month_payg_reverts';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -269,6 +270,10 @@ export async function redeemVoucherAtomicallyTx(
     baseHourlyRate: params.baseHourlyRate,
   });
 
+  if (voucher) {
+    await assertNewUserVoucherEligibility(tx, params.userId, voucher.id);
+  }
+
   const updated = await tx.voucher.updateMany({
     where: {
       id: voucher.id,
@@ -398,6 +403,85 @@ export async function deleteVoucherDurationMode(voucherId: number, dbClient?: an
       update: { value: JSON.stringify(map) },
       create: { key: VOUCHER_DURATION_MODES_KEY, value: JSON.stringify(map) },
     });
+  }
+}
+
+export async function getVoucherNewUsersOnlyMap(dbClient?: any): Promise<Record<string, boolean>> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const row = await db.setting?.findUnique?.({ where: { key: VOUCHER_NEW_USERS_ONLY_KEY } }).catch(() => null);
+  if (!row?.value) return {};
+  try {
+    const parsed = JSON.parse(row.value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v === true) out[k] = true;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export async function getVoucherNewUsersOnly(voucherId: number, dbClient?: any): Promise<boolean> {
+  const map = await getVoucherNewUsersOnlyMap(dbClient);
+  return Boolean(map[String(voucherId)]);
+}
+
+export async function setVoucherNewUsersOnly(
+  voucherId: number,
+  enabled: boolean,
+  dbClient?: any
+): Promise<boolean> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const map = await getVoucherNewUsersOnlyMap(db);
+  if (enabled) {
+    map[String(voucherId)] = true;
+  } else {
+    delete map[String(voucherId)];
+  }
+  await db.setting.upsert({
+    where: { key: VOUCHER_NEW_USERS_ONLY_KEY },
+    update: { value: JSON.stringify(map) },
+    create: { key: VOUCHER_NEW_USERS_ONLY_KEY, value: JSON.stringify(map) },
+  });
+  return Boolean(enabled);
+}
+
+export async function deleteVoucherNewUsersOnly(voucherId: number, dbClient?: any): Promise<void> {
+  const db = dbClient || (await import('./prisma')).prisma;
+  const map = await getVoucherNewUsersOnlyMap(db);
+  if (map[String(voucherId)]) {
+    delete map[String(voucherId)];
+    await db.setting.upsert({
+      where: { key: VOUCHER_NEW_USERS_ONLY_KEY },
+      update: { value: JSON.stringify(map) },
+      create: { key: VOUCHER_NEW_USERS_ONLY_KEY, value: JSON.stringify(map) },
+    });
+  }
+}
+
+export async function assertNewUserVoucherEligibility(
+  dbClient: any,
+  userId: number,
+  voucherId: number
+): Promise<void> {
+  const isNewUsersOnly = await getVoucherNewUsersOnly(voucherId, dbClient);
+  if (!isNewUsersOnly) return;
+
+  const [priorUsages, priorPaidInvoices] = await Promise.all([
+    dbClient.voucherUsage?.count?.({ where: { userId } }).catch(() => 0) ?? 0,
+    dbClient.invoice?.count?.({
+      where: { userId, status: { in: ['PAID', 'COMPLETED'] } },
+    }).catch(() => 0) ?? 0,
+  ]);
+
+  if (priorUsages > 0 || priorPaidInvoices > 0) {
+    throw new VoucherValidationError(
+      'VOUCHER_NEW_USERS_ONLY',
+      'This voucher is exclusively for newly registered accounts with no prior purchases or redemptions.',
+      403
+    );
   }
 }
 
@@ -792,6 +876,10 @@ export async function redeemAiVoucherAtomicallyTx(
     alreadyUsed: Boolean(existingUsage),
     topupAmount: params.topupAmount,
   });
+
+  if (voucher) {
+    await assertNewUserVoucherEligibility(tx, params.userId, voucher.id);
+  }
 
   const incResult = await tx.voucher.updateMany({
     where: {

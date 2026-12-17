@@ -4,6 +4,8 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/get-ip";
 import {
+  assertNewUserVoucherEligibility,
+  getVoucherNewUsersOnly,
   normalizeVoucherCode,
   validateAiVoucherEligibility,
   VoucherValidationError,
@@ -53,11 +55,18 @@ export async function POST(req: NextRequest) {
       topupAmount,
     });
 
+    if (voucher) {
+      await assertNewUserVoucherEligibility(prisma, user.id, voucher.id);
+    }
+
+    const newUsersOnly = voucher ? await getVoucherNewUsersOnly(voucher.id, prisma) : false;
+
     return NextResponse.json({
       valid: true,
       data: {
         voucherCode: voucher!.code,
         description: voucher!.description || null,
+        newUsersOnly,
         ...bonus,
       },
     });

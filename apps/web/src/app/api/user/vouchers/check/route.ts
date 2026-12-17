@@ -8,7 +8,9 @@ import {
   VoucherServiceType,
 } from "@/lib/voucher-catalog";
 import {
+  assertNewUserVoucherEligibility,
   getVoucherDurationMode,
+  getVoucherNewUsersOnly,
   normalizeVoucherCode,
   validateVoucherEligibility,
   VoucherValidationError,
@@ -59,7 +61,16 @@ export async function POST(req: NextRequest) {
       baseHourlyRate,
     });
 
-    const durationMode = voucher ? await getVoucherDurationMode(voucher.id, prisma) : "RECURRING";
+    if (voucher) {
+      await assertNewUserVoucherEligibility(prisma, auth.userId!, voucher.id);
+    }
+
+    const [durationMode, newUsersOnly] = voucher
+      ? await Promise.all([
+          getVoucherDurationMode(voucher.id, prisma),
+          getVoucherNewUsersOnly(voucher.id, prisma),
+        ])
+      : ["RECURRING" as const, false];
 
     return NextResponse.json({
       success: true,
@@ -68,6 +79,7 @@ export async function POST(req: NextRequest) {
         description: voucher!.description,
         targetSummary: formatVoucherScopesSummary(voucher!.targetScopes),
         durationMode,
+        newUsersOnly,
         ...computation,
       },
     });
