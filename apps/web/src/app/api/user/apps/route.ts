@@ -119,6 +119,7 @@ export async function POST(req: NextRequest) {
     const {
       name,
       appType,
+      version: requestedVersion,
       planCode = "1C2G",
       billingMode = "PAYG",
       customSubdomain,
@@ -281,6 +282,11 @@ export async function POST(req: NextRequest) {
             userId: user.id,
             name: cleanName,
             appType: catalogItem.id,
+            version:
+              typeof requestedVersion === "string" &&
+              catalogItem.versions.some((v) => v.version === requestedVersion.trim())
+                ? requestedVersion.trim()
+                : (catalogItem.versions.find((v) => v.isLatest)?.version || catalogItem.versions[0]?.version || null),
             templateName: `${catalogItem.name} (${planCodeFinal})`,
             planName: planCodeFinal,
             region: "Sidoarjo",

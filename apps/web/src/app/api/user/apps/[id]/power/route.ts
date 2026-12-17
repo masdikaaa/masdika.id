@@ -5,8 +5,9 @@ import {
   startAppService,
   stopAppService,
   restartAppService,
-  updateAppServiceToLatest,
+  reinstallAppService,
 } from "@/lib/k8s-app";
+import { getAppDefinition } from "@/lib/app-catalog";
 import { logClientActivity } from "@/lib/activity-log";
 import { getClientIp } from "@/lib/get-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -62,8 +63,8 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const action = (body.action || "").toLowerCase().trim();
 
-    if (!["start", "stop", "restart", "update"].includes(action)) {
-      return NextResponse.json({ error: "Invalid action. Allowed: start, stop, restart, update" }, { status: 400 });
+    if (!["start", "stop", "restart", "reinstall"].includes(action)) {
+      return NextResponse.json({ error: "Invalid action. Allowed: start, stop, restart, reinstall" }, { status: 400 });
     }
 
     let updateMessage = "";
@@ -85,12 +86,23 @@ export async function POST(
         where: { id: app.id },
         data: { status: "RUNNING" },
       });
-    } else if (action === "update") {
-      const updateResult = await updateAppServiceToLatest(app as any);
-      updateMessage = updateResult.message;
+    } else if (action === "reinstall") {
+      const requestedVersion = typeof body.version === "string" ? body.version.trim() : undefined;
+      if (requestedVersion) {
+        const def = getAppDefinition(app.appType);
+        const valid = def?.versions.some((v) => v.version === requestedVersion);
+        if (!valid) {
+          return NextResponse.json(
+            { error: `Invalid version '${requestedVersion}' for ${app.appType}` },
+            { status: 400 }
+          );
+        }
+      }
+      const reinstallResult = await reinstallAppService(app as any, requestedVersion);
+      updateMessage = reinstallResult.message;
       await prisma.appService.update({
         where: { id: app.id },
-        data: { status: "RUNNING", updatedAt: new Date() },
+        data: { status: "RUNNING", version: reinstallResult.version, updatedAt: new Date() },
       });
     }
 

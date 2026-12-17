@@ -81,7 +81,7 @@ describe('Managed Apps Catalog & Engine', () => {
       expect(omniroute?.appPort).toBe(20128);
       expect(omniroute?.accessProtocol).toBe('WEB');
       expect(omniroute?.dataDir).toBe('/app/data');
-      expect(omniroute?.defaultImage).toBe('docker.io/diegosouzapw/omniroute:latest');
+      expect(omniroute?.defaultImage).toBe('docker.io/diegosouzapw/omniroute:3.8.55');
 
       const opencode = getAppDefinition('opencode');
       expect(opencode).toBeDefined();
@@ -114,7 +114,7 @@ describe('Managed Apps Catalog & Engine', () => {
       expect(qwenpaw?.accessProtocol).toBe('WEB');
       expect(qwenpaw?.appPort).toBe(8088);
       expect(qwenpaw?.dataDir).toBe('/app/working');
-      expect(qwenpaw?.defaultImage).toBe('docker.io/agentscope/qwenpaw:latest');
+      expect(qwenpaw?.defaultImage).toBe('docker.io/agentscope/qwenpaw:v2.3.1');
     });
 
     it('should have all 7 compute plans matching user requirements', () => {
@@ -277,7 +277,7 @@ spec:
         password: 'MkApp_OpenClawToken88',
       } as any);
 
-      expect(openclawSpec.image).toBe('ghcr.io/openclaw/openclaw:latest');
+      expect(openclawSpec.image).toBe('ghcr.io/openclaw/openclaw:2026.12.14');
       expect(openclawSpec.envYaml).toContain('OPENCLAW_GATEWAY_TOKEN');
       expect(openclawSpec.envYaml).toContain('value: "MkApp_OpenClawToken88"');
       expect(openclawSpec.envYaml).toContain('value: "18789"');
@@ -348,7 +348,7 @@ spec:
         appPort: 20128,
         password: 'OmniPassword123!',
       } as any);
-      expect(omnirouteSpec.image).toBe('docker.io/diegosouzapw/omniroute:latest');
+      expect(omnirouteSpec.image).toBe('docker.io/diegosouzapw/omniroute:3.8.55');
       expect(omnirouteSpec.envYaml).toContain('INITIAL_PASSWORD');
       expect(omnirouteSpec.envYaml).toContain('value: "OmniPassword123!"');
       expect(omnirouteSpec.envYaml).toContain('DASHBOARD_PASSWORD');
@@ -364,7 +364,7 @@ spec:
         subdomain: 'my-uptime',
         appPort: 3001,
       } as any);
-      expect(uptimekumaSpec.image).toBe('docker.io/louislam/uptime-kuma:2');
+      expect(uptimekumaSpec.image).toBe('docker.io/louislam/uptime-kuma:2.5.13');
       expect(uptimekumaSpec.envYaml).toContain('UPTIME_KUMA_PORT');
       expect(uptimekumaSpec.envYaml).toContain('value: "3001"');
       expect(uptimekumaSpec.commandYaml).toBe('');
@@ -380,7 +380,7 @@ spec:
         username: 'admin',
         password: 'QwenPawPassword123!',
       } as any);
-      expect(qwenpawSpec.image).toBe('docker.io/agentscope/qwenpaw:latest');
+      expect(qwenpawSpec.image).toBe('docker.io/agentscope/qwenpaw:v2.3.1');
       expect(qwenpawSpec.envYaml).toContain('QWENPAW_AUTH_ENABLED');
       expect(qwenpawSpec.envYaml).toContain('value: "true"');
       expect(qwenpawSpec.envYaml).toContain('QWENPAW_AUTH_USERNAME');

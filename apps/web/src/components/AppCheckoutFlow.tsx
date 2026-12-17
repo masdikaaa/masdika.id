@@ -49,6 +49,9 @@ export default function AppCheckoutFlow() {
   const isDark = theme === "dark";
 
   const [selectedApp, setSelectedApp] = useState<ManagedAppDefinition>(MANAGED_APPS_CATALOG[0]);
+  const [selectedVersion, setSelectedVersion] = useState<string>(
+    MANAGED_APPS_CATALOG[0].versions.find((v) => v.isLatest)?.version || MANAGED_APPS_CATALOG[0].versions[0]?.version || ""
+  );
   const [availablePlans, setAvailablePlans] = useState<ManagedAppPlanDefinition[]>(MANAGED_APP_PLANS);
   const [selectedPlan, setSelectedPlan] = useState<ManagedAppPlanDefinition>(MANAGED_APP_PLANS[1]); // Default 1C2G
   const [appName, setAppName] = useState(`${MANAGED_APPS_CATALOG[0].name} Instance`);
@@ -144,6 +147,7 @@ export default function AppCheckoutFlow() {
   // Update instance name default and enforce app minimum RAM when app changes
   const handleSelectApp = (app: ManagedAppDefinition) => {
     setSelectedApp(app);
+    setSelectedVersion(app.versions.find((v) => v.isLatest)?.version || app.versions[0]?.version || "");
     setAppName(`${app.name} Instance`);
     // auto-suggest subdomain using pure module-scoped generator
     const randomSuffix = generateRandomSuffix();
@@ -210,6 +214,7 @@ export default function AppCheckoutFlow() {
         body: JSON.stringify({
           name: appName.trim(),
           appType: selectedApp.id,
+          version: selectedVersion || undefined,
           planCode: selectedPlan.planCode,
           billingMode: billingCycle,
           customSubdomain: customSubdomain.trim() || undefined,
@@ -507,6 +512,48 @@ export default function AppCheckoutFlow() {
               </div>
             ) : (
               <>
+                {selectedApp.versions && selectedApp.versions.length > 0 && (
+                  <div className="space-y-2 mb-4">
+                    <label className={cn("text-xs font-bold uppercase tracking-wider block", isDark ? "text-zinc-400" : "text-slate-600")}>
+                      Release Version
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {selectedApp.versions.map((ver) => {
+                        const isVerSelected = selectedVersion === ver.version;
+                        return (
+                          <button
+                            key={ver.version}
+                            type="button"
+                            onClick={() => setSelectedVersion(ver.version)}
+                            className={cn(
+                              "px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2",
+                              isVerSelected
+                                ? isDark
+                                  ? "bg-cyan-500/15 border-cyan-400 text-white shadow-sm"
+                                  : "bg-cyan-50 border-cyan-500 text-slate-900 shadow-xs"
+                                : isDark
+                                  ? "bg-[#09090b] border-white/10 text-zinc-300 hover:border-white/25"
+                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300"
+                            )}
+                          >
+                            <span className="font-mono text-xs font-bold truncate">{ver.version}</span>
+                            {ver.isLatest && (
+                              <span className={cn(
+                                "text-[10px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0",
+                                isVerSelected
+                                  ? "bg-cyan-400 text-slate-950"
+                                  : isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-600"
+                              )}>
+                                Latest
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className={cn("text-xs font-bold uppercase tracking-wider block", isDark ? "text-zinc-400" : "text-slate-600")}>

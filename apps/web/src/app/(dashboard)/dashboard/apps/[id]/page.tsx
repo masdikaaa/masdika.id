@@ -35,6 +35,7 @@ import {
   Loader2,
   RefreshCw,
   ArrowUpCircle,
+  X,
 } from "lucide-react";
 import {
   AreaChart,
@@ -65,7 +66,9 @@ export default function AppDetailPage({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isScaleModalOpen, setIsScaleModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [powerModalAction, setPowerModalAction] = useState<"start" | "stop" | "restart" | "update" | null>(null);
+  const [powerModalAction, setPowerModalAction] = useState<"start" | "stop" | "restart" | null>(null);
+  const [isReinstallModalOpen, setIsReinstallModalOpen] = useState(false);
+  const [reinstallVersion, setReinstallVersion] = useState<string>("");
   const [powering, setPowering] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -138,7 +141,7 @@ export default function AppDetailPage({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const getPowerModalConfig = (action: "start" | "stop" | "restart" | "update" | null) => {
+  const getPowerModalConfig = (action: "start" | "stop" | "restart" | null) => {
     switch (action) {
       case "start":
         return {
@@ -161,13 +164,6 @@ export default function AppDetailPage({
           confirmText: "Restart Application",
           variant: "warning" as const,
         };
-      case "update":
-        return {
-          title: `Update ${app?.name || "Application"} to Latest Version?`,
-          description: `Update the container image of ${app?.name} to the latest release from the official registry. All persistent storage volumes (/app/data), configurations, and databases remain 100% safe with Zero Data Loss. The pod will undergo a seamless rolling update.`,
-          confirmText: "Update to Latest",
-          variant: "success" as const,
-        };
       default:
         return {
           title: "Confirm Action",
@@ -178,18 +174,18 @@ export default function AppDetailPage({
     }
   };
 
-  const handlePowerAction = async (action: "start" | "stop" | "restart" | "update") => {
+  const handlePowerAction = async (action: "start" | "stop" | "restart" | "reinstall", version?: string) => {
     setPowering(action);
     const toastId = toast.loading(
-      action === "update"
-        ? `Updating ${app?.name} to latest version (Zero Data Loss)...`
+      action === "reinstall"
+        ? `Reinstalling ${app?.name}${version ? ` (v${version.replace(/^v/i, "")})` : ""}...`
         : `Executing ${action} on ${app?.name}...`
     );
     try {
       const res = await fetch(`/api/user/apps/${id}/power`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(action === "reinstall" && version ? { action, version } : { action }),
       });
       const data = await res.json();
       if (!res.ok || data.error) {
@@ -427,21 +423,29 @@ export default function AppDetailPage({
               <span>Restart</span>
             </button>
 
-            {/* Zero-Data-Loss Update Version Button */}
+            {/* Reinstall / Switch Version Button */}
             <button
               type="button"
-              onClick={() => setPowerModalAction("update")}
-              disabled={powering !== null || !isRunning}
+              onClick={() => {
+                const defaultVer =
+                  app.version ||
+                  catalog?.versions?.find((v) => v.isLatest)?.version ||
+                  catalog?.versions?.[0]?.version ||
+                  "";
+                setReinstallVersion(defaultVer);
+                setIsReinstallModalOpen(true);
+              }}
+              disabled={powering !== null || isSuspended}
               className={cn(
                 "flex-1 sm:flex-none px-3 sm:px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed border",
                 isDark
                   ? "bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border-violet-500/20"
                   : "bg-violet-50 text-violet-700 hover:bg-violet-100 border-violet-200"
               )}
-              title="Update Application Image to Latest Release (Zero Data Loss)"
+              title="Reinstall Application or Switch Version (Zero Data Loss)"
             >
-              <ArrowUpCircle className={cn("w-3.5 h-3.5", powering === "update" && "animate-spin")} />
-              <span>Update</span>
+              <RefreshCw className={cn("w-3.5 h-3.5", powering === "reinstall" && "animate-spin")} />
+              <span>Reinstall</span>
             </button>
 
             <button
@@ -478,7 +482,7 @@ export default function AppDetailPage({
               </div>
               <div>
                 <h3 className={cn("text-xs sm:text-sm font-bold", isDark ? "text-amber-300" : "text-amber-900")}>
-                  Deploying &amp; Initializing Container ({app.telemetry?.podPhase || "Starting"})
+                  Deploying &amp; Initializing Container ({app.telemetry?.phase || "Starting"})
                 </h3>
                 <p className={cn("text-xs mt-0.5 leading-relaxed", isDark ? "text-amber-200/80" : "text-amber-800")}>
                   Pulling image, installing runtime dependencies, and waiting for readiness checks. Web Dashboard &amp; SSH will become active automatically once ready.
@@ -1465,6 +1469,101 @@ export default function AppDetailPage({
         onSuccess={fetchAppDetail}
         isDark={isDark}
       />
+
+      {/* Reinstall & Version Selector Modal */}
+      {isReinstallModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className={cn(
+            "w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-5",
+            isDark ? "bg-[#0c0c0f] border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
+          )}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold">Reinstall {app.name}</h3>
+                <p className={cn("text-xs mt-1", isDark ? "text-zinc-400" : "text-slate-500")}>
+                  Select a release version to reinstall. Your persistent data ({catalog?.dataDir || "/app/data"}) remains intact.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsReinstallModalOpen(false)}
+                className={cn("p-1.5 rounded-lg transition-colors cursor-pointer", isDark ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-100")}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label className={cn("text-xs font-bold uppercase tracking-wider block", isDark ? "text-zinc-400" : "text-slate-600")}>
+                Select Version
+              </label>
+              <div className="space-y-2">
+                {(catalog?.versions || []).map((ver) => {
+                  const isSelected = reinstallVersion === ver.version;
+                  const isCurrent = app.version === ver.version;
+                  return (
+                    <button
+                      key={ver.version}
+                      type="button"
+                      onClick={() => setReinstallVersion(ver.version)}
+                      className={cn(
+                        "w-full px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2",
+                        isSelected
+                          ? isDark
+                            ? "bg-cyan-500/15 border-cyan-400 text-white"
+                            : "bg-cyan-50 border-cyan-500 text-slate-900"
+                          : isDark
+                            ? "bg-[#111115] border-white/[0.08] text-zinc-300 hover:border-white/20"
+                            : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300"
+                      )}
+                    >
+                      <span className="font-mono text-xs font-bold">{ver.label}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isCurrent && (
+                          <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded uppercase", isDark ? "bg-emerald-500/15 text-emerald-400" : "bg-emerald-100 text-emerald-700")}>
+                            Current
+                          </span>
+                        )}
+                        {ver.isLatest && (
+                          <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded uppercase", isSelected ? "bg-cyan-400 text-slate-950" : (isDark ? "bg-white/10 text-zinc-400" : "bg-slate-200 text-slate-600"))}>
+                            Latest
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsReinstallModalOpen(false)}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer",
+                  isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-100"
+                )}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={powering !== null || !reinstallVersion}
+                onClick={async () => {
+                  const targetVer = reinstallVersion;
+                  setIsReinstallModalOpen(false);
+                  await handlePowerAction("reinstall", targetVer);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reinstall App</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Power Action Confirmation Modal (Start / Stop / Restart) */}
       <ConfirmModal

@@ -3,7 +3,7 @@ import { Writable } from 'stream';
 import * as k8s from '@kubernetes/client-node';
 import { prisma } from './prisma';
 import { decryptDeterministic, encryptDeterministic } from './encryption';
-import { getAppDefinition } from './app-catalog';
+import { getAppDefinition, resolveAppVersionImage } from './app-catalog';
 import { validateClusterOrStorageEndpoint } from './ssrf';
 
 export interface AppServiceRecord {
@@ -11,6 +11,7 @@ export interface AppServiceRecord {
   userId: number;
   name: string;
   appType: string;
+  version?: string | null;
   templateName: string;
   planName: string;
   region: string;
@@ -720,7 +721,8 @@ export function buildAppContainerSpec(
   const effectiveBase = domainBase || 'app.masdika.id';
   const fullDomain = `${app.subdomain}.${effectiveBase}`;
 
-  let image = catalogItem?.defaultImage || 'docker.io/library/node:22-alpine';
+  const { image: resolvedImage } = resolveAppVersionImage(appType, app.version);
+  let image = resolvedImage;
   let envYaml = '';
   let commandYaml = '';
   const securityContextYaml = `
@@ -733,7 +735,6 @@ export function buildAppContainerSpec(
               - SYS_MODULE`;
 
   if (appType === 'n8n') {
-    image = 'docker.io/n8nio/n8n:latest';
     envYaml = `
         - name: N8N_PORT
           value: "${app.appPort}"
@@ -751,7 +752,6 @@ export function buildAppContainerSpec(
           value: "64"
 `;
   } else if (appType === 'hermes') {
-    image = 'docker.io/andikaferdialvianto/managed-apps:hermes';
     const sshPassword = app.password || 'Hermes123!';
     const authUser = app.username || 'root';
     const authSecret = crypto
@@ -839,7 +839,6 @@ ${buildPkgLockdownSnippet('apt')}
             done
 `;
   } else if (appType === 'ninerouter') {
-    image = 'docker.io/decolua/9router:latest';
     const initialPassword = app.password || '123456';
     envYaml = `
         - name: PORT
@@ -857,14 +856,9 @@ ${buildPkgLockdownSnippet('apt')}
         command: ["/bin/sh", "-c"]
         args:
           - |
-            (timeout 60 npm install -g 9router@latest --prefer-online --no-audit --no-fund 2>/dev/null && \\
-             if [ -d /usr/local/lib/node_modules/9router/app ]; then \\
-               cp -a /usr/local/lib/node_modules/9router/app/. /app/ 2>/dev/null || true; \\
-             fi || true) && \\
             exec /entrypoint.sh node custom-server.js
 `;
   } else if (appType === 'omniroute') {
-    image = 'docker.io/diegosouzapw/omniroute:latest';
     const initialPassword = app.password || '123456';
     envYaml = `
         - name: PORT
@@ -881,7 +875,6 @@ ${buildPkgLockdownSnippet('apt')}
           value: "${initialPassword}"
 `;
   } else if (appType === 'uptimekuma') {
-    image = 'docker.io/louislam/uptime-kuma:2';
     envYaml = `
         - name: UPTIME_KUMA_PORT
           value: "${app.appPort}"
@@ -889,7 +882,6 @@ ${buildPkgLockdownSnippet('apt')}
           value: "${dataMount}/"
 `;
   } else if (appType === 'qwenpaw') {
-    image = 'docker.io/agentscope/qwenpaw:latest';
     const authUser = app.username || 'admin';
     const authPassword = app.password || 'QwenPaw123!';
     envYaml = `
@@ -903,7 +895,6 @@ ${buildPkgLockdownSnippet('apt')}
           value: "${authPassword}"
 `;
   } else if (appType === 'opencode') {
-    image = 'docker.io/andikaferdialvianto/managed-apps:opencode';
     const sshPassword = app.password || 'OpenCode123!';
     const authUser = app.username || 'root';
     const webPort = app.appPort && app.appPort !== 22 ? app.appPort : 4096;
@@ -989,7 +980,6 @@ ${buildPkgLockdownSnippet('apk')}
             done
 `;
   } else if (appType === 'openclaw') {
-    image = 'ghcr.io/openclaw/openclaw:latest';
     const gatewayToken = app.password || 'OpenClaw123!';
     const webPort = app.appPort && app.appPort !== 22 && app.appPort !== 3000 ? app.appPort : 18789;
     const maxOldSpace = Math.max(384, Math.round((app.memoryMb || 2048) * 0.45));
@@ -1520,6 +1510,55 @@ export async function restartAppService(app: AppServiceRecord): Promise<void> {
  * Pulls the latest container image from the registry and redeploys the pod
  * while strictly preserving the PersistentVolumeClaim storage.
  */
+export async function reinstallAppService(
+  app: AppServiceRecord,
+  targetVersion?: string | null
+): Promise<{
+  success: boolean;
+  message: string;
+  image: string;
+  version: string;
+}> {
+  const { version, image } = resolveAppVersionImage(app.appType, targetVersion ?? app.version);
+  const appWithVersion: AppServiceRecord = { ...app, version };
+
+  const kc = await getAppKubeConfig();
+  const objApi = k8s.KubernetesObjectApi.makeApiClient(kc);
+  const ns = app.k8sNamespace || 'managed-apps';
+  const deployName = app.k8sDeployment || `deploy-app-${app.id}-${app.subdomain}`.toLowerCase();
+
+  // 1. Redeploy deployment with selected version image
+  await deployAppService(appWithVersion);
+
+  // 2. Trigger rolling restart to apply reinstalled container
+  const nowIso = new Date().toISOString();
+  await objApi.patch({
+    apiVersion: 'apps/v1',
+    kind: 'Deployment',
+    metadata: {
+      name: deployName,
+      namespace: ns,
+    },
+    spec: {
+      template: {
+        metadata: {
+          annotations: {
+            'kubectl.kubernetes.io/restartedAt': nowIso,
+            'app.masdika.id/reinstalledAt': nowIso,
+          },
+        },
+      },
+    },
+  });
+
+  return {
+    success: true,
+    message: `Application '${app.name}' is reinstalling with version ${version} (${image}). Persistent storage remains intact.`,
+    image,
+    version,
+  };
+}
+
 export async function updateAppServiceToLatest(app: AppServiceRecord): Promise<{
   success: boolean;
   message: string;

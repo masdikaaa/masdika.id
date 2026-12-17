@@ -1,3 +1,10 @@
+export interface ManagedAppVersionOption {
+  version: string;
+  label: string;
+  image: string;
+  isLatest?: boolean;
+}
+
 export interface ManagedAppDefinition {
   id: 'hermes' | 'ninerouter' | 'n8n' | 'opencode' | 'openclaw' | 'omniroute' | 'uptimekuma' | 'qwenpaw';
   name: string;
@@ -8,6 +15,7 @@ export interface ManagedAppDefinition {
   appPort: number;
   dataDir: string;
   defaultImage: string;
+  versions: ManagedAppVersionOption[];
   color: string;
   badge: string;
   website: string;
@@ -42,7 +50,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/hermes-agent.png',
     appPort: 9119,
     dataDir: '/app/data',
-    defaultImage: 'docker.io/library/node:22-alpine',
+    defaultImage: 'docker.io/andikaferdialvianto/managed-apps:hermes-0.19.0',
+    versions: [
+      { version: '0.19.0', label: 'v0.19.0 (Latest)', image: 'docker.io/andikaferdialvianto/managed-apps:hermes-0.19.0', isLatest: true },
+      { version: '0.18.2', label: 'v0.18.2', image: 'docker.io/andikaferdialvianto/managed-apps:hermes-0.18.2' },
+      { version: '0.17.0', label: 'v0.17.0', image: 'docker.io/andikaferdialvianto/managed-apps:hermes-0.17.0' },
+    ],
     color: 'from-amber-500 to-orange-600',
     badge: 'WEB + SSH',
     accessProtocol: 'BOTH',
@@ -64,7 +77,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/9router.png',
     appPort: 20128,
     dataDir: '/app/data',
-    defaultImage: 'docker.io/decolua/9router:latest',
+    defaultImage: 'docker.io/decolua/9router:0.6.3',
+    versions: [
+      { version: '0.6.3', label: 'v0.6.3 (Latest)', image: 'docker.io/decolua/9router:0.6.3', isLatest: true },
+      { version: '0.6.2', label: 'v0.6.2', image: 'docker.io/decolua/9router:0.6.2' },
+      { version: '0.6.1', label: 'v0.6.1', image: 'docker.io/decolua/9router:0.6.1' },
+    ],
     color: 'from-violet-500 to-purple-600',
     badge: 'API Gateway',
     accessProtocol: 'WEB',
@@ -86,7 +104,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/n8n.png',
     appPort: 5678,
     dataDir: '/home/node/.n8n',
-    defaultImage: 'docker.io/n8nio/n8n:latest',
+    defaultImage: 'docker.io/n8nio/n8n:3.6.6',
+    versions: [
+      { version: '3.6.6', label: 'v3.6.6 (Latest)', image: 'docker.io/n8nio/n8n:3.6.6', isLatest: true },
+      { version: '2.50.15', label: 'v2.50.15 (LTS)', image: 'docker.io/n8nio/n8n:2.50.15' },
+      { version: '1.123.110', label: 'v1.123.110 (Legacy)', image: 'docker.io/n8nio/n8n:1.123.110' },
+    ],
     color: 'from-orange-500 to-amber-600',
     badge: 'Workflow Engine',
     accessProtocol: 'WEB',
@@ -108,7 +131,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/opencode.png',
     appPort: 4096,
     dataDir: '/workspace',
-    defaultImage: 'docker.io/library/node:22-alpine',
+    defaultImage: 'docker.io/andikaferdialvianto/managed-apps:opencode-1.19.6',
+    versions: [
+      { version: '1.19.6', label: 'v1.19.6 (Latest)', image: 'docker.io/andikaferdialvianto/managed-apps:opencode-1.19.6', isLatest: true },
+      { version: '1.19.5', label: 'v1.19.5', image: 'docker.io/andikaferdialvianto/managed-apps:opencode-1.19.5' },
+      { version: '1.19.4', label: 'v1.19.4', image: 'docker.io/andikaferdialvianto/managed-apps:opencode-1.19.4' },
+    ],
     color: 'from-blue-500 to-cyan-600',
     badge: 'WEB + SSH',
     accessProtocol: 'BOTH',
@@ -130,7 +158,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/openclaw.png',
     appPort: 18789,
     dataDir: '/home/node/.openclaw',
-    defaultImage: 'ghcr.io/openclaw/openclaw:latest',
+    defaultImage: 'ghcr.io/openclaw/openclaw:2026.12.14',
+    versions: [
+      { version: '2026.12.14', label: '2026.12.14 (Latest)', image: 'ghcr.io/openclaw/openclaw:2026.12.14', isLatest: true },
+      { version: '2026.12.13', label: '2026.12.13', image: 'ghcr.io/openclaw/openclaw:2026.12.13' },
+      { version: '2026.12.12', label: '2026.12.12', image: 'ghcr.io/openclaw/openclaw:2026.12.12' },
+    ],
     color: 'from-emerald-500 to-teal-600',
     badge: 'WEB + SSH',
     accessProtocol: 'BOTH',
@@ -153,7 +186,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/omniroute.svg',
     appPort: 20128,
     dataDir: '/app/data',
-    defaultImage: 'docker.io/diegosouzapw/omniroute:latest',
+    defaultImage: 'docker.io/diegosouzapw/omniroute:3.8.55',
+    versions: [
+      { version: '3.8.55', label: 'v3.8.55 (Latest)', image: 'docker.io/diegosouzapw/omniroute:3.8.55', isLatest: true },
+      { version: '3.8.54', label: 'v3.8.54', image: 'docker.io/diegosouzapw/omniroute:3.8.54' },
+      { version: '3.8.53', label: 'v3.8.53', image: 'docker.io/diegosouzapw/omniroute:3.8.53' },
+    ],
     color: 'from-cyan-500 to-blue-600',
     badge: 'API Gateway',
     accessProtocol: 'WEB',
@@ -175,7 +213,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/uptime-kuma.svg',
     appPort: 3001,
     dataDir: '/app/data',
-    defaultImage: 'docker.io/louislam/uptime-kuma:2',
+    defaultImage: 'docker.io/louislam/uptime-kuma:2.5.13',
+    versions: [
+      { version: '2.5.13', label: 'v2.5.13 (Latest)', image: 'docker.io/louislam/uptime-kuma:2.5.13', isLatest: true },
+      { version: '2.5.12', label: 'v2.5.12', image: 'docker.io/louislam/uptime-kuma:2.5.12' },
+      { version: '2.5.11', label: 'v2.5.11', image: 'docker.io/louislam/uptime-kuma:2.5.11' },
+    ],
     color: 'from-emerald-500 to-teal-600',
     badge: 'Monitoring',
     accessProtocol: 'WEB',
@@ -197,7 +240,12 @@ export const MANAGED_APPS_CATALOG: ManagedAppDefinition[] = [
     icon: '/images/apps/qwenpaw.svg',
     appPort: 8088,
     dataDir: '/app/working',
-    defaultImage: 'docker.io/agentscope/qwenpaw:latest',
+    defaultImage: 'docker.io/agentscope/qwenpaw:v2.3.1',
+    versions: [
+      { version: 'v2.3.1', label: 'v2.3.1 (Latest)', image: 'docker.io/agentscope/qwenpaw:v2.3.1', isLatest: true },
+      { version: 'v2.3.0', label: 'v2.3.0', image: 'docker.io/agentscope/qwenpaw:v2.3.0' },
+      { version: 'v2.2.2', label: 'v2.2.2', image: 'docker.io/agentscope/qwenpaw:v2.2.2' },
+    ],
     color: 'from-indigo-500 to-violet-600',
     badge: 'Web UI',
     accessProtocol: 'WEB',
@@ -466,6 +514,28 @@ export async function resolveAuthoritativeAppPlan(
   });
 
   return matchAppPlanFromRecords(normalized, activeDbPlans);
+}
+
+export function resolveAppVersionImage(
+  appType: string,
+  requestedVersion?: string | null
+): { version: string; image: string } {
+  const def = getAppDefinition(appType);
+  if (!def) {
+    return { version: requestedVersion || 'latest', image: 'docker.io/library/node:22-alpine' };
+  }
+  const normalized = typeof requestedVersion === 'string' ? requestedVersion.trim() : '';
+  const matched = normalized
+    ? def.versions.find((v) => v.version.toLowerCase() === normalized.toLowerCase())
+    : undefined;
+  const fallback = def.versions.find((v) => v.isLatest) || def.versions[0];
+  if (matched) {
+    return { version: matched.version, image: matched.image };
+  }
+  return {
+    version: fallback?.version || 'latest',
+    image: fallback?.image || def.defaultImage,
+  };
 }
 
 export function formatRupiah(amount: number): string {
