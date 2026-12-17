@@ -110,10 +110,13 @@ export default function AppDetailPage({
 
   useEffect(() => {
     fetchAppDetail();
-    // Poll telemetry every 10 seconds
-    const interval = setInterval(fetchAppDetail, 10000);
-    return () => clearInterval(interval);
   }, [id]);
+
+  useEffect(() => {
+    const pollMs = app?.status === "RUNNING" && !app?.telemetry?.ready ? 3000 : 10000;
+    const interval = setInterval(fetchAppDetail, pollMs);
+    return () => clearInterval(interval);
+  }, [id, app?.status, app?.telemetry?.ready]);
 
   // Realtime metrics polling without manual page refresh (Live: 5s, Hour: 15s, Day/Week: 60s)
   useEffect(() => {
@@ -301,25 +304,31 @@ export default function AppDetailPage({
               {/* Status Badge */}
               <span className={cn(
                 "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold border",
-                isRunning
+                isReady
                   ? isDark ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : isRunning
+                  ? isDark ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-amber-50 text-amber-700 border-amber-200"
                   : isStopped
                   ? isDark ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-amber-50 text-amber-700 border-amber-200"
                   : isSuspended
                   ? isDark ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200"
                   : isDark ? "bg-blue-500/15 text-blue-400 border-blue-500/30" : "bg-blue-50 text-blue-700 border-blue-200"
               )}>
-                <span className={cn(
-                  "w-2 h-2 rounded-full",
-                  isRunning
-                    ? isDark ? "bg-emerald-400 animate-pulse" : "bg-emerald-500 animate-pulse"
-                    : isStopped
-                    ? isDark ? "bg-amber-400" : "bg-amber-500"
-                    : isSuspended
-                    ? isDark ? "bg-red-400" : "bg-red-500"
-                    : isDark ? "bg-blue-400 animate-spin" : "bg-blue-600 animate-spin"
-                )} />
-                {app.status}
+                {isRunning && !isReady ? (
+                  <Loader2 className={cn("w-3 h-3 animate-spin", isDark ? "text-amber-400" : "text-amber-600")} />
+                ) : (
+                  <span className={cn(
+                    "w-2 h-2 rounded-full",
+                    isReady
+                      ? isDark ? "bg-emerald-400 animate-pulse" : "bg-emerald-500 animate-pulse"
+                      : isStopped
+                      ? isDark ? "bg-amber-400" : "bg-amber-500"
+                      : isSuspended
+                      ? isDark ? "bg-red-400" : "bg-red-500"
+                      : isDark ? "bg-blue-400 animate-spin" : "bg-blue-600 animate-spin"
+                  )} />
+                )}
+                {isRunning && !isReady ? "INITIALIZING" : app.status}
               </span>
             </div>
 
@@ -453,6 +462,45 @@ export default function AppDetailPage({
         </div>
       </div>
 
+      {/* Live Deployment / Initialization Progress Banner */}
+      {isRunning && !isReady && (
+        <div className={cn(
+          "border rounded-2xl p-4 sm:p-5 transition-all",
+          isDark ? "bg-amber-500/[0.06] border-amber-500/25" : "bg-amber-50/80 border-amber-200"
+        )}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border",
+                isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : "bg-amber-100 border-amber-300 text-amber-700"
+              )}>
+                <Loader2 className="w-4 h-4 animate-spin" />
+              </div>
+              <div>
+                <h3 className={cn("text-xs sm:text-sm font-bold", isDark ? "text-amber-300" : "text-amber-900")}>
+                  Deploying &amp; Initializing Container ({app.telemetry?.podPhase || "Starting"})
+                </h3>
+                <p className={cn("text-xs mt-0.5 leading-relaxed", isDark ? "text-amber-200/80" : "text-amber-800")}>
+                  Pulling image, installing runtime dependencies, and waiting for readiness checks. Web Dashboard &amp; SSH will become active automatically once ready.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-semibold shrink-0 flex-wrap">
+              <span className={cn("px-2.5 py-1 rounded-lg border", isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25" : "bg-emerald-50 text-emerald-700 border-emerald-200")}>
+                1. Storage &amp; SSL Ready
+              </span>
+              <span className={cn("px-2.5 py-1 rounded-lg border inline-flex items-center gap-1.5", isDark ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-amber-100 text-amber-800 border-amber-300")}>
+                <Loader2 className="w-3 h-3 animate-spin" />
+                2. Runtime Setup
+              </span>
+              <span className={cn("px-2.5 py-1 rounded-lg border", isDark ? "bg-white/[0.04] text-zinc-400 border-white/[0.08]" : "bg-white text-slate-500 border-slate-200")}>
+                3. Live Ready
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Grid: Connectivity, Telemetry, and Specs */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Connectivity & Access (7 Cols) */}
@@ -499,15 +547,29 @@ export default function AppDetailPage({
                     >
                       {copiedField === "HTTPS URL" ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                     </button>
-                    <a
-                      href={httpsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0 cursor-pointer active:scale-95"
-                    >
-                      <span>{isDualWebSsh ? "Open Dashboard" : "Open App"}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    {isRunning && !isReady ? (
+                      <button
+                        type="button"
+                        disabled
+                        className={cn(
+                          "px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 cursor-not-allowed border opacity-75",
+                          isDark ? "bg-amber-500/10 text-amber-300 border-amber-500/25" : "bg-amber-50 text-amber-700 border-amber-200"
+                        )}
+                      >
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Initializing...</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={httpsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0 cursor-pointer active:scale-95"
+                      >
+                        <span>{isDualWebSsh ? "Open Dashboard" : "Open App"}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                   </div>
                 </div>
 

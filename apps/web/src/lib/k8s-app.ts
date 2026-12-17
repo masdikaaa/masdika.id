@@ -800,10 +800,13 @@ export function buildAppContainerSpec(
           - |
             set -e
             export DEBIAN_FRONTEND=noninteractive
-            if [ -f /etc/apt/sources.list ] || [ -d /etc/apt/sources.list.d ]; then
-              apt-get update
-              apt-get install -y --no-install-recommends openssh-server ca-certificates procps bash git curl nano nodejs
+            if ! command -v sshd >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+              if [ -f /etc/apt/sources.list ] || [ -d /etc/apt/sources.list.d ]; then
+                apt-get update
+                apt-get install -y --no-install-recommends openssh-server ca-certificates procps bash git curl nano nodejs
+              fi
             fi
+            ls /etc/ssh/ssh_host_* >/dev/null 2>&1 || ssh-keygen -A
             mkdir -p /run/sshd /var/run/sshd ${dataMount} /app/data/.hermes
             rm -rf /root/.hermes && ln -sfn /app/data/.hermes /root/.hermes
 ${buildHardenedSshdSnippet(sshPassword)}
@@ -814,10 +817,16 @@ ${buildPkgLockdownSnippet('apt')}
             grep -q 'HERMES_HOME' /root/.profile 2>/dev/null || cat /etc/profile.d/hermes.sh >> /root/.profile
             grep -q 'HERMES_HOME' /etc/profile 2>/dev/null || cat /etc/profile.d/hermes.sh >> /etc/profile
             /usr/sbin/sshd -p 22
-            if [ ! -x /app/data/venv/bin/pip ]; then
-              python3 -m venv /app/data/venv
+            if [ ! -x /app/data/venv/bin/hermes ]; then
+              if [ -x /opt/hermes/venv/bin/hermes ]; then
+                cp -a /opt/hermes/venv /app/data/venv
+              else
+                if [ ! -x /app/data/venv/bin/pip ]; then
+                  python3 -m venv /app/data/venv
+                fi
+                /app/data/venv/bin/pip install --no-cache-dir --upgrade pip "hermes-agent[web]" >> /app/data/hermes-setup.log 2>&1 || /app/data/venv/bin/pip install --no-cache-dir --upgrade "hermes-agent" uvicorn fastapi >> /app/data/hermes-setup.log 2>&1
+              fi
             fi
-            /app/data/venv/bin/pip install --no-cache-dir --upgrade pip "hermes-agent[web]" >> /app/data/hermes-setup.log 2>&1 || /app/data/venv/bin/pip install --no-cache-dir --upgrade "hermes-agent" uvicorn fastapi >> /app/data/hermes-setup.log 2>&1
             ln -sf /app/data/venv/bin/hermes /usr/local/bin/hermes
             ln -sf /app/data/venv/bin/hermes-agent /usr/local/bin/hermes-agent
             set +e
