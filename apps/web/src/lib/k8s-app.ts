@@ -751,7 +751,7 @@ export function buildAppContainerSpec(
           value: "64"
 `;
   } else if (appType === 'hermes') {
-    image = 'docker.io/library/python:3.12-slim';
+    image = 'docker.io/andikaferdialvianto/managed-apps:hermes';
     const sshPassword = app.password || 'Hermes123!';
     const authUser = app.username || 'root';
     const authSecret = crypto
@@ -901,7 +901,7 @@ ${buildPkgLockdownSnippet('apt')}
           value: "${authPassword}"
 `;
   } else if (appType === 'opencode') {
-    image = 'docker.io/library/node:22-alpine';
+    image = 'docker.io/andikaferdialvianto/managed-apps:opencode';
     const sshPassword = app.password || 'OpenCode123!';
     const authUser = app.username || 'root';
     const webPort = app.appPort && app.appPort !== 22 ? app.appPort : 4096;
@@ -941,9 +941,12 @@ ${buildPkgLockdownSnippet('apt')}
         args:
           - |
             set -e
-            if [ -d /etc/apk ]; then
-              apk add --no-cache openssh bash git curl nano tar gzip libstdc++ libgcc ripgrep
+            if ! command -v sshd >/dev/null 2>&1; then
+              if [ -d /etc/apk ]; then
+                apk add --no-cache openssh bash git curl nano tar gzip libstdc++ libgcc ripgrep
+              fi
             fi
+            ls /etc/ssh/ssh_host_* >/dev/null 2>&1 || ssh-keygen -A
             mkdir -p /run/sshd /var/run/sshd /etc/profile.d ${dataMount} /workspace/.opencode/home/bin /workspace/.opencode/share /workspace/.opencode/config /root/.local/share /root/.config
             rm -rf /root/.opencode /root/.local/share/opencode /root/.config/opencode
             ln -sfn /workspace/.opencode/home /root/.opencode
