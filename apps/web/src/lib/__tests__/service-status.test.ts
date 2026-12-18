@@ -6,6 +6,10 @@ import {
   stabilizeProbeStatus,
   synthesizeRecentIncidents,
 } from "../service-status";
+import {
+  isBlockedStatusEmailDomain,
+  isValidStatusSubscribeEmail,
+} from "../../app/api/status/subscribe/route";
 
 describe("service-status helpers", () => {
   it("computes group overall status: single-service outage in a multi-service group is DEGRADED, >=50% outage is OUTAGE", () => {
@@ -157,5 +161,15 @@ describe("service-status helpers", () => {
       { status: "DEGRADED", checkedAt: new Date("2026-12-17T11:00:00.000Z") },
     ];
     expect(stabilizeProbeStatus("test-svc-over24", "OUTAGE", over24hSamples, now)).toBe("OUTAGE");
+  });
+
+  it("blocks @masdika.id, subdomains, reserved domains, and header-injection attempts on status subscribe", () => {
+    expect(isBlockedStatusEmailDomain("admin@masdika.id")).toBe(true);
+    expect(isBlockedStatusEmailDomain("bot@mail.masdika.id")).toBe(true);
+    expect(isValidStatusSubscribeEmail("admin@masdika.id")).toBe(false);
+    expect(isValidStatusSubscribeEmail("test@sub.masdika.id")).toBe(false);
+    expect(isValidStatusSubscribeEmail("bad@foo.local")).toBe(false);
+    expect(isValidStatusSubscribeEmail("user@gmail.com\r\nBcc:evil@x.com")).toBe(false);
+    expect(isValidStatusSubscribeEmail("customer@gmail.com")).toBe(true);
   });
 });
