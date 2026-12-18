@@ -124,11 +124,6 @@ function ServiceUptimeRow({ service }: { service: ServiceStatusItem }) {
           >
             <Info className="w-3.5 h-3.5" />
           </span>
-          {service.latencyMs !== null && (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] shrink-0">
-              {service.latencyMs} ms
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
@@ -322,11 +317,11 @@ export default function ServiceStatusPage() {
                   },
                   {
                     icon: Globe,
-                    label: "Average Latency",
+                    label: "Uptime Ledger",
                     value:
-                      snapshot?.summary.averageLatencyMs !== null && snapshot?.summary.averageLatencyMs !== undefined
-                        ? `${snapshot.summary.averageLatencyMs} ms`
-                        : "Real-Time",
+                      snapshot?.summary.overallUptimePercent !== null && snapshot?.summary.overallUptimePercent !== undefined
+                        ? `${snapshot.summary.overallUptimePercent.toFixed(2)}% Avg`
+                        : "90-Day History",
                   },
                   {
                     icon: Zap,

@@ -177,7 +177,8 @@ export function build90DayUptimeBars(
     const uptimePercent = Math.round((scoreSum / entries.length) * 10000) / 100;
     let dayStatus: HealthState = "OPERATIONAL";
     // A 1-hour dip in a 24h day (~95.8% uptime) is DEGRADED, not Major Outage (< 80%)
-    if (uptimePercent < 80) {
+    // Also if Today is currently OPERATIONAL after an earlier transient dip, cap Today at DEGRADED instead of red OUTAGE
+    if (uptimePercent < 80 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
       dayStatus = "OUTAGE";
     } else if (uptimePercent < 99.5 || (offset === 0 && todayStatus === "DEGRADED")) {
       dayStatus = "DEGRADED";
@@ -332,12 +333,13 @@ async function runAllProbes(): Promise<ProbeResult[]> {
     waProbe,
     aiProbe,
   ] = await Promise.all([
-    // Main Website HTTP probe
+    // Main Website HTTP probe (try local Next.js listener first to avoid K8s hairpin NAT timeout, then external URL)
     timedProbe(async () => {
+      const localPort = process.env.PORT || "3000";
       try {
-        return await probeHttpEndpoint(`${siteUrl.replace(/\/$/, "")}/api/health`);
+        return await probeHttpEndpoint(`http://127.0.0.1:${localPort}/api/health`);
       } catch {
-        return await probeHttpEndpoint("http://127.0.0.1:3000/api/health");
+        return await probeHttpEndpoint(`${siteUrl.replace(/\/$/, "")}/api/health`);
       }
     }),
 
