@@ -281,6 +281,19 @@ export async function GET(req: Request) {
       console.error('Failed to prune expired LoginLog/EmailLog/ClientActivityLog/NatVpsLog/NatVpsMetric entries:', miscPruneErr);
     }
 
+    // --- 95-Day Service Status Health Check Retention (supports 90-day uptime bars) ---
+    let deletedHealthChecksCount = 0;
+    try {
+      const ninetyFiveDaysAgo = new Date();
+      ninetyFiveDaysAgo.setDate(ninetyFiveDaysAgo.getDate() - 95);
+      const prunedHealth = await prisma.serviceHealthCheck.deleteMany({
+        where: { checkedAt: { lt: ninetyFiveDaysAgo } },
+      });
+      deletedHealthChecksCount = prunedHealth.count;
+    } catch (healthPruneErr) {
+      console.error('Failed to prune expired ServiceHealthCheck entries:', healthPruneErr);
+    }
+
     return NextResponse.json({
       success: true,
       deletedMediaCount: deletedCount,
@@ -295,6 +308,7 @@ export async function GET(req: Request) {
       deletedActivityLogsCount,
       deletedNatVpsLogsCount,
       deletedNatVpsMetricsCount,
+      deletedHealthChecksCount,
     });
   } catch (error: any) {
     console.error('Cron cleanup error:', error);

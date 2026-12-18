@@ -16,6 +16,7 @@ const QUICK_LINKS = [
 ];
 
 const NETWORK_LINKS = [
+  { name: "Service Status", path: "/status" },
   { name: "Looking Glass", path: "/lg" },
   { name: "Linux Mirror", path: "/mirror" },
   { name: "DNS Services", path: "/dns" },

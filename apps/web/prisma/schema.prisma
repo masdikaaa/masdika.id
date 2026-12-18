@@ -2059,5 +2059,18 @@ model BudgetGuard {
   @@index([isEnabled])
 }
 
+model ServiceHealthCheck {
+  id         Int      @id @default(autoincrement())
+  serviceKey String
+  status     String   // "OPERATIONAL" | "DEGRADED" | "OUTAGE"
+  latencyMs  Int?
+  message    String?
+  checkedAt  DateTime @default(now())
+
+  @@index([serviceKey, checkedAt])
+  @@index([checkedAt])
+}
+
+
 
 

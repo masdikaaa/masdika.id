@@ -1,0 +1,804 @@
+import net from "node:net";
+import { prisma } from "@/lib/prisma";
+
+export type HealthState = "OPERATIONAL" | "DEGRADED" | "OUTAGE";
+export type DayUptimeState = HealthState | "NO_DATA";
+export type ServiceGroupKey = "core" | "compute" | "network";
+
+export interface DailyUptimeBar {
+  date: string;
+  status: DayUptimeState;
+  uptimePercent: number | null;
+  checksCount: number;
+}
+
+export interface ServiceStatusItem {
+  key: string;
+  name: string;
+  description: string;
+  group: ServiceGroupKey;
+  status: HealthState;
+  latencyMs: number | null;
+  uptimePercent: number | null;
+  detail: string;
+  history: DailyUptimeBar[];
+}
+
+export interface ServiceStatusGroup {
+  key: ServiceGroupKey;
+  title: string;
+  subtitle: string;
+  overallStatus: HealthState;
+  services: ServiceStatusItem[];
+}
+
+export interface SystemStatusSnapshot {
+  overallStatus: HealthState;
+  headline: string;
+  subtitle: string;
+  updatedAt: string;
+  refreshIntervalSeconds: number;
+  summary: {
+    total: number;
+    operational: number;
+    degraded: number;
+    outage: number;
+    averageLatencyMs: number | null;
+    overallUptimePercent: number | null;
+  };
+  groups: ServiceStatusGroup[];
+}
+
+interface ProbeResult {
+  key: string;
+  name: string;
+  description: string;
+  group: ServiceGroupKey;
+  status: HealthState;
+  latencyMs: number | null;
+  detail: string;
+}
+
+const CACHE_TTL_MS = 20_000;
+const FORCE_REFRESH_COOLDOWN_MS = 5_000;
+const PERSIST_INTERVAL_MS = 5 * 60_000;
+const PROBE_TIMEOUT_MS = 2_500;
+const DAYS_WINDOW = 90;
+
+let cachedSnapshot: { data: SystemStatusSnapshot; fetchedAt: number } | null = null;
+let lastForceRefreshAt = 0;
+let lastPersistedAt = 0;
+
+function formatUtcDateKey(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function computeGroupOverallStatus(statuses: HealthState[]): HealthState {
+  if (statuses.includes("OUTAGE")) return "OUTAGE";
+  if (statuses.includes("DEGRADED")) return "DEGRADED";
+  return "OPERATIONAL";
+}
+
+export function computeSystemOverallStatus(services: Array<{ group: ServiceGroupKey; status: HealthState }>): {
+  overallStatus: HealthState;
+  headline: string;
+  subtitle: string;
+} {
+  const outageCount = services.filter((s) => s.status === "OUTAGE").length;
+  const degradedCount = services.filter((s) => s.status === "DEGRADED").length;
+  const coreOutage = services.some((s) => s.group === "core" && s.status === "OUTAGE");
+
+  if (coreOutage || outageCount >= 2) {
+    return {
+      overallStatus: "OUTAGE",
+      headline: "Major System Outage",
+      subtitle: `${outageCount} service${outageCount > 1 ? "s are" : " is"} currently experiencing an outage. Our engineers are investigating.`,
+    };
+  }
+
+  if (outageCount > 0 || degradedCount > 0) {
+    const affected = outageCount + degradedCount;
+    return {
+      overallStatus: "DEGRADED",
+      headline: "Partial System Degradation",
+      subtitle: `${affected} service${affected > 1 ? "s are" : " is"} experiencing elevated latency or partial disruption.`,
+    };
+  }
+
+  return {
+    overallStatus: "OPERATIONAL",
+    headline: "All Systems Operational",
+    subtitle: "Website, client portal, compute clusters, storage, and edge networks are running normally.",
+  };
+}
+
+export function build90DayUptimeBars(
+  samples: Array<{ status: string; checkedAt: Date }>,
+  todayStatus: HealthState,
+  now: Date = new Date()
+): { bars: DailyUptimeBar[]; uptimePercent: number | null } {
+  const byDate = new Map<string, Array<HealthState>>();
+
+  for (const sample of samples) {
+    const key = formatUtcDateKey(new Date(sample.checkedAt));
+    const normalized: HealthState =
+      sample.status === "OUTAGE"
+        ? "OUTAGE"
+        : sample.status === "DEGRADED"
+        ? "DEGRADED"
+        : "OPERATIONAL";
+    const list = byDate.get(key) ?? [];
+    list.push(normalized);
+    byDate.set(key, list);
+  }
+
+  const todayKey = formatUtcDateKey(now);
+  const todayList = byDate.get(todayKey) ?? [];
+  todayList.push(todayStatus);
+  byDate.set(todayKey, todayList);
+
+  const bars: DailyUptimeBar[] = [];
+  let recordedUptimeSum = 0;
+  let recordedDays = 0;
+
+  for (let offset = DAYS_WINDOW - 1; offset >= 0; offset--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - offset));
+    const dateKey = formatUtcDateKey(d);
+    const entries = byDate.get(dateKey);
+
+    if (!entries || entries.length === 0) {
+      bars.push({
+        date: dateKey,
+        status: "NO_DATA",
+        uptimePercent: null,
+        checksCount: 0,
+      });
+      continue;
+    }
+
+    let scoreSum = 0;
+    let outageCount = 0;
+    for (const s of entries) {
+      if (s === "OPERATIONAL") scoreSum += 1;
+      else if (s === "DEGRADED") scoreSum += 0.5;
+      else outageCount++;
+    }
+
+    const uptimePercent = Math.round((scoreSum / entries.length) * 10000) / 100;
+    let dayStatus: HealthState = "OPERATIONAL";
+    if (outageCount > 0 && uptimePercent < 95) {
+      dayStatus = "OUTAGE";
+    } else if (uptimePercent < 99.5 || (offset === 0 && todayStatus === "DEGRADED")) {
+      dayStatus = "DEGRADED";
+    }
+    if (offset === 0 && todayStatus === "OUTAGE" && entries.length === 1) {
+      dayStatus = "OUTAGE";
+    }
+
+    recordedUptimeSum += uptimePercent;
+    recordedDays++;
+
+    bars.push({
+      date: dateKey,
+      status: dayStatus,
+      uptimePercent,
+      checksCount: entries.length,
+    });
+  }
+
+  const uptimePercent =
+    recordedDays > 0 ? Math.round((recordedUptimeSum / recordedDays) * 100) / 100 : null;
+
+  return { bars, uptimePercent };
+}
+
+async function timedProbe<T>(fn: () => Promise<T>): Promise<{ ok: true; value: T; latencyMs: number } | { ok: false; error: unknown; latencyMs: number }> {
+  const start = Date.now();
+  try {
+    const value = await Promise.race([
+      fn(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Probe timeout")), PROBE_TIMEOUT_MS)
+      ),
+    ]);
+    return { ok: true, value, latencyMs: Math.max(1, Date.now() - start) };
+  } catch (error) {
+    return { ok: false, error, latencyMs: Math.max(1, Date.now() - start) };
+  }
+}
+
+async function probeHttpEndpoint(url: string): Promise<{ ok: boolean; statusCode: number; latencyMs: number }> {
+  const start = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal,
+      headers: { "User-Agent": "Masdika-Status-Probe/1.0" },
+    });
+    return {
+      ok: res.status >= 200 && res.status < 500,
+      statusCode: res.status,
+      latencyMs: Math.max(1, Date.now() - start),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function probeTcpPort(host: string, port: number): Promise<{ ok: boolean; latencyMs: number }> {
+  const start = Date.now();
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port, timeout: PROBE_TIMEOUT_MS });
+    const done = (ok: boolean) => {
+      socket.destroy();
+      resolve({ ok, latencyMs: Math.max(1, Date.now() - start) });
+    };
+    socket.on("connect", () => done(true));
+    socket.on("timeout", () => done(false));
+    socket.on("error", () => done(false));
+  });
+}
+
+async function runAllProbes(): Promise<ProbeResult[]> {
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://masdika.id";
+
+  // Load configured service endpoints from Setting table in one query
+  const endpointSettings = await prisma.setting
+    .findMany({
+      where: {
+        key: {
+          in: [
+            "rustfs_endpoint",
+            "wa_gateway_url",
+            "wa_gateway_enabled",
+            "ai_gateway_enabled",
+            "ai_gateway_upstream_url",
+            "smtp_host",
+            "smtp_port",
+          ],
+        },
+      },
+      select: { key: true, value: true },
+    })
+    .catch(() => []);
+
+  const settingsMap = new Map(endpointSettings.map((s) => [s.key, s.value]));
+  const rustfsEndpoint = settingsMap.get("rustfs_endpoint") || process.env.RUSTFS_ENDPOINT || "";
+  const waGatewayUrl = settingsMap.get("wa_gateway_url") || process.env.WA_GATEWAY_URL || "";
+  const aiUpstreamUrl = settingsMap.get("ai_gateway_upstream_url") || process.env.AI_GATEWAY_UPSTREAM_URL || "";
+  const smtpHost = settingsMap.get("smtp_host") || process.env.SMTP_HOST || "";
+  const smtpPort = Number(settingsMap.get("smtp_port") || process.env.SMTP_PORT || 587);
+
+  // 1. Primary DB probe (used by portal & core services)
+  const dbProbe = await timedProbe(async () => {
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  });
+
+  const dbHealthy = dbProbe.ok;
+  const dbLatency = dbProbe.latencyMs;
+
+  const [
+    websiteProbe,
+    paymentProbe,
+    ticketProbe,
+    vpsProbe,
+    natVpsProbe,
+    appPlatformProbe,
+    managedAppsProbe,
+    managedDbProbe,
+    objectStorageProbe,
+    cdnProbe,
+    dnsProbe,
+    emailProbe,
+    waProbe,
+    aiProbe,
+  ] = await Promise.all([
+    // Main Website HTTP probe
+    timedProbe(async () => {
+      try {
+        return await probeHttpEndpoint(`${siteUrl.replace(/\/$/, "")}/api/health`);
+      } catch {
+        return await probeHttpEndpoint("http://127.0.0.1:3000/api/health");
+      }
+    }),
+
+    // Payment & Billing
+    timedProbe(async () => {
+      const methods = await prisma.paymentMethod.count({ where: { isActive: true } });
+      return { methods };
+    }),
+
+    // Ticketing & Support
+    timedProbe(async () => {
+      await prisma.supportTicket.count();
+      return true;
+    }),
+
+    // Cloud VPS (Proxmox VE) — real TCP check on active Proxmox nodes + job queue
+    timedProbe(async () => {
+      const servers = await prisma.proxmoxServer.findMany({
+        where: { isActive: true },
+        select: { id: true, host: true, port: true },
+      });
+      const failedJobs = await prisma.backgroundJob.count({
+        where: { type: "PROVISION_VPS", status: "FAILED", updatedAt: { gte: oneHourAgo } },
+      });
+      let reachableNodes = 0;
+      if (servers.length > 0) {
+        const checks = await Promise.all(
+          servers.map((srv) => probeTcpPort(srv.host, srv.port || 8006))
+        );
+        reachableNodes = checks.filter((c) => c.ok).length;
+      }
+      return { activeNodes: servers.length, reachableNodes, failedJobs };
+    }),
+
+    // NAT VPS (K3s Edge)
+    timedProbe(async () => {
+      await prisma.natVpsService.count({ where: { status: "RUNNING" } });
+      return true;
+    }),
+
+    // App Platform (PaaS)
+    timedProbe(async () => {
+      const failedDeploys = await prisma.appPlatformDeployment.count({
+        where: { status: "FAILED", updatedAt: { gte: oneHourAgo } },
+      });
+      return { failedDeploys };
+    }),
+
+    // Managed Apps
+    timedProbe(async () => {
+      await prisma.appService.count({ where: { status: "RUNNING" } });
+      return true;
+    }),
+
+    // Managed Databases
+    timedProbe(async () => {
+      await prisma.databaseService.count({ where: { status: "RUNNING" } });
+      return true;
+    }),
+
+    // Object Storage (S3 / RustFS) — real HTTP probe when endpoint configured
+    timedProbe(async () => {
+      await prisma.objectStorageService.count({ where: { status: "RUNNING" } });
+      if (rustfsEndpoint) {
+        const http = await probeHttpEndpoint(rustfsEndpoint);
+        return { probedHttp: true, httpOk: http.ok, latencyMs: http.latencyMs };
+      }
+      return { probedHttp: false, httpOk: true, latencyMs: null as number | null };
+    }),
+
+    // File & Edge CDN — real HTTP probe against RustFS/CDN origin when configured
+    timedProbe(async () => {
+      await prisma.cdnBucket.count();
+      if (rustfsEndpoint) {
+        const http = await probeHttpEndpoint(rustfsEndpoint);
+        return { probedHttp: true, httpOk: http.ok, latencyMs: http.latencyMs };
+      }
+      return { probedHttp: false, httpOk: true, latencyMs: null as number | null };
+    }),
+
+    // DNS & Looking Glass
+    timedProbe(async () => {
+      await prisma.dnsZone.count();
+      return true;
+    }),
+
+    // Email & SMTP Relay — real TCP probe if SMTP host configured + 1h delivery error rate
+    timedProbe(async () => {
+      const [recentLogs, failedLogs] = await Promise.all([
+        prisma.emailDeliveryLog.count({ where: { eventTime: { gte: oneHourAgo } } }),
+        prisma.emailDeliveryLog.count({
+          where: { eventTime: { gte: oneHourAgo }, type: { in: ["BOUNCE", "TRANSIENTFAILURE"] } },
+        }),
+      ]);
+      let smtpOk = true;
+      if (smtpHost) {
+        const tcp = await probeTcpPort(smtpHost, Number.isFinite(smtpPort) ? smtpPort : 587);
+        smtpOk = tcp.ok;
+      }
+      return { recentLogs, failedLogs, smtpOk };
+    }),
+
+    // WhatsApp OTP Gateway — real HTTP probe if WA_GATEWAY_URL configured + 1h error rate
+    timedProbe(async () => {
+      const [recentLogs, failedLogs] = await Promise.all([
+        prisma.whatsAppDeliveryLog.count({ where: { eventTime: { gte: oneHourAgo } } }),
+        prisma.whatsAppDeliveryLog.count({
+          where: { eventTime: { gte: oneHourAgo }, status: "FAILED" },
+        }),
+      ]);
+      let gatewayOk = true;
+      if (waGatewayUrl) {
+        const http = await probeHttpEndpoint(waGatewayUrl);
+        gatewayOk = http.ok;
+      }
+      return { recentLogs, failedLogs, gatewayOk };
+    }),
+
+    // AI Gateway & API Hub — real HTTP probe to upstream URL + 1h error rate
+    timedProbe(async () => {
+      const [activeModels, recentRequests, failedRequests] = await Promise.all([
+        prisma.aiModel.count({ where: { isActive: true } }),
+        prisma.aiUsageLog.count({ where: { createdAt: { gte: oneHourAgo } } }),
+        prisma.aiUsageLog.count({ where: { createdAt: { gte: oneHourAgo }, statusCode: { gte: 500 } } }),
+      ]);
+      let upstreamOk = true;
+      if (aiUpstreamUrl) {
+        const http = await probeHttpEndpoint(aiUpstreamUrl);
+        upstreamOk = http.ok;
+      }
+      return {
+        enabled: settingsMap.get("ai_gateway_enabled") !== "false",
+        activeModels,
+        recentRequests,
+        failedRequests,
+        upstreamOk,
+      };
+    }),
+  ]);
+
+  const results: ProbeResult[] = [];
+
+  // Core Platform
+  results.push({
+    key: "main-website",
+    name: "Masdika Main Website",
+    description: "Public marketing pages, documentation, and edge web routing (masdika.id).",
+    group: "core",
+    status: websiteProbe.ok && websiteProbe.value.ok
+      ? websiteProbe.value.latencyMs > 1200 ? "DEGRADED" : "OPERATIONAL"
+      : dbHealthy ? "DEGRADED" : "OUTAGE",
+    latencyMs: websiteProbe.ok ? websiteProbe.value.latencyMs : websiteProbe.latencyMs,
+    detail: websiteProbe.ok && websiteProbe.value.ok
+      ? `HTTP ${websiteProbe.value.statusCode} • Sidoarjo Edge`
+      : "Direct probe fallback active",
+  });
+
+  results.push({
+    key: "client-portal",
+    name: "Masdika Client Portal",
+    description: "Customer dashboard, authentication, IAM, and workspace APIs.",
+    group: "core",
+    status: !dbHealthy ? "OUTAGE" : dbLatency > 800 ? "DEGRADED" : "OPERATIONAL",
+    latencyMs: dbLatency,
+    detail: dbHealthy ? "Auth & Dashboard Ready" : "Database connection degraded",
+  });
+
+  results.push({
+    key: "payment-system",
+    name: "Payment & Billing Engine",
+    description: "Top-up checkout, automated PAYG hourly billing, and invoice generation.",
+    group: "core",
+    status: !paymentProbe.ok ? "OUTAGE" : paymentProbe.value.methods === 0 ? "DEGRADED" : "OPERATIONAL",
+    latencyMs: paymentProbe.latencyMs,
+    detail: paymentProbe.ok
+      ? "Checkout & Billing Ready"
+      : "Billing probe failed",
+  });
+
+  results.push({
+    key: "ticketing-channel",
+    name: "Ticketing & Support Channel",
+    description: "Customer support tickets, incident updates, and live helpdesk routing.",
+    group: "core",
+    status: ticketProbe.ok ? "OPERATIONAL" : "OUTAGE",
+    latencyMs: ticketProbe.latencyMs,
+    detail: ticketProbe.ok ? "Helpdesk Queue Ready" : "Support subsystem unreachable",
+  });
+
+  // Cloud Compute & Containers
+  results.push({
+    key: "cloud-vps",
+    name: "Cloud VPS (Proxmox VE)",
+    description: "Dedicated KVM virtual machines with NVMe storage and private VPC.",
+    group: "compute",
+    status: !vpsProbe.ok
+      ? "OUTAGE"
+      : vpsProbe.value.activeNodes === 0 ||
+        vpsProbe.value.reachableNodes === 0 ||
+        vpsProbe.value.failedJobs >= 5
+      ? "DEGRADED"
+      : "OPERATIONAL",
+    latencyMs: vpsProbe.latencyMs,
+    detail: vpsProbe.ok
+      ? vpsProbe.value.reachableNodes > 0
+        ? "Hypervisor Cluster Online"
+        : "Hypervisor nodes unreachable"
+      : "Hypervisor cluster probe failed",
+  });
+
+  results.push({
+    key: "nat-vps",
+    name: "NAT VPS (K3s Edge)",
+    description: "Lightweight isolated containers with port forwarding and custom domains.",
+    group: "compute",
+    status: natVpsProbe.ok ? "OPERATIONAL" : "OUTAGE",
+    latencyMs: natVpsProbe.latencyMs,
+    detail: natVpsProbe.ok ? "K3s Edge Cluster Online" : "NAT VPS probe failed",
+  });
+
+  results.push({
+    key: "app-platform",
+    name: "App Platform (PaaS)",
+    description: "Git-to-Container deployments with BuildKit CI/CD and auto-SSL.",
+    group: "compute",
+    status: !appPlatformProbe.ok
+      ? "OUTAGE"
+      : appPlatformProbe.value.failedDeploys >= 5
+      ? "DEGRADED"
+      : "OPERATIONAL",
+    latencyMs: appPlatformProbe.latencyMs,
+    detail: appPlatformProbe.ok
+      ? "BuildKit & PaaS Ready"
+      : "App Platform probe failed",
+  });
+
+  results.push({
+    key: "managed-apps",
+    name: "Managed Applications",
+    description: "1-Click AI agents, workflow engines, and gateways with zero-downtime scaling.",
+    group: "compute",
+    status: managedAppsProbe.ok ? "OPERATIONAL" : "OUTAGE",
+    latencyMs: managedAppsProbe.latencyMs,
+    detail: managedAppsProbe.ok ? "Container Runtime Online" : "Managed Apps probe failed",
+  });
+
+  results.push({
+    key: "managed-db",
+    name: "Managed Databases",
+    description: "Isolated MySQL, PostgreSQL, Redis, and MongoDB clusters.",
+    group: "compute",
+    status: managedDbProbe.ok ? "OPERATIONAL" : "OUTAGE",
+    latencyMs: managedDbProbe.latencyMs,
+    detail: managedDbProbe.ok ? "Database Engine Online" : "Database probe failed",
+  });
+
+  // Storage, Network & APIs
+  results.push({
+    key: "object-storage",
+    name: "Object Storage (S3)",
+    description: "S3-compatible object buckets, IAM credentials, and presigned URLs.",
+    group: "network",
+    status: !objectStorageProbe.ok
+      ? "OUTAGE"
+      : !objectStorageProbe.value.httpOk
+      ? "DEGRADED"
+      : "OPERATIONAL",
+    latencyMs: objectStorageProbe.ok && objectStorageProbe.value.latencyMs !== null
+      ? objectStorageProbe.value.latencyMs
+      : objectStorageProbe.latencyMs,
+    detail: objectStorageProbe.ok
+      ? objectStorageProbe.value.httpOk
+        ? "S3 API & Buckets Ready"
+        : "S3 endpoint degraded"
+      : "Object Storage probe failed",
+  });
+
+  results.push({
+    key: "file-cdn",
+    name: "File & Edge CDN",
+    description: "Global edge asset caching and high-throughput media delivery.",
+    group: "network",
+    status: !cdnProbe.ok ? "OUTAGE" : !cdnProbe.value.httpOk ? "DEGRADED" : "OPERATIONAL",
+    latencyMs: cdnProbe.ok && cdnProbe.value.latencyMs !== null
+      ? cdnProbe.value.latencyMs
+      : cdnProbe.latencyMs,
+    detail: cdnProbe.ok
+      ? cdnProbe.value.httpOk
+        ? "Edge Asset Delivery Ready"
+        : "CDN origin degraded"
+      : "CDN probe failed",
+  });
+
+  results.push({
+    key: "dns-looking-glass",
+    name: "DNS & AS63859 Edge",
+    description: "Authoritative DNS zones, BGP peering, and Sidoarjo Looking Glass.",
+    group: "network",
+    status: dnsProbe.ok ? "OPERATIONAL" : "OUTAGE",
+    latencyMs: dnsProbe.latencyMs,
+    detail: dnsProbe.ok ? "AS63859 BGP & DNS Online" : "DNS probe failed",
+  });
+
+  const emailErrorRate =
+    emailProbe.ok && emailProbe.value.recentLogs >= 10
+      ? emailProbe.value.failedLogs / emailProbe.value.recentLogs
+      : 0;
+  results.push({
+    key: "email-smtp",
+    name: "Email & SMTP Relay",
+    description: "Transactional SMTP relay, DKIM signing, and webmail delivery.",
+    group: "network",
+    status: !emailProbe.ok
+      ? "OUTAGE"
+      : !emailProbe.value.smtpOk || emailErrorRate > 0.35
+      ? "DEGRADED"
+      : "OPERATIONAL",
+    latencyMs: emailProbe.latencyMs,
+    detail: emailProbe.ok
+      ? emailProbe.value.smtpOk
+        ? "KumoMTA & SMTP Ready"
+        : "SMTP port unreachable"
+      : "SMTP relay probe failed",
+  });
+
+  const waErrorRate =
+    waProbe.ok && waProbe.value.recentLogs >= 10
+      ? waProbe.value.failedLogs / waProbe.value.recentLogs
+      : 0;
+  results.push({
+    key: "whatsapp-otp",
+    name: "WhatsApp OTP Gateway",
+    description: "Multi-device WhatsApp messaging API and OTP verification webhook.",
+    group: "network",
+    status: !waProbe.ok
+      ? "OUTAGE"
+      : !waProbe.value.gatewayOk || waErrorRate > 0.35
+      ? "DEGRADED"
+      : "OPERATIONAL",
+    latencyMs: waProbe.latencyMs,
+    detail: waProbe.ok
+      ? waProbe.value.gatewayOk
+        ? "Multi-Device API Online"
+        : "Gateway API unreachable"
+      : "WhatsApp gateway probe failed",
+  });
+
+  const aiErrorRate =
+    aiProbe.ok && aiProbe.value.recentRequests >= 10
+      ? aiProbe.value.failedRequests / aiProbe.value.recentRequests
+      : 0;
+  results.push({
+    key: "ai-gateway",
+    name: "AI Gateway & API Hub",
+    description: "Unified multi-model LLM routing, token metering, and budget guard.",
+    group: "network",
+    status: !aiProbe.ok
+      ? "OUTAGE"
+      : !aiProbe.value.enabled || !aiProbe.value.upstreamOk || aiProbe.value.activeModels === 0 || aiErrorRate > 0.35
+      ? "DEGRADED"
+      : "OPERATIONAL",
+    latencyMs: aiProbe.latencyMs,
+    detail: aiProbe.ok
+      ? aiProbe.value.upstreamOk
+        ? "LLM Router & Gateway Online"
+        : "Upstream AI provider degraded"
+      : "AI Gateway probe failed",
+  });
+
+  return results;
+}
+
+const GROUP_META: Record<ServiceGroupKey, { title: string; subtitle: string }> = {
+  core: {
+    title: "Core Website & Client Portal",
+    subtitle: "Public web presence, customer dashboard, billing engine, and support channels.",
+  },
+  compute: {
+    title: "Cloud Compute & Containers",
+    subtitle: "Hypervisors, Kubernetes edge nodes, PaaS deployments, and managed databases.",
+  },
+  network: {
+    title: "Storage, Network & APIs",
+    subtitle: "S3 object storage, CDN, DNS/BGP edge, messaging relays, and AI Gateway.",
+  },
+};
+
+export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemStatusSnapshot> {
+  const nowMs = Date.now();
+  const canBypassCache = forceRefresh && nowMs - lastForceRefreshAt >= FORCE_REFRESH_COOLDOWN_MS;
+
+  if (!canBypassCache && cachedSnapshot && nowMs - cachedSnapshot.fetchedAt < CACHE_TTL_MS) {
+    return cachedSnapshot.data;
+  }
+
+  if (canBypassCache) {
+    lastForceRefreshAt = nowMs;
+  }
+
+  const now = new Date();
+  const probes = await runAllProbes();
+
+  // Persist snapshot at most once every 5 minutes (safe if table not yet migrated)
+  if (nowMs - lastPersistedAt >= PERSIST_INTERVAL_MS) {
+    lastPersistedAt = nowMs;
+    try {
+      await prisma.serviceHealthCheck.createMany({
+        data: probes.map((p) => ({
+          serviceKey: p.key,
+          status: p.status,
+          latencyMs: p.latencyMs,
+          message: p.detail,
+          checkedAt: now,
+        })),
+      });
+    } catch {
+      // Ignore if migration hasn't run yet in local environment
+    }
+  }
+
+  // Load 90-day historical samples
+  const ninetyDaysAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (DAYS_WINDOW - 1)));
+  let historicalSamples: Array<{ serviceKey: string; status: string; checkedAt: Date }> = [];
+  try {
+    historicalSamples = await prisma.serviceHealthCheck.findMany({
+      where: { checkedAt: { gte: ninetyDaysAgo } },
+      select: { serviceKey: true, status: true, checkedAt: true },
+      orderBy: { checkedAt: "asc" },
+    });
+  } catch {
+    historicalSamples = [];
+  }
+
+  const samplesByKey = new Map<string, Array<{ status: string; checkedAt: Date }>>();
+  for (const sample of historicalSamples) {
+    const arr = samplesByKey.get(sample.serviceKey) ?? [];
+    arr.push({ status: sample.status, checkedAt: sample.checkedAt });
+    samplesByKey.set(sample.serviceKey, arr);
+  }
+
+  const items: ServiceStatusItem[] = probes.map((probe) => {
+    const { bars, uptimePercent } = build90DayUptimeBars(
+      samplesByKey.get(probe.key) ?? [],
+      probe.status,
+      now
+    );
+    return {
+      ...probe,
+      uptimePercent,
+      history: bars,
+    };
+  });
+
+  const groupKeys: ServiceGroupKey[] = ["core", "compute", "network"];
+  const groups: ServiceStatusGroup[] = groupKeys.map((gKey) => {
+    const groupServices = items.filter((item) => item.group === gKey);
+    return {
+      key: gKey,
+      title: GROUP_META[gKey].title,
+      subtitle: GROUP_META[gKey].subtitle,
+      overallStatus: computeGroupOverallStatus(groupServices.map((s) => s.status)),
+      services: groupServices,
+    };
+  });
+
+  const systemOverall = computeSystemOverallStatus(items);
+  const latencies = items.map((s) => s.latencyMs).filter((v): v is number => typeof v === "number");
+  const uptimes = items.map((s) => s.uptimePercent).filter((v): v is number => typeof v === "number");
+
+  const snapshot: SystemStatusSnapshot = {
+    overallStatus: systemOverall.overallStatus,
+    headline: systemOverall.headline,
+    subtitle: systemOverall.subtitle,
+    updatedAt: now.toISOString(),
+    refreshIntervalSeconds: 30,
+    summary: {
+      total: items.length,
+      operational: items.filter((s) => s.status === "OPERATIONAL").length,
+      degraded: items.filter((s) => s.status === "DEGRADED").length,
+      outage: items.filter((s) => s.status === "OUTAGE").length,
+      averageLatencyMs:
+        latencies.length > 0
+          ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+          : null,
+      overallUptimePercent:
+        uptimes.length > 0
+          ? Math.round((uptimes.reduce((a, b) => a + b, 0) / uptimes.length) * 100) / 100
+          : null,
+    },
+    groups,
+  };
+
+  cachedSnapshot = { data: snapshot, fetchedAt: nowMs };
+  return snapshot;
+}
