@@ -498,6 +498,71 @@ export default function ServiceStatusPage() {
               })}
             </div>
           )}
+
+          {/* Recent Incidents Timeline (Last 14 Days) */}
+          {snapshot && (
+            <div className="mt-10 sm:mt-12">
+              <div className="mb-4">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1 block">
+                  INCIDENT HISTORY
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] tracking-tight">
+                  Recent Incidents (Last 14 Days)
+                </h3>
+              </div>
+
+              {snapshot.incidents.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-5 sm:p-6 flex items-center gap-3.5 text-sm text-[var(--text-secondary)]">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                  <span>No incidents reported in the last 14 days. All monitored services are operating normally.</span>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {snapshot.incidents.map((incident) => {
+                    const isResolved = incident.status === "RESOLVED";
+                    const isMajor = incident.impact === "MAJOR";
+                    return (
+                      <div
+                        key={incident.id}
+                        className="rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-4 sm:p-5 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h4 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                              {incident.title}
+                            </h4>
+                            <span
+                              className={cn(
+                                "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+                                isResolved
+                                  ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+                                  : isMajor
+                                  ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                                  : "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400"
+                              )}
+                            >
+                              {isResolved ? "Resolved" : "Investigating"}
+                            </span>
+                          </div>
+                          <span className="text-xs font-mono text-[var(--text-muted)]">
+                            {new Date(incident.startedAt).toLocaleString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                          {incident.summary}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* ── 2. FAQ SECTION ───────────────────────────────────────── */}

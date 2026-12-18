@@ -3,6 +3,7 @@ import {
   build90DayUptimeBars,
   computeGroupOverallStatus,
   computeSystemOverallStatus,
+  synthesizeRecentIncidents,
 } from "../service-status";
 
 describe("service-status helpers", () => {
@@ -22,7 +23,6 @@ describe("service-status helpers", () => {
       ]).overallStatus
     ).toBe("OPERATIONAL");
 
-    // 1 non-core outage out of 5 services => Partial System Degradation
     expect(
       computeSystemOverallStatus([
         { group: "core", status: "OPERATIONAL" },
@@ -33,7 +33,6 @@ describe("service-status helpers", () => {
       ]).overallStatus
     ).toBe("DEGRADED");
 
-    // 1 core outage out of 5 services => Partial System Degradation (not Major Outage)
     expect(
       computeSystemOverallStatus([
         { group: "core", status: "OUTAGE" },
@@ -44,7 +43,6 @@ describe("service-status helpers", () => {
       ]).overallStatus
     ).toBe("DEGRADED");
 
-    // >= 2 core outages => Major System Outage
     expect(
       computeSystemOverallStatus([
         { group: "core", status: "OUTAGE" },
@@ -54,18 +52,17 @@ describe("service-status helpers", () => {
     ).toBe("OUTAGE");
   });
 
-  it("builds 90 daily uptime bars where a 1-hour dip (~95.8% uptime) is DEGRADED, not OUTAGE", () => {
+  it("builds 90 daily uptime bars using 24-hour SLA math (1h outage = 95.83% DEGRADED, not OUTAGE)", () => {
     const now = new Date("2026-12-18T00:00:00.000Z");
 
-    // Simulate 23 operational checks + 1 outage check on 2026-12-15 (1 hour down out of 24h = 95.83%)
-    const oneHourDipSamples = Array.from({ length: 23 }, (_, idx) => ({
-      status: "OPERATIONAL",
-      checkedAt: new Date(Date.UTC(2026, 11, 15, idx)),
-    }));
-    oneHourDipSamples.push({
-      status: "OUTAGE",
-      checkedAt: new Date(Date.UTC(2026, 11, 15, 23)),
-    });
+    // 12 outage probes (5 mins each = 60 mins = 1 hour out of 1,440 mins => 95.83% uptime)
+    const oneHourDipSamples = [
+      ...Array.from({ length: 12 }, (_, idx) => ({
+        status: "OUTAGE",
+        checkedAt: new Date(Date.UTC(2026, 11, 15, 10, idx * 5)),
+      })),
+      { status: "OPERATIONAL", checkedAt: new Date(Date.UTC(2026, 11, 15, 11, 0)) },
+    ];
 
     const samples = [
       ...oneHourDipSamples,
@@ -79,22 +76,23 @@ describe("service-status helpers", () => {
     expect(bars[89].date).toBe("2026-12-18");
     expect(bars[89].status).toBe("OPERATIONAL");
 
-    // 2026-12-17 had 100% outage -> OUTAGE
+    // 2026-12-17 had 100% failed probes -> OUTAGE (0%)
     expect(bars[88].date).toBe("2026-12-17");
     expect(bars[88].status).toBe("OUTAGE");
     expect(bars[88].uptimePercent).toBe(0);
 
-    // 2026-12-16 had 100% operational -> OPERATIONAL
+    // 2026-12-16 had 100% operational -> OPERATIONAL (100%)
     expect(bars[87].date).toBe("2026-12-16");
     expect(bars[87].status).toBe("OPERATIONAL");
     expect(bars[87].uptimePercent).toBe(100);
 
-    // 2026-12-15 had 1-hour dip (95.83%) -> DEGRADED (amber), NOT OUTAGE (red)
+    // 2026-12-15 had 1-hour outage (95.83% of 24h) -> DEGRADED (amber), NOT OUTAGE (red)
     expect(bars[86].date).toBe("2026-12-15");
     expect(bars[86].status).toBe("DEGRADED");
     expect(bars[86].uptimePercent).toBe(95.83);
 
     expect(bars[0].status).toBe("NO_DATA");
+    // Avg of 4 recorded days: (95.83 + 100 + 0 + 100) / 4 = 73.96%
     expect(uptimePercent).toBe(73.96);
   });
 
@@ -109,5 +107,36 @@ describe("service-status helpers", () => {
     expect(bars[89].status).toBe("OPERATIONAL");
     expect(bars[89].uptimePercent).toBe(100);
     expect(uptimePercent).toBe(100);
+  });
+
+  it("synthesizes resolved incidents from sustained outage streaks and ignores 1-probe blips", () => {
+    const now = new Date("2026-12-18T08:00:00.000Z");
+    const samples = [
+      // Single transient blip -> ignored
+      { serviceKey: "client-portal", status: "OUTAGE", message: "blip", checkedAt: new Date("2026-12-17T01:00:00.000Z") },
+      { serviceKey: "client-portal", status: "OPERATIONAL", message: "ok", checkedAt: new Date("2026-12-17T01:05:00.000Z") },
+      // Real 20-minute disruption -> surfaced as RESOLVED incident
+      { serviceKey: "cloud-vps", status: "OUTAGE", message: "down", checkedAt: new Date("2026-12-17T04:00:00.000Z") },
+      { serviceKey: "cloud-vps", status: "OUTAGE", message: "down", checkedAt: new Date("2026-12-17T04:20:00.000Z") },
+      { serviceKey: "cloud-vps", status: "OPERATIONAL", message: "ok", checkedAt: new Date("2026-12-17T04:25:00.000Z") },
+    ];
+
+    const incidents = synthesizeRecentIncidents(
+      samples,
+      new Map([
+        ["client-portal", "Masdika Client Portal"],
+        ["cloud-vps", "Cloud VPS (Proxmox VE)"],
+      ]),
+      [
+        { key: "client-portal", name: "Masdika Client Portal", status: "OPERATIONAL", detail: "ok" },
+        { key: "cloud-vps", name: "Cloud VPS (Proxmox VE)", status: "OPERATIONAL", detail: "ok" },
+      ],
+      now
+    );
+
+    expect(incidents).toHaveLength(1);
+    expect(incidents[0].serviceName).toBe("Cloud VPS (Proxmox VE)");
+    expect(incidents[0].status).toBe("RESOLVED");
+    expect(incidents[0].durationMinutes).toBe(20);
   });
 });

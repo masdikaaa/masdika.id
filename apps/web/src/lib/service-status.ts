@@ -32,6 +32,18 @@ export interface ServiceStatusGroup {
   services: ServiceStatusItem[];
 }
 
+export interface IncidentEntry {
+  id: string;
+  title: string;
+  status: "INVESTIGATING" | "RESOLVED" | "MAINTENANCE";
+  impact: "MINOR" | "MAJOR" | "MAINTENANCE";
+  serviceName: string;
+  startedAt: string;
+  resolvedAt: string | null;
+  durationMinutes: number | null;
+  summary: string;
+}
+
 export interface SystemStatusSnapshot {
   overallStatus: HealthState;
   headline: string;
@@ -47,6 +59,7 @@ export interface SystemStatusSnapshot {
     overallUptimePercent: number | null;
   };
   groups: ServiceStatusGroup[];
+  incidents: IncidentEntry[];
 }
 
 interface ProbeResult {
@@ -124,6 +137,9 @@ export function computeSystemOverallStatus(services: Array<{ group: ServiceGroup
   };
 }
 
+const MINUTES_PER_DAY = 1440;
+const MINUTES_PER_PROBE = 5;
+
 export function build90DayUptimeBars(
   samples: Array<{ status: string; checkedAt: Date }>,
   todayStatus: HealthState,
@@ -168,18 +184,23 @@ export function build90DayUptimeBars(
       continue;
     }
 
-    let scoreSum = 0;
     let outageCount = 0;
     let degradedCount = 0;
     for (const s of entries) {
-      if (s === "OPERATIONAL") scoreSum += 1;
-      else if (s === "DEGRADED") {
-        scoreSum += 0.5;
-        degradedCount++;
-      } else {
-        outageCount++;
-      }
+      if (s === "DEGRADED") degradedCount++;
+      else if (s === "OUTAGE") outageCount++;
     }
+
+    // Time-weighted 24-hour SLA math (like Statuspage / Cloudflare):
+    // Each persisted probe represents a 5-minute window; if a day has only 1 outage sample (e.g. legacy hourly),
+    // treat 100% failed day as full outage, otherwise weight against 1,440 minutes/day.
+    const allFailed = outageCount === entries.length;
+    const downtimeMinutes = allFailed
+      ? MINUTES_PER_DAY
+      : Math.min(
+          MINUTES_PER_DAY,
+          outageCount * MINUTES_PER_PROBE + degradedCount * (MINUTES_PER_PROBE * 0.25)
+        );
 
     const isBriefTodayBlip =
       offset === 0 &&
@@ -189,15 +210,18 @@ export function build90DayUptimeBars(
 
     const uptimePercent = isBriefTodayBlip
       ? 100
-      : Math.round((scoreSum / entries.length) * 10000) / 100;
+      : Math.round(((MINUTES_PER_DAY - downtimeMinutes) / MINUTES_PER_DAY) * 10000) / 100;
 
     let dayStatus: HealthState = "OPERATIONAL";
-    // A 1-hour dip in a 24h day (~95.8% uptime) is DEGRADED, not Major Outage (< 80%)
-    // Also if Today is currently OPERATIONAL after an earlier transient dip, cap Today at DEGRADED instead of red OUTAGE
     if (!isBriefTodayBlip) {
+      // OUTAGE only if > 4.8 hours of outage in that day (< 80% SLA) or all probes failed on a past day
       if (uptimePercent < 80 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
         dayStatus = "OUTAGE";
-      } else if (uptimePercent < 99.5 || (offset === 0 && todayStatus === "DEGRADED")) {
+      } else if (
+        uptimePercent < 99.5 ||
+        outageCount >= 2 ||
+        (offset === 0 && todayStatus === "DEGRADED")
+      ) {
         dayStatus = "DEGRADED";
       }
     }
@@ -217,6 +241,75 @@ export function build90DayUptimeBars(
     recordedDays > 0 ? Math.round((recordedUptimeSum / recordedDays) * 100) / 100 : null;
 
   return { bars, uptimePercent };
+}
+
+export function synthesizeRecentIncidents(
+  samples: Array<{ serviceKey: string; status: string; message: string | null; checkedAt: Date }>,
+  serviceNameMap: Map<string, string>,
+  liveServices: Array<{ key: string; name: string; status: HealthState; detail: string }>,
+  now: Date = new Date()
+): IncidentEntry[] {
+  const fourteenDaysAgo = now.getTime() - 14 * 24 * 60 * 60 * 1000;
+  const recent = samples.filter((s) => new Date(s.checkedAt).getTime() >= fourteenDaysAgo);
+
+  const byService = new Map<string, typeof recent>();
+  for (const s of recent) {
+    const arr = byService.get(s.serviceKey) ?? [];
+    arr.push(s);
+    byService.set(s.serviceKey, arr);
+  }
+
+  const incidents: IncidentEntry[] = [];
+
+  for (const [serviceKey, list] of byService.entries()) {
+    const serviceName = serviceNameMap.get(serviceKey) || serviceKey;
+    let streak: typeof list = [];
+
+    const flushStreak = (isOngoing: boolean) => {
+      const outageCount = streak.filter((s) => s.status === "OUTAGE").length;
+      const degradedCount = streak.filter((s) => s.status === "DEGRADED").length;
+      // Only surface real incidents (>= 2 outage checks or >= 12 degraded checks = ~1h)
+      if (outageCount < 2 && degradedCount < 12) {
+        streak = [];
+        return;
+      }
+      const start = new Date(streak[0].checkedAt);
+      const end = new Date(streak[streak.length - 1].checkedAt);
+      const durationMinutes = Math.max(5, Math.round((end.getTime() - start.getTime()) / 60000));
+      const isMajor = outageCount >= 6; // >= 30 mins of outage
+      incidents.push({
+        id: `${serviceKey}-${start.getTime()}`,
+        title: isMajor ? `${serviceName} Service Disruption` : `${serviceName} Elevated Latency`,
+        status: isOngoing ? "INVESTIGATING" : "RESOLVED",
+        impact: isMajor ? "MAJOR" : "MINOR",
+        serviceName,
+        startedAt: start.toISOString(),
+        resolvedAt: isOngoing ? null : end.toISOString(),
+        durationMinutes: isOngoing ? null : durationMinutes,
+        summary: isOngoing
+          ? `Investigating ${isMajor ? "service disruption" : "intermittent latency"} on ${serviceName}.`
+          : `Resolved after ${durationMinutes} min. Service is operating normally.`,
+      });
+      streak = [];
+    };
+
+    for (const sample of list) {
+      if (sample.status === "OUTAGE" || sample.status === "DEGRADED") {
+        streak.push(sample);
+      } else if (streak.length > 0) {
+        flushStreak(false);
+      }
+    }
+    if (streak.length > 0) {
+      const live = liveServices.find((s) => s.key === serviceKey);
+      const stillActive = live ? live.status !== "OPERATIONAL" : false;
+      flushStreak(stillActive);
+    }
+  }
+
+  return incidents
+    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+    .slice(0, 10);
 }
 
 async function timedProbe<T>(fn: () => Promise<T>): Promise<{ ok: true; value: T; latencyMs: number } | { ok: false; error: unknown; latencyMs: number }> {
@@ -783,11 +876,11 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
 
   // Load 90-day historical samples
   const ninetyDaysAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (DAYS_WINDOW - 1)));
-  let historicalSamples: Array<{ serviceKey: string; status: string; checkedAt: Date }> = [];
+  let historicalSamples: Array<{ serviceKey: string; status: string; message: string | null; checkedAt: Date }> = [];
   try {
     historicalSamples = await prisma.serviceHealthCheck.findMany({
       where: { checkedAt: { gte: ninetyDaysAgo } },
-      select: { serviceKey: true, status: true, checkedAt: true },
+      select: { serviceKey: true, status: true, message: true, checkedAt: true },
       orderBy: { checkedAt: "asc" },
     });
   } catch {
@@ -832,6 +925,14 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
   const latencies = items.map((s) => s.latencyMs).filter((v): v is number => typeof v === "number");
   const uptimes = items.map((s) => s.uptimePercent).filter((v): v is number => typeof v === "number");
 
+  const serviceNameMap = new Map(items.map((item) => [item.key, item.name]));
+  const incidents = synthesizeRecentIncidents(
+    historicalSamples,
+    serviceNameMap,
+    items.map((i) => ({ key: i.key, name: i.name, status: i.status, detail: i.detail })),
+    now
+  );
+
   const snapshot: SystemStatusSnapshot = {
     overallStatus: systemOverall.overallStatus,
     headline: systemOverall.headline,
@@ -853,6 +954,7 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
           : null,
     },
     groups,
+    incidents,
   };
 
   cachedSnapshot = { data: snapshot, fetchedAt: nowMs };
