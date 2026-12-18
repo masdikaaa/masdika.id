@@ -1,5 +1,5 @@
 # Base image - Alpine for minimal footprint
-FROM node:24-alpine AS base
+FROM node:26.15.1-alpine AS base
 RUN apk update && apk upgrade --no-cache
 
 # ─── Stage 1: Install ALL dependencies (including Alpine-compatible sharp) ───
@@ -101,7 +101,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN apk add --no-cache openssl vips wget iputils mtr traceroute && \
+RUN apk add --no-cache openssl vips wget iputils mtr traceroute libatomic && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 
 
