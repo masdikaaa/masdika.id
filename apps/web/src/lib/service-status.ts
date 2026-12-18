@@ -83,10 +83,13 @@ let cachedSnapshot: { data: SystemStatusSnapshot; fetchedAt: number } | null = n
 let lastForceRefreshAt = 0;
 let lastPersistedAt = 0;
 
-function formatUtcDateKey(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function formatWibDateKey(date: Date): string {
+  const wib = new Date(date.getTime() + WIB_OFFSET_MS);
+  const year = wib.getUTCFullYear();
+  const month = String(wib.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(wib.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
@@ -149,7 +152,7 @@ export function build90DayUptimeBars(
   const byDate = new Map<string, Array<HealthState>>();
 
   for (const sample of samples) {
-    const key = formatUtcDateKey(new Date(sample.checkedAt));
+    const key = formatWibDateKey(new Date(sample.checkedAt));
     const normalized: HealthState =
       sample.status === "OUTAGE"
         ? "OUTAGE"
@@ -161,7 +164,7 @@ export function build90DayUptimeBars(
     byDate.set(key, list);
   }
 
-  const todayKey = formatUtcDateKey(now);
+  const todayKey = formatWibDateKey(now);
   const todayList = byDate.get(todayKey) ?? [];
   todayList.push(todayStatus);
   byDate.set(todayKey, todayList);
@@ -169,10 +172,11 @@ export function build90DayUptimeBars(
   const bars: DailyUptimeBar[] = [];
   let recordedUptimeSum = 0;
   let recordedDays = 0;
+  const nowWib = new Date(now.getTime() + WIB_OFFSET_MS);
 
   for (let offset = DAYS_WINDOW - 1; offset >= 0; offset--) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - offset));
-    const dateKey = formatUtcDateKey(d);
+    const d = new Date(Date.UTC(nowWib.getUTCFullYear(), nowWib.getUTCMonth(), nowWib.getUTCDate() - offset));
+    const dateKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
     const entries = byDate.get(dateKey);
 
     if (!entries || entries.length === 0) {

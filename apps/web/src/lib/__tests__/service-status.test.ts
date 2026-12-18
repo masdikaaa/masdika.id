@@ -172,4 +172,11 @@ describe("service-status helpers", () => {
     expect(isValidStatusSubscribeEmail("user@gmail.com\r\nBcc:evil@x.com")).toBe(false);
     expect(isValidStatusSubscribeEmail("customer@gmail.com")).toBe(true);
   });
+
+  it("uses WIB (Asia/Jakarta, UTC+7) calendar dates so 04:37 WIB on Dec 19 maps Today to 2026-12-19", () => {
+    const dec19EarlyMorningWib = new Date("2026-12-18T21:37:00.000Z");
+    const { bars } = build90DayUptimeBars([], "OPERATIONAL", dec19EarlyMorningWib);
+    expect(bars[89].date).toBe("2026-12-19");
+    expect(bars[88].date).toBe("2026-12-18");
+  });
 });
