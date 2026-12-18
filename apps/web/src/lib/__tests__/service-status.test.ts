@@ -3,6 +3,7 @@ import {
   build90DayUptimeBars,
   computeGroupOverallStatus,
   computeSystemOverallStatus,
+  stabilizeProbeStatus,
   synthesizeRecentIncidents,
 } from "../service-status";
 
@@ -138,5 +139,23 @@ describe("service-status helpers", () => {
     expect(incidents[0].serviceName).toBe("Cloud VPS (Proxmox VE)");
     expect(incidents[0].status).toBe("RESOLVED");
     expect(incidents[0].durationMinutes).toBe(20);
+  });
+
+  it("only escalates a failing probe to OUTAGE after >= 24 hours of uninterrupted failure", () => {
+    const now = new Date("2026-12-18T12:00:00.000Z").getTime();
+
+    // Down for 10 hours (< 24h) -> stays DEGRADED
+    const under24hSamples = [
+      { status: "OPERATIONAL", checkedAt: new Date("2026-12-18T01:55:00.000Z") },
+      { status: "DEGRADED", checkedAt: new Date("2026-12-18T02:00:00.000Z") },
+    ];
+    expect(stabilizeProbeStatus("test-svc-under24", "OUTAGE", under24hSamples, now)).toBe("DEGRADED");
+
+    // Down for 25 hours (>= 24h) -> escalates to OUTAGE
+    const over24hSamples = [
+      { status: "OPERATIONAL", checkedAt: new Date("2026-12-17T10:55:00.000Z") },
+      { status: "DEGRADED", checkedAt: new Date("2026-12-17T11:00:00.000Z") },
+    ];
+    expect(stabilizeProbeStatus("test-svc-over24", "OUTAGE", over24hSamples, now)).toBe("OUTAGE");
   });
 });

@@ -214,8 +214,8 @@ export function build90DayUptimeBars(
 
     let dayStatus: HealthState = "OPERATIONAL";
     if (!isBriefTodayBlip) {
-      // OUTAGE only if > 4.8 hours of outage in that day (< 80% SLA) or all probes failed on a past day
-      if (uptimePercent < 80 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
+      // OUTAGE on a daily bar only if the service was down for the full 24h day (0% uptime / all probes failed)
+      if (uptimePercent === 0 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
         dayStatus = "OUTAGE";
       } else if (
         uptimePercent < 98.0 ||
@@ -347,17 +347,34 @@ async function probeHttpEndpoint(url: string): Promise<{ ok: boolean; statusCode
   }
 }
 
-const consecutiveFailuresMap = new Map<string, number>();
+const OUTAGE_ESCALATION_MS = 24 * 60 * 60 * 1000;
+const firstFailureAtMap = new Map<string, number>();
 
-function stabilizeProbeStatus(key: string, rawStatus: HealthState): HealthState {
+export function stabilizeProbeStatus(
+  key: string,
+  rawStatus: HealthState,
+  historicalSamples: Array<{ status: string; checkedAt: Date }> = [],
+  nowMs: number = Date.now()
+): HealthState {
   if (rawStatus !== "OUTAGE") {
-    consecutiveFailuresMap.set(key, 0);
+    firstFailureAtMap.delete(key);
     return rawStatus;
   }
-  const count = (consecutiveFailuresMap.get(key) ?? 0) + 1;
-  consecutiveFailuresMap.set(key, count);
-  // First transient failure is treated as DEGRADED (investigating) rather than immediate Major Outage
-  return count >= 2 ? "OUTAGE" : "DEGRADED";
+
+  let firstFailMs = firstFailureAtMap.get(key);
+  if (firstFailMs === undefined) {
+    // Check historical samples in reverse to find how long the uninterrupted failure streak has lasted
+    let streakStart: number | null = null;
+    for (let i = historicalSamples.length - 1; i >= 0; i--) {
+      if (historicalSamples[i].status === "OPERATIONAL") break;
+      streakStart = new Date(historicalSamples[i].checkedAt).getTime();
+    }
+    firstFailMs = streakStart ?? nowMs;
+    firstFailureAtMap.set(key, firstFailMs);
+  }
+
+  // Only escalate to Major Outage if the service has been continuously down for >= 24 hours
+  return nowMs - firstFailMs >= OUTAGE_ESCALATION_MS ? "OUTAGE" : "DEGRADED";
 }
 
 function parseHostPort(rawHost: string, defaultPort: number): { host: string; port: number } {
@@ -894,9 +911,10 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
   }
 
   const items: ServiceStatusItem[] = probes.map((probe) => {
-    const stabilizedStatus = stabilizeProbeStatus(probe.key, probe.status);
+    const keySamples = samplesByKey.get(probe.key) ?? [];
+    const stabilizedStatus = stabilizeProbeStatus(probe.key, probe.status, keySamples, nowMs);
     const { bars, uptimePercent } = build90DayUptimeBars(
-      samplesByKey.get(probe.key) ?? [],
+      keySamples,
       stabilizedStatus,
       now
     );
