@@ -807,7 +807,7 @@ async function runAllProbes(): Promise<ProbeResult[]> {
       : 0;
   results.push({
     key: "ai-gateway",
-    name: "AI Gateway & API Hub",
+    name: "AI Gateway",
     description: "Unified multi-model LLM routing, token metering, and budget guard.",
     group: "network",
     status: !aiProbe.ok
