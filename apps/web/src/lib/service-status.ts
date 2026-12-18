@@ -169,19 +169,37 @@ export function build90DayUptimeBars(
     }
 
     let scoreSum = 0;
+    let outageCount = 0;
+    let degradedCount = 0;
     for (const s of entries) {
       if (s === "OPERATIONAL") scoreSum += 1;
-      else if (s === "DEGRADED") scoreSum += 0.5;
+      else if (s === "DEGRADED") {
+        scoreSum += 0.5;
+        degradedCount++;
+      } else {
+        outageCount++;
+      }
     }
 
-    const uptimePercent = Math.round((scoreSum / entries.length) * 10000) / 100;
+    const isBriefTodayBlip =
+      offset === 0 &&
+      todayStatus === "OPERATIONAL" &&
+      outageCount === 0 &&
+      degradedCount <= 12;
+
+    const uptimePercent = isBriefTodayBlip
+      ? 100
+      : Math.round((scoreSum / entries.length) * 10000) / 100;
+
     let dayStatus: HealthState = "OPERATIONAL";
     // A 1-hour dip in a 24h day (~95.8% uptime) is DEGRADED, not Major Outage (< 80%)
     // Also if Today is currently OPERATIONAL after an earlier transient dip, cap Today at DEGRADED instead of red OUTAGE
-    if (uptimePercent < 80 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
-      dayStatus = "OUTAGE";
-    } else if (uptimePercent < 99.5 || (offset === 0 && todayStatus === "DEGRADED")) {
-      dayStatus = "DEGRADED";
+    if (!isBriefTodayBlip) {
+      if (uptimePercent < 80 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
+        dayStatus = "OUTAGE";
+      } else if (uptimePercent < 99.5 || (offset === 0 && todayStatus === "DEGRADED")) {
+        dayStatus = "DEGRADED";
+      }
     }
 
     recordedUptimeSum += uptimePercent;

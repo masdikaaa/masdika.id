@@ -97,4 +97,17 @@ describe("service-status helpers", () => {
     expect(bars[0].status).toBe("NO_DATA");
     expect(uptimePercent).toBe(73.96);
   });
+
+  it("keeps Today green OPERATIONAL when there are 0 outages and <= 12 brief degraded blips and live status is OPERATIONAL", () => {
+    const now = new Date("2026-12-18T01:00:00.000Z");
+    const samples = [
+      ...Array.from({ length: 10 }, () => ({ status: "DEGRADED", checkedAt: new Date("2026-12-18T00:30:00.000Z") })),
+      ...Array.from({ length: 15 }, () => ({ status: "OPERATIONAL", checkedAt: new Date("2026-12-18T00:50:00.000Z") })),
+    ];
+
+    const { bars, uptimePercent } = build90DayUptimeBars(samples, "OPERATIONAL", now);
+    expect(bars[89].status).toBe("OPERATIONAL");
+    expect(bars[89].uptimePercent).toBe(100);
+    expect(uptimePercent).toBe(100);
+  });
 });
