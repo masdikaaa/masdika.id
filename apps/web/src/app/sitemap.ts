@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/managed-apps', priority: 0.95, changeFrequency: 'daily' },
     { path: '/app-catalog', priority: 0.95, changeFrequency: 'daily' },
     { path: '/whatsapp-otp', priority: 0.95, changeFrequency: 'daily' },
+    { path: '/status', priority: 0.85, changeFrequency: 'hourly' },
     { path: '/lg', priority: 0.8, changeFrequency: 'weekly' },
     { path: '/mirror', priority: 0.85, changeFrequency: 'daily' },
     { path: '/dns', priority: 0.85, changeFrequency: 'daily' },

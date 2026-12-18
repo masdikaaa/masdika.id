@@ -6,6 +6,16 @@ export const metadata: Metadata = {
   description:
     "Live operational health, 90-day uptime history, and automated telemetry for Masdika main website, client portal, cloud compute, storage, and edge networks.",
   openGraph: {
+    title: "Service Status - Masdika Cloud Infrastructure",
+    description:
+      "Live operational health, 90-day uptime history, and automated telemetry for Masdika main website, client portal, cloud compute, storage, and edge networks.",
+    images: [OG_IMAGE_PATH],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Service Status - Masdika Cloud Infrastructure",
+    description:
+      "Live operational health, 90-day uptime history, and automated telemetry across all Masdika services.",
     images: [OG_IMAGE_PATH],
   },
 };
