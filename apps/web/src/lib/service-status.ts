@@ -77,8 +77,15 @@ function formatUtcDateKey(date: Date): string {
 }
 
 export function computeGroupOverallStatus(statuses: HealthState[]): HealthState {
-  if (statuses.includes("OUTAGE")) return "OUTAGE";
-  if (statuses.includes("DEGRADED")) return "DEGRADED";
+  if (statuses.length === 0) return "OPERATIONAL";
+  const outageCount = statuses.filter((s) => s === "OUTAGE").length;
+  // Only classify an entire group as Major Outage if at least half of its services are down
+  if (outageCount > 0 && outageCount >= Math.ceil(statuses.length / 2)) {
+    return "OUTAGE";
+  }
+  if (outageCount > 0 || statuses.includes("DEGRADED")) {
+    return "DEGRADED";
+  }
   return "OPERATIONAL";
 }
 
@@ -89,13 +96,15 @@ export function computeSystemOverallStatus(services: Array<{ group: ServiceGroup
 } {
   const outageCount = services.filter((s) => s.status === "OUTAGE").length;
   const degradedCount = services.filter((s) => s.status === "DEGRADED").length;
-  const coreOutage = services.some((s) => s.group === "core" && s.status === "OUTAGE");
+  const coreOutageCount = services.filter((s) => s.group === "core" && s.status === "OUTAGE").length;
+  const majorThreshold = Math.max(2, Math.ceil(services.length * 0.4));
 
-  if (coreOutage || outageCount >= 2) {
+  // Major System Outage only if >= 2 core services are down OR >= 40% of all services are down
+  if (coreOutageCount >= 2 || outageCount >= majorThreshold) {
     return {
       overallStatus: "OUTAGE",
       headline: "Major System Outage",
-      subtitle: `${outageCount} service${outageCount > 1 ? "s are" : " is"} currently experiencing an outage. Our engineers are investigating.`,
+      subtitle: `${outageCount} service${outageCount > 1 ? "s are" : " is"} currently experiencing a sustained outage. Our engineers are investigating.`,
     };
   }
 
@@ -104,7 +113,7 @@ export function computeSystemOverallStatus(services: Array<{ group: ServiceGroup
     return {
       overallStatus: "DEGRADED",
       headline: "Partial System Degradation",
-      subtitle: `${affected} service${affected > 1 ? "s are" : " is"} experiencing elevated latency or partial disruption.`,
+      subtitle: `${affected} service${affected > 1 ? "s are" : " is"} experiencing elevated latency or a brief disruption.`,
     };
   }
 
@@ -160,22 +169,18 @@ export function build90DayUptimeBars(
     }
 
     let scoreSum = 0;
-    let outageCount = 0;
     for (const s of entries) {
       if (s === "OPERATIONAL") scoreSum += 1;
       else if (s === "DEGRADED") scoreSum += 0.5;
-      else outageCount++;
     }
 
     const uptimePercent = Math.round((scoreSum / entries.length) * 10000) / 100;
     let dayStatus: HealthState = "OPERATIONAL";
-    if (outageCount > 0 && uptimePercent < 95) {
+    // A 1-hour dip in a 24h day (~95.8% uptime) is DEGRADED, not Major Outage (< 80%)
+    if (uptimePercent < 80) {
       dayStatus = "OUTAGE";
     } else if (uptimePercent < 99.5 || (offset === 0 && todayStatus === "DEGRADED")) {
       dayStatus = "DEGRADED";
-    }
-    if (offset === 0 && todayStatus === "OUTAGE" && entries.length === 1) {
-      dayStatus = "OUTAGE";
     }
 
     recordedUptimeSum += uptimePercent;
@@ -228,6 +233,32 @@ async function probeHttpEndpoint(url: string): Promise<{ ok: boolean; statusCode
     };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+const consecutiveFailuresMap = new Map<string, number>();
+
+function stabilizeProbeStatus(key: string, rawStatus: HealthState): HealthState {
+  if (rawStatus !== "OUTAGE") {
+    consecutiveFailuresMap.set(key, 0);
+    return rawStatus;
+  }
+  const count = (consecutiveFailuresMap.get(key) ?? 0) + 1;
+  consecutiveFailuresMap.set(key, count);
+  // First transient failure is treated as DEGRADED (investigating) rather than immediate Major Outage
+  return count >= 2 ? "OUTAGE" : "DEGRADED";
+}
+
+function parseHostPort(rawHost: string, defaultPort: number): { host: string; port: number } {
+  try {
+    if (rawHost.includes("://")) {
+      const u = new URL(rawHost);
+      return { host: u.hostname, port: u.port ? Number(u.port) : defaultPort };
+    }
+    const [h, p] = rawHost.split(":");
+    return { host: h.trim(), port: p ? Number(p) : defaultPort };
+  } catch {
+    return { host: rawHost.trim(), port: defaultPort };
   }
 }
 
@@ -326,7 +357,7 @@ async function runAllProbes(): Promise<ProbeResult[]> {
     timedProbe(async () => {
       const servers = await prisma.proxmoxServer.findMany({
         where: { isActive: true },
-        select: { id: true, host: true, port: true },
+        select: { id: true, host: true },
       });
       const failedJobs = await prisma.backgroundJob.count({
         where: { type: "PROVISION_VPS", status: "FAILED", updatedAt: { gte: oneHourAgo } },
@@ -334,7 +365,10 @@ async function runAllProbes(): Promise<ProbeResult[]> {
       let reachableNodes = 0;
       if (servers.length > 0) {
         const checks = await Promise.all(
-          servers.map((srv) => probeTcpPort(srv.host, srv.port || 8006))
+          servers.map((srv) => {
+            const { host, port } = parseHostPort(srv.host, 8006);
+            return probeTcpPort(host, port);
+          })
         );
         reachableNodes = checks.filter((c) => c.ok).length;
       }
@@ -748,13 +782,15 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
   }
 
   const items: ServiceStatusItem[] = probes.map((probe) => {
+    const stabilizedStatus = stabilizeProbeStatus(probe.key, probe.status);
     const { bars, uptimePercent } = build90DayUptimeBars(
       samplesByKey.get(probe.key) ?? [],
-      probe.status,
+      stabilizedStatus,
       now
     );
     return {
       ...probe,
+      status: stabilizedStatus,
       uptimePercent,
       history: bars,
     };
