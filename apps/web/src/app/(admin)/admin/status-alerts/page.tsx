@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Calendar, CheckCircle2, Mail, RefreshCw, Search, Trash2, Users } from "lucide-react";
+import { Bell, Calendar, CheckCircle2, ChevronLeft, ChevronRight, Mail, RefreshCw, Search, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "@/components/ThemeProvider";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -23,6 +23,8 @@ export default function StatusAlertsSubscribersPage() {
   const [subscribers, setSubscribers] = useState<StatusSubscriber[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [targetSubscriber, setTargetSubscriber] = useState<StatusSubscriber | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -68,6 +70,11 @@ export default function StatusAlertsSubscribersPage() {
   const filtered = subscribers.filter((sub) =>
     sub.email.toLowerCase().includes(searchTerm.trim().toLowerCase())
   );
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedSubscribers = filtered.slice(startIndex, startIndex + pageSize);
 
   const activeCount = subscribers.filter((s) => s.isActive).length;
   const thisMonthCount = subscribers.filter((s) => {
@@ -190,7 +197,10 @@ export default function StatusAlertsSubscribersPage() {
           <input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Search subscriber email..."
             className={cn(
               "w-full pl-9 pr-4 py-2 rounded-xl border text-sm outline-none transition-colors",
@@ -227,7 +237,7 @@ export default function StatusAlertsSubscribersPage() {
                 </tr>
               </thead>
               <tbody className={cn("divide-y text-sm", isDark ? "divide-white/[0.06]" : "divide-slate-200")}>
-                {filtered.map((sub) => (
+                {paginatedSubscribers.map((sub) => (
                   <tr key={sub.id} className={cn("transition-colors", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50")}>
                     <td className={cn("py-3.5 px-5 font-medium", isDark ? "text-white" : "text-slate-900")}>
                       <div className="flex items-center gap-2.5">
@@ -280,6 +290,43 @@ export default function StatusAlertsSubscribersPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {filtered.length > 0 && (
+          <div className={cn("px-5 py-3.5 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs", isDark ? "border-white/[0.06] bg-white/[0.01] text-zinc-400" : "border-slate-200 bg-slate-50/70 text-slate-600")}>
+            <span className="font-mono">
+              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filtered.length)} of {filtered.length} subscriber{filtered.length === 1 ? "" : "s"}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className={cn(
+                  "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer",
+                  isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200" : "border-slate-200 bg-white hover:bg-slate-100 text-slate-700"
+                )}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Prev
+              </button>
+              <span className="px-2.5 font-mono font-semibold">
+                {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className={cn(
+                  "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer",
+                  isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200" : "border-slate-200 bg-white hover:bg-slate-100 text-slate-700"
+                )}
+              >
+                Next
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         )}
       </div>
