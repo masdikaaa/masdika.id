@@ -235,7 +235,7 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
             margin={{
               top: 8,
               right: 8,
-              left: 12,
+              left: 0,
               bottom: 0,
             }}
           >
@@ -273,12 +273,21 @@ export function CustomerAiTokenUsageChart({ data }: CustomerAiTokenUsageChartPro
             />
             <YAxis
               stroke={isDark ? '#71717a' : '#475569'}
-              fontSize={10}
               tickLine={false}
               axisLine={false}
-              tickMargin={6}
-              tickFormatter={(value) => formatTokenNumber(value)}
-              width={64}
+              width={48}
+              tick={({ y, payload }) => (
+                <text
+                  x={0}
+                  y={y}
+                  dy={4}
+                  textAnchor="start"
+                  fill={isDark ? '#71717a' : '#475569'}
+                  fontSize={10}
+                >
+                  {formatTokenNumber(Number(payload?.value ?? 0))}
+                </text>
+              )}
             />
             <Tooltip
               content={({ active, payload, label }) => {
