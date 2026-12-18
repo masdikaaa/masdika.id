@@ -3202,3 +3202,111 @@ export async function sendBudgetGuardAlertEmail(params: {
   }
 }
 
+export async function sendStatusSubscriptionWelcomeEmail(toEmail: string, unsubscribeUrl: string) {
+  if (!process.env.SMTP_HOST) return;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.masdika.id";
+  const content = `
+    <h2 style="color: #ffffff; margin-top: 0; font-size: 22px;">Service Status Alerts Activated</h2>
+    <p>Hi there,</p>
+    <p>You are now subscribed to real-time <strong>Masdika Cloud Service Status</strong> alerts. You will receive an email whenever a monitored service experiences a disruption or recovers back to operational status.</p>
+    ${getButtonHtml("View Live Service Status", `${baseUrl}/status`)}
+    <p style="margin-top: 28px; font-size: 12px; color: #9ca3af;">
+      Don't want status alerts anymore? <a href="${unsubscribeUrl}" style="color: #22d3ee; text-decoration: underline;">Unsubscribe anytime</a>.
+    </p>
+  `;
+  try {
+    const transporter = getTransporter();
+    const location = await getLocationSetting();
+    await transporter.sendMail({
+      from: `"${FROM_NAME} Status" <${FROM_EMAIL}>`,
+      to: toEmail,
+      subject: `[Masdika Status] Subscribed to Real-Time Service Alerts`,
+      html: getBaseHtml(content, location),
+    });
+  } catch (error) {
+    console.error("Error sending status subscription welcome email:", error);
+  }
+}
+
+export async function sendStatusAlertEmail(params: {
+  toEmail: string;
+  serviceName: string;
+  currentStatus: "OPERATIONAL" | "DEGRADED" | "OUTAGE";
+  previousStatus: "OPERATIONAL" | "DEGRADED" | "OUTAGE";
+  detail: string;
+  unsubscribeUrl: string;
+}) {
+  if (!process.env.SMTP_HOST) return;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.masdika.id";
+  const isRecovered = params.currentStatus === "OPERATIONAL";
+  const isOutage = params.currentStatus === "OUTAGE";
+
+  const badgeColor = isRecovered ? "#10b981" : isOutage ? "#f43f5e" : "#f59e0b";
+  const badgeLabel = isRecovered
+    ? "RECOVERED • OPERATIONAL"
+    : isOutage
+    ? "MAJOR OUTAGE"
+    : "DEGRADED PERFORMANCE";
+
+  const content = `
+    <div style="margin-bottom: 16px;">
+      <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: ${badgeColor}; border: 1px solid ${badgeColor};">
+        ${badgeLabel}
+      </span>
+    </div>
+    <h2 style="color: #ffffff; margin-top: 0; font-size: 22px;">
+      ${isRecovered ? `${params.serviceName} is Back Online` : `${params.serviceName} Status Alert`}
+    </h2>
+    <p>
+      ${
+        isRecovered
+          ? `Our automated telemetry confirms that <strong>${params.serviceName}</strong> has recovered and is now operating normally.`
+          : `Our automated telemetry detected a status change on <strong>${params.serviceName}</strong>.`
+      }
+    </p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin: 20px 0; background: #14171f; border: 1px solid #262b38; border-radius: 10px;">
+      <tr>
+        <td style="padding: 16px;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size: 13px;">
+            <tr>
+              <td style="padding: 5px 0; color: #9ca3af;">Component</td>
+              <td style="padding: 5px 0; color: #ffffff; text-align: right; font-weight: 600;">${params.serviceName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; color: #9ca3af;">Previous State</td>
+              <td style="padding: 5px 0; color: #9ca3af; text-align: right;">${params.previousStatus}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; color: #9ca3af;">Current State</td>
+              <td style="padding: 5px 0; color: ${badgeColor}; text-align: right; font-weight: 700;">${params.currentStatus}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; color: #9ca3af;">Telemetry Detail</td>
+              <td style="padding: 5px 0; color: #22d3ee; text-align: right;">${params.detail}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    ${getButtonHtml("Open Status Dashboard", `${baseUrl}/status`)}
+    <p style="margin-top: 28px; font-size: 12px; color: #9ca3af;">
+      You received this alert because you subscribed to Masdika Service Status updates.
+      <a href="${params.unsubscribeUrl}" style="color: #22d3ee; text-decoration: underline;">Unsubscribe</a>
+    </p>
+  `;
+
+  try {
+    const transporter = getTransporter();
+    const location = await getLocationSetting();
+    await transporter.sendMail({
+      from: `"${FROM_NAME} Status" <${FROM_EMAIL}>`,
+      to: params.toEmail,
+      subject: `[Masdika Status] ${isRecovered ? "Resolved" : isOutage ? "Outage" : "Degraded"}: ${params.serviceName}`,
+      html: getBaseHtml(content, location),
+    });
+  } catch (error) {
+    console.error("Error sending status alert email:", error);
+  }
+}
+
+

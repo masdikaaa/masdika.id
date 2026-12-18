@@ -26,6 +26,7 @@ const SIDEBAR_LINKS = [
   { name: "Live Chat", href: "/admin/live-chat", icon: MessageSquare, color: "text-cyan-400", group: "Engagement & Community" },
   { name: "Chat History", href: "/admin/chat-history", icon: Bot, color: "text-cyan-400", group: "Engagement & Community" },
   { name: "Newsletter", href: "/admin/newsletter", icon: Mail, color: "text-cyan-400", group: "Engagement & Community" },
+  { name: "Status Alerts", href: "/admin/status-alerts", icon: Bell, color: "text-cyan-400", group: "Engagement & Community" },
   { name: "Email Blast", href: "/admin/email-blast", icon: Send, color: "text-cyan-400", group: "Engagement & Community" },
   { name: "Community", href: "/admin/community", icon: Users, color: "text-cyan-400", group: "Engagement & Community" },
   { name: "Media Reviews", href: "/admin/media-reviews", icon: Star, color: "text-cyan-400", group: "Engagement & Community" },

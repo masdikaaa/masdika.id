@@ -1,23 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  Bell,
   Check,
   CheckCircle2,
   ChevronDown,
   Clock,
   Globe,
   Info,
+  Mail,
   Server,
   Shield,
   ShieldAlert,
   Waypoints,
+  X,
   Zap,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FaqSection } from "@/components/ui/FaqSection";
@@ -211,6 +215,10 @@ export default function ServiceStatusPage() {
     compute: true,
     network: true,
   });
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const [subscribeEmail, setSubscribeEmail] = useState("");
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribeSuccess, setSubscribeSuccess] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -233,6 +241,40 @@ export default function ServiceStatusPage() {
     const timer = setInterval(fetchStatus, 30_000);
     return () => clearInterval(timer);
   }, [fetchStatus]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("unsubscribed") === "1") {
+      toast.success("You have been unsubscribed from Service Status email alerts.");
+    }
+  }, []);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subscribeEmail.trim()) return;
+    setSubscribing(true);
+    setSubscribeSuccess(null);
+    try {
+      const res = await fetch("/api/status/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: subscribeEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to subscribe");
+        return;
+      }
+      setSubscribeSuccess(data.message || "Subscribed to Service Status alerts!");
+      toast.success(data.message || "Subscribed to Service Status alerts!");
+      setSubscribeEmail("");
+    } catch {
+      toast.error("Unable to subscribe right now. Please try again.");
+    } finally {
+      setSubscribing(false);
+    }
+  };
 
   const toggleGroup = (key: string) => {
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -284,10 +326,13 @@ export default function ServiceStatusPage() {
                 <Button
                   variant="primary"
                   size="lg"
-                  href="#live-services"
-                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                  onClick={() => {
+                    setSubscribeSuccess(null);
+                    setSubscribeOpen(true);
+                  }}
+                  leftIcon={<Bell className="w-4 h-4" />}
                 >
-                  Inspect Live Status
+                  Subscribe
                 </Button>
                 <Button
                   variant="secondary"
@@ -606,6 +651,111 @@ export default function ServiceStatusPage() {
           </GlowCtaCard>
         </section>
       </main>
+
+      {/* Subscribe Email Alert Modal */}
+      <AnimatePresence>
+        {subscribeOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+            onClick={() => setSubscribeOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl border border-[var(--border-primary)] bg-[var(--surface)] p-6 shadow-2xl relative"
+            >
+              <button
+                type="button"
+                onClick={() => setSubscribeOpen(false)}
+                className="absolute right-4 top-4 p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-500 shrink-0">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                    Subscribe to Status Alerts
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Get instant email updates when services go down or recover.
+                  </p>
+                </div>
+              </div>
+
+              {subscribeSuccess ? (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-600 dark:text-emerald-300 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-500" />
+                    <p>{subscribeSuccess}</p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setSubscribeOpen(false)}
+                    className="w-full"
+                  >
+                    Done
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubscribe} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="status-subscribe-email"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
+                    >
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="status-subscribe-email"
+                        type="email"
+                        required
+                        value={subscribeEmail}
+                        onChange={(e) => setSubscribeEmail(e.target.value)}
+                        placeholder="you@company.com"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--border-primary)] bg-[var(--surface-secondary)]/60 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-cyan-500 transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() => setSubscribeOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      disabled={subscribing}
+                      leftIcon={<Bell className="w-4 h-4" />}
+                    >
+                      {subscribing ? "Subscribing..." : "Subscribe"}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -2071,6 +2071,19 @@ model ServiceHealthCheck {
   @@index([checkedAt])
 }
 
+model StatusSubscriber {
+  id               Int       @id @default(autoincrement())
+  email            String    @unique
+  isActive         Boolean   @default(true)
+  unsubscribeToken String    @unique
+  lastNotifiedAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([isActive])
+}
+
+
 
 
 

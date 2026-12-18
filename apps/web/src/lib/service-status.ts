@@ -1,5 +1,6 @@
 import net from "node:net";
 import { prisma } from "@/lib/prisma";
+import { sendStatusAlertEmail } from "@/lib/email";
 
 export type HealthState = "OPERATIONAL" | "DEGRADED" | "OUTAGE";
 export type DayUptimeState = HealthState | "NO_DATA";
@@ -873,7 +874,8 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
   const probes = await runAllProbes();
 
   // Persist snapshot at most once every 5 minutes (safe if table not yet migrated)
-  if (nowMs - lastPersistedAt >= PERSIST_INTERVAL_MS) {
+  const shouldPersist = nowMs - lastPersistedAt >= PERSIST_INTERVAL_MS;
+  if (shouldPersist) {
     lastPersistedAt = nowMs;
     try {
       await prisma.serviceHealthCheck.createMany({
@@ -926,6 +928,12 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
     };
   });
 
+  if (shouldPersist) {
+    dispatchStatusTransitionAlerts(items, now).catch((err) =>
+      console.warn("[StatusAlert] Failed to dispatch transition alerts:", err)
+    );
+  }
+
   const groupKeys: ServiceGroupKey[] = ["core", "compute", "network"];
   const groups: ServiceStatusGroup[] = groupKeys.map((gKey) => {
     const groupServices = items.filter((item) => item.group === gKey);
@@ -976,4 +984,82 @@ export async function getLiveSystemStatus(forceRefresh = false): Promise<SystemS
 
   cachedSnapshot = { data: snapshot, fetchedAt: nowMs };
   return snapshot;
+}
+
+const STATUS_ALERT_STATES_KEY = "status_alert_states";
+
+async function dispatchStatusTransitionAlerts(items: ServiceStatusItem[], now: Date): Promise<void> {
+  const prevSetting = await prisma.setting
+    .findUnique({ where: { key: STATUS_ALERT_STATES_KEY } })
+    .catch(() => null);
+
+  const nextStates: Record<string, HealthState> = {};
+  for (const item of items) {
+    nextStates[item.key] = item.status;
+  }
+
+  // First time initialization: seed baseline states without sending alerts
+  if (!prevSetting) {
+    await prisma.setting
+      .upsert({
+        where: { key: STATUS_ALERT_STATES_KEY },
+        update: { value: JSON.stringify(nextStates) },
+        create: { key: STATUS_ALERT_STATES_KEY, value: JSON.stringify(nextStates) },
+      })
+      .catch(() => {});
+    return;
+  }
+
+  let prevStates: Record<string, HealthState> = {};
+  try {
+    prevStates = JSON.parse(prevSetting.value) || {};
+  } catch {
+    prevStates = {};
+  }
+
+  const transitions = items.filter((item) => {
+    const prev = prevStates[item.key];
+    return prev && prev !== item.status;
+  });
+
+  if (transitions.length === 0) return;
+
+  await prisma.setting
+    .upsert({
+      where: { key: STATUS_ALERT_STATES_KEY },
+      update: { value: JSON.stringify(nextStates) },
+      create: { key: STATUS_ALERT_STATES_KEY, value: JSON.stringify(nextStates) },
+    })
+    .catch(() => {});
+
+  const subscribers = await prisma.statusSubscriber
+    .findMany({ where: { isActive: true } })
+    .catch(() => []);
+
+  if (subscribers.length === 0) return;
+
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.masdika.id";
+
+  for (const item of transitions) {
+    const previousStatus = prevStates[item.key];
+    await Promise.allSettled(
+      subscribers.map((sub) =>
+        sendStatusAlertEmail({
+          toEmail: sub.email,
+          serviceName: item.name,
+          currentStatus: item.status,
+          previousStatus,
+          detail: item.detail,
+          unsubscribeUrl: `${baseUrl}/api/status/unsubscribe?token=${encodeURIComponent(sub.unsubscribeToken)}`,
+        })
+      )
+    );
+  }
+
+  await prisma.statusSubscriber
+    .updateMany({
+      where: { id: { in: subscribers.map((s) => s.id) } },
+      data: { lastNotifiedAt: now },
+    })
+    .catch(() => {});
 }
