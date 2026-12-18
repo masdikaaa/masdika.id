@@ -218,8 +218,7 @@ export function build90DayUptimeBars(
       if (uptimePercent < 80 && !(offset === 0 && todayStatus === "OPERATIONAL")) {
         dayStatus = "OUTAGE";
       } else if (
-        uptimePercent < 99.5 ||
-        outageCount >= 2 ||
+        uptimePercent < 98.0 ||
         (offset === 0 && todayStatus === "DEGRADED")
       ) {
         dayStatus = "DEGRADED";
