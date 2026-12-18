@@ -322,10 +322,11 @@ export default function ServiceStatusPage() {
                 Monitor live operational health, 90-day uptime history, and automated probe latency across the Masdika website, client portal, and cloud services.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-1 sm:inline-grid sm:grid-cols-2 gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
+                  className="w-full justify-center"
                   onClick={() => {
                     setSubscribeSuccess(null);
                     setSubscribeOpen(true);
@@ -338,6 +339,7 @@ export default function ServiceStatusPage() {
                   variant="secondary"
                   size="lg"
                   href="/lg"
+                  className="w-full justify-center"
                   leftIcon={<Waypoints className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />}
                 >
                   Looking Glass
