@@ -483,3 +483,58 @@ async function suspendNatVpsForResourceLimit(
     await sendAdminServiceSuspendedEmail(customerName, customerEmail, svc.name, 'NAT VPS').catch(() => {});
   }
 }
+
+/**
+ * Immediately suspends a NAT VPS container when cryptocurrency mining activity
+ * is detected, locks it with [ABUSE_LOCKED] to prevent auto-unsuspend, and
+ * notifies both the customer and administrator.
+ */
+export async function suspendNatVpsForMining(
+  svc: {
+    id: number;
+    name: string;
+    subdomain: string;
+    hourlyRate: number;
+    k8sNamespace?: string | null;
+    user?: { name?: string | null; email?: string | null } | null;
+  },
+  evidence: string
+): Promise<string> {
+  const { buildMiningSuspendReason } = await import('./nat-vps-mining');
+  const reason = buildMiningSuspendReason(evidence);
+  const terminationDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+  await scaleNatVpsDeployment(svc, 0).catch(() => {});
+  await prisma.natVpsService.update({
+    where: { id: svc.id },
+    data: {
+      status: 'SUSPENDED',
+      suspendReason: reason,
+      terminationDate,
+    },
+  });
+
+  await recordNatVpsLog({
+    natVpsId: svc.id,
+    action: 'SUSPEND',
+    actor: 'SYSTEM',
+    detail: reason,
+  }).catch(() => {});
+
+  const customerEmail = svc.user?.email ? decryptDeterministic(svc.user.email) || svc.user.email : '';
+  const customerName = svc.user?.name ? decryptDeterministic(svc.user.name) || svc.user.name : 'Customer';
+  if (customerEmail) {
+    const { sendVpsSuspendedGracePeriodEmail, sendAdminServiceSuspendedEmail } = await import('./email');
+    await sendVpsSuspendedGracePeriodEmail({
+      email: customerEmail,
+      userName: customerName,
+      vpsHostname: svc.name,
+      terminationDate,
+      hourlyRate: svc.hourlyRate,
+      reason,
+    }).catch(() => {});
+    await sendAdminServiceSuspendedEmail(customerName, customerEmail, svc.name, 'NAT VPS').catch(() => {});
+  }
+
+  return reason;
+}

@@ -20,6 +20,11 @@ import {
   LSCPU_SHIM_B64,
   NPROC_SHIM_B64,
 } from './nat-vps-resource-shims';
+import {
+  detectNatVpsMiningIndicators,
+  NAT_VPS_MINING_PORT_CMD,
+  NAT_VPS_MINING_PROC_CMD,
+} from './nat-vps-mining';
 
 export interface NatVpsClusterConfig {
   authMode: 'KUBECONFIG' | 'TOKEN';
@@ -1729,26 +1734,29 @@ export async function getNatVpsQuickProbe(
   rxBytes: number;
   txBytes: number;
   kernelTimeMs: number;
+  miningEvidence: string | null;
 }> {
-  const probeCmd = `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; ${NAT_VPS_CGROUP_MEM_EXPR}; ${NAT_VPS_NET_SAMPLE_CMD}`;
+  const probeCmd = `(df -Pk /root 2>/dev/null || df -Pk / 2>/dev/null) | awk 'NR==2{print $3}'; ${NAT_VPS_CGROUP_MEM_EXPR}; ${NAT_VPS_NET_SAMPLE_CMD}; ${NAT_VPS_MINING_PROC_CMD}; echo ""; ${NAT_VPS_MINING_PORT_CMD}; echo ""`;
   const { stdout } = await Promise.race([
     execNatVpsCommand(vps, probeCmd),
     new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error('NAT VPS quick probe timeout')), timeoutMs)
     ),
   ]);
-  const lines = stdout.trim().split('\n');
-  const diskKb = parseInt(lines[0] || '0', 10);
+  const lines = stdout.split('\n');
+  const diskKb = parseInt((lines[0] || '').trim() || '0', 10);
   const diskUsedGb = !isNaN(diskKb) ? Number(((diskKb * 1024) / (1024 * 1024 * 1024)).toFixed(2)) : 0;
-  const parsedMem = parseInt(lines[1] || '0', 10);
+  const parsedMem = parseInt((lines[1] || '').trim() || '0', 10);
   const cgroupMemMb = !isNaN(parsedMem) && parsedMem > 0 ? Math.min(vps.memoryMb, parsedMem) : 0;
-  const sample = parseProcNetLine(lines[2] || '');
+  const sample = parseProcNetLine((lines[2] || '').trim());
+  const mining = detectNatVpsMiningIndicators(lines[3] || '', lines[4] || '');
   return {
     diskUsedGb,
     cgroupMemMb,
     rxBytes: sample.rxBytes,
     txBytes: sample.txBytes,
     kernelTimeMs: sample.kernelTimeMs,
+    miningEvidence: mining.evidence,
   };
 }
 

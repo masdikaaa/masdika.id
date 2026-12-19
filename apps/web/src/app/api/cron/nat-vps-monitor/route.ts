@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyCronSecret } from '@/lib/cron-auth';
 import { getAllNatVpsLiveUsage, getNatVpsQuickProbe } from '@/lib/k8s-nat-vps';
-import { evaluateNatVpsAbuseStreaks } from '@/lib/nat-vps-abuse';
+import { evaluateNatVpsAbuseStreaks, suspendNatVpsForMining } from '@/lib/nat-vps-abuse';
 import { redis } from '@/lib/redis';
 
 export const dynamic = 'force-dynamic';
@@ -39,6 +39,7 @@ export async function GET(req: Request) {
 
     // Record 1-minute telemetry snapshots for historical 1h / 12h / 24h charts
     let recordedMetricsCount = 0;
+    const miningSuspendedIds: number[] = [];
     try {
       const suspendedSet = new Set(result.autoSuspendedIds || []);
       const readyServices = services.filter((svc) => {
@@ -69,9 +70,23 @@ export async function GET(req: Request) {
           });
         }
 
+        // Auto-suspend any NAT VPS container exhibiting crypto-mining indicators
+        for (const svc of readyServices) {
+          const probe = probeMap.get(svc.id);
+          if (probe?.miningEvidence) {
+            await suspendNatVpsForMining(svc, probe.miningEvidence).catch((err) => {
+              console.error(`[NAT VPS Monitor Cron] Failed to auto-suspend mining on #${svc.id}:`, err);
+            });
+            miningSuspendedIds.push(svc.id);
+          }
+        }
+
+        const miningSuspendedSet = new Set(miningSuspendedIds);
+        const activeReadyServices = readyServices.filter((svc) => !miningSuspendedSet.has(svc.id));
+
         const now = new Date();
         const nowMs = now.getTime();
-        const rows = readyServices.map((svc) => {
+        const rows = activeReadyServices.map((svc) => {
           const usage = liveUsageMap[svc.subdomain];
           const probe = probeMap.get(svc.id);
           const cpuLimitM = Math.max(250, Math.round((svc.cpuShares || 1) * 1000));
@@ -129,6 +144,7 @@ export async function GET(req: Request) {
       autoSuspendEnabled: result.autoSuspendEnabled,
       activeStreaks: Object.keys(result.streaks).length,
       autoSuspendedIds: result.autoSuspendedIds,
+      miningSuspendedIds,
     });
   } catch (error: any) {
     console.error('[NAT VPS Monitor Cron] Error:', error);
