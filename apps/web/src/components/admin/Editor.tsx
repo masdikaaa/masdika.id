@@ -144,14 +144,14 @@ export default function Editor({ markdown, onChange, onOpenMedia }: EditorProps)
                     <InsertImage />
                     <button 
                       onClick={handleMedia}
-                      className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors", isDark ? "!text-white hover:bg-white/10" : "!text-slate-700 hover:bg-slate-200")}
+                      className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors", isDark ? "!text-white hover:bg-white/10" : "!text-slate-700 hover:bg-slate-200")}
                       title="Media Library"
                     >
                       <ImageIcon className="w-4 h-4" /> Add Media
                     </button>
                     <button 
                       onClick={handleYoutubeClick}
-                      className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors", isDark ? "!text-white hover:bg-white/10" : "!text-slate-700 hover:bg-slate-200")}
+                      className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors", isDark ? "!text-white hover:bg-white/10" : "!text-slate-700 hover:bg-slate-200")}
                       title="Insert YouTube Video"
                     >
                       <FaYoutube className="w-4 h-4" /> YouTube
@@ -215,7 +215,7 @@ export default function Editor({ markdown, onChange, onOpenMedia }: EditorProps)
                   </button>
                   <button
                     onClick={handleYoutubeSubmit}
-                    className="px-3.5 py-2 font-semibold rounded-lg transition-colors bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs"
+                    className="px-3.5 py-2 font-semibold rounded-md transition-colors bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs"
                   >
                     Insert Video
                   </button>

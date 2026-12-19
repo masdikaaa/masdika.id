@@ -2197,7 +2197,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                             type="button"
                             onClick={handleCreateVpcInline}
                             disabled={isSubmittingVpc}
-                            className="bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 disabled:opacity-50 text-slate-950 px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2"
+                            className="bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 disabled:opacity-50 text-slate-950 px-4 py-1.5 rounded-md text-xs font-semibold transition-colors flex items-center gap-2"
                           >
                             {isSubmittingVpc ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
                             Create VPC
@@ -2654,7 +2654,7 @@ export default function VpsCheckoutFlow({ serviceType = "VPS", onServiceChange }
                     onClick={handleGenerateSSHKey}
                     disabled={isGeneratingKey}
                     className={cn(
-                      "text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors font-semibold cursor-pointer",
+                      "text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-md border transition-colors font-semibold cursor-pointer",
                       isDark ? "text-cyan-400 hover:bg-white/[0.06] bg-white/[0.03] border-white/[0.08]" : "text-cyan-700 hover:bg-slate-100 bg-slate-50 border-slate-200"
                     )}
                   >

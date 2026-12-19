@@ -174,7 +174,7 @@ export function AutoresponderModal({
           <button
             type="button"
             onClick={onClose}
-            className={cn("p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0", isDark ? "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5" : "border-slate-200 text-slate-500 hover:bg-slate-100")}
+            className={cn("p-1.5 rounded-md border transition-colors cursor-pointer shrink-0", isDark ? "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5" : "border-slate-200 text-slate-500 hover:bg-slate-100")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -386,14 +386,14 @@ export function AutoresponderModal({
                 type="button"
                 onClick={onClose}
                 disabled={saving}
-                className={cn("h-10 px-4 rounded-xl text-xs font-bold border transition-colors cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-white")}
+                className={cn("h-10 px-4 rounded-md text-xs font-bold border transition-colors cursor-pointer", isDark ? "border-white/10 text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-white")}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="h-10 px-5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
+                className="h-10 px-5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 {saving ? "Saving Autoresponder..." : "Save Autoresponder"}

@@ -208,7 +208,7 @@ export default function MediaLibrary({
                 )}
               </div>
 
-              <button onClick={onClose} className={cn("sm:hidden transition-colors p-1.5 rounded-xl shrink-0", isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100")}>
+              <button onClick={onClose} className={cn("sm:hidden transition-colors p-1.5 rounded-md shrink-0", isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100")}>
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -255,7 +255,7 @@ export default function MediaLibrary({
               </button>
               <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
               
-              <button onClick={onClose} className={cn("hidden sm:flex transition-colors p-2 rounded-xl shrink-0", isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100")}>
+              <button onClick={onClose} className={cn("hidden sm:flex transition-colors p-2 rounded-md shrink-0", isDark ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100")}>
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>

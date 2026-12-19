@@ -94,7 +94,7 @@ export function AdminEditServiceModal({ isOpen, onClose, onSuccess, service }: A
             <Server className={cn("w-5 h-5", isDark ? "text-cyan-400" : "text-cyan-700")} />
             Edit {service.category}: {service.name}
           </h3>
-          <button onClick={onClose} className={cn("transition-colors p-1.5 rounded-lg", isDark ? "text-zinc-400 hover:text-white hover:bg-slate-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200")}>
+          <button onClick={onClose} className={cn("transition-colors p-1.5 rounded-md", isDark ? "text-zinc-400 hover:text-white hover:bg-slate-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200")}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -233,7 +233,7 @@ export function AdminEditServiceModal({ isOpen, onClose, onSuccess, service }: A
             type="button"
             onClick={onClose}
             disabled={loading}
-            className={cn("px-4 py-2 text-sm font-semibold rounded-xl border transition-colors", isDark ? "bg-[#060b14] hover:bg-slate-800 text-slate-300 border-slate-800" : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200")}
+            className={cn("px-4 py-2 text-sm font-semibold rounded-md border transition-colors", isDark ? "bg-[#060b14] hover:bg-slate-800 text-slate-300 border-slate-800" : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200")}
           >
             Cancel
           </button>
@@ -241,7 +241,7 @@ export function AdminEditServiceModal({ isOpen, onClose, onSuccess, service }: A
             type="submit"
             form="edit-service-form"
             disabled={loading}
-            className="px-5 py-2 text-sm font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2 shadow-sm"
+            className="px-5 py-2 text-sm font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 rounded-md transition-colors disabled:opacity-50 flex items-center gap-2 shadow-sm"
           >
             {loading ? (
               <><div className="w-4 h-4 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" /> Saving...</>

@@ -470,7 +470,7 @@ export default function LookingGlassPage() {
                       <button
                         onClick={handleCopyOutput}
                         title={copiedOutput ? "Copied to clipboard" : "Copy terminal output"}
-                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-mono font-bold !text-white bg-slate-800 hover:bg-slate-700 border border-slate-600/80 hover:border-cyan-400/60 transition-all shrink-0 active:scale-95 shadow-md group"
+                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs font-mono font-bold !text-white bg-slate-800 hover:bg-slate-700 border border-slate-600/80 hover:border-cyan-400/60 transition-all shrink-0 active:scale-95 shadow-md group"
                         style={{ color: "#ffffff" }}
                       >
                         {copiedOutput ? (

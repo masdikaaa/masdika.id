@@ -101,7 +101,7 @@ export function ConfirmModal({
               <button
                 onClick={onClose}
                 disabled={isLoading}
-                className={`flex-1 py-2.5 font-semibold rounded-lg transition-colors border disabled:opacity-50 text-sm ${
+                className={`flex-1 py-2.5 font-semibold rounded-md transition-colors border disabled:opacity-50 text-sm ${
                   isDark
                     ? "bg-[#060b14] hover:bg-slate-800 text-slate-300 border-slate-800"
                     : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
@@ -113,7 +113,7 @@ export function ConfirmModal({
               <button
                 onClick={onConfirm}
                 disabled={isLoading}
-                className={`flex-1 py-2.5 font-semibold rounded-lg transition-colors flex justify-center items-center gap-2 disabled:opacity-50 text-sm ${
+                className={`flex-1 py-2.5 font-semibold rounded-md transition-colors flex justify-center items-center gap-2 disabled:opacity-50 text-sm ${
                   variant === "danger"
                     ? "bg-red-600 hover:bg-red-700 text-white"
                     : variant === "warning"

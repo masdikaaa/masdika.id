@@ -2993,9 +2993,9 @@ metadata:
     app.kubernetes.io/managed-by: kubectl
 data:
   OPERATOR_LOG_DEV_MODE: "false"
-  OPERATOR_SCAN_JOB_TTL: ""
+  OPERATOR_SCAN_JOB_TTL: "5m"
   OPERATOR_SCAN_JOB_TIMEOUT: "5m"
-  OPERATOR_CONCURRENT_SCAN_JOBS_LIMIT: "10"
+  OPERATOR_CONCURRENT_SCAN_JOBS_LIMIT: "2"
   OPERATOR_CONCURRENT_NODE_COLLECTOR_LIMIT: "1"
   OPERATOR_SCAN_JOB_RETRY_AFTER: "30s"
   OPERATOR_BATCH_DELETE_LIMIT: "10"
@@ -3009,7 +3009,7 @@ data:
   OPERATOR_SBOM_GENERATION_ENABLED: "true"
   OPERATOR_CLUSTER_SBOM_CACHE_ENABLED: "false"
   OPERATOR_VULNERABILITY_SCANNER_SCAN_ONLY_CURRENT_REVISIONS: "true"
-  OPERATOR_SCANNER_REPORT_TTL: "24h"
+  OPERATOR_SCANNER_REPORT_TTL: "72h"
   OPERATOR_CACHE_REPORT_TTL: "120h"
   CONTROLLER_CACHE_SYNC_TIMEOUT: "5m"
   OPERATOR_CONFIG_AUDIT_SCANNER_ENABLED: "true"
@@ -3053,7 +3053,7 @@ data:
   trivy.ignoreUnfixed: "true"
   trivy.severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
   trivy.slow: "true"
-  trivy.skipJavaDBUpdate: "false"
+  trivy.skipJavaDBUpdate: "true"
   trivy.includeDevDeps: "false"
   trivy.imageScanCacheDir: "/tmp/trivy/.cache"
   trivy.filesystemScanCacheDir: "/var/trivyoperator/trivy-db"
@@ -3066,7 +3066,9 @@ data:
   trivy.useEmbeddedRegoPolicies: "true"
   trivy.supportedConfigAuditKinds: "Workload,Service,Role,ClusterRole,NetworkPolicy,Ingress,LimitRange,ResourceQuota,PersistentVolume,PersistentVolumeClaim"
   trivy.timeout: "5m0s"
-  trivy.mode: "Standalone"
+  trivy.mode: "ClientServer"
+  trivy.serverURL: "http://trivy-server.trivy-system.svc.cluster.local:4954"
+  trivy.serverInsecure: "true"
   trivy.resources.requests.cpu: "100m"
   trivy.resources.requests.memory: "256Mi"
   trivy.resources.limits.cpu: "1000m"
@@ -3563,3 +3565,88 @@ metadata:
     app.kubernetes.io/instance: trivy-operator
     app.kubernetes.io/version: "0.36.1"
     app.kubernetes.io/managed-by: kubectl
+---
+# Trivy Server (in-memory tmpfs DB cache to avoid SSD wear on ssd-2)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trivy-server
+  namespace: trivy-system
+  labels:
+    app.kubernetes.io/name: trivy-server
+    app.kubernetes.io/instance: trivy-operator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-server
+      app.kubernetes.io/instance: trivy-operator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: trivy-server
+        app.kubernetes.io/instance: trivy-operator
+    spec:
+      containers:
+        - name: trivy-server
+          image: "mirror.gcr.io/aquasec/trivy:0.76.1"
+          imagePullPolicy: IfNotPresent
+          args:
+            - "server"
+            - "--listen"
+            - "0.0.0.0:4954"
+            - "--cache-dir"
+            - "/tmp/trivy-server/.cache"
+            - "--db-repository"
+            - "mirror.gcr.io/aquasec/trivy-db"
+          ports:
+            - name: api
+              containerPort: 4954
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 4Gi
+          volumeMounts:
+            - mountPath: /tmp/trivy-server
+              name: trivy-cache-ram
+      volumes:
+        - name: trivy-cache-ram
+          emptyDir:
+            medium: Memory
+            sizeLimit: 3Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trivy-server
+  namespace: trivy-system
+  labels:
+    app.kubernetes.io/name: trivy-server
+    app.kubernetes.io/instance: trivy-operator
+spec:
+  type: ClusterIP
+  ports:
+    - name: api
+      port: 4954
+      targetPort: api
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: trivy-server
+    app.kubernetes.io/instance: trivy-operator

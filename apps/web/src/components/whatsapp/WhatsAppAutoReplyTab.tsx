@@ -715,7 +715,7 @@ export function WhatsAppAutoReplyTab({
               <button
                 type="button"
                 onClick={addRule}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-md text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Keyword Rule</span>
@@ -1066,7 +1066,7 @@ export function WhatsAppAutoReplyTab({
                   <button
                     type="button"
                     onClick={addProduct}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3 py-1.5 rounded-md text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Item</span>
@@ -1210,7 +1210,7 @@ export function WhatsAppAutoReplyTab({
                   <button
                     type="button"
                     onClick={addQaPair}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3 py-1.5 rounded-md text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Q&amp;A</span>
@@ -1313,7 +1313,7 @@ export function WhatsAppAutoReplyTab({
                     <button
                       type="button"
                       onClick={addRagChunk}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-md text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Snippet</span>
@@ -1660,7 +1660,7 @@ export function WhatsAppAutoReplyTab({
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-md text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>Save Auto-Reply &amp; AI Settings</span>
@@ -1760,7 +1760,7 @@ export function WhatsAppAutoReplyTab({
             <button
               type="submit"
               disabled={simLoading || !simInput.trim()}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               {simLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
               <span>Test</span>

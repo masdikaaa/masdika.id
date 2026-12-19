@@ -421,7 +421,7 @@ export default function NatVpsFirewallPanel({
             disabled={!firewallEnabled || seedingDefaults || isSuspendedOrTerminated}
             title={firewallEnabled ? "Import SSH (22), active Port Forwards, and Domain target ports" : "Enable firewall first to sync rules"}
             className={cn(
-              "h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors",
+              "h-9 px-3 rounded-md border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors",
               isDark
                 ? "border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
@@ -525,7 +525,7 @@ export default function NatVpsFirewallPanel({
               disabled={loading}
               title="Refresh Firewall Rules"
               className={cn(
-                "w-full sm:w-8 h-9 sm:h-8 px-2.5 sm:px-0 rounded-lg border inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50",
+                "w-full sm:w-8 h-9 sm:h-8 px-2.5 sm:px-0 rounded-md border inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50",
                 isDark ? "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:text-white" : "border-slate-200 bg-slate-50 text-slate-600"
               )}
             >
@@ -547,7 +547,7 @@ export default function NatVpsFirewallPanel({
               type="button"
               onClick={handleBulkDelete}
               disabled={bulkDeleting || isSuspendedOrTerminated}
-              className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-md border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {bulkDeleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
               <span>Delete Selected</span>
@@ -1014,7 +1014,7 @@ export default function NatVpsFirewallPanel({
                 <button
                   type="submit"
                   disabled={savingRule}
-                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {savingRule ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
                   <span>{savingRule ? "Saving..." : editingRule ? "Save Changes" : "Add Rule"}</span>

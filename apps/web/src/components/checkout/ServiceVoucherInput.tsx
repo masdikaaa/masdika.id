@@ -201,7 +201,7 @@ export function ServiceVoucherInput({
             type="button"
             onClick={handleApply}
             disabled={!code.trim() || checking}
-            className="px-3.5 py-2 rounded-xl font-bold text-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 flex items-center justify-center min-w-[70px] cursor-pointer"
+            className="px-3.5 py-2 rounded-md font-bold text-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 flex items-center justify-center min-w-[70px] cursor-pointer"
           >
             {checking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Apply"}
           </button>

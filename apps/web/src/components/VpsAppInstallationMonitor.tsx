@@ -831,7 +831,7 @@ export function VpsAppInstallationMonitor({
                   <button
                     type="button"
                     onClick={handleComplete}
-                    className="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-black text-xs tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-cyan-400/20 transition-all cursor-pointer"
+                    className="w-full py-3 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-black text-xs tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-cyan-400/20 transition-all cursor-pointer"
                   >
                     <span>OK, Go to VPS Dashboard</span>
                     <ArrowRight className="w-4 h-4 stroke-[2.5]" />
@@ -965,7 +965,7 @@ export function VpsAppInstallationMonitor({
                   <button
                     type="button"
                     onClick={handleComplete}
-                    className="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-black text-xs tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-cyan-400/20 transition-all cursor-pointer"
+                    className="w-full py-3 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-black text-xs tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-cyan-400/20 transition-all cursor-pointer"
                   >
                     <span>OK, Go to VPS Dashboard</span>
                     <ArrowRight className="w-4 h-4 stroke-[2.5]" />
@@ -998,7 +998,7 @@ export function VpsAppInstallationMonitor({
                   type="button"
                   onClick={handleRetryInstall}
                   disabled={isRetrying}
-                  className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   <RotateCcw className={cn("w-3.5 h-3.5", isRetrying && "animate-spin")} />
                   <span>{isRetrying ? "Retrying Setup..." : "Retry App Installation"}</span>
@@ -1007,7 +1007,7 @@ export function VpsAppInstallationMonitor({
                   type="button"
                   onClick={handleComplete}
                   className={cn(
-                    "px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                    "px-4 py-2.5 rounded-md border text-xs font-semibold transition-all cursor-pointer",
                     isDark ? "border-white/10 hover:bg-white/10 text-zinc-300" : "border-slate-200 hover:bg-slate-100 text-slate-700"
                   )}
                 >

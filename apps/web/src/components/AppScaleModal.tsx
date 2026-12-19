@@ -228,7 +228,7 @@ export function AppScaleModal({
           onClick={onClose}
           disabled={submitting}
           className={cn(
-            "absolute top-5 right-5 p-2 rounded-xl transition-colors cursor-pointer",
+            "absolute top-5 right-5 p-2 rounded-md transition-colors cursor-pointer",
             isDark
               ? "text-zinc-400 hover:text-white hover:bg-white/5"
               : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
@@ -449,7 +449,7 @@ export function AppScaleModal({
             onClick={onClose}
             disabled={submitting}
             className={cn(
-              "px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer disabled:opacity-50",
+              "px-4 py-2.5 rounded-md text-xs font-semibold border transition-all cursor-pointer disabled:opacity-50",
               isDark
                 ? "border-white/10 hover:bg-white/5 text-zinc-300"
                 : "border-slate-300 hover:bg-slate-100 text-slate-700"
@@ -462,7 +462,7 @@ export function AppScaleModal({
             onClick={handleScaleSubmit}
             disabled={submitting || isIdentical || isBalanceInsufficient || isTargetOutOfCapacity}
             className={cn(
-              "px-6 py-2.5 rounded-xl text-xs font-bold text-slate-950 transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95",
+              "px-6 py-2.5 rounded-md text-xs font-bold text-slate-950 transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95",
               isDark
                 ? "bg-cyan-400 hover:bg-cyan-300 shadow-cyan-400/20"
                 : "bg-cyan-400 hover:bg-cyan-300 shadow-cyan-400/20"

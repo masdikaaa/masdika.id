@@ -58,7 +58,7 @@ function UnsubscribeForm() {
       <button 
         type="submit"
         disabled={status === "loading"}
-        className="w-full py-4 bg-red-500/15 hover:bg-red-500/25 text-red-300 hover:text-white border border-red-500/30 font-bold rounded-xl transition-all disabled:opacity-50 flex justify-center items-center shadow-lg shadow-black/20"
+        className="w-full py-4 bg-red-500/15 hover:bg-red-500/25 text-red-300 hover:text-white border border-red-500/30 font-bold rounded-md transition-all disabled:opacity-50 flex justify-center items-center shadow-lg shadow-black/20"
       >
         {status === "loading" ? (
           <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
