@@ -1239,7 +1239,7 @@ export default function VpcDashboardPage() {
                 <button
                   onClick={handleCreateVpc}
                   disabled={saving}
-                  className="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
+                  className="px-3.5 py-2 rounded-md font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
                 >
                   {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Create VPC
@@ -1328,7 +1328,7 @@ export default function VpcDashboardPage() {
                 <button
                   onClick={handleAddPeeringSubmit}
                   disabled={saving}
-                  className="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
+                  className="px-3.5 py-2 rounded-md font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                   Create Peering
@@ -1446,7 +1446,7 @@ export default function VpcDashboardPage() {
                 <button
                   onClick={handleAttachVm}
                   disabled={saving || !attachForm.vpsId || !attachForm.privateIpAddress.trim()}
-                  className="bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-colors flex items-center gap-2 disabled:opacity-50 text-slate-950 shadow-2xs"
+                  className="bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 px-3.5 py-2 rounded-md font-bold text-xs sm:text-xs transition-colors flex items-center gap-2 disabled:opacity-50 text-slate-950 shadow-2xs"
                 >
                   {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Attach VM
@@ -1508,7 +1508,7 @@ export default function VpcDashboardPage() {
                             <button
                               onClick={handleBulkDetachVm}
                               disabled={deleting}
-                              className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors text-xs font-medium flex items-center gap-1.5 border border-red-500/20 hover:border-red-500/30 disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors text-xs font-medium flex items-center gap-1.5 border border-red-500/20 hover:border-red-500/30 disabled:opacity-50"
                             >
                               {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                               <span>{selectedAttachedVms.length === currentVpc.vpsServices!.length ? 'Detach All' : 'Detach Selected'}</span>

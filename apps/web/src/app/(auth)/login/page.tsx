@@ -432,7 +432,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || (Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && !turnstileToken && !show2FA)}
-                className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg py-3 px-6 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md py-3 px-6 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -476,7 +476,7 @@ export default function LoginPage() {
                       disabled={biometricLoading || loading}
                       onClick={handleBiometricLogin}
                       className={cn(
-                        "w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
+                        "w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-md border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
                         isDark
                           ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300"
                           : "border-cyan-200 bg-cyan-50/70 hover:bg-cyan-100 text-cyan-800 shadow-sm"

@@ -372,7 +372,7 @@ export default function EditPortfolioPage({ params }: { params: Promise<{ id: st
           <button 
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50 w-full md:w-auto"
+            className="flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50 w-full md:w-auto"
           >
             <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save Project"}
           </button>

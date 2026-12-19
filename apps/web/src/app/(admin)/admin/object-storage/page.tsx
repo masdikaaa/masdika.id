@@ -107,7 +107,7 @@ export default function AdminObjectStoragePage() {
         <div className="flex justify-end w-full sm:w-auto shrink-0">
           <button
             onClick={fetchMonitor}
-            className={cn('h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap', isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50')}
+            className={cn('h-10 px-4 rounded-md text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap', isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50')}
           >
             <RefreshCw className={cn('w-4 h-4 shrink-0', loading && 'animate-spin')} />
             <span>Refresh</span>

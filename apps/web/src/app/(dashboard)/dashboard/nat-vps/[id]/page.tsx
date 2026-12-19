@@ -681,7 +681,7 @@ export default function NatVpsDetailPage() {
         <Link
           href="/dashboard/nat-vps"
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit cursor-pointer",
             isDark
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -768,7 +768,7 @@ export default function NatVpsDetailPage() {
                     type="submit"
                     disabled={renaming}
                     aria-label="Save server name"
-                    className="h-8 px-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    className="h-8 px-2.5 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
                     {renaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                     <span>Save</span>
@@ -935,7 +935,7 @@ export default function NatVpsDetailPage() {
             disabled={!!actionLoading || (isProvisioning && !isBootError)}
             title={isProvisioning && !isBootError ? "Unavailable while container is building or reinstalling" : undefined}
             className={cn(
-              "h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap",
+              "h-9 px-3.5 rounded-md border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap",
               !isSuspended ? "col-span-2 sm:col-span-1" : "col-span-2 sm:col-span-1"
             )}
           >
@@ -1117,7 +1117,7 @@ export default function NatVpsDetailPage() {
               <Link
                 href="/dashboard/billing"
                 className={cn(
-                  "px-3.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap",
+                  "px-3.5 py-2 rounded-md border text-xs font-bold whitespace-nowrap",
                   isDark ? "border-white/15 text-zinc-200 hover:bg-white/5" : "border-slate-300 text-slate-700 hover:bg-white"
                 )}
               >
@@ -1125,7 +1125,7 @@ export default function NatVpsDetailPage() {
               </Link>
             </div>
           ) : (
-            <Link href="/dashboard/billing" className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs shrink-0 text-center">
+            <Link href="/dashboard/billing" className="px-4 py-2 rounded-md bg-amber-400 text-slate-950 font-bold text-xs shrink-0 text-center">
               Top Up Balance
             </Link>
           )}

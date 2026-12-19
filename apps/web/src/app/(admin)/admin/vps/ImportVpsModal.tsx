@@ -108,7 +108,7 @@ export default function ImportVpsModal({ isOpen, onClose, onSuccess }: ImportVps
               <p className={cn("text-sm", isDark ? "text-zinc-400" : "text-slate-500")}>Assign an existing Proxmox VM to a client.</p>
             </div>
           </div>
-          <button onClick={onClose} className={cn("p-2 rounded-xl transition-colors", isDark ? "text-zinc-400 hover:bg-white/5 hover:text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")}>
+          <button onClick={onClose} className={cn("p-2 rounded-md transition-colors", isDark ? "text-zinc-400 hover:bg-white/5 hover:text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")}>
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -265,7 +265,7 @@ export default function ImportVpsModal({ isOpen, onClose, onSuccess }: ImportVps
           <button
             type="button"
             onClick={onClose}
-            className={cn("px-3.5 py-2 rounded-xl transition-colors border", isDark ? "border-white/[0.08] text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-100")}
+            className={cn("px-3.5 py-2 rounded-md transition-colors border", isDark ? "border-white/[0.08] text-zinc-300 hover:bg-white/5" : "border-slate-200 text-slate-700 hover:bg-slate-100")}
           >
             Cancel
           </button>
@@ -273,7 +273,7 @@ export default function ImportVpsModal({ isOpen, onClose, onSuccess }: ImportVps
             form="import-vps-form"
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 px-6 py-2.5 rounded-xl font-semibold shadow-sm transition-all disabled:opacity-50"
+            className="flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 px-6 py-2.5 rounded-md font-semibold shadow-sm transition-all disabled:opacity-50"
           >
             {loading ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             {loading ? "Importing..." : "Import VPS"}

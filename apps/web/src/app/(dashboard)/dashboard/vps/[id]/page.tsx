@@ -1778,7 +1778,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                   <Link
                     href="/dashboard/billing/topup"
-                    className="w-full sm:w-auto text-center px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-black transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
+                    className="w-full sm:w-auto text-center px-4 py-2 rounded-md text-xs font-bold bg-amber-500 hover:bg-amber-600 text-black transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
                   >
                     <Wallet className="w-4 h-4" /> Top Up Saldo
                   </Link>
@@ -1918,7 +1918,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                               href={targetUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 transition-all shrink-0 shadow-xs cursor-pointer"
+                              className="px-5 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-2 transition-all shrink-0 shadow-xs cursor-pointer"
                             >
                               <span>Open Web Dashboard</span>
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -2423,7 +2423,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       <button
                         onClick={fetchFirewallRules}
                         disabled={firewallLoading}
-                        className={cn("group h-9 w-9 rounded-xl transition-all shrink-0 border flex items-center justify-center cursor-pointer",
+                        className={cn("group h-9 w-9 rounded-md transition-all shrink-0 border flex items-center justify-center cursor-pointer",
                           firewallLoading ? "opacity-50" : "",
                           isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-400" : "bg-slate-50 border-slate-300 hover:bg-slate-100 text-slate-800 shadow-2xs")}
                         title="Refresh Firewall Rules"
@@ -2465,7 +2465,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                           <button
                             onClick={handleBulkDeleteFirewallRules}
                             disabled={isDeletingRule}
-                            className={cn("px-3 py-1.5 rounded-lg transition-colors text-xs font-bold flex items-center gap-1.5 border disabled:opacity-50 cursor-pointer", isDark ? "bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20" : "bg-red-100 hover:bg-red-200 text-red-900 border-red-300 shadow-2xs")}
+                            className={cn("px-3 py-1.5 rounded-md transition-colors text-xs font-bold flex items-center gap-1.5 border disabled:opacity-50 cursor-pointer", isDark ? "bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20" : "bg-red-100 hover:bg-red-200 text-red-900 border-red-300 shadow-2xs")}
                           >
                             {isDeletingRule ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                             <span>Delete Selected</span>
@@ -2669,7 +2669,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <button
                           type="submit"
                           disabled={actionLoading || isSavingSettings}
-                          className="w-full sm:w-auto px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-sm cursor-pointer"
+                          className="w-full sm:w-auto px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-md transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-sm cursor-pointer"
                         >
                           {isSavingSettings ? "Saving..." : "Change Hostname"}
                         </button>
@@ -2731,7 +2731,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <button
                           type="submit"
                           disabled={actionLoading || isSavingSettings || passwordInput.length < 8 || passwordInput !== passwordConfirmInput}
-                          className="w-full sm:w-auto px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-sm cursor-pointer"
+                          className="w-full sm:w-auto px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-md transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-sm cursor-pointer"
                         >
                           {isSavingSettings ? "Saving..." : "Change Password"}
                         </button>
@@ -2757,7 +2757,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                               onClick={handleGenerateSSHKey}
                               disabled={isGeneratingKey}
                               className={cn(
-                                "w-full sm:w-auto text-xs flex items-center justify-center gap-1.5 px-4 py-2 sm:px-3 sm:py-1.5 rounded-lg transition-colors shrink-0 font-bold border cursor-pointer",
+                                "w-full sm:w-auto text-xs flex items-center justify-center gap-1.5 px-4 py-2 sm:px-3 sm:py-1.5 rounded-md transition-colors shrink-0 font-bold border cursor-pointer",
                                 isDark ? "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 border-cyan-500/20" : "text-slate-950 hover:text-black bg-slate-100 hover:bg-slate-200 border-slate-300"
                               )}
                             >
@@ -2785,7 +2785,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <button
                           type="submit"
                           disabled={actionLoading || isSavingSettings}
-                          className="w-full sm:w-auto px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-xs cursor-pointer"
+                          className="w-full sm:w-auto px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-md transition-colors shadow-2xs disabled:opacity-50 text-slate-950 text-xs sm:text-xs cursor-pointer"
                         >
                           {isSavingSettings ? "Saving..." : "Change SSH Key"}
                         </button>
@@ -3349,7 +3349,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       <button
                         onClick={handleUpgradeSpecs}
                         disabled={isUpgrading || (hasUpgrades && balance < requiredBalance) || vps.status === 'SUSPENDED' || !hasUpgrades}
-                        className="w-full sm:w-auto justify-center px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-slate-950 text-xs"
+                        className="w-full sm:w-auto justify-center px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-md transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-slate-950 text-xs"
                       >
                         {isUpgrading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Activity className="w-4 h-4" />}
                         {isUpgrading ? "Upgrading..." : "Confirm Upgrade"}
@@ -3469,7 +3469,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                             <button
                               type="submit"
                               disabled={isAddingDisk || allowedAddonStorages.length === 0}
-                              className="w-full sm:w-auto justify-center px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-lg transition-all shadow-sm disabled:opacity-50 flex items-center gap-2 text-slate-950 text-xs"
+                              className="w-full sm:w-auto justify-center px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-md transition-all shadow-sm disabled:opacity-50 flex items-center gap-2 text-slate-950 text-xs"
                             >
                               {isAddingDisk ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
                               {isAddingDisk ? "Attaching Disk..." : "Attach New Disk"}
@@ -4079,7 +4079,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                           <button
                             onClick={handleReinstallClick}
                             disabled={reinstalling || !isFormValid}
-                            className="w-full mt-2 flex items-center justify-center gap-2 px-3.5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-lg transition-all shadow-sm disabled:opacity-50 text-slate-950 text-xs cursor-pointer"
+                            className="w-full mt-2 flex items-center justify-center gap-2 px-3.5 py-2.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 font-bold rounded-md transition-all shadow-sm disabled:opacity-50 text-slate-950 text-xs cursor-pointer"
                           >
                             {reinstalling ? (
                               <><div className="animate-spin rounded-full h-4 w-4 border-t-2 border-slate-950"></div> Rebuilding Server...</>
@@ -4172,7 +4172,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <button
                           onClick={handleSaveSchedule}
                           disabled={isSettingSchedule}
-                          className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-xs font-bold rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2 text-slate-950"
+                          className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-xs font-bold rounded-md transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2 text-slate-950"
                         >
                           {isSettingSchedule ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Settings className="w-4 h-4" />}
                           Save
@@ -4399,7 +4399,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                       />
                       <button
                         onClick={fetchTasks}
-                        className={cn("group h-9 w-9 rounded-xl border transition-all shrink-0 flex items-center justify-center cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-400" : "bg-slate-50 border-slate-300 hover:bg-slate-100 text-slate-800 shadow-2xs")}
+                        className={cn("group h-9 w-9 rounded-md border transition-all shrink-0 flex items-center justify-center cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-400" : "bg-slate-50 border-slate-300 hover:bg-slate-100 text-slate-800 shadow-2xs")}
                         title="Refresh Tasks"
                       >
                         <RefreshCw className="w-4 h-4 transition-transform duration-700 ease-in-out group-hover:rotate-180" />
@@ -4645,7 +4645,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                         <button
                           onClick={handleSaveAlerts}
                           disabled={isSavingAlerts}
-                          className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 rounded-lg font-bold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 text-slate-950 text-xs"
+                          className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 rounded-md font-bold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 text-slate-950 text-xs"
                         >
                           {isSavingAlerts ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                           {isSavingAlerts ? "Saving..." : "Save Configuration"}
@@ -4743,7 +4743,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <button
                   onClick={takeSnapshot}
                   disabled={isSnapshotting || !snapshotName}
-                  className="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950"
+                  className="flex-1 px-3.5 py-2 rounded-md text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950"
                 >
                   {isSnapshotting ? (
                     <><RefreshCw className="w-4 h-4 animate-spin" /> Processing...</>
@@ -4795,7 +4795,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <button
                   onClick={updateSnapshotDesc}
                   disabled={snapshotActionLoading === showEditSnapshotModal}
-                  className="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950"
+                  className="flex-1 px-3.5 py-2 rounded-md text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950"
                 >
                   {snapshotActionLoading === showEditSnapshotModal ? (
                     <><RefreshCw className="w-4 h-4 animate-spin" /> Saving...</>
@@ -5042,7 +5042,7 @@ export default function VpsDetailDashboard({ params }: { params: Promise<{ id: s
                 <button
                   type="submit"
                   disabled={isSavingRule}
-                  className="px-3.5 py-2 rounded-lg text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 transition-colors flex items-center gap-2 text-slate-950 shadow-sm"
+                  className="px-3.5 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 transition-colors flex items-center gap-2 text-slate-950 shadow-sm"
                 >
                   {isSavingRule ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                   {isSavingRule ? 'Saving...' : 'Save Rule'}

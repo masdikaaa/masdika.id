@@ -648,7 +648,7 @@ export default function PaygMonitorPage() {
             <button
               onClick={handleSave}
               disabled={saving || loading}
-              className="px-4 py-2 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs whitespace-nowrap"
+              className="px-4 py-2 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs whitespace-nowrap"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Save className="w-3.5 h-3.5 shrink-0" />}
               <span>Save Setting</span>
@@ -674,7 +674,7 @@ export default function PaygMonitorPage() {
               onClick={handleTriggerAlerts}
               disabled={triggeringAlerts || loading || unsentLowCount === 0}
               className={cn(
-                "px-3.5 py-2 rounded-xl font-bold text-xs border transition-all flex items-center gap-1.5 whitespace-nowrap shadow-xs",
+                "px-3.5 py-2 rounded-md font-bold text-xs border transition-all flex items-center gap-1.5 whitespace-nowrap shadow-xs",
                 unsentLowCount > 0
                   ? (isDark ? "bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30 cursor-pointer" : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 cursor-pointer")
                   : sentLowCount > 0

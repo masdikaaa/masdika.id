@@ -1982,7 +1982,7 @@ aider --model openai/glm-5.3
                 <button
                   type="submit"
                   disabled={savingAutoTopup}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs whitespace-nowrap cursor-pointer disabled:opacity-50"
                 >
                   {savingAutoTopup ? 'Saving...' : 'Save Auto Top-Up'}
                 </button>
@@ -2615,7 +2615,7 @@ aider --model openai/glm-5.3
               <button
                 type="submit"
                 disabled={pgSending || (!pgInput.trim() && pgImages.length === 0)}
-                className="w-11 h-11 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold disabled:opacity-50 cursor-pointer shrink-0 flex items-center justify-center"
+                className="w-11 h-11 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold disabled:opacity-50 cursor-pointer shrink-0 flex items-center justify-center"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -2814,7 +2814,7 @@ aider --model openai/glm-5.3
                 <button
                   type="submit"
                   disabled={imgGenerating || !imgPrompt.trim()}
-                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{imgGenerating ? 'Generating...' : 'Generate'}</span>
@@ -5034,7 +5034,7 @@ aider --model openai/glm-5.3
                     <button
                       type="button"
                       onClick={handleRemoveAiVoucher}
-                      className={cn('px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors', isDark ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100')}
+                      className={cn('px-3.5 py-2 rounded-md text-xs font-bold border cursor-pointer transition-colors', isDark ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100')}
                     >
                       Remove
                     </button>
@@ -5043,7 +5043,7 @@ aider --model openai/glm-5.3
                       type="button"
                       disabled={checkingAiVoucher || !aiVoucherInput.trim()}
                       onClick={handleApplyAiVoucher}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/25 cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-2 rounded-md text-xs font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/25 cursor-pointer disabled:opacity-50"
                     >
                       {checkingAiVoucher ? 'Checking...' : 'Apply'}
                     </button>
@@ -5156,7 +5156,7 @@ aider --model openai/glm-5.3
                       <button
                         type="submit"
                         disabled={toppingUp || topupCredit < 10000 || isInsufficient}
-                        className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
                       >
                         {toppingUp
                           ? 'Processing...'
@@ -5383,7 +5383,7 @@ aider --model openai/glm-5.3
                 <button
                   type="submit"
                   disabled={creating || (restrictModels && selectedAllowedModels.length === 0)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
                 >
                   {creating ? 'Creating...' : 'Create Key'}
                 </button>
@@ -5559,7 +5559,7 @@ aider --model openai/glm-5.3
                   disabled={regeneratingKey || savingEdit}
                   onClick={handleRegenerateKey}
                   className={cn(
-                    'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 transition-colors',
+                    'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 transition-colors',
                     isDark
                       ? 'bg-cyan-500/20 hover:bg-cyan-500/30 border-cyan-500/40 text-cyan-300'
                       : 'bg-cyan-600 hover:bg-cyan-700 border-cyan-600 text-white'
@@ -5582,7 +5582,7 @@ aider --model openai/glm-5.3
                 <button
                   type="submit"
                   disabled={savingEdit || regeneratingKey || (editRestrictModels && editAllowedModels.length === 0)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
                 >
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>

@@ -338,7 +338,7 @@ export default function TicketThreadClient({ ticketId }: { ticketId: string }) {
                                 href={`/api/tickets/attachments/${att.filename}`} 
                                 target="_blank" 
                                 rel="noopener noreferrer"
-                                className={`flex items-center gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-semibold transition-all w-full min-w-0 ${
+                                className={`flex items-center gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-md text-xs font-semibold transition-all w-full min-w-0 ${
                                   isAdmin 
                                     ? isDark ? 'bg-[#09090b] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-200' : 'bg-slate-50/80 hover:bg-slate-100 border border-slate-200/90 text-slate-800'
                                     : 'bg-black/20 hover:bg-black/30 border border-white/10 text-white'

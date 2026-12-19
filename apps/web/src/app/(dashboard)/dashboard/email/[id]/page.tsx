@@ -535,7 +535,7 @@ function EmailServiceDetailContent() {
           <Link
             href="/dashboard/email"
             className={cn(
-              "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+              "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit cursor-pointer",
               isDark
                 ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
                 : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -665,7 +665,7 @@ function EmailServiceDetailContent() {
           </div>
           <Link
             href="/dashboard/billing"
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shrink-0 shadow-sm cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 rounded-md text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shrink-0 shadow-sm cursor-pointer whitespace-nowrap"
           >
             Top Up Balance
           </Link>
@@ -801,7 +801,7 @@ function EmailServiceDetailContent() {
               type="submit"
               disabled={addingDomain || service.status === "SUSPENDED"}
               className={cn(
-                "h-11 px-5 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-2 shrink-0 shadow-sm w-full sm:w-auto whitespace-nowrap",
+                "h-11 px-5 rounded-md text-xs font-bold transition-all inline-flex items-center justify-center gap-2 shrink-0 shadow-sm w-full sm:w-auto whitespace-nowrap",
                 service.status === "SUSPENDED"
                   ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5 opacity-60"
                   : "bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
@@ -1188,7 +1188,7 @@ function EmailServiceDetailContent() {
               type="submit"
               disabled={addingMb || !service.domains?.length || !mbDomainId || service.status === "SUSPENDED"}
               className={cn(
-                "h-10 px-4 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap",
+                "h-10 px-4 rounded-md text-xs font-bold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap",
                 service.status === "SUSPENDED"
                   ? "bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5 opacity-60"
                   : "bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
@@ -1452,7 +1452,7 @@ function EmailServiceDetailContent() {
             </div>
             <Link
               href="/dashboard/billing"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shadow-md cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shadow-md cursor-pointer"
             >
               Top Up Account Balance
             </Link>

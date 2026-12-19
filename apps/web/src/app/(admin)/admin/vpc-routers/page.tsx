@@ -189,7 +189,7 @@ export default function VpcRoutersPage() {
           </button>
           <button
             onClick={openAddModal}
-            className="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm whitespace-nowrap cursor-pointer"
+            className="col-span-2 sm:col-span-1 h-10 px-4 rounded-md text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>Add Router</span>
@@ -496,7 +496,7 @@ export default function VpcRoutersPage() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 disabled:opacity-50 shadow-sm"
+                className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md text-xs font-semibold transition-all flex items-center gap-2 disabled:opacity-50 shadow-sm"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 {showEditModal ? "Update" : "Add Router"}

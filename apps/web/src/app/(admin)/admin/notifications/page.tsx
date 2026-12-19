@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useUrlNumber } from "@/lib/useUrlTab";
 import { cn } from "@/lib/utils";
 
@@ -129,7 +129,7 @@ export default function AdminNotificationsPage() {
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
-              className="col-span-2 sm:col-span-1 justify-center flex items-center gap-2 h-10 px-3.5 rounded-xl justify-center bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs shadow-sm transition-all"
+              className="col-span-2 sm:col-span-1 justify-center flex items-center gap-2 h-10 px-3.5 rounded-md justify-center bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs shadow-sm transition-all"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Mark all as read</span>

@@ -1217,7 +1217,7 @@ export default function AdminVouchersPage() {
                       className={cn("flex-1 border rounded-xl px-3.5 py-2 uppercase focus:outline-none focus:border-cyan-500 transition-all font-mono", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white placeholder:text-zinc-500" : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400")}
                       placeholder="e.g. KVM1212"
                     />
-                    <button type="button" onClick={generateRandomCode} title="Generate Random Code" className={cn("p-2.5 rounded-xl border transition-colors", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-300 hover:bg-white/5" : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100")}>
+                    <button type="button" onClick={generateRandomCode} title="Generate Random Code" className={cn("p-2.5 rounded-md border transition-colors", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-zinc-300 hover:bg-white/5" : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100")}>
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -1600,7 +1600,7 @@ export default function AdminVouchersPage() {
               )}
 
               <div className="pt-2">
-                <button type="submit" className="w-full font-bold py-3 rounded-xl transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer">
+                <button type="submit" className="w-full font-bold py-3 rounded-md transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer">
                   {editingVoucherId
                     ? newVoucher.appliesTo === "AI_CREDIT"
                       ? "Update AI Voucher"
@@ -1748,7 +1748,7 @@ export default function AdminVouchersPage() {
               )}
 
               <div className="pt-4">
-                <button type="submit" className="w-full font-bold py-3 rounded-xl transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer">
+                <button type="submit" className="w-full font-bold py-3 rounded-md transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm cursor-pointer">
                   {editingPromoId ? "Save Changes" : "Create Item"}
                 </button>
               </div>

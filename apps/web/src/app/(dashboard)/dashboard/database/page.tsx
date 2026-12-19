@@ -358,7 +358,7 @@ export default function DatabaseListingPage() {
             onClick={fetchDatabases}
             disabled={refreshing || loading}
             className={cn(
-              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
+              "h-10 px-4 rounded-md justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             )}
           >
@@ -476,7 +476,7 @@ export default function DatabaseListingPage() {
           </p>
           <Link
             href="/dashboard/database/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer"
           >
             <Rocket className="w-4 h-4" />
             <span>Deploy Database Now</span>
@@ -706,7 +706,7 @@ export default function DatabaseListingPage() {
                       <Link
                         href="/dashboard/billing"
                         className={cn(
-                          "px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1",
+                          "px-2.5 py-1.5 rounded-md text-xs font-bold border transition-all flex items-center gap-1",
                           isDark ? "bg-red-500/10 text-red-400 border-red-500/25 hover:bg-red-500/20" : "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
                         )}
                         title="Reactivate Database by Adding Balance"
@@ -734,7 +734,7 @@ export default function DatabaseListingPage() {
                     <Link
                       href={`/dashboard/database/${db.id}`}
                       className={cn(
-                        "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
+                        "px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
                         isDark ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-900 hover:bg-slate-800 text-white"
                       )}
                     >

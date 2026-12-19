@@ -697,7 +697,7 @@ resp, _ := http.DefaultClient.Do(req)`,
         <Link
           href="/dashboard/whatsapp"
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit cursor-pointer",
             isDark
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -1117,7 +1117,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   type="button"
                   onClick={handleSaveStudio}
                   disabled={savingStudio}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shrink-0"
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shrink-0"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{savingStudio ? "Saving..." : "Save Defaults"}</span>
@@ -1273,7 +1273,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               <button
                 type="submit"
                 disabled={sendingTestOtp || connectedSessions.length === 0}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-md text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
                 {sendingTestOtp ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 <span>{sendingTestOtp ? "Sending Test OTP..." : "Send Dummy Test OTP Now"}</span>
@@ -1351,7 +1351,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               </div>
               <Link
                 href="/dashboard/whatsapp/docs"
-                className="px-3 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/25 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 self-start sm:self-auto"
+                className="px-3 py-1.5 rounded-md text-xs font-bold border border-cyan-500/25 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 inline-flex items-center gap-1.5 self-start sm:self-auto"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Full API Reference</span>
@@ -1371,7 +1371,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   type="button"
                   onClick={handleGenerateApiKey}
                   disabled={generatingKey}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                  className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{generatingKey ? "Generating..." : "Generate WhatsApp API Key"}</span>
@@ -1574,7 +1574,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               <button
                 type="submit"
                 disabled={savingWebhook || !selectedToolSessionId}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
               >
                 {savingWebhook ? "Saving..." : "Save Webhook Settings"}
               </button>
@@ -1599,7 +1599,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 type="button"
                 onClick={handleCheckNumbers}
                 disabled={checkingNumbers || connectedSessions.length === 0}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-md text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
               >
                 {checkingNumbers ? "Checking..." : "Check WA Numbers"}
               </button>
@@ -1608,7 +1608,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                 onClick={handleFetchGroups}
                 disabled={loadingGroups || connectedSessions.length === 0}
                 className={cn(
-                  "w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold border text-cyan-400 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5",
+                  "w-full sm:w-auto px-4 py-2.5 rounded-md text-xs font-bold border text-cyan-400 cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5",
                   isDark ? "border-white/10 hover:bg-white/5" : "border-slate-200 hover:bg-slate-50 text-cyan-700"
                 )}
               >
@@ -1774,7 +1774,7 @@ resp, _ := http.DefaultClient.Do(req)`,
               <button
                 type="button"
                 onClick={loadLogs}
-                className="p-2 rounded-xl border border-white/10 text-cyan-400 hover:bg-white/5 cursor-pointer"
+                className="p-2 rounded-md border border-white/10 text-cyan-400 hover:bg-white/5 cursor-pointer"
               >
                 <RefreshCw className={cn("w-3.5 h-3.5", loadingLogs && "animate-spin")} />
               </button>
@@ -2071,7 +2071,7 @@ resp, _ := http.DefaultClient.Do(req)`,
                   type="button"
                   disabled={upgradingPlan || !selectedUpgradePlanId || isTargetCurrent}
                   onClick={handleUpgradePlan}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
                 >
                   {upgradingPlan ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <TrendingUp className="w-3.5 h-3.5" />}
                   <span>{upgradingPlan ? "Upgrading..." : "Confirm Scale"}</span>

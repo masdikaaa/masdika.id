@@ -415,7 +415,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
                   className={cn("flex-1 px-3.5 py-2 border rounded-xl focus:outline-none focus:border-cyan-500 transition-all text-sm", isDark ? "bg-[#0a0a0c] border-slate-700 text-white placeholder:text-zinc-500" : "bg-white border-slate-300 text-slate-900 placeholder:text-slate-400")}
                   autoFocus
                 />
-                <button onClick={handleAddCategory} className={cn("px-3.5 py-2 bg-cyan-400 font-bold rounded-xl text-xs hover:bg-cyan-300 text-slate-950 transition-colors shadow-sm")}>
+                <button onClick={handleAddCategory} className={cn("px-3.5 py-2 bg-cyan-400 font-bold rounded-md text-xs hover:bg-cyan-300 text-slate-950 transition-colors shadow-sm")}>
                   Add
                 </button>
               </motion.div>
@@ -476,7 +476,7 @@ export default function EditBlogPage({ params }: { params: Promise<{ id: string 
                     className={cn("flex-1 px-3.5 py-2 border rounded-xl focus:outline-none focus:border-cyan-500 transition-all text-sm", isDark ? "bg-[#0a0a0c] border-slate-700 text-white placeholder:text-zinc-500" : "bg-white border-slate-300 text-slate-900 placeholder:text-slate-400")}
                     autoFocus
                   />
-                  <button onClick={handleAddTag} className={cn("px-3.5 py-2 bg-cyan-400 font-bold rounded-xl text-xs hover:bg-cyan-300 text-slate-950 transition-colors shadow-sm")}>
+                  <button onClick={handleAddTag} className={cn("px-3.5 py-2 bg-cyan-400 font-bold rounded-md text-xs hover:bg-cyan-300 text-slate-950 transition-colors shadow-sm")}>
                     Add
                   </button>
                 </motion.div>

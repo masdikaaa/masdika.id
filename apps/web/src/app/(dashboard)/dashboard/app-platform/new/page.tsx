@@ -1157,7 +1157,7 @@ export default function NewAppPlatformPage() {
         <Link
           href="/dashboard/app-platform"
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit cursor-pointer",
             isDark
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -1609,7 +1609,7 @@ export default function NewAppPlatformPage() {
                       type="button"
                       disabled={ghLoading}
                       onClick={handleConnectGithubPat}
-                      className="px-4 py-2 rounded-lg text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 shrink-0"
+                      className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 shrink-0"
                     >
                       {ghLoading ? "Connecting..." : "Save & Load Repos"}
                     </button>
@@ -3215,7 +3215,7 @@ export default function NewAppPlatformPage() {
                   isServiceDisabled
                 }
                 className={cn(
-                  "w-full py-3.5 px-5 rounded-xl font-bold text-sm text-slate-950 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
+                  "w-full py-3.5 px-5 rounded-md font-bold text-sm text-slate-950 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
                   "bg-cyan-400 hover:bg-cyan-300 shadow-cyan-400/25"
                 )}
               >

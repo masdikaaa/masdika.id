@@ -469,7 +469,7 @@ export default function MyVpsPage() {
           </p>
           <Link
             href="/dashboard/vps/new"
-            className="font-bold text-slate-950 px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm"
+            className="font-bold text-slate-950 px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             Deploy New VPS
@@ -962,7 +962,7 @@ export default function MyVpsPage() {
                           <Link
                             href={`/dashboard/vps/${vps.id}`}
                             className={cn(
-                              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors border text-xs font-semibold",
+                              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors border text-xs font-semibold",
                               isDark
                                 ? "bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border-white/[0.08]"
                                 : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-2xs"
@@ -1403,7 +1403,7 @@ export default function MyVpsPage() {
                               <Link
                                 href={`/dashboard/vps/${vps.id}`}
                                 className={cn(
-                                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors border text-xs font-semibold",
+                                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors border text-xs font-semibold",
                                   isDark
                                     ? "bg-white/[0.03] hover:bg-white/[0.07] text-zinc-200 hover:text-white border-white/[0.08]"
                                     : "bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 shadow-2xs"

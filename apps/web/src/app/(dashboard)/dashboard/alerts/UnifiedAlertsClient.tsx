@@ -313,7 +313,7 @@ export default function UnifiedAlertsClient({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/dashboard/vps/new"
-              className="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs transition-all shadow-sm inline-flex items-center gap-2"
+              className="px-3.5 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs transition-all shadow-sm inline-flex items-center gap-2"
             >
               Deploy VPS
             </Link>
@@ -426,7 +426,7 @@ export default function UnifiedAlertsClient({
                           <Link
                             href={item.metricsUrl}
                             className={cn(
-                              "inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors border shadow-2xs",
+                              "inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors border shadow-2xs",
                               isDark
                                 ? "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-white/[0.08]"
                                 : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
@@ -437,7 +437,7 @@ export default function UnifiedAlertsClient({
                           <Link
                             href={item.manageUrl}
                             className={cn(
-                              "inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors border shadow-2xs",
+                              "inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors border shadow-2xs",
                               isDark
                                 ? "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border-cyan-500/20"
                                 : "bg-white hover:bg-slate-50 text-cyan-700 border-slate-200/90"

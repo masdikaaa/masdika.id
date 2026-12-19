@@ -231,7 +231,7 @@ export default function AdminMessagesPage() {
           {unreadCount > 0 && (
             <button 
               onClick={handleMarkAllAsRead}
-              className="col-span-2 sm:col-span-1 justify-center h-10 px-3.5 rounded-xl justify-center text-xs font-semibold transition-colors shrink-0 flex items-center justify-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+              className="col-span-2 sm:col-span-1 justify-center h-10 px-3.5 rounded-md justify-center text-xs font-semibold transition-colors shrink-0 flex items-center justify-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Mark All Read</span>
@@ -329,7 +329,7 @@ export default function AdminMessagesPage() {
           {messages.length > 0 && (
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-3 py-1.5 font-bold rounded-lg text-xs transition-all border", isDark ? "bg-[#0a0a0c] text-white border-white/[0.08] hover:border-slate-700" : "bg-slate-50 text-slate-900 border-slate-200 hover:bg-white")}
+              className={cn("flex items-center gap-2 px-3 py-1.5 font-bold rounded-md text-xs transition-all border", isDark ? "bg-[#0a0a0c] text-white border-white/[0.08] hover:border-slate-700" : "bg-slate-50 text-slate-900 border-slate-200 hover:bg-white")}
             >
               <div className={cn(
                 "w-3.5 h-3.5 border rounded flex items-center justify-center transition-colors",

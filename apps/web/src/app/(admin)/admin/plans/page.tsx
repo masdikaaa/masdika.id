@@ -784,7 +784,7 @@ export default function AdminPlansPage() {
           </button>
           <button
             onClick={openAddModal}
-            className="h-10 px-4 rounded-xl justify-center text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-md cursor-pointer"
+            className="h-10 px-4 rounded-md justify-center text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-md cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Plan</span>
@@ -1794,7 +1794,7 @@ export default function AdminPlansPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl font-bold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-md cursor-pointer"
+                  className="px-5 py-2.5 rounded-md font-bold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-md cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
@@ -1841,7 +1841,7 @@ export default function AdminPlansPage() {
                   type="button"
                   onClick={executeDelete}
                   disabled={isDeleting}
-                  className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 transition-all flex justify-center items-center gap-2 cursor-pointer shadow-md"
+                  className="flex-1 py-2.5 rounded-md text-xs font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 transition-all flex justify-center items-center gap-2 cursor-pointer shadow-md"
                 >
                   {isDeleting ? (
                     <>
@@ -1883,7 +1883,7 @@ export default function AdminPlansPage() {
                   type="button"
                   onClick={executeBulkDelete}
                   disabled={isDeleting}
-                  className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 transition-all flex justify-center items-center gap-2 cursor-pointer shadow-md"
+                  className="flex-1 py-2.5 rounded-md text-xs font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 transition-all flex justify-center items-center gap-2 cursor-pointer shadow-md"
                 >
                   {isDeleting ? (
                     <>

@@ -454,7 +454,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
         </p>
         <Link
           href="/dashboard/database"
-          className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950"
+          className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 text-slate-950"
         >
           Back to Databases
         </Link>
@@ -487,7 +487,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
         <Link
           href="/dashboard/database"
           className={cn(
-            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit",
+            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit",
             isDark 
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -671,7 +671,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
             onClick={handleDownloadDump}
             disabled={isInitializing || isSuspended}
             className={cn(
-              "w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+              "w-full sm:w-auto justify-center px-3.5 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
               db.status !== "RUNNING" && "col-span-2 sm:col-span-1"
             )}
             title={isInitializing ? "Database engine is still initializing..." : transferUi.exportTitle}
@@ -773,7 +773,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
             <div className="shrink-0">
               <Link
                 href="/dashboard/topup"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-current" />
                 <span>Top Up Balance Now</span>
@@ -1338,7 +1338,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
                   type="button"
                   disabled
                   className={cn(
-                    "w-full py-2.5 rounded-xl font-bold text-xs border flex items-center justify-center gap-2 cursor-not-allowed opacity-85",
+                    "w-full py-2.5 rounded-md font-bold text-xs border flex items-center justify-center gap-2 cursor-not-allowed opacity-85",
                     isDark ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-300" : "bg-cyan-50 border-cyan-200 text-cyan-800"
                   )}
                   title="Web GUI will activate automatically once the database engine is ready"
@@ -1351,7 +1351,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
                   type="button"
                   disabled
                   className={cn(
-                    "w-full py-2.5 rounded-xl font-bold text-xs border flex items-center justify-center gap-2 cursor-not-allowed",
+                    "w-full py-2.5 rounded-md font-bold text-xs border flex items-center justify-center gap-2 cursor-not-allowed",
                     isDark ? "bg-red-500/10 border-red-500/20 text-red-400" : "bg-red-50 border-red-200 text-red-700"
                   )}
                   title="Database suspended due to insufficient balance"
@@ -1574,7 +1574,7 @@ export default function DatabaseDetailPage({ params }: { params: Promise<{ id: s
                 <button
                   type="submit"
                   disabled={importing || !selectedFile}
-                  className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 transition-all flex justify-center items-center gap-2 cursor-pointer shadow-md"
+                  className="flex-1 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 transition-all flex justify-center items-center gap-2 cursor-pointer shadow-md"
                 >
                   {importing ? (
                     <>

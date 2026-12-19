@@ -195,7 +195,7 @@ export default function ForgotPasswordPage() {
 
                   <Link
                     href="/login"
-                    className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg py-3 px-6 font-semibold tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer text-sm"
+                    className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md py-3 px-6 font-semibold tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer text-sm"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     Back to login
@@ -244,7 +244,7 @@ export default function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading || (Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && !turnstileToken)}
-                  className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg py-3 px-6 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md py-3 px-6 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {loading ? (
                     <>

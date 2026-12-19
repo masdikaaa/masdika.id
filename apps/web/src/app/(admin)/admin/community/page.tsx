@@ -329,7 +329,7 @@ export default function AdminCommunityPage() {
           <div className="flex items-center gap-2">
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-xl transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-100")}
+              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-md transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-100")}
             >
               <div className={`w-4 h-4 border rounded flex items-center justify-center transition-colors ${selectedIds.length === groups.length ? 'bg-cyan-500 border-cyan-500 text-slate-950' : isDark ? "border-slate-700 bg-[#0a0a0c]" : "border-slate-300 bg-white"}`}>
                 {selectedIds.length === groups.length && <Check className="w-3 h-3 text-slate-950 stroke-[3]" />}
@@ -660,7 +660,7 @@ export default function AdminCommunityPage() {
                 <button type="button" onClick={() => setEditGroup(null)} className={cn("px-3.5 py-2 rounded-lg border font-medium text-sm transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>
                   Cancel
                 </button>
-                <button type="submit" disabled={saving || uploading} className="flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50">
+                <button type="submit" disabled={saving || uploading} className="flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50">
                   {saving ? <div className={cn("w-4 h-4 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/30" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />} 
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>

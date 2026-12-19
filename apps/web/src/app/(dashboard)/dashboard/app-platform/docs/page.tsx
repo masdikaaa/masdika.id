@@ -61,7 +61,7 @@ export default function AppPlatformDocsPage() {
         <Link
           href="/dashboard/app-platform"
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit cursor-pointer",
             isDark
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -440,7 +440,7 @@ sqlx migrate run
                 <Link
                   href="/dashboard/tickets"
                   className={cn(
-                    "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5",
+                    "px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors inline-flex items-center gap-1.5",
                     isDark ? "border-white/10 bg-white/5 text-zinc-300 hover:text-white" : "border-slate-200 bg-white text-slate-700"
                   )}
                 >
@@ -449,7 +449,7 @@ sqlx migrate run
                 </Link>
                 <Link
                   href="/dashboard/app-platform/new"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Deploy New App</span>

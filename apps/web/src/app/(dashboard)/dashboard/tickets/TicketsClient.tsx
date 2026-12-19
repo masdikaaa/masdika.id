@@ -148,7 +148,7 @@ export default function TicketsClient() {
               {!searchQuery && (
                 <Link
                   href="/dashboard/tickets/new"
-                  className="mt-2 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs flex items-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 text-slate-950"
+                  className="mt-2 px-3.5 py-2 rounded-md font-bold text-xs sm:text-xs flex items-center gap-2 transition-all bg-cyan-400 hover:bg-cyan-300 text-slate-950"
                 >
                   <Plus className="w-4 h-4" /> Open a Ticket
                 </Link>

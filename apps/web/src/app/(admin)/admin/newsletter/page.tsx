@@ -224,7 +224,7 @@ export default function NewsletterPage() {
           {subscribers.length > 0 && (
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-xl transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-50")}
+              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-md transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-50")}
             >
               <div className={`w-4 h-4 border rounded flex items-center justify-center transition-colors ${selectedIds.length === subscribers.length && subscribers.length > 0 ? 'bg-cyan-500 border-cyan-500 text-slate-950' : isDark ? "border-slate-700 bg-[#0a0a0c]" : "border-slate-300 bg-white"}`}>
                 {selectedIds.length === subscribers.length && subscribers.length > 0 && <Check className="w-3 h-3 text-slate-950 stroke-[3]" />}

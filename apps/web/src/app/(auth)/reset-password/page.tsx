@@ -196,7 +196,7 @@ function ResetPasswordForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg px-6 py-3 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-6 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md px-6 py-3 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-6 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? "Resetting..." : "Reset Password"}
             </button>

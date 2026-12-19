@@ -504,7 +504,7 @@ export default function DashboardLayoutClient({
                 type="button"
                 onClick={handleStopImpersonation}
                 disabled={isStoppingImpersonation}
-                className="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 active:scale-95 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-3.5 py-1.5 rounded-md bg-slate-950 hover:bg-slate-900 active:scale-95 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
               >
                 {isStoppingImpersonation ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -602,7 +602,7 @@ export default function DashboardLayoutClient({
                           key={link.name}
                           href={link.href}
                           className={cn(
-                            "flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition-colors group",
+                            "flex items-center justify-between gap-3 px-3 py-2 rounded-md transition-colors group",
                             isDark ? "hover:bg-white/[0.05]" : "hover:bg-slate-100"
                           )}
                         >

@@ -218,7 +218,7 @@ export default function LoginLogsPage() {
           <button
             onClick={fetchLogs}
             className={cn(
-              "h-10 px-3.5 rounded-xl justify-center text-xs font-medium transition-all flex items-center gap-2 border",
+              "h-10 px-3.5 rounded-md justify-center text-xs font-medium transition-all flex items-center gap-2 border",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >
@@ -318,7 +318,7 @@ export default function LoginLogsPage() {
           {filteredLogs.length > 0 && (
             <button
               onClick={toggleSelectAll}
-              className={cn("px-3.5 py-2 font-bold text-xs rounded-xl transition-all border flex items-center gap-2 whitespace-nowrap", isDark ? "bg-[#0a0a0c] text-white border-white/[0.08] hover:border-slate-700" : "bg-slate-50 text-slate-900 border-slate-200 hover:bg-white")}
+              className={cn("px-3.5 py-2 font-bold text-xs rounded-md transition-all border flex items-center gap-2 whitespace-nowrap", isDark ? "bg-[#0a0a0c] text-white border-white/[0.08] hover:border-slate-700" : "bg-slate-50 text-slate-900 border-slate-200 hover:bg-white")}
             >
               <div className={cn(
                 "w-4 h-4 border rounded flex items-center justify-center transition-colors",

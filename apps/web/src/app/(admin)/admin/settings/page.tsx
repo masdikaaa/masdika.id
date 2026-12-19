@@ -1255,7 +1255,7 @@ export default function SettingsPage() {
                       </div>
 
                       <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                        <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                        <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                           {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                           {saving ? "Saving..." : "Save Profile"}
                         </button>
@@ -1298,7 +1298,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save Contact Info"}
                     </button>
@@ -1342,7 +1342,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save Social Links"}
                     </button>
@@ -1383,7 +1383,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save Content"}
                     </button>
@@ -1431,7 +1431,7 @@ export default function SettingsPage() {
                     </p>
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save CV"}
                     </button>
@@ -1538,7 +1538,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save SEO Settings"}
                     </button>
@@ -1616,7 +1616,7 @@ export default function SettingsPage() {
                                   <button
                                     onClick={handleConfirmDisable2FA}
                                     disabled={disable2FACode.length !== 6 || disabling2FA}
-                                    className="flex-1 py-2.5 px-3.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 bg-red-500 hover:bg-red-400 active:bg-red-600 text-white shadow-sm"
+                                    className="flex-1 py-2.5 px-3.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 bg-red-500 hover:bg-red-400 active:bg-red-600 text-white shadow-sm"
                                   >
                                     {disabling2FA ? "Disabling..." : "Confirm Disable 2FA"}
                                   </button>
@@ -1666,7 +1666,7 @@ export default function SettingsPage() {
                                   <button
                                     onClick={handleVerify2FA}
                                     disabled={verifyCode.length !== 6 || verifying2FA}
-                                    className="flex-1 py-2 px-3.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+                                    className="flex-1 py-2 px-3.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
                                   >
                                     {verifying2FA ? "Verifying..." : "Verify"}
                                   </button>
@@ -1695,7 +1695,7 @@ export default function SettingsPage() {
                       <button
                         onClick={handleUpdatePassword}
                         disabled={passwordSaving}
-                        className={cn("flex items-center justify-center w-full px-3.5 py-2 font-bold rounded-xl transition-colors border mt-2 disabled:opacity-50", isDark ? "text-white border-white/[0.08] bg-[#0c0c0e] hover:bg-slate-800" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-100")}
+                        className={cn("flex items-center justify-center w-full px-3.5 py-2 font-bold rounded-md transition-colors border mt-2 disabled:opacity-50", isDark ? "text-white border-white/[0.08] bg-[#0c0c0e] hover:bg-slate-800" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-100")}
                       >
                         {passwordSaving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : "Update Password"}
                       </button>
@@ -1751,7 +1751,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save Maintenance Settings"}
                     </button>
@@ -1887,7 +1887,7 @@ export default function SettingsPage() {
 
                   </div>
                   <div className={cn("pt-6 mt-6 border-t flex", isDark ? "border-white/[0.08]" : "border-slate-200")}>
-                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
+                    <button onClick={handleSave} disabled={saving} className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950">
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save Service Settings"}
                     </button>
@@ -1922,7 +1922,7 @@ export default function SettingsPage() {
                         type="button"
                         onClick={handleTestRustFS}
                         disabled={testingRustFS}
-                        className={cn("w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700")}
+                        className={cn("w-full sm:w-auto justify-center px-3.5 py-2 rounded-md text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700")}
                       >
                         <RefreshCw className={cn("w-3.5 h-3.5", testingRustFS && "animate-spin")} />
                         <span>{testingRustFS ? "Testing..." : "Test Connection"}</span>
@@ -2067,7 +2067,7 @@ export default function SettingsPage() {
                     <button
                       onClick={handleSave}
                       disabled={saving}
-                      className="flex items-center justify-center gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 cursor-pointer"
+                      className="flex items-center justify-center gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 cursor-pointer"
                     >
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save RustFS Internal"}
@@ -2323,7 +2323,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleTestTargetRustFS}
                       disabled={testingTarget || migratingBucket}
-                      className={cn("px-3.5 py-2 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50", isDark ? "bg-slate-800/80 border-slate-700 text-zinc-200 hover:bg-slate-800" : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200")}
+                      className={cn("px-3.5 py-2 rounded-md text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50", isDark ? "bg-slate-800/80 border-slate-700 text-zinc-200 hover:bg-slate-800" : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200")}
                     >
                       {testingTarget ? <div className="w-4 h-4 border-2 border-t-transparent border-cyan-400 rounded-full animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                       <span>{testingTarget ? "Testing..." : "Test Target Connection"}</span>
@@ -2333,7 +2333,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleMigrateBucket}
                       disabled={migratingBucket || testingTarget}
-                      className="flex items-center justify-center gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 cursor-pointer"
+                      className="flex items-center justify-center gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 cursor-pointer"
                     >
                       {migratingBucket ? (
                         <div className="w-4 h-4 border-2 border-slate-950/20 border-t-slate-950 rounded-full animate-spin" />
@@ -2370,7 +2370,7 @@ export default function SettingsPage() {
                         type="button"
                         onClick={handleTestCustomerRustFS}
                         disabled={testingCustomerRustFS}
-                        className={cn("w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700")}
+                        className={cn("w-full sm:w-auto justify-center px-3.5 py-2 rounded-md text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700")}
                       >
                         <RefreshCw className={cn("w-3.5 h-3.5", testingCustomerRustFS && "animate-spin")} />
                         <span>{testingCustomerRustFS ? "Testing..." : "Test Connection"}</span>
@@ -2525,7 +2525,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 cursor-pointer"
+                      className="flex items-center justify-center w-full sm:w-auto gap-2 px-6 py-2.5 font-semibold text-xs rounded-md transition-all disabled:opacity-50 shadow-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 cursor-pointer"
                     >
                       {saving ? <div className={cn("w-5 h-5 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/20" : "border-slate-200")} /> : <Save className="w-3.5 h-3.5" />}
                       {saving ? "Saving..." : "Save RustFS Customer"}
@@ -2561,7 +2561,7 @@ export default function SettingsPage() {
                         type="button"
                         onClick={handleTestK3s}
                         disabled={testingK3s}
-                        className={cn("w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700")}
+                        className={cn("w-full sm:w-auto justify-center px-3.5 py-2 rounded-md text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer", isDark ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700")}
                       >
                         <RefreshCw className={cn("w-3.5 h-3.5", testingK3s && "animate-spin text-cyan-400")} />
                         <span>{testingK3s ? "Testing API..." : "Test K8s API Connection"}</span>
@@ -2744,7 +2744,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save Database Settings"}</span>
@@ -2786,7 +2786,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleTestAppK3s}
                       disabled={testingAppK3s}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                      className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", testingAppK3s && "animate-spin")} />
                       <span>{testingAppK3s ? "Testing Connection..." : "Test Cluster Connection"}</span>
@@ -2913,7 +2913,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save Managed App Settings"}</span>
@@ -2955,7 +2955,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleTestCloudAppsK3s}
                       disabled={testingCloudAppsK3s}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                      className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", testingCloudAppsK3s && "animate-spin")} />
                       <span>{testingCloudAppsK3s ? "Testing Connection..." : "Test Cluster Connection"}</span>
@@ -3082,7 +3082,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save Cloud Apps Settings"}</span>
@@ -3124,7 +3124,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleTestNatVpsK3s}
                       disabled={testingNatVpsK3s}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                      className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", testingNatVpsK3s && "animate-spin")} />
                       <span>{testingNatVpsK3s ? "Testing Connection..." : "Test Cluster Connection"}</span>
@@ -3302,7 +3302,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save NAT VPS Settings"}</span>
@@ -3344,7 +3344,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleTestPowerDns}
                       disabled={testingPowerDns}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                      className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", testingPowerDns && "animate-spin")} />
                       <span>{testingPowerDns ? "Testing Connection..." : "Test PowerDNS Connection"}</span>
@@ -3474,7 +3474,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save PowerDNS Settings"}</span>
@@ -3516,7 +3516,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleTestSmtp}
                       disabled={testingSmtp}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+                      className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", testingSmtp && "animate-spin")} />
                       <span>{testingSmtp ? "Testing Connection..." : "Test SMTP API Connection"}</span>
@@ -3670,7 +3670,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save SMTP Settings"}</span>
@@ -3713,7 +3713,7 @@ export default function SettingsPage() {
                       onClick={handleTestWaGateway}
                       disabled={testingWaGateway}
                       className={cn(
-                        "px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-2 shrink-0",
+                        "px-4 py-2 rounded-md text-xs font-bold border transition-all cursor-pointer flex items-center gap-2 shrink-0",
                         isDark
                           ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20"
                           : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
@@ -3805,7 +3805,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={saving}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 transition-all shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{saving ? "Saving Changes..." : "Save WA Gateway Settings"}</span>

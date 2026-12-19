@@ -105,7 +105,7 @@ function VideoPlayerInner({
               href={src}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs flex items-center gap-2 transition-all shadow-sm"
+              className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs flex items-center gap-2 transition-all shadow-sm"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Open in Native Player

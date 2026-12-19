@@ -277,11 +277,11 @@ export default function MenuOrderPage() {
 
         <div className={cn("rounded-2xl border p-4 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3", isDark ? "bg-[#0c0c0e] border-white/[0.08] shadow-md" : "bg-white border-slate-200 shadow-sm")}>
           <button onClick={handleReset}
-            className={cn("flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>
+            className={cn("flex items-center justify-center gap-2 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>
             <RotateCcw className="w-4 h-4" /> Reset to Default
           </button>
           <button onClick={handleSave} disabled={saving}
-            className="flex items-center justify-center gap-2 px-6 py-2.5 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm disabled:opacity-50 transition-all">
+            className="flex items-center justify-center gap-2 px-6 py-2.5 font-semibold text-xs rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm disabled:opacity-50 transition-all">
             <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save All Changes'}
           </button>
         </div>

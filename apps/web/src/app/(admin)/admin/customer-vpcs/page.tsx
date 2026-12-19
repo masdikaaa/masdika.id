@@ -1573,7 +1573,7 @@ export default function AdminCustomerVpcsPage() {
                   type="button"
                   onClick={handleAttachVm}
                   disabled={actionLoading || !attachForm.vpsId}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plug className="w-3.5 h-3.5" />}
                   <span>Attach VM</span>
@@ -1652,7 +1652,7 @@ export default function AdminCustomerVpcsPage() {
                   type="button"
                   onClick={handleDetachVm}
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 rounded-md text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center gap-1.5 shadow-sm"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Unplug className="w-3.5 h-3.5" />}
                   <span>Confirm Detach</span>
@@ -1755,7 +1755,7 @@ export default function AdminCustomerVpcsPage() {
                   type="button"
                   onClick={handleDeleteVpc}
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 rounded-md text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center gap-1.5 shadow-sm"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                   <span>Confirm Delete</span>
@@ -1914,7 +1914,7 @@ export default function AdminCustomerVpcsPage() {
                   type="button"
                   onClick={handleCreatePeering}
                   disabled={actionLoading || !createPeeringModal.vpcAId || !createPeeringModal.vpcBId}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 rounded-md text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRightLeft className="w-3.5 h-3.5" />}
                   <span>Establish Peering</span>
@@ -1993,7 +1993,7 @@ export default function AdminCustomerVpcsPage() {
                   type="button"
                   onClick={handleUnpeer}
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 rounded-md text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center gap-1.5 shadow-sm"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                   <span>Confirm Unpeer</span>

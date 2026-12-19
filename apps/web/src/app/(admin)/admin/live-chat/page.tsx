@@ -190,7 +190,7 @@ export default function AdminLiveChat() {
         <div className="flex justify-end w-full sm:w-auto shrink-0">
           <button
             onClick={toggleStatus}
-            className={cn("h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all border whitespace-nowrap cursor-pointer", status === "ONLINE" ? (isDark ? "bg-gradient-to-r from-cyan-500/20 to-cyan-500/20 text-cyan-400 border-cyan-500/50" : "bg-cyan-50 text-cyan-700 border-cyan-200") : (isDark ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200"))}
+            className={cn("h-10 inline-flex items-center justify-center gap-2 px-4 rounded-md text-xs sm:text-sm font-bold transition-all border whitespace-nowrap cursor-pointer", status === "ONLINE" ? (isDark ? "bg-gradient-to-r from-cyan-500/20 to-cyan-500/20 text-cyan-400 border-cyan-500/50" : "bg-cyan-50 text-cyan-700 border-cyan-200") : (isDark ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200"))}
           >
             <Power size={16} />
             {status === 'ONLINE' ? 'Admin is ONLINE' : 'Admin is OFFLINE'}
@@ -351,7 +351,7 @@ export default function AdminLiveChat() {
                   <button
                     onClick={handleSend}
                     disabled={isSending || !replyText.trim() || status === 'OFFLINE'}
-                    className="p-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50 flex items-center justify-center min-w-[50px]"
+                    className="p-3 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50 flex items-center justify-center min-w-[50px]"
                   >
                     {isSending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
                   </button>

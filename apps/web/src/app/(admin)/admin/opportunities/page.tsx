@@ -129,7 +129,7 @@ export default function AdminOpportunitiesPage() {
             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
             Refresh
           </button>
-          <Link href="/admin/opportunities/edit/new" className="col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-2 px-4 py-2 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all">
+          <Link href="/admin/opportunities/edit/new" className="col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-2 px-4 py-2 font-semibold text-xs rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all">
             <Plus className="w-3.5 h-3.5" /> New Item
           </Link>
         </div>
@@ -229,7 +229,7 @@ export default function AdminOpportunitiesPage() {
           {filteredOpportunities.length > 0 && (
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-xl transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-100")}
+              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-md transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-100")}
             >
               <div className={`w-4 h-4 border rounded flex items-center justify-center ${selectedIds.length === filteredOpportunities.length && filteredOpportunities.length > 0 ? 'bg-cyan-500 border-cyan-500 text-slate-950' : isDark ? "border-slate-700 bg-[#0a0a0c]" : "border-slate-300 bg-white"}`}>
                 {selectedIds.length === filteredOpportunities.length && filteredOpportunities.length > 0 && <Check className="w-3 h-3 text-slate-950 stroke-[3]" />}

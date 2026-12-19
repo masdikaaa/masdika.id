@@ -696,7 +696,7 @@ s3 = boto3.client(
         <Link
           href="/dashboard/object-storage"
           className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors',
             isDark
               ? 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-white'
               : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-2xs'
@@ -821,7 +821,7 @@ s3 = boto3.client(
               onClick={handleTerminate}
               disabled={terminating}
               className={cn(
-                'py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border disabled:opacity-40',
+                'py-2.5 px-3 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border disabled:opacity-40',
                 isDark
                   ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border-red-500/20'
                   : 'bg-red-50 text-red-600 hover:bg-red-100 border-red-200'
@@ -1174,7 +1174,7 @@ s3 = boto3.client(
             <AlertTriangle className={cn('w-5 h-5 shrink-0', isDark ? 'text-amber-400' : 'text-amber-600')} />
             <span>Service suspended due to insufficient balance (3-day grace period). Top up your wallet to automatically re-enable your S3 keys.</span>
           </div>
-          <Link href="/dashboard/billing" className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold shrink-0 text-center">
+          <Link href="/dashboard/billing" className="px-4 py-2 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold shrink-0 text-center">
             Top Up Now
           </Link>
         </div>
@@ -1302,7 +1302,7 @@ s3 = boto3.client(
               <button
                 type="submit"
                 disabled={creatingBucket || !newBucketName.trim() || service.status === 'SUSPENDED'}
-                className="w-full py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
+                className="w-full py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" /> {creatingBucket ? 'Creating...' : 'Create Bucket'}
               </button>
@@ -1564,7 +1564,7 @@ s3 = boto3.client(
               <button
                 type="submit"
                 disabled={creatingKey || !newKeyName.trim()}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer transition-colors shrink-0"
+                className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer transition-colors shrink-0"
               >
                 {creatingKey ? 'Creating...' : 'Create Key'}
               </button>
@@ -2013,7 +2013,7 @@ aws configure set endpoint_url ${endpointVal} --profile masdika`}
               <button
                 type="submit"
                 disabled={savingSettings || editName.trim() === service.name || !editName.trim()}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
+                className="px-4 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {savingSettings ? 'Saving...' : 'Save Name'}
               </button>
@@ -2028,7 +2028,7 @@ aws configure set endpoint_url ${endpointVal} --profile masdika`}
             <p className={cn('text-xs leading-relaxed', isDark ? 'text-zinc-400' : 'text-red-800')}>
               Terminating permanently deletes all buckets, objects, and S3 Access Keys from Masdika Object Storage and stops hourly billing.
             </p>
-            <button type="button" onClick={handleTerminate} disabled={terminating} className="w-full py-2.5 rounded-xl text-xs font-bold bg-red-500 hover:bg-red-600 text-white cursor-pointer transition-colors">
+            <button type="button" onClick={handleTerminate} disabled={terminating} className="w-full py-2.5 rounded-md text-xs font-bold bg-red-500 hover:bg-red-600 text-white cursor-pointer transition-colors">
               {terminating ? 'Terminating...' : 'Terminate Object Storage'}
             </button>
           </div>
@@ -2140,7 +2140,7 @@ aws configure set endpoint_url ${endpointVal} --profile masdika`}
                 <button
                   type="submit"
                   disabled={movingObject || !moveModal.targetBucket}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
+                  className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
                 >
                   {movingObject ? (
                     <>

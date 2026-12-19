@@ -737,7 +737,7 @@ export default function AdminChatHistoryPage() {
               <button
                 onClick={handleBanIp}
                 disabled={isBanning}
-                className="px-5 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="px-5 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {isBanning ? 'Banning...' : 'Confirm Ban'}
               </button>
