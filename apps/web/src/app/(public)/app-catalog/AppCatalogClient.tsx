@@ -164,7 +164,7 @@ export default function AppCatalogClient({ baseHourlyRate = 100 }: { baseHourlyR
                 Deploy production-grade web control panels, developer containers, databases, and AI LLM stacks in under 60 seconds on Masdika Cloud VPS. 100% automated Cloud-Init setup with isolated KVM compute.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -604,7 +604,7 @@ export default function AppCatalogClient({ baseHourlyRate = 100 }: { baseHourlyR
                   Deploy workloads on Masdika Cloud infrastructure today. Enjoy dedicated resources, local low latency, and full administrative freedom.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

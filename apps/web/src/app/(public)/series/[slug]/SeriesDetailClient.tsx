@@ -282,7 +282,7 @@ export function SeriesDetailClient({ initialSeries, slug }: { initialSeries: any
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                   {series.episodes && series.episodes.length > 0 ? (
                     <Button
                       variant="primary"

@@ -113,7 +113,7 @@ export function PortfolioClient({ initialProjects = [] }: PortfolioClientProps) 
                 A comprehensive showcase of architectural deployments, cloud migrations, high-availability clusters, and automated CI/CD pipelines engineered to drive operational excellence.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -422,7 +422,7 @@ export function PortfolioClient({ initialProjects = [] }: PortfolioClientProps) 
                   Whether you are scaling high-concurrency systems, architecting Kubernetes clusters, or migrating to multi-cloud, let&apos;s engineer your success.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

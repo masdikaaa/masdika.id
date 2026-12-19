@@ -450,6 +450,24 @@ export function HomeClient({
       {/* ── 1. HERO ──────────────────────────────────────────────── */}
       <section className="relative overflow-hidden pt-28 sm:pt-36 md:pt-40 pb-12 sm:pb-16 lg:pb-24 flex items-center">
         <SectionOrnaments variant="hero" />
+
+        {/* Desktop Hero Background Watermark Typography (spans behind both text & hero asset) */}
+        <div
+          aria-hidden="true"
+          className="hidden lg:flex pointer-events-none select-none absolute inset-x-0 top-24 justify-center overflow-hidden z-0 px-6"
+        >
+          <span
+            className={cn(
+              "font-black uppercase tracking-[-0.04em] leading-[0.88] whitespace-nowrap lg:text-[16rem] xl:text-[19.5rem] bg-gradient-to-b bg-clip-text text-transparent",
+              isDark
+                ? "from-cyan-400/[0.24] via-cyan-500/[0.15] to-cyan-500/[0.03]"
+                : "from-cyan-600/[0.18] via-cyan-600/[0.11] to-cyan-600/[0.02]"
+            )}
+          >
+            MASDIKA
+          </span>
+        </div>
+
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-start">
 
@@ -497,7 +515,7 @@ export function HomeClient({
               </p>
 
               {/* Action Buttons using shared Button primitives */}
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -524,6 +542,22 @@ export function HomeClient({
               transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
               className="relative flex items-center justify-center mt-6 lg:mt-0 lg:self-center order-2"
             >
+              {/* Mobile/Tablet Watermark positioned directly behind the hero mascot asset */}
+              <div
+                aria-hidden="true"
+                className="lg:hidden pointer-events-none select-none absolute inset-x-0 top-[22%] sm:top-[24%] -translate-y-1/2 flex justify-center overflow-hidden z-0 px-2"
+              >
+                <span
+                  className={cn(
+                    "font-black uppercase tracking-[-0.04em] leading-[0.88] whitespace-nowrap text-[clamp(3.25rem,17.5vw,8.5rem)] bg-gradient-to-b bg-clip-text text-transparent",
+                    isDark
+                      ? "from-cyan-400/[0.26] via-cyan-500/[0.16] to-cyan-500/[0.04]"
+                      : "from-cyan-600/[0.20] via-cyan-600/[0.12] to-cyan-600/[0.02]"
+                  )}
+                >
+                  MASDIKA
+                </span>
+              </div>
               <HeroAvatarFrame
                 imageSrc="/images/mascots/masdika-hero.webp"
                 imageAlt="Masdika – Cloud Engineer"
@@ -1426,7 +1460,7 @@ export function HomeClient({
                 Elevate your digital presence with enterprise-grade cloud architectures, zero-downtime migrations, and bulletproof security.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 sm:gap-4">
                 <Button
                   variant="primary"
                   size="lg"

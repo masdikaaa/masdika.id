@@ -4,7 +4,6 @@ import React from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { HeroOrnaments } from "@/components/ui/PremiumBackground";
 
 export interface HeroBadgeItem {
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -56,9 +55,6 @@ export function HeroAvatarFrame({
         className
       )}
     >
-      {/* Architectural Hero Background Ornaments precisely framed around the hero avatar */}
-      <HeroOrnaments className="z-0" />
-
       {/* Hero Character with progressive grounded bottom fade + Motion & GSAP parallax */}
       <div data-gsap-parallax="-16" className="w-full h-full relative z-10">
         <motion.div

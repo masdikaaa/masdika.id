@@ -161,7 +161,7 @@ export function ResumeContent({ experiences, educations, cvUrl }: ResumeContentP
                 I am a dedicated Cloud &amp; DevOps Engineer focused on building resilient, high-performance infrastructure. With a deep understanding of modern cloud architectures, I help businesses scale seamlessly.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 {cvUrl && (
                   <Button
                     variant="primary"

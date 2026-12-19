@@ -217,7 +217,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
                 Dispatch branded OTP cards, run GUI media &amp; group broadcasts, and automate 24/7 customer replies with AI Chat Bot (RAG), multi-model fallback, and anti-ban queue jitter directly from your own paired WhatsApp numbers.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -741,7 +741,7 @@ export default function WhatsAppOtpPublicClient({ plans }: WhatsAppOtpPublicClie
                   Pair your WhatsApp number in under 60 seconds and start sending branded verification codes from Rp 7/hour. Zero Meta business verification delays.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

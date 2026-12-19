@@ -175,7 +175,7 @@ export default function NatVpsClient({ plans = NAT_VPS_PLANS }: { plans?: NatVps
                 NodePort SSH, up to 20 TCP/UDP port forwards, auto Let&apos;s Encrypt HTTPS routes, and live Web Terminal.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -619,7 +619,7 @@ export default function NatVpsClient({ plans = NAT_VPS_PLANS }: { plans?: NatVps
                   Launch your NAT VPS in seconds starting at Rp 10.000/month with 20 extra port forwards and automatic HTTPS routing.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

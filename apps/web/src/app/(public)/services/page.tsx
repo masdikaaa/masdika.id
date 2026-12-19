@@ -133,7 +133,7 @@ export default function ServicesPage() {
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page) */}
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -353,7 +353,7 @@ export default function ServicesPage() {
                   Whether you need high-performance compute, managed Kubernetes clusters, or architectural consulting, let&apos;s architect your success today.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

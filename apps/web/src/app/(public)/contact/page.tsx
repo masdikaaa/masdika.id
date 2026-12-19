@@ -151,7 +151,7 @@ export default function ContactPage() {
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-4 mb-10">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto mb-10">
                 <Button
                   variant="primary"
                   size="lg"

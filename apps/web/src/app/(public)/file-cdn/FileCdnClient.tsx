@@ -198,7 +198,7 @@ export default function FileCdnClient({
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page) */}
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"

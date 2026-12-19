@@ -193,7 +193,7 @@ export default function ObjectStorageClient({
                 Store application assets, database backups, and unstructured data in isolated S3-compatible buckets. Powered by enterprise SSD storage in Indonesia with IAM access keys, presigned URLs, and instant zero-downtime upgrades.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
