@@ -14,11 +14,13 @@ import {
 } from '@/lib/email';
 import { isServiceEnabled } from '@/lib/service-availability';
 import {
+  getVoucherDurationMode,
   normalizeVoucherCode,
   redeemVoucherAtomicallyTx,
   releaseRedeemedVoucherTx,
   resolveStoredServicePricing,
   scheduleFirstMonthPaygVoucherRevertTx,
+  validateVoucherEligibility,
   VoucherValidationError,
   type RedeemedVoucherResult,
 } from '@/lib/vouchers';
@@ -512,8 +514,43 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let preCheckUpfrontMonthly = pricing.monthlyPrice;
+    if (cleanVoucherCode) {
+      const preVoucher = await prisma.voucher.findUnique({ where: { code: cleanVoucherCode } });
+      const preAlreadyUsed = preVoucher
+        ? Boolean(
+            await prisma.voucherUsage.findUnique({
+              where: { userId_voucherId: { userId: user.id, voucherId: preVoucher.id } },
+              select: { id: true },
+            })
+          )
+        : false;
+      const preDiscount = await validateVoucherEligibility({
+        voucher: preVoucher,
+        userId: user.id,
+        alreadyUsed: preAlreadyUsed,
+        serviceType: 'NAT_VPS',
+        planName: plan.code,
+        baseMonthlyPrice: pricing.monthlyPrice,
+        baseHourlyRate: pricing.hourlyRate,
+      });
+      const durationMode = await getVoucherDurationMode(preVoucher!.id);
+      const preVoucherPricing = resolveStoredServicePricing({
+        billingMode,
+        baseMonthlyPrice: pricing.monthlyPrice,
+        baseHourlyRate: pricing.hourlyRate,
+        redeemedVoucher: {
+          ...preDiscount,
+          voucherId: preVoucher!.id,
+          voucherCode: preVoucher!.code,
+          durationMode,
+        },
+      });
+      preCheckUpfrontMonthly = preVoucherPricing.upfrontMonthlyPrice;
+    }
+
     const currentBalance = dbUser?.balance ?? 0;
-    const totalRequiredBalance = commitment.totalMonthly + pricing.monthlyPrice;
+    const totalRequiredBalance = commitment.totalMonthly + preCheckUpfrontMonthly;
 
     if (currentBalance < totalRequiredBalance) {
       return NextResponse.json(
