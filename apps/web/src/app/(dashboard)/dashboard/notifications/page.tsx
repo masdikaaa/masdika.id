@@ -130,7 +130,7 @@ export default function NotificationsPage() {
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
-              className="h-10 px-4 rounded-md font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs whitespace-nowrap cursor-pointer"
+              className="h-10 px-4 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs whitespace-nowrap cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               Mark all as read

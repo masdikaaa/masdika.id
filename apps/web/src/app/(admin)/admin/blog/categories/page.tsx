@@ -167,7 +167,7 @@ export default function CategoriesPage() {
           />
           <button
             onClick={handleCreate}
-            className="flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all w-full sm:w-auto"
           >
             <Plus className="w-3.5 h-3.5" /> Add
           </button>

@@ -182,7 +182,7 @@ export default function AffiliatePage() {
             />
             <button
               onClick={copyToClipboard}
-              className="px-3.5 py-2 w-full sm:w-auto rounded-md font-bold transition-colors flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs text-xs sm:text-xs shrink-0"
+              className="px-3.5 py-2 w-full sm:w-auto rounded-xl font-bold transition-colors flex items-center justify-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs text-xs sm:text-xs shrink-0"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? "Copied" : "Copy"}
@@ -454,7 +454,7 @@ export default function AffiliatePage() {
                   <button
                     type="submit"
                     disabled={withdrawing}
-                    className="flex-1 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 disabled:opacity-50 text-slate-950 rounded-md font-bold text-xs sm:text-xs transition-all shadow-2xs disabled:shadow-none"
+                    className="flex-1 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 disabled:opacity-50 text-slate-950 rounded-xl font-bold text-xs sm:text-xs transition-all shadow-2xs disabled:shadow-none"
                   >
                     {withdrawing ? "Processing..." : "Withdraw Now"}
                   </button>

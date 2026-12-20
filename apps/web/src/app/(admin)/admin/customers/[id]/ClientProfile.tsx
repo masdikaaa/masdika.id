@@ -950,14 +950,14 @@ export default function ClientProfile({ userId }: { userId: string }) {
           </div>
         </div>
         <div className="grid grid-cols-2 sm:flex items-stretch gap-2 sm:gap-3 w-full sm:w-auto">
-          <div className={cn("flex items-center justify-center px-3 py-2 sm:px-3.5 sm:py-2 rounded-md border text-xs min-h-[36px] shrink-0", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+          <div className={cn("flex items-center justify-center px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl border text-xs min-h-[36px] shrink-0", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
             <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Balance:</span> <span className={cn("font-bold ml-1", isDark ? "text-cyan-400" : "text-cyan-700")}>{formatRupiah(user.balance)}</span>
           </div>
           <button
             type="button"
             onClick={handleImpersonateClient}
             disabled={isImpersonating}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all shadow-xs cursor-pointer min-h-[36px] shrink-0 disabled:opacity-50"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all shadow-xs cursor-pointer min-h-[36px] shrink-0 disabled:opacity-50"
             title="Login to customer portal as this user"
           >
             {isImpersonating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}

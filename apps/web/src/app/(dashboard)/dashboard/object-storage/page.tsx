@@ -135,7 +135,7 @@ export default function ObjectStoragePage() {
             onClick={fetchServices}
             disabled={loading}
             className={cn(
-              'h-10 px-4 rounded-md justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer',
+              'h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer',
               isDark ? 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs'
             )}
           >
@@ -242,7 +242,7 @@ export default function ObjectStoragePage() {
           </p>
           <Link
             href="/dashboard/object-storage/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer"
           >
             <Rocket className="w-4 h-4" />
             <span>Deploy Object Storage Now</span>
@@ -414,7 +414,7 @@ export default function ObjectStoragePage() {
                   </div>
                   <Link
                     href={`/dashboard/object-storage/${svc.id}`}
-                    className="px-3.5 py-2 rounded-md text-xs font-bold flex items-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-sm transition-all whitespace-nowrap shrink-0"
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-sm transition-all whitespace-nowrap shrink-0"
                   >
                     <span>Open Console</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -518,7 +518,7 @@ export default function ObjectStoragePage() {
                   <button
                     type="submit"
                     disabled={deploying || !deployName.trim()}
-                    className="flex-1 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md disabled:opacity-50 cursor-pointer"
+                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md disabled:opacity-50 cursor-pointer"
                   >
                     {deploying ? 'Provisioning...' : 'Deploy Now'}
                   </button>

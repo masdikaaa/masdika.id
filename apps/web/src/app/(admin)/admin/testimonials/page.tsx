@@ -233,7 +233,7 @@ export default function AdminTestimonialsPage() {
             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
             Refresh
           </button>
-          <button onClick={openAddModal} className="col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-2 h-10 px-3.5 rounded-md justify-center text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all">
+          <button onClick={openAddModal} className="col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-2 h-10 px-3.5 rounded-xl justify-center text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all">
             <Plus className="w-3.5 h-3.5" /> Add Testimonial
           </button>
         </div>
@@ -318,7 +318,7 @@ export default function AdminTestimonialsPage() {
           {filteredTestimonials.length > 0 && (
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-md transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-50")}
+              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold text-xs rounded-xl transition-all border whitespace-nowrap", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-slate-800/60" : "text-slate-900 border-slate-200 bg-white hover:bg-slate-50")}
             >
               <div className={`w-4 h-4 border rounded flex items-center justify-center transition-colors ${selectedIds.length === filteredTestimonials.length && filteredTestimonials.length > 0 ? 'bg-cyan-500 border-cyan-500 text-slate-950' : isDark ? "border-slate-700 bg-[#0a0a0c]" : "border-slate-300 bg-white"}`}>
                 {selectedIds.length === filteredTestimonials.length && filteredTestimonials.length > 0 && <Check className="w-3 h-3 text-slate-950 stroke-[3]" />}
@@ -582,7 +582,7 @@ export default function AdminTestimonialsPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-md font-semibold text-xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50"
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold text-xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all disabled:opacity-50"
                   >
                     <CheckCircle className="w-4 h-4" />
                     {isSubmitting ? (editId ? "Updating..." : "Adding...") : (editId ? "Update Testimonial" : "Add Testimonial")}

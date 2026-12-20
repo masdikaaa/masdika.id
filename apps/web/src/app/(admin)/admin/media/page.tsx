@@ -180,7 +180,7 @@ function PreviewModal({ item, onClose, onToggleVisibility }: { item: any; onClos
                   {item.isPublic === false ? "Private" : "Public"}
                 </button>
               )}
-              <button onClick={onClose} className={cn("hover:text-white transition-colors p-1.5 rounded-md hover:bg-white/10 shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>
+              <button onClick={onClose} className={cn("hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/10 shrink-0", isDark ? "text-zinc-400" : "text-slate-500")}>
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -691,7 +691,7 @@ export default function AdminMediaLibrary() {
             <button onClick={() => setViewMode("list")} className={`p-2.5 transition-colors ${viewMode === "list" ? "bg-cyan-500 text-slate-900" : isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"}`}><ListIcon className="w-4 h-4" /></button>
           </div>
 
-          <button onClick={toggleSelectAll} className={cn("border px-3.5 py-2 rounded-md text-xs font-bold flex items-center gap-2 shrink-0 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white hover:bg-slate-800/60" : "bg-white border-slate-200 text-slate-900 hover:bg-slate-50")}>
+          <button onClick={toggleSelectAll} className={cn("border px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white hover:bg-slate-800/60" : "bg-white border-slate-200 text-slate-900 hover:bg-slate-50")}>
             <CheckCircle2 className={`w-4 h-4 ${selectedIds.length === media.length && media.length > 0 ? 'text-cyan-400' : 'text-zinc-400'}`} /> Select All
           </button>
 
@@ -990,7 +990,7 @@ export default function AdminMediaLibrary() {
             <input autoFocus type="text" value={newFolderName} onChange={e => setNewFolderName(e.target.value)} placeholder="e.g. Assets" className={cn("w-full border rounded-xl px-3.5 py-2 font-bold mb-6 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
             <div className={cn("flex justify-end gap-3 pt-2 border-t mt-2", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <button onClick={() => setShowCreateFolder(false)} className={cn("px-3.5 py-2 rounded-lg font-medium text-sm border transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-              <button onClick={handleCreateFolder} className="px-3.5 py-2 rounded-md text-xs font-semibold transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">Create</button>
+              <button onClick={handleCreateFolder} className="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">Create</button>
             </div>
           </motion.div>
         </div>
@@ -1004,7 +1004,7 @@ export default function AdminMediaLibrary() {
             <input autoFocus type="text" value={renameValue} onChange={e => setRenameValue(e.target.value)} className={cn("w-full border rounded-xl px-3.5 py-2 font-bold mb-6 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
             <div className={cn("flex justify-end gap-3 pt-2 border-t mt-2", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <button onClick={() => setShowRenameModal(null)} className={cn("px-3.5 py-2 rounded-lg font-medium text-sm border transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-              <button onClick={handleRename} className="px-3.5 py-2 rounded-md text-xs font-semibold transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">Rename</button>
+              <button onClick={handleRename} className="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">Rename</button>
             </div>
           </motion.div>
         </div>
@@ -1018,7 +1018,7 @@ export default function AdminMediaLibrary() {
             <input autoFocus type="text" value={moveDest} onChange={e => setMoveDest(e.target.value)} placeholder="e.g. /images" className={cn("w-full border rounded-xl px-3.5 py-2 font-bold mb-6 focus:outline-none focus:border-cyan-500 transition-all", isDark ? "bg-[#0a0a0c] border-white/[0.08] text-white" : "bg-slate-50 border-slate-200 text-slate-900")} />
             <div className={cn("flex justify-end gap-3 pt-2 border-t mt-2", isDark ? "border-white/[0.08]" : "border-slate-200")}>
               <button onClick={() => setShowMoveModal(null)} className={cn("px-3.5 py-2 rounded-lg font-medium text-sm border transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-              <button onClick={handleMove} className="px-3.5 py-2 rounded-md text-xs font-semibold transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">Move</button>
+              <button onClick={handleMove} className="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">Move</button>
             </div>
           </motion.div>
         </div>
@@ -1116,7 +1116,7 @@ export default function AdminMediaLibrary() {
 
             <div className={cn("flex justify-end gap-3 pt-2 border-t mt-2", isDark ? "border-white/10" : "border-slate-200")}>
               <button onClick={() => { setShowUploadModal(false); setSelectedFiles([]); if (fileInputRef.current) fileInputRef.current.value = ""; }} disabled={uploading} className={cn("px-3.5 py-2 rounded-lg font-medium text-sm border transition-colors", isDark ? "border-white/[0.08] text-slate-300 hover:bg-slate-800" : "border-slate-200 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-              <button onClick={handleUpload} disabled={uploading} className="px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
+              <button onClick={handleUpload} disabled={uploading} className="px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
                 {uploading ? <div className={cn("w-4 h-4 border-2 border-t-white rounded-full animate-spin", isDark ? "border-white/30" : "border-slate-200")} /> : <UploadCloud className="w-4 h-4" />} Upload
               </button>
             </div>

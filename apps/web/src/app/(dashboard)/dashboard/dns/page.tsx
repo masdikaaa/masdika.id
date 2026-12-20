@@ -1286,7 +1286,7 @@ export default function DnsDashboardPage() {
 
                 <button
                   onClick={openAddRecordModal}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors shadow-md shadow-cyan-500/15 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors shadow-md shadow-cyan-500/15 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Record
                 </button>
@@ -1838,7 +1838,7 @@ export default function DnsDashboardPage() {
                   <button
                     type="submit"
                     disabled={isCreatingDomain}
-                    className="px-4 py-2 rounded-md text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50"
                   >
                     {isCreatingDomain ? "Creating..." : "Create Zone"}
                   </button>
@@ -2112,7 +2112,7 @@ export default function DnsDashboardPage() {
                   <button
                     type="submit"
                     disabled={isSavingRecord}
-                    className="px-4 py-2 rounded-md text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50"
                   >
                     {isSavingRecord
                       ? "Saving..."
@@ -2561,7 +2561,7 @@ export default function DnsDashboardPage() {
                   <button
                     type="submit"
                     disabled={isImporting || !importPreview || importPreview.records.length === 0}
-                    className="px-4 py-2 rounded-md text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {isImporting ? "Importing..." : `Import ${importPreview?.records.length || 0} Records`}
                   </button>

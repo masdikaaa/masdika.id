@@ -273,7 +273,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ id: strin
           </label>
 
           <button onClick={handleSaveSeries} disabled={saving}
-            className="flex items-center justify-center gap-2 px-3.5 py-2 w-full sm:w-auto font-semibold text-xs rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm disabled:opacity-50 transition-all">
+            className="flex items-center justify-center gap-2 px-3.5 py-2 w-full sm:w-auto font-semibold text-xs rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm disabled:opacity-50 transition-all">
             <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Series'}
           </button>
         </div>
@@ -285,7 +285,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ id: strin
           <div className={cn("flex flex-row items-center justify-between gap-3 border-b pb-4", isDark ? "border-white/[0.08]" : "border-slate-200")}>
             <h2 className={cn("text-sm sm:text-base font-bold flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}><Play className={cn("w-4 h-4 shrink-0", isDark ? "text-cyan-400" : "text-cyan-700")} /> Episodes ({epTotal})</h2>
             <button onClick={openNewEpisode}
-              className={cn("flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 font-bold rounded-md transition-all text-xs whitespace-nowrap shrink-0", isDark ? "text-cyan-400" : "text-cyan-700")}>
+              className={cn("flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 font-bold rounded-xl transition-all text-xs whitespace-nowrap shrink-0", isDark ? "text-cyan-400" : "text-cyan-700")}>
               <Plus className="w-3.5 h-3.5 shrink-0" /> Add Episode
             </button>
           </div>
@@ -509,7 +509,7 @@ export default function EditSeriesPage({ params }: { params: Promise<{ id: strin
                     Cancel
                   </button>
                   <button type="button" onClick={handleSaveEpisode} disabled={epSaving}
-                    className="flex items-center gap-2 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs rounded-md shadow-sm disabled:opacity-50 transition-all">
+                    className="flex items-center gap-2 px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs rounded-lg shadow-sm disabled:opacity-50 transition-all">
                     <Save className="w-3.5 h-3.5" /> {epSaving ? 'Saving...' : 'Save Episode'}
                   </button>
                 </div>

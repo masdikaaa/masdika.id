@@ -490,7 +490,7 @@ export default function CommunityClient({ initialGroups }: { initialGroups: Comm
                             href={group.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-colors"
                           >
                             Join Group
                             <ExternalLink className="w-3 h-3" />

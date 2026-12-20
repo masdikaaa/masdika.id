@@ -480,7 +480,7 @@ export default function FirewallsDashboardPage() {
                     <div className={cn("px-3.5 py-2 border flex flex-wrap items-center justify-between gap-4 mb-3 rounded-xl", isDark ? "border-white/[0.08] bg-white/[0.02]" : "border-slate-200/90 bg-slate-50/80")}>
                       <div className="flex items-center gap-1.5 md:gap-2 animate-in fade-in slide-in-from-right-4 duration-300">
                         <span className={cn("text-xs font-bold px-2 py-1 rounded-md mr-2", isDark ? "text-cyan-400 bg-cyan-500/10" : "text-cyan-700 bg-cyan-100")}>{selectedRules.length} selected</span>
-                        <button onClick={handleBulkDelete} disabled={bulkLoading} className={cn("p-1.5 md:px-3 md:py-1.5 rounded-md transition-colors text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 border", isDark ? "bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20" : "bg-red-50 hover:bg-red-100 text-red-600 border-red-200")}>
+                        <button onClick={handleBulkDelete} disabled={bulkLoading} className={cn("p-1.5 md:px-3 md:py-1.5 rounded-lg transition-colors text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 border", isDark ? "bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20" : "bg-red-50 hover:bg-red-100 text-red-600 border-red-200")}>
                           <Trash2 className="w-3.5 h-3.5" /> <span className="hidden md:inline">{selectedRules.length === firewallRules.length && firewallRules.length > 1 ? 'Delete All' : 'Delete'}</span>
                         </button>
                       </div>
@@ -733,7 +733,7 @@ export default function FirewallsDashboardPage() {
                   <button
                     type="submit"
                     disabled={isSavingRule}
-                    className="px-3.5 py-2 rounded-md text-xs sm:text-xs font-bold transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
+                    className="px-3.5 py-2 rounded-xl text-xs sm:text-xs font-bold transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"
                   >
                     {isSavingRule ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                     {isSavingRule ? 'Saving...' : 'Save Rule'}

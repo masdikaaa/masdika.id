@@ -150,7 +150,7 @@ export default function LoginPage() {
   };
 
   const inputWrapper = cn(
-    "relative flex items-center rounded-md overflow-hidden transition-all duration-300 shadow-inner",
+    "relative flex items-center rounded-xl overflow-hidden transition-all duration-300 shadow-inner",
     isDark
       ? "bg-[#121216] border border-white/10 focus-within:border-cyan-500/50 focus-within:bg-[#18181d] focus-within:ring-1 focus-within:ring-cyan-500/30"
       : "bg-slate-50 border border-slate-200 focus-within:border-cyan-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm"
@@ -258,7 +258,7 @@ export default function LoginPage() {
                 <div className="space-y-1.5">
                   <label className={labelClass}>Enter your email address</label>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-md blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
                     <div className={inputWrapper}>
                       <div className="pl-4 pr-3 flex items-center justify-center">
                         <Mail className={cn("w-4 h-4", iconClass)} />
@@ -292,7 +292,7 @@ export default function LoginPage() {
                     </Link>
                   </div>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-md blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
                     <div className={inputWrapper}>
                       <div className="pl-4 pr-3 flex items-center justify-center">
                         <Lock className={cn("w-4 h-4", iconClass)} />
@@ -369,7 +369,7 @@ export default function LoginPage() {
                     </button>
                   </div>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-md blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
                     <div className={inputWrapper}>
                       <div className="pl-4 pr-3 flex items-center justify-center">
                         <Lock className={cn("w-4 h-4", iconClass)} />
@@ -432,7 +432,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || (Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && !turnstileToken && !show2FA)}
-                className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md py-3 px-6 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg py-3 px-6 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -460,7 +460,7 @@ export default function LoginPage() {
                   <a
                     href="/api/auth/google/login"
                     className={cn(
-                      "w-full flex items-center justify-center gap-3 py-3 rounded-md border transition-all duration-200 cursor-pointer active:scale-[0.99]",
+                      "w-full flex items-center justify-center gap-3 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99]",
                       isDark
                         ? "border-white/10 bg-white/5 hover:bg-white/10 text-white"
                         : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm"
@@ -476,7 +476,7 @@ export default function LoginPage() {
                       disabled={biometricLoading || loading}
                       onClick={handleBiometricLogin}
                       className={cn(
-                        "w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-md border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
+                        "w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99] disabled:opacity-60",
                         isDark
                           ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300"
                           : "border-cyan-200 bg-cyan-50/70 hover:bg-cyan-100 text-cyan-800 shadow-sm"

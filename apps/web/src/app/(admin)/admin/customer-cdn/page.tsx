@@ -276,7 +276,7 @@ export default function AdminCustomerCdnPage() {
             onClick={fetchFiles}
             disabled={loading}
             className={cn(
-              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-md border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900"
@@ -1053,7 +1053,7 @@ export default function AdminCustomerCdnPage() {
                     <Link
                       href={`/media/${previewItem.token}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       Open in Public Viewer

@@ -260,7 +260,7 @@ export default function AppDetailPage({
         <Link
           href="/dashboard/apps"
           className={cn(
-            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit",
+            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit",
             isDark 
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -556,7 +556,7 @@ export default function AppDetailPage({
                         type="button"
                         disabled
                         className={cn(
-                          "px-4 py-2.5 rounded-md font-bold text-xs flex items-center gap-1.5 shrink-0 cursor-not-allowed border opacity-75",
+                          "px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 cursor-not-allowed border opacity-75",
                           isDark ? "bg-amber-500/10 text-amber-300 border-amber-500/25" : "bg-amber-50 text-amber-700 border-amber-200"
                         )}
                       >
@@ -568,7 +568,7 @@ export default function AppDetailPage({
                         href={httpsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-4 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0 cursor-pointer active:scale-95"
+                        className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0 cursor-pointer active:scale-95"
                       >
                         <span>{isDualWebSsh ? "Open Dashboard" : "Open App"}</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -823,7 +823,7 @@ export default function AppDetailPage({
                     href={n8nSetupUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0 cursor-pointer active:scale-95"
+                    className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shrink-0 cursor-pointer active:scale-95"
                   >
                     <span>Open n8n Setup</span>
                     <ExternalLink className="w-3.5 h-3.5" />

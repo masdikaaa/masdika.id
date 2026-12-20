@@ -125,10 +125,10 @@ function ConsoleContent() {
             <span className={`w-1.5 h-1.5 rounded-full ${status === "connected" ? "bg-cyan-500 animate-pulse" : status === "error" ? "bg-red-500" : "bg-zinc-500 animate-pulse"}`} />
             {status === "connected" ? "Connected" : status === "error" ? "Error" : "Connecting..."}
           </span>
-          <button onClick={reconnect} className={cn("p-1.5 hover:text-white hover:bg-white/10 rounded-md transition-colors", isDark ? "text-zinc-400" : "text-slate-500")} title="Reconnect">
+          <button onClick={reconnect} className={cn("p-1.5 hover:text-white hover:bg-white/10 rounded-lg transition-colors", isDark ? "text-zinc-400" : "text-slate-500")} title="Reconnect">
             <RefreshCw className="w-4 h-4" />
           </button>
-          <button onClick={fullscreen} className={cn("p-1.5 hover:text-white hover:bg-white/10 rounded-md transition-colors", isDark ? "text-zinc-400" : "text-slate-500")} title="Fullscreen">
+          <button onClick={fullscreen} className={cn("p-1.5 hover:text-white hover:bg-white/10 rounded-lg transition-colors", isDark ? "text-zinc-400" : "text-slate-500")} title="Fullscreen">
             <Maximize2 className="w-4 h-4" />
           </button>
         </div>
@@ -156,7 +156,7 @@ function ConsoleContent() {
                   <li>Check browser DevTools (F12) Console tab for detailed error.</li>
                 </ul>
               </div>
-              <button onClick={reconnect} className="bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 px-3.5 py-2 rounded-md font-semibold transition-colors flex items-center gap-2 mx-auto text-xs shadow-sm">
+              <button onClick={reconnect} className="bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 px-3.5 py-2 rounded-lg font-semibold transition-colors flex items-center gap-2 mx-auto text-xs shadow-sm">
                 <RefreshCw className="w-4 h-4" />
                 Reconnect
               </button>

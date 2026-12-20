@@ -253,7 +253,7 @@ export default function AdminSeriesPage() {
           {filteredSeries.length > 0 && (
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold rounded-md text-xs transition-all border", isDark ? "bg-[#0a0a0c] text-white border-white/[0.08] hover:border-slate-700" : "bg-slate-50 text-slate-900 border-slate-200 hover:bg-white")}
+              className={cn("flex items-center gap-2 px-3.5 py-2 font-bold rounded-xl text-xs transition-all border", isDark ? "bg-[#0a0a0c] text-white border-white/[0.08] hover:border-slate-700" : "bg-slate-50 text-slate-900 border-slate-200 hover:bg-white")}
             >
               <div className={cn(
                 "w-4 h-4 border rounded flex items-center justify-center transition-colors",

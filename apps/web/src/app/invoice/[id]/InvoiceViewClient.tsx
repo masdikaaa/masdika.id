@@ -182,7 +182,7 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
               <Link
                 href="/dashboard/billing"
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold border transition-all cursor-pointer shadow-xs shrink-0",
+                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-xs shrink-0",
                   isDark
                     ? "bg-[#0b1322] border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
                     : "bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50"
@@ -197,7 +197,7 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
                 type="button"
                 onClick={handleCopyInvoiceNumber}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono font-medium border transition-all cursor-pointer truncate max-w-[210px] sm:max-w-none",
+                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono font-medium border transition-all cursor-pointer truncate max-w-[210px] sm:max-w-none",
                   isDark
                     ? "bg-[#0b1322] border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
                     : "bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50"
@@ -214,7 +214,7 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
                 type="button"
                 onClick={handleShareInvoice}
                 className={cn(
-                  "flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold border transition-all cursor-pointer shadow-xs",
+                  "flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-xs",
                   isDark
                     ? "bg-[#0b1322] border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
                     : "bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50"
@@ -680,7 +680,7 @@ export default function InvoiceViewClient({ invoice: initialInvoice, isPaid, dec
                         href={invoice.paymentUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-xs"
                       >
                         <span>Pay Now</span>
                         <ExternalLink className="w-3.5 h-3.5" />

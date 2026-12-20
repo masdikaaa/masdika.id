@@ -471,7 +471,7 @@ export default function MirrorBrowsePage() {
                           )}
                           <a
                             href={`${MIRROR_ORIGIN}${entry.href}`}
-                            className="p-1.5 rounded-md text-cyan-500 hover:bg-cyan-500/10"
+                            className="p-1.5 rounded-lg text-cyan-500 hover:bg-cyan-500/10"
                             aria-label={`Download ${entry.name}`}
                           >
                             <Download className="w-4 h-4 shrink-0" />

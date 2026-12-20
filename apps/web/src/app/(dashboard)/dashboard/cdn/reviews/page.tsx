@@ -190,7 +190,7 @@ export default function CustomerCdnReviewsPage() {
         <Link 
           href="/dashboard/cdn" 
           className={cn(
-            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-md transition-all border",
+            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-xl transition-all border",
             isDark 
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -228,7 +228,7 @@ export default function CustomerCdnReviewsPage() {
             onClick={fetchData}
             disabled={loading}
             className={cn(
-              "inline-flex items-center gap-2 h-10 px-4 rounded-md justify-center whitespace-nowrap border text-xs sm:text-xs font-semibold transition-all cursor-pointer",
+              "inline-flex items-center gap-2 h-10 px-4 rounded-xl justify-center whitespace-nowrap border text-xs sm:text-xs font-semibold transition-all cursor-pointer",
               isDark
                 ? "border-white/[0.08] bg-[#09090b] hover:bg-white/[0.06] text-zinc-300 hover:text-white"
                 : "border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs"

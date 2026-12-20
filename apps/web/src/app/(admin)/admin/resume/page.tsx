@@ -513,7 +513,7 @@ export default function AdminResumePage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-3.5 py-2 rounded-md font-semibold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+                      className="px-3.5 py-2 rounded-lg font-semibold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
                     >
                       {isSubmitting ? (
                         <div
@@ -800,7 +800,7 @@ export default function AdminResumePage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-3.5 py-2 rounded-md font-semibold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+                      className="px-3.5 py-2 rounded-lg font-semibold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
                     >
                       {isSubmitting ? (
                         <div
@@ -1102,7 +1102,7 @@ export default function AdminResumePage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-3.5 py-2 rounded-md font-semibold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
+                      className="px-3.5 py-2 rounded-lg font-semibold text-xs disabled:opacity-50 transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
                     >
                       {isSubmitting ? (
                         <div

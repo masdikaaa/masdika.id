@@ -1933,7 +1933,7 @@ export default function EmailBlastPage() {
                 type="button"
                 disabled={sendingTest || !testEmailAddress}
                 onClick={handleSendTest}
-                className="flex items-center gap-1.5 px-4 py-1.5 sm:py-2 rounded-md text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
+                className="flex items-center gap-1.5 px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
               >
                 {sendingTest ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Send className="w-3.5 h-3.5 shrink-0" />}
                 <span>{sendingTest ? "Sending..." : "Send Test Now"}</span>
@@ -2112,7 +2112,7 @@ export default function EmailBlastPage() {
                         <button
                           type="button"
                           onClick={handleRestoreSystemTemplates}
-                          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all cursor-pointer"
+                          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all cursor-pointer"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           <span>Restore {deletedSystemTemplateIds.length} Deleted Official Templates</span>
@@ -2290,7 +2290,7 @@ export default function EmailBlastPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer shadow-xs"
                 >
                   Save Template
                 </button>
@@ -2447,7 +2447,7 @@ export default function EmailBlastPage() {
               <button
                 type="button"
                 onClick={handleInsertSignature}
-                className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
               >
                 <PenTool className="w-3.5 h-3.5" />
                 <span>Insert Signature into Email</span>
@@ -2686,7 +2686,7 @@ export default function EmailBlastPage() {
                   disabled={testingSmtp || (!smtpConfig.host || !smtpConfig.user)}
                   onClick={handleTestSmtp}
                   className={cn(
-                    "w-full sm:w-auto px-4 py-2 rounded-md text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50",
+                    "w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50",
                     isDark ? "border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400" : "border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-800"
                   )}
                 >
@@ -2705,7 +2705,7 @@ export default function EmailBlastPage() {
                   <button
                     type="submit"
                     disabled={savingSmtp || loadingSmtp}
-                    className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
+                    className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
                   >
                     {savingSmtp ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Save className="w-3.5 h-3.5 shrink-0" />}
                     <span>{savingSmtp ? "Saving..." : "Save Settings"}</span>

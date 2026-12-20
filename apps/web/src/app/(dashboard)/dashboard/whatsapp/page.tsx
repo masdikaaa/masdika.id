@@ -85,7 +85,7 @@ export default function WhatsAppListPage() {
             type="button"
             onClick={loadServices}
             className={cn(
-              "h-10 px-4 rounded-md justify-center whitespace-nowrap text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-bold border transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -260,7 +260,7 @@ export default function WhatsAppListPage() {
                   <Link
                     href={`/dashboard/whatsapp/${svc.id}`}
                     className={cn(
-                      "px-3.5 py-2 rounded-md text-xs font-bold border transition-colors inline-flex items-center gap-1",
+                      "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-1",
                       isDark
                         ? "bg-white/[0.04] border-white/[0.1] text-white hover:bg-cyan-500/15 hover:border-cyan-500/35 hover:text-cyan-400"
                         : "bg-slate-100 border-slate-200 text-slate-800 hover:bg-cyan-50 hover:text-cyan-700"

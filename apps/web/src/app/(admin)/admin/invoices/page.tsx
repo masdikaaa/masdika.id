@@ -178,7 +178,7 @@ export default function AdminInvoicesPage() {
             onClick={fetchInvoices}
             disabled={loading}
             className={cn(
-              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-md border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900"
@@ -482,7 +482,7 @@ export default function AdminInvoicesPage() {
                         <Link
                           href={`/invoice/${invoice.invoiceNumber || invoice.merchantOrderId}`}
                           target="_blank"
-                          className={cn("inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md transition-colors text-xs font-medium border whitespace-nowrap", isDark ? "bg-white/[0.03] hover:bg-white/[0.08] text-white border-white/[0.08]" : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200/90 shadow-2xs")}
+                          className={cn("inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl transition-colors text-xs font-medium border whitespace-nowrap", isDark ? "bg-white/[0.03] hover:bg-white/[0.08] text-white border-white/[0.08]" : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200/90 shadow-2xs")}
                         >
                           <Printer className="w-3.5 h-3.5" />
                           Print / View
@@ -580,7 +580,7 @@ export default function AdminInvoicesPage() {
                     href={`/invoice/${invNum}`}
                     target="_blank"
                     className={cn(
-                      "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors",
+                      "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors",
                       isDark
                         ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400 hover:bg-cyan-500/20"
                         : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
@@ -591,7 +591,7 @@ export default function AdminInvoicesPage() {
                   <button
                     onClick={handlePrint}
                     className={cn(
-                      "p-2 rounded-md transition-colors border cursor-pointer",
+                      "p-2 rounded-xl transition-colors border cursor-pointer",
                       isDark
                         ? "border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/10"
                         : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
@@ -808,7 +808,7 @@ export default function AdminInvoicesPage() {
                   href={`/invoice/${invNum}`}
                   target="_blank"
                   className={cn(
-                    "sm:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors",
+                    "sm:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors",
                     isDark
                       ? "bg-cyan-500/10 border-cyan-500/25 text-cyan-400"
                       : "bg-cyan-50 border-cyan-200 text-cyan-700"

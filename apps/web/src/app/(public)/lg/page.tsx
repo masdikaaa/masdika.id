@@ -354,7 +354,7 @@ export default function LookingGlassPage() {
                     <a
                       key={file.size}
                       href={`/api/lg/test-file?size=${file.val}`}
-                      className="py-2 px-3 rounded-md bg-[var(--surface-secondary)] hover:bg-cyan-500/10 text-[var(--text-primary)] hover:text-cyan-600 dark:hover:text-cyan-400 border border-[var(--border-subtle)] hover:border-cyan-500/30 text-xs font-mono font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm group"
+                      className="py-2 px-3 rounded-xl bg-[var(--surface-secondary)] hover:bg-cyan-500/10 text-[var(--text-primary)] hover:text-cyan-600 dark:hover:text-cyan-400 border border-[var(--border-subtle)] hover:border-cyan-500/30 text-xs font-mono font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm group"
                     >
                       <Download className="w-3 h-3 text-[var(--text-muted)] group-hover:text-cyan-500 transition-colors" />
                       <span>{file.size}</span>
@@ -470,7 +470,7 @@ export default function LookingGlassPage() {
                       <button
                         onClick={handleCopyOutput}
                         title={copiedOutput ? "Copied to clipboard" : "Copy terminal output"}
-                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs font-mono font-bold !text-white bg-slate-800 hover:bg-slate-700 border border-slate-600/80 hover:border-cyan-400/60 transition-all shrink-0 active:scale-95 shadow-md group"
+                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-mono font-bold !text-white bg-slate-800 hover:bg-slate-700 border border-slate-600/80 hover:border-cyan-400/60 transition-all shrink-0 active:scale-95 shadow-md group"
                         style={{ color: "#ffffff" }}
                       >
                         {copiedOutput ? (

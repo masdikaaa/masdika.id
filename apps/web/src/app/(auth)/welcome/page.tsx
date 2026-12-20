@@ -327,7 +327,7 @@ function GoogleWelcomeContent() {
           <button
             type="button"
             onClick={() => router.replace(targetHref)}
-            className="relative overflow-hidden w-full py-3 px-4 rounded-md text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm group"
+            className="relative overflow-hidden w-full py-3 px-4 rounded-xl text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm group"
           >
             <motion.span
               initial={{ x: "-120%" }}

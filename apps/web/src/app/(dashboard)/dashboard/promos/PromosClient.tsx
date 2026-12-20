@@ -56,7 +56,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
             onClick={handleRefresh}
             disabled={refreshing}
             className={cn(
-              "h-10 px-4 rounded-md justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             )}
           >
@@ -172,7 +172,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                       ) : (
                         <Link
                           href="/dashboard/topup"
-                          className="w-full font-bold px-3.5 py-2.5 rounded-md transition-all text-center block text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 shadow-2xs text-xs sm:text-sm"
+                          className="w-full font-bold px-3.5 py-2.5 rounded-xl transition-all text-center block text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 shadow-2xs text-xs sm:text-sm"
                         >
                           Top Up min. Rp {(promo.minTopupAmount || 0).toLocaleString("id-ID")} • +Rp {(promo.rewardAmount || 0).toLocaleString("id-ID")}
                         </Link>
@@ -201,7 +201,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                         </button>
                         <a
                           href={promo.link}
-                          className="flex-1 font-bold px-3 py-2 rounded-md transition-all text-center flex items-center justify-center gap-1.5 text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 shadow-2xs text-xs"
+                          className="flex-1 font-bold px-3 py-2 rounded-xl transition-all text-center flex items-center justify-center gap-1.5 text-slate-950 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 shadow-2xs text-xs"
                         >
                           <span>Visit Link</span>
                           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -281,7 +281,7 @@ export default function PromosClient({ promos, totalPages, currentPage }: Promos
                 {selectedPromo.link && (
                   <a
                     href={selectedPromo.link}
-                    className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center gap-1.5"
                   >
                     <span>Visit Link</span>
                     <ExternalLink className="w-3.5 h-3.5" />

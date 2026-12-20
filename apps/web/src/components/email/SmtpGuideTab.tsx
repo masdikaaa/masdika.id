@@ -288,7 +288,7 @@ func main() {
             type="button"
             onClick={onGoMailboxes}
             className={cn(
-              "h-9 px-3.5 rounded-md text-xs font-bold border transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto",
+              "h-9 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto",
               isDark ? "bg-white/[0.04] border-white/[0.08] text-cyan-400 hover:bg-white/[0.08]" : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
             )}
           >
@@ -1150,7 +1150,7 @@ curl_close($ch);`,
                     type="button"
                     disabled={generatingKey}
                     onClick={handleGenerateEmailKey}
-                    className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                    className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     {generatingKey ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                     {generatingKey ? "Generating..." : "Generate Email API Key"}

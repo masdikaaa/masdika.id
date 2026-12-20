@@ -210,7 +210,7 @@ export default function AdminMediaReviewsPage() {
             onClick={fetchData}
             disabled={loading}
             className={cn(
-              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-md border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900"

@@ -446,7 +446,7 @@ export default function IncidentsClient() {
             onClick={handleExportCsv}
             disabled={loading || !data?.incidents?.length}
             className={cn(
-              "h-10 px-4 rounded-md border text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
+              "h-10 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1 sm:flex-none",
               loading || !data?.incidents?.length
                 ? isDark
                   ? "bg-zinc-900/60 border-white/[0.06] text-zinc-500 cursor-not-allowed"
@@ -715,7 +715,7 @@ export default function IncidentsClient() {
                       href={`/dashboard/tickets/new?service=VPS&subject=${encodeURIComponent(
                         `Request Unthrottle for VMID ${vps.vmid} (${vps.hostname})`
                       )}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md font-bold shrink-0 text-xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all w-full sm:w-auto"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl font-bold shrink-0 text-xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all w-full sm:w-auto"
                     >
                       <span>Request Unthrottle</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -743,7 +743,7 @@ export default function IncidentsClient() {
                       href={`/dashboard/tickets/new?service=VPS&subject=${encodeURIComponent(
                         `Request Network Reconnect for VMID ${vps.vmid} (${vps.hostname})`
                       )}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md font-bold shrink-0 text-xs bg-rose-600 hover:bg-rose-700 text-white transition-all w-full sm:w-auto shadow-sm"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl font-bold shrink-0 text-xs bg-rose-600 hover:bg-rose-700 text-white transition-all w-full sm:w-auto shadow-sm"
                     >
                       <span>Request Network Reconnect</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -771,7 +771,7 @@ export default function IncidentsClient() {
                       href={`/dashboard/tickets/new?service=VPS&subject=${encodeURIComponent(
                         `Suspension Dispute for VMID ${vps.vmid} (${vps.hostname})`
                       )}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md font-bold shrink-0 text-xs bg-rose-600 hover:bg-rose-700 text-white transition-all w-full sm:w-auto shadow-sm"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl font-bold shrink-0 text-xs bg-rose-600 hover:bg-rose-700 text-white transition-all w-full sm:w-auto shadow-sm"
                     >
                       <span>Dispute via Support Ticket</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1354,7 +1354,7 @@ export default function IncidentsClient() {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={handlePrint}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all print-include"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all print-include"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print / PDF</span>
@@ -1856,7 +1856,7 @@ export default function IncidentsClient() {
               </button>
               <button
                 onClick={handlePrint}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 rounded-md text-xs sm:text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all print-include"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm transition-all print-include"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Document</span>

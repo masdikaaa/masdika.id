@@ -228,7 +228,7 @@ export function DatabaseScaleModal({
             disabled={submitting}
             aria-label="Close modal"
             className={cn(
-              "p-2 rounded-md transition-colors cursor-pointer shrink-0",
+              "p-2 rounded-xl transition-colors cursor-pointer shrink-0",
               isDark
                 ? "text-zinc-400 hover:text-white hover:bg-white/5"
                 : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
@@ -551,7 +551,7 @@ export function DatabaseScaleModal({
               onClick={onClose}
               disabled={submitting}
               className={cn(
-                "px-4 py-2.5 rounded-md text-xs font-semibold border transition-all cursor-pointer",
+                "px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                 isDark
                   ? "border-white/10 hover:bg-white/5 text-zinc-300"
                   : "border-slate-200 hover:bg-slate-100 text-slate-700"
@@ -563,7 +563,7 @@ export function DatabaseScaleModal({
               type="submit"
               disabled={submitting || isIdentical || isDowngrade || isBalanceInsufficient || isTargetOutOfCapacity}
               className={cn(
-                "px-5 py-2.5 rounded-md text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                "px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                 "bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 shadow-cyan-500/20"
               )}
             >

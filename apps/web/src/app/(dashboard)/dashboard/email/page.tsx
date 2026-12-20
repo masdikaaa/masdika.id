@@ -99,7 +99,7 @@ export default function EmailServicesPage() {
           <button
             onClick={fetchServices}
             className={cn(
-              "h-10 px-4 rounded-md justify-center whitespace-nowrap text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer",
               isDark ? "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
             )}
           >
@@ -225,7 +225,7 @@ export default function EmailServicesPage() {
           </div>
           <Link
             href="/dashboard/email/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md"
           >
             <Rocket className="w-3.5 h-3.5" />
             Deploy Your First Mail Service
@@ -358,7 +358,7 @@ export default function EmailServicesPage() {
                   <Link
                     href={`/dashboard/email/${svc.id}`}
                     className={cn(
-                      "px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
+                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
                       isDark ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
                     )}
                   >

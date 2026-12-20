@@ -264,7 +264,7 @@ export default function MyServicesPage() {
             <p className={cn("text-xs sm:text-sm max-w-md mx-auto mb-6", isDark ? "text-zinc-400" : "text-slate-500")}>You haven't subscribed to any Masdika services yet. Explore our high-performance infrastructure.</p>
             <Link
               href="/dashboard/checkout"
-              className="font-bold text-slate-950 px-3.5 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 transition-all shadow-2xs inline-flex items-center justify-center gap-2 text-xs sm:text-xs"
+              className="font-bold text-slate-950 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 transition-all shadow-2xs inline-flex items-center justify-center gap-2 text-xs sm:text-xs"
             >
               Browse Services
             </Link>
@@ -329,7 +329,7 @@ export default function MyServicesPage() {
                     <div className={cn("mt-5 pt-4 border-t relative z-10", isDark ? "border-white/[0.06]" : "border-slate-200")}>
                       <Link
                         href={`/dashboard/nat-vps/${nat.id}`}
-                        className="w-full py-2.5 px-4 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-2xs flex items-center justify-center gap-2"
+                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-2xs flex items-center justify-center gap-2"
                       >
                         Manage NAT VPS
                       </Link>
@@ -434,7 +434,7 @@ export default function MyServicesPage() {
                         ) : (
                           <Link
                             href="/dashboard/billing/topup"
-                            className="bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-bold py-2.5 px-3 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all"
+                            className="bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all"
                           >
                             <CreditCard className="w-3.5 h-3.5" />
                             Top Up Balance
@@ -779,7 +779,7 @@ export default function MyServicesPage() {
                             ) : (
                               <Link
                                 href="/dashboard/billing/topup"
-                                className="bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-bold py-2.5 px-3 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all"
+                                className="bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all"
                               >
                                 <CreditCard className="w-3.5 h-3.5" />
                                 Top Up Balance
@@ -866,7 +866,7 @@ export default function MyServicesPage() {
               <button
                 onClick={handleTerminate}
                 disabled={terminateLoading}
-                className="px-3.5 py-2 rounded-md font-bold transition-all bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 flex items-center gap-2 text-xs sm:text-xs"
+                className="px-3.5 py-2 rounded-xl font-bold transition-all bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 flex items-center gap-2 text-xs sm:text-xs"
               >
                 {terminateLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
                 Yes, Terminate

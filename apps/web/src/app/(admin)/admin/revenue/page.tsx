@@ -103,7 +103,7 @@ export default function AdminRevenuePage() {
           </div>
           <button
             onClick={fetchRevenueData}
-            className={cn("h-10 px-3.5 rounded-md justify-center text-xs font-medium transition-all flex items-center gap-2 border", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
+            className={cn("h-10 px-3.5 rounded-xl justify-center text-xs font-medium transition-all flex items-center gap-2 border", isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700")}
           >
             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
             Refresh

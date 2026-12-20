@@ -506,7 +506,7 @@ export default function CreateVpsModal({
             onClick={onClose}
             disabled={submitting}
             className={cn(
-              "p-1.5 rounded-md transition-colors",
+              "p-1.5 rounded-lg transition-colors",
               isDark
                 ? "text-zinc-400 hover:bg-white/5 hover:text-white"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -582,7 +582,7 @@ export default function CreateVpsModal({
                         onClick={handleLookupSearch}
                         disabled={loadingCustomer || !customerSearch.trim()}
                         className={cn(
-                          "px-3.5 h-10 rounded-md text-xs font-bold border flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50",
+                          "px-3.5 h-10 rounded-xl text-xs font-bold border flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50",
                           isDark
                             ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/25"
                             : "bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100"
@@ -957,7 +957,7 @@ export default function CreateVpsModal({
                         type="button"
                         onClick={handleCreateCustomerVpc}
                         disabled={creatingVpc}
-                        className="px-3 py-1.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[11px] flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[11px] flex items-center gap-1.5 disabled:opacity-50"
                       >
                         {creatingVpc ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
                         Save & Attach VPC
@@ -1130,7 +1130,7 @@ export default function CreateVpsModal({
                 onClick={onClose}
                 disabled={submitting}
                 className={cn(
-                  "px-3.5 py-2 rounded-md text-xs font-semibold transition-colors",
+                  "px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors",
                   isDark
                     ? "text-zinc-300 hover:text-white hover:bg-white/5"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
@@ -1147,7 +1147,7 @@ export default function CreateVpsModal({
                   customerProfile.isBlocked ||
                   !pricingSummary.isBalanceSufficient
                 }
-                className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all shadow-sm disabled:opacity-50 flex items-center gap-1.5"
               >
                 {submitting ? (
                   <>

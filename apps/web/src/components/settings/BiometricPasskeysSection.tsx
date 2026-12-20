@@ -251,7 +251,7 @@ export function BiometricPasskeysSection({ isDark }: { isDark: boolean }) {
             type="button"
             disabled={registering}
             onClick={handleRegisterPasskey}
-            className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 shadow-sm"
+            className="w-full sm:w-auto h-10 min-h-[40px] px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 shadow-sm"
           >
             {registering ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" />

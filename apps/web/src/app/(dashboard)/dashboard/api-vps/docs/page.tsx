@@ -644,7 +644,7 @@ export default function ApiVpsDocsPage() {
           <Link
             href="/dashboard/api-vps"
             className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border mb-3 transition-colors",
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border mb-3 transition-colors",
               isDark
                 ? "bg-[#09090b] border-white/[0.08] text-zinc-300 hover:text-white"
                 : "bg-white border-slate-200 text-slate-600 hover:text-slate-900"

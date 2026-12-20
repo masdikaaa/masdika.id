@@ -535,7 +535,7 @@ export default function AdminAiGatewayPage() {
             type="button"
             onClick={handleSyncUpstream}
             disabled={syncing}
-            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-500/10 whitespace-nowrap"
+            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-cyan-500/10 whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
             <span>{syncing ? 'Syncing Upstream...' : 'Sync Upstream Models & Promo'}</span>
@@ -805,7 +805,7 @@ export default function AdminAiGatewayPage() {
             <button
               type="submit"
               disabled={savingConfig}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all cursor-pointer disabled:opacity-50"
             >
               {savingConfig ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Save Gateway Settings
@@ -1613,7 +1613,7 @@ export default function AdminAiGatewayPage() {
                 <button
                   type="submit"
                   disabled={adjustingBalance}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   {adjustingBalance ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

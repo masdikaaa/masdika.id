@@ -656,7 +656,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
         <Link
           href="/dashboard/cdn"
           className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors',
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
             isDark ? 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-white' : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 shadow-2xs'
           )}
         >
@@ -730,7 +730,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
           <button
             type="button"
             onClick={openUpgradeModal}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md shadow-cyan-400/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md shadow-cyan-400/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
           >
             <Rocket className="w-3.5 h-3.5" />
             <span>Upgrade Plan</span>
@@ -766,7 +766,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
               onClick={handleTerminate}
               disabled={terminating}
               className={cn(
-                'py-2.5 px-3 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border disabled:opacity-40',
+                'py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border disabled:opacity-40',
                 isDark ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20 border-red-500/20' : 'bg-red-50 text-red-600 hover:bg-red-100 border-red-200'
               )}
               title="Terminate File CDN"
@@ -1421,7 +1421,7 @@ export default function FileCdnConsolePage({ params }: { params: Promise<{ id: s
               <button
                 type="submit"
                 disabled={creatingKey || !newKeyName.trim()}
-                className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {creatingKey ? 'Generating...' : 'Generate Key'}
               </button>
@@ -1763,7 +1763,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
             <button
               type="submit"
               disabled={savingSettings}
-              className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {savingSettings ? 'Saving...' : 'Save Changes'}
             </button>
@@ -1781,7 +1781,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
               type="button"
               onClick={handleTerminate}
               disabled={terminating}
-              className="px-4 py-2 rounded-md text-xs font-bold bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white disabled:opacity-50 cursor-pointer"
             >
               {terminating ? 'Terminating...' : 'Terminate File CDN'}
             </button>
@@ -1808,7 +1808,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowCreateFolder(false)} className={cn('px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer', isDark ? 'border-white/[0.08] text-zinc-300' : 'border-slate-200 text-slate-700')}>Cancel</button>
-              <button type="submit" disabled={creatingFolder} className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">
+              <button type="submit" disabled={creatingFolder} className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">
                 {creatingFolder ? 'Creating...' : 'Create Folder'}
               </button>
             </div>
@@ -1834,7 +1834,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setRenameTarget(null)} className={cn('px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer', isDark ? 'border-white/[0.08] text-zinc-300' : 'border-slate-200 text-slate-700')}>Cancel</button>
-              <button type="submit" disabled={renaming} className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">
+              <button type="submit" disabled={renaming} className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">
                 {renaming ? 'Saving...' : 'Save Name'}
               </button>
             </div>
@@ -1925,7 +1925,7 @@ curl -L -H "Authorization: Bearer YOUR_API_KEY" \\
               <button
                 type="submit"
                 disabled={upgradingPlan || !selectedUpgradePlanId || selectedUpgradePlanId === service.planId}
-                className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {upgradingPlan ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5" />}
                 <span>{upgradingPlan ? 'Upgrading...' : 'Apply Plan Change'}</span>

@@ -173,7 +173,7 @@ export default function AdminWhatsAppOtpPage() {
             type="button"
             onClick={fetchMonitor}
             className={cn(
-              'h-10 px-3.5 rounded-md justify-center text-xs font-bold border transition-colors inline-flex items-center gap-1.5 cursor-pointer',
+              'h-10 px-3.5 rounded-xl justify-center text-xs font-bold border transition-colors inline-flex items-center gap-1.5 cursor-pointer',
               isDark ? 'border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             )}
           >

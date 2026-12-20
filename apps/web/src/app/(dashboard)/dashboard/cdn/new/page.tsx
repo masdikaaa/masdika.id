@@ -192,7 +192,7 @@ export default function NewFileCdnPage() {
         <Link
           href="/dashboard/cdn"
           className={cn(
-            'inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit',
+            'inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit',
             isDark
               ? 'text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40'
               : 'text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs'
@@ -570,7 +570,7 @@ export default function NewFileCdnPage() {
             <button
               type="submit"
               disabled={deploying || !termsAccepted || !enabled || !selectedPlan || !selectedPlanHasCapacity || !serviceName.trim() || isBalanceInsufficient}
-              className="w-full py-3 rounded-md text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {deploying ? (
                 <>

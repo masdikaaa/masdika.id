@@ -456,7 +456,7 @@ export default function AppCatalogClient({ baseHourlyRate = 100 }: { baseHourlyR
                       {/* Deploy Button */}
                       <Link
                         href={`/dashboard/checkout?service=APP_CATALOG&app=${encodeURIComponent(app.id)}`}
-                        className="w-full py-2.5 px-4 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98"
+                        className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98"
                       >
                         <span>Deploy 1-Click {app.name}</span>
                         <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

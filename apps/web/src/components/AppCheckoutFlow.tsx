@@ -798,7 +798,7 @@ export default function AppCheckoutFlow() {
             onClick={handleDeploy}
             disabled={deploying || !termsAccepted || isBalanceInsufficient || isClusterFull || isPlanExceedsCapacity}
             className={cn(
-              "w-full py-3.5 px-5 rounded-md font-bold text-sm text-slate-950 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
+              "w-full py-3.5 px-5 rounded-xl font-bold text-sm text-slate-950 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
               "bg-cyan-400 hover:bg-cyan-300 shadow-cyan-400/25"
             )}
           >

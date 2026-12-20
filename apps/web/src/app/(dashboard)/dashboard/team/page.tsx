@@ -523,7 +523,7 @@ export default function TeamIamPage() {
           <button
             type="button"
             onClick={openInviteModal}
-            className="h-10 px-4 rounded-md text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex-1 sm:flex-initial flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+            className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex-1 sm:flex-initial flex items-center justify-center gap-2 cursor-pointer shadow-sm"
           >
             <UserPlus className="w-4 h-4" />
             <span>Invite User</span>
@@ -670,7 +670,7 @@ export default function TeamIamPage() {
               <button
                 type="button"
                 onClick={openCreateRoleModal}
-                className="h-9 px-3.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 self-start cursor-pointer"
+                className="h-9 px-3.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 self-start cursor-pointer"
               >
                 <Sliders className="w-3.5 h-3.5" /> Create Custom Permission Set
               </button>
@@ -1158,7 +1158,7 @@ export default function TeamIamPage() {
                   <button
                     type="submit"
                     disabled={savingPolicy}
-                    className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50"
                   >
                     {savingPolicy ? "Saving..." : editingMember ? "Save IAM Policy" : "Send Invitation"}
                   </button>
@@ -1300,7 +1300,7 @@ export default function TeamIamPage() {
                 <button
                   type="submit"
                   disabled={savingRole}
-                  className="h-10 px-5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 cursor-pointer"
+                  className="h-10 px-5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 disabled:opacity-50 cursor-pointer"
                 >
                   {savingRole ? "Saving..." : editingRole ? "Save Role" : "Create Role"}
                 </button>

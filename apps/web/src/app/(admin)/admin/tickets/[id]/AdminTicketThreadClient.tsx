@@ -764,7 +764,7 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
                 <button
                   type="submit"
                   disabled={isMerging || !mergeTarget}
-                  className="w-full sm:w-auto px-4 py-2 text-xs font-bold bg-cyan-600 hover:bg-cyan-700 text-white rounded-md transition-colors disabled:opacity-50 flex justify-center items-center shadow-sm"
+                  className="w-full sm:w-auto px-4 py-2 text-xs font-bold bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl transition-colors disabled:opacity-50 flex justify-center items-center shadow-sm"
                 >
                   {isMerging ? 'Merging...' : 'Merge Ticket'}
                 </button>
@@ -809,7 +809,7 @@ export default function AdminTicketThreadClient({ ticketId }: { ticketId: string
                 <button
                   onClick={handleDelete}
                   disabled={isDeleting}
-                  className="w-full sm:w-auto px-4 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
+                  className="w-full sm:w-auto px-4 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {isDeleting ? 'Deleting...' : 'Delete Permanently'}

@@ -138,7 +138,7 @@ export default function AdminCloudflaredPage() {
           <button
             onClick={fetchData}
             className={cn(
-              "col-span-2 sm:col-span-1 h-10 px-4 rounded-md justify-center text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 border whitespace-nowrap cursor-pointer",
+              "col-span-2 sm:col-span-1 h-10 px-4 rounded-xl justify-center text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 border whitespace-nowrap cursor-pointer",
               isDark ? "border-white/[0.08] bg-[#0c0c0e] hover:bg-white/5 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
             )}
           >

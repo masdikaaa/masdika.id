@@ -411,7 +411,7 @@ export default function AdminEmailSmtpPage() {
             type="button"
             onClick={fetchMonitor}
             className={cn(
-              'h-10 px-3 rounded-md justify-center text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap',
+              'h-10 px-3 rounded-xl justify-center text-xs font-bold border flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap',
               isDark ? 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             )}
           >
@@ -958,7 +958,7 @@ export default function AdminEmailSmtpPage() {
                 <button
                   type="submit"
                   disabled={creatingUnlimited}
-                  className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
                 >
                   {creatingUnlimited ? 'Creating...' : 'Create Service'}
                 </button>
@@ -1206,7 +1206,7 @@ export default function AdminEmailSmtpPage() {
                         <button
                           type="submit"
                           disabled={creatingMailbox}
-                          className="flex-1 h-10 px-3 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="flex-1 h-10 px-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           {creatingMailbox ? 'Creating...' : 'Create'}
@@ -1462,7 +1462,7 @@ export default function AdminEmailSmtpPage() {
                 <button
                   type="submit"
                   disabled={savingMailboxEdit}
-                  className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
                 >
                   {savingMailboxEdit ? 'Saving...' : 'Save Settings'}
                 </button>

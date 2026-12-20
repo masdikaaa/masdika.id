@@ -163,7 +163,7 @@ export default function MetricsDashboardClient({ type, id }: MetricsDashboardCli
         <Link 
           href="/dashboard/alerts" 
           className={cn(
-            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-md transition-all border",
+            "inline-flex items-center gap-2 text-xs sm:text-xs font-medium px-3.5 py-2 rounded-xl transition-all border",
             isDark 
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40" 
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -215,7 +215,7 @@ export default function MetricsDashboardClient({ type, id }: MetricsDashboardCli
           <button
             onClick={fetchMetrics}
             disabled={loading}
-            className={cn("px-2.5 py-1.5 rounded-md transition-colors ml-1", isDark ? "text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/60")}
+            className={cn("px-2.5 py-1.5 rounded-lg transition-colors ml-1", isDark ? "text-zinc-400 hover:text-white hover:bg-white/[0.04]" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/60")}
             title="Refresh metrics"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-cyan-400' : ''}`} />

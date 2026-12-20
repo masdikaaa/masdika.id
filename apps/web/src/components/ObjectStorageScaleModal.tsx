@@ -172,7 +172,7 @@ export function ObjectStorageScaleModal({
           onClick={onClose}
           disabled={submitting}
           className={cn(
-            'absolute top-5 right-5 p-2 rounded-md transition-colors cursor-pointer',
+            'absolute top-5 right-5 p-2 rounded-xl transition-colors cursor-pointer',
             isDark
               ? 'text-zinc-400 hover:text-white hover:bg-white/5'
               : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
@@ -380,7 +380,7 @@ export function ObjectStorageScaleModal({
             onClick={onClose}
             disabled={submitting}
             className={cn(
-              'px-4 py-2.5 rounded-md text-xs font-bold border transition-colors cursor-pointer',
+              'px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer',
               isDark ? 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             )}
           >
@@ -390,7 +390,7 @@ export function ObjectStorageScaleModal({
             type="button"
             onClick={handleScaleSubmit}
             disabled={submitting || isIdentical || isBalanceInsufficient || !hasCapacityForTarget}
-            className="px-5 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm flex items-center gap-2 disabled:opacity-50 cursor-pointer transition-colors"
+            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-sm flex items-center gap-2 disabled:opacity-50 cursor-pointer transition-colors"
           >
             {submitting ? (
               <>

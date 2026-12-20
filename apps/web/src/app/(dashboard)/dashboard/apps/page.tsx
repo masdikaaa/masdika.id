@@ -244,7 +244,7 @@ export default function ManagedAppsPage() {
             onClick={fetchApps}
             disabled={refreshing || loading}
             className={cn(
-              "h-10 px-4 rounded-md justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
+              "h-10 px-4 rounded-xl justify-center whitespace-nowrap text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border cursor-pointer",
               isDark ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             )}
           >
@@ -366,7 +366,7 @@ export default function ManagedAppsPage() {
           </p>
           <Link
             href="/dashboard/apps/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer active:scale-95"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md cursor-pointer active:scale-95"
           >
             <Rocket className="w-4 h-4" />
             <span>Deploy Your First App</span>
@@ -568,7 +568,7 @@ export default function ManagedAppsPage() {
                     <Link
                       href={`/dashboard/apps/${app.id}`}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
+                        "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer",
                         isDark ? "bg-white/10 hover:bg-white/15 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
                       )}
                     >

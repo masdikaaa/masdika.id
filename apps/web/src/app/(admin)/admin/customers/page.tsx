@@ -759,7 +759,7 @@ export default function AdminCustomersPage() {
               <button
                 onClick={handleUpdateBalance}
                 disabled={isUpdatingBalance}
-                className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold transition-colors disabled:opacity-50 shadow-sm"
+                className="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold transition-colors disabled:opacity-50 shadow-sm"
               >
                 {isUpdatingBalance ? "Saving..." : "Save Balance"}
               </button>
@@ -838,7 +838,7 @@ export default function AdminCustomersPage() {
                 onClick={handleBlockToggle}
                 disabled={isBlocking || (!blockUserTarget.isSuspended && !blockReason.trim())}
                 className={cn(
-                  "px-4 py-2 rounded-md font-bold transition-colors disabled:opacity-50",
+                  "px-4 py-2 rounded-xl font-bold transition-colors disabled:opacity-50",
                   blockUserTarget.isSuspended
                     ? "bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm"
                     : "bg-red-600 hover:bg-red-500 text-white"

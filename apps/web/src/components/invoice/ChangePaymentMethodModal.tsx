@@ -280,7 +280,7 @@ export function ChangePaymentMethodModal({
             disabled={submitting}
             onClick={onClose}
             className={cn(
-              'px-4 py-2 rounded-md text-xs font-semibold border cursor-pointer disabled:opacity-50',
+              'px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-50',
               isDark
                 ? 'border-white/10 text-zinc-300 hover:bg-white/5'
                 : 'border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -292,7 +292,7 @@ export function ChangePaymentMethodModal({
             type="button"
             disabled={submitting || !selectedCode}
             onClick={handleConfirm}
-            className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {submitting ? (
               <>

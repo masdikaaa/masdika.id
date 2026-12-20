@@ -760,7 +760,7 @@ export default function ManagedAppsClient({
                     variant="primary"
                     size="lg"
                     href={`/dashboard/apps/new?app=${selectedAppId}&plan=${selectedPlanId}`}
-                    className="w-full md:w-auto justify-center font-bold px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base rounded-md shadow-lg shadow-cyan-400/10 hover:shadow-cyan-400/25 active:scale-[0.98] transition-all"
+                    className="w-full md:w-auto justify-center font-bold px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base rounded-xl shadow-lg shadow-cyan-400/10 hover:shadow-cyan-400/25 active:scale-[0.98] transition-all"
                     rightIcon={<ArrowRight className="w-4 h-4" />}
                   >
                     Deploy {activeApp.name} ({activePlan.planCode})
@@ -770,7 +770,7 @@ export default function ManagedAppsClient({
                     variant="secondary"
                     size="lg"
                     disabled
-                    className="w-full md:w-auto justify-center font-bold px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base rounded-md opacity-60 cursor-not-allowed"
+                    className="w-full md:w-auto justify-center font-bold px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base rounded-xl opacity-60 cursor-not-allowed"
                   >
                     Coming Soon
                   </Button>

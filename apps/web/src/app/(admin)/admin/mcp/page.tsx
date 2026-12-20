@@ -233,7 +233,7 @@ export default function AdminMcpPage() {
             type="button"
             onClick={fetchMcpData}
             disabled={refreshing}
-            className="h-10 px-3.5 rounded-md justify-center text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md cursor-pointer disabled:opacity-50 active:scale-95"
+            className="h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 shadow-md cursor-pointer disabled:opacity-50 active:scale-95"
           >
             <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
             <span>Refresh</span>

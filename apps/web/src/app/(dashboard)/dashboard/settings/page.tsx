@@ -976,7 +976,7 @@ export default function SettingsPage() {
                     <button
                       onClick={saveProfile}
                       disabled={isSavingProfile}
-                      className="px-3.5 py-2 rounded-md font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 text-slate-950 disabled:opacity-50 shadow-2xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 w-full sm:w-auto cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 text-slate-950 disabled:opacity-50 shadow-2xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 w-full sm:w-auto cursor-pointer"
                     >
                       {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                       Save Changes
@@ -1074,7 +1074,7 @@ export default function SettingsPage() {
                       <button
                         type="submit"
                         disabled={isPasswordLoading}
-                        className="px-3.5 py-2 rounded-md font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 text-slate-950 disabled:opacity-50 shadow-2xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 w-full sm:w-auto cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-xs transition-all flex items-center justify-center gap-2 text-slate-950 disabled:opacity-50 shadow-2xs bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 w-full sm:w-auto cursor-pointer"
                       >
                         {isPasswordLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
                         Update Password
@@ -1740,7 +1740,7 @@ export default function SettingsPage() {
                 <OtpInput value={otpCode} onChange={setOtpCode} />
                 <div className="flex gap-2.5 sm:gap-3 pt-2">
                   <button onClick={() => setShowOtpModal(false)} className={cn("flex-1 px-3.5 py-2 rounded-xl border font-medium text-xs sm:text-xs transition-colors cursor-pointer", isDark ? "border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" : "border-slate-200/90 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-                  <button onClick={handleVerifyOtp} disabled={isVerifyingOtp || otpCode.length < 6} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs transition-all disabled:opacity-50 cursor-pointer">
+                  <button onClick={handleVerifyOtp} disabled={isVerifyingOtp || otpCode.length < 6} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs transition-all disabled:opacity-50 cursor-pointer">
                     {isVerifyingOtp ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
                   </button>
                 </div>
@@ -1773,7 +1773,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="flex gap-2.5 sm:gap-3 pt-2">
                     <button type="button" onClick={() => setShowEmailModal(false)} className={cn("flex-1 px-3.5 py-2 rounded-xl border font-medium text-xs sm:text-xs transition-colors cursor-pointer", isDark ? "border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" : "border-slate-200/90 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-                    <button type="submit" disabled={isEmailLoading || !newEmailInput} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs disabled:opacity-50 transition-all cursor-pointer">
+                    <button type="submit" disabled={isEmailLoading || !newEmailInput} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs disabled:opacity-50 transition-all cursor-pointer">
                       {isEmailLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continue'}
                     </button>
                   </div>
@@ -1784,7 +1784,7 @@ export default function SettingsPage() {
                   <OtpInput value={emailOtpCode} onChange={setEmailOtpCode} />
                   <div className="flex gap-2.5 sm:gap-3">
                     <button onClick={() => { setEmailOtpStep(false); setEmailOtpCode(''); }} className={cn("flex-1 px-3.5 py-2 rounded-xl border font-medium text-xs sm:text-xs transition-colors cursor-pointer", isDark ? "border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" : "border-slate-200/90 text-slate-700 hover:bg-slate-100")}>Back</button>
-                    <button onClick={handleVerifyEmailOtp} disabled={isEmailLoading || emailOtpCode.length < 6} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs disabled:opacity-50 transition-all cursor-pointer">
+                    <button onClick={handleVerifyEmailOtp} disabled={isEmailLoading || emailOtpCode.length < 6} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs disabled:opacity-50 transition-all cursor-pointer">
                       {isEmailLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify & Save'}
                     </button>
                   </div>
@@ -1823,7 +1823,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex gap-2.5 sm:gap-3 pt-2">
                   <button onClick={() => setShowTwoFactorModal(false)} className={cn("flex-1 px-3.5 py-2 rounded-xl border font-medium text-xs sm:text-xs transition-colors cursor-pointer", isDark ? "border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" : "border-slate-200/90 text-slate-700 hover:bg-slate-100")}>Cancel</button>
-                  <button onClick={handleVerify2FA} disabled={is2FALoading || twoFactorCode.length < 6} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs disabled:opacity-50 transition-all cursor-pointer">
+                  <button onClick={handleVerify2FA} disabled={is2FALoading || twoFactorCode.length < 6} className="flex-1 flex justify-center items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs sm:text-xs font-bold shadow-2xs disabled:opacity-50 transition-all cursor-pointer">
                     {is2FALoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enable 2FA'}
                   </button>
                 </div>
@@ -1988,7 +1988,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleCopyBackupCodes}
-                  className={cn("flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer", isDark ? "border-white/[0.08] text-zinc-200 hover:bg-white/[0.04]" : "border-slate-200 text-slate-700 hover:bg-slate-100")}
+                  className={cn("flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer", isDark ? "border-white/[0.08] text-zinc-200 hover:bg-white/[0.04]" : "border-slate-200 text-slate-700 hover:bg-slate-100")}
                 >
                   {copiedBackupCodes ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedBackupCodes ? 'Copied' : 'Copy All'}</span>
@@ -1996,7 +1996,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleDownloadBackupCodes}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs font-bold transition-all cursor-pointer shadow-2xs"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download .txt</span>

@@ -437,7 +437,7 @@ export default function VpsSpecSlider({ pricing, serviceType = "VPS", isDisabled
             onClick={handleDeploy}
             disabled={loading || isDisabled}
             className={cn(
-              "w-full px-7 py-3.5 mt-5 sm:mt-6 rounded-md font-semibold flex items-center justify-center gap-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer",
+              "w-full px-7 py-3.5 mt-5 sm:mt-6 rounded-xl font-semibold flex items-center justify-center gap-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer",
               isDisabled
                 ? (isDark ? "bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed" : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed")
                 : "bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm",

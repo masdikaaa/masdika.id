@@ -783,7 +783,7 @@ export default function AppPlatformDetailPage({
         <Link
           href="/dashboard/app-platform"
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-md transition-all border w-fit cursor-pointer",
+            "inline-flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl transition-all border w-fit cursor-pointer",
             isDark
               ? "text-zinc-400 hover:text-white bg-[#0a0a0c] hover:bg-white/[0.04] border-white/[0.08] hover:border-cyan-500/40"
               : "text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border-slate-200/90 shadow-2xs"
@@ -2027,7 +2027,7 @@ export default function AppPlatformDetailPage({
                         type="button"
                         onClick={handleQuickDockerfileRebuild}
                         disabled={savingQuickDockerfile || actionLoading}
-                        className="px-4 py-2 rounded-md text-xs font-bold bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         {savingQuickDockerfile ? (
                           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -3055,7 +3055,7 @@ export default function AppPlatformDetailPage({
             <button
               type="submit"
               disabled={savingSettings}
-              className="px-5 py-2.5 rounded-md font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md shadow-cyan-400/20 cursor-pointer disabled:opacity-50 active:scale-95"
+              className="px-5 py-2.5 rounded-xl font-bold text-xs bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition-all shadow-md shadow-cyan-400/20 cursor-pointer disabled:opacity-50 active:scale-95"
             >
               {savingSettings ? "Saving Settings..." : "Save Configuration"}
             </button>

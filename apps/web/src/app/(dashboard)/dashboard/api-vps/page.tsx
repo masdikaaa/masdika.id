@@ -417,7 +417,7 @@ export default function ApiVpsPage() {
               <button
                 type="submit"
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors shrink-0',
+                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors shrink-0',
                   isDark
                     ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-white/[0.08]'
                     : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-2xs'
@@ -447,7 +447,7 @@ export default function ApiVpsPage() {
             </p>
             <Link
               href="/dashboard/vps/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-xs transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> Deploy Cloud VPS
             </Link>
@@ -617,7 +617,7 @@ export default function ApiVpsPage() {
             {activeVpsCount === 0 ? (
               <Link
                 href="/dashboard/vps/order"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-xs transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-xs transition-colors"
               >
                 <Server className="w-3.5 h-3.5" /> Order Cloud VPS
               </Link>
@@ -765,7 +765,7 @@ export default function ApiVpsPage() {
                 <button
                   type="submit"
                   disabled={generating}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50 transition-colors"
                 >
                   {generating && <Loader2 className="w-4 h-4 animate-spin" />}
                   {generating ? 'Generating...' : 'Generate Key'}

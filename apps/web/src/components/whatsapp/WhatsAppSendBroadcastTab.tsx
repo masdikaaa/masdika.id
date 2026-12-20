@@ -309,7 +309,7 @@ export function WhatsAppSendBroadcastTab({
                         onClick={onFetchGroups}
                         disabled={loadingGroups}
                         className={cn(
-                          "px-3 py-1.5 rounded-md text-[11px] font-bold border inline-flex items-center gap-1.5 cursor-pointer",
+                          "px-3 py-1.5 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1.5 cursor-pointer",
                           isDark
                             ? "border-white/10 bg-white/[0.04] text-cyan-400 hover:bg-white/[0.08]"
                             : "border-slate-200 bg-slate-50 text-cyan-700"
@@ -639,7 +639,7 @@ export function WhatsAppSendBroadcastTab({
             <button
               type="submit"
               disabled={sending || recipients.length === 0 || connectedSessions.length === 0}
-              className="px-5 py-2.5 rounded-md text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               <span>

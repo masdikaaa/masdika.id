@@ -283,7 +283,7 @@ export default function AdminCommentsPage() {
             onClick={fetchComments}
             disabled={loading}
             className={cn(
-              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-md border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+              "h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
               isDark
                 ? "border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white"
                 : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900"
@@ -445,7 +445,7 @@ export default function AdminCommentsPage() {
           {comments.length > 0 && (
             <button 
               onClick={toggleSelectAll}
-              className={cn("flex items-center gap-2 px-4 py-2 font-bold rounded-md transition-all border text-xs cursor-pointer", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-white/5" : "text-slate-900 border-slate-200 bg-slate-50 hover:bg-slate-100")}
+              className={cn("flex items-center gap-2 px-4 py-2 font-bold rounded-xl transition-all border text-xs cursor-pointer", isDark ? "text-white border-white/[0.08] bg-[#0a0a0c] hover:bg-white/5" : "text-slate-900 border-slate-200 bg-slate-50 hover:bg-slate-100")}
             >
               <div className={`w-4 h-4 border rounded flex items-center justify-center ${selectedIds.length === comments.length && comments.length > 0 ? 'bg-cyan-500 border-cyan-500' : isDark ? "border-slate-700" : "border-slate-300"}`}>
                 {selectedIds.length === comments.length && comments.length > 0 && <CheckCircle className="w-3 h-3 text-slate-900" />}
@@ -625,7 +625,7 @@ export default function AdminCommentsPage() {
                   <button 
                     type="submit" 
                     disabled={submittingReply}
-                    className="font-semibold px-4 py-2 rounded-md text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="font-semibold px-4 py-2 rounded-lg text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {submittingReply ? <div className="w-3.5 h-3.5 border-2 border-t-slate-950 rounded-full animate-spin border-slate-950/30" /> : <Reply className="w-3.5 h-3.5" />}
                     {submittingReply ? "Sending..." : "Send Reply"}
@@ -694,7 +694,7 @@ export default function AdminCommentsPage() {
               <button 
                 onClick={confirmBlock}
                 disabled={blocking}
-                className={cn("px-6 py-2 rounded-md text-xs font-bold bg-red-500 hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}
+                className={cn("px-6 py-2 rounded-xl text-xs font-bold bg-red-500 hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center gap-2", isDark ? "text-white" : "text-slate-900")}
               >
                 {blocking ? (
                   <>

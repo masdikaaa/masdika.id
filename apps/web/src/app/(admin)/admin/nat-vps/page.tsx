@@ -513,7 +513,7 @@ export default function AdminNatVpsPage() {
             type="button"
             onClick={handleToggleAutoSuspend}
             className={cn(
-              "h-10 px-3.5 rounded-md justify-center text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 border cursor-pointer",
+              "h-10 px-3.5 rounded-xl justify-center text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 border cursor-pointer",
               (stats?.autoSuspendEnabled ?? true)
                 ? isDark
                   ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
@@ -1167,7 +1167,7 @@ export default function AdminNatVpsPage() {
                       )}
                       <Link
                         href={`/dashboard/nat-vps/${svc.id}`}
-                        className="px-3 py-2 rounded-md border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-xs font-bold flex items-center justify-center gap-1.5"
+                        className="px-3 py-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-400 text-xs font-bold flex items-center justify-center gap-1.5"
                       >
                         <ExternalLink className="w-3.5 h-3.5" /> Console
                       </Link>
@@ -1307,7 +1307,7 @@ export default function AdminNatVpsPage() {
                 <button
                   type="submit"
                   disabled={suspending}
-                  className="px-4 py-2 rounded-md bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   {suspending ? "Suspending..." : "Suspend & Scale to 0"}
                 </button>

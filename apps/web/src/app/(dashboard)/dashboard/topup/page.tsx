@@ -344,7 +344,7 @@ export default function TopUpPage() {
               onClick={handleTopUp}
               disabled={isProcessing || !selectedMethod || topUpAmount < 10000}
               className={cn(
-                "w-full px-3.5 py-2 rounded-md text-xs sm:text-xs font-bold flex items-center justify-center gap-2 transition-all",
+                "w-full px-3.5 py-2 rounded-xl text-xs sm:text-xs font-bold flex items-center justify-center gap-2 transition-all",
                 isProcessing || !selectedMethod || topUpAmount < 10000
                   ? "bg-cyan-500/10 text-cyan-500/60 border border-cyan-500/20 cursor-not-allowed"
                   : "bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-2xs"

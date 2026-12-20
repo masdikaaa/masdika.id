@@ -925,7 +925,7 @@ export function AIChat() {
                     <p className={cn("text-xs text-center font-medium", isDark ? "text-zinc-300" : "text-slate-700")}>Clear all chat?</p>
                     <div className="flex gap-2">
                       <button onClick={() => setShowConfirmClear(false)} className={cn("flex-1 py-1.5 px-2 rounded-lg text-xs transition-colors border font-medium", isDark ? "bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10" : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200")}>Cancel</button>
-                      <button onClick={handleClearChat} className="flex-1 py-1.5 px-2 rounded-md bg-red-500 hover:bg-red-600 text-white text-xs transition-colors font-medium shadow-lg shadow-red-500/20">Clear</button>
+                      <button onClick={handleClearChat} className="flex-1 py-1.5 px-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs transition-colors font-medium shadow-lg shadow-red-500/20">Clear</button>
                     </div>
                   </div>
                 )}
@@ -937,7 +937,7 @@ export function AIChat() {
                     <p className={cn("text-[10px] text-center", isDark ? "text-zinc-500" : "text-slate-400")}>A transcript will be sent to your email</p>
                     <div className="flex gap-2">
                       <button onClick={() => setShowConfirmEnd(false)} className={cn("flex-1 py-1.5 px-2 rounded-lg text-xs transition-colors border font-medium", isDark ? "bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10" : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200")}>Cancel</button>
-                      <button onClick={handleEndChat} disabled={isEnding} className="flex-1 py-1.5 px-2 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs transition-colors font-semibold disabled:opacity-50">
+                      <button onClick={handleEndChat} disabled={isEnding} className="flex-1 py-1.5 px-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs transition-colors font-semibold disabled:opacity-50">
                         {isEnding ? 'Ending...' : 'End'}
                       </button>
                     </div>
@@ -1021,7 +1021,7 @@ export function AIChat() {
                             <button
                               onClick={handleVerify}
                               disabled={isVerifying || verificationOtp.length !== 6}
-                              className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden"
+                              className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden"
                             >
                               <AnimatePresence>
                                 {isVerifying ? (
@@ -1147,7 +1147,7 @@ export function AIChat() {
                             <button
                               onClick={handleRegister}
                               disabled={isRegistering}
-                              className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden mt-2 shadow-[0_8px_20px_rgba(34,211,238,0.2)]"
+                              className="relative w-full h-10 cursor-pointer bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-bold text-xs rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center overflow-hidden mt-2 shadow-[0_8px_20px_rgba(34,211,238,0.2)]"
                             >
                               <AnimatePresence>
                                 {isRegistering ? (

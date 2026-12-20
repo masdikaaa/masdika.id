@@ -708,7 +708,7 @@ export default function ElasticIpsPage() {
                         <Link
                           href={`/dashboard/vps/new?reservedIpId=${ip.id}`}
                           className={cn(
-                            'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap',
+                            'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap',
                             isDark
                               ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-white/[0.08]'
                               : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
@@ -804,7 +804,7 @@ export default function ElasticIpsPage() {
               <button
                 onClick={handleAttach}
                 disabled={!selectedVpsId || attaching}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-zinc-950 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {attaching && <Loader2 className="w-4 h-4 animate-spin" />}
                 {attaching ? 'Attaching...' : 'Attach IP'}

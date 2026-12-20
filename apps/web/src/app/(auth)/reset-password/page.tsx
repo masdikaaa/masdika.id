@@ -120,9 +120,9 @@ function ResetPasswordForm() {
                 New Password
               </label>
               <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-md blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
                 <div className={cn(
-                  "relative flex items-center border rounded-md overflow-hidden transition-all duration-300 shadow-inner",
+                  "relative flex items-center border rounded-xl overflow-hidden transition-all duration-300 shadow-inner",
                   isDark
                     ? "bg-[#121216] border-white/10 focus-within:border-cyan-500/50 focus-within:bg-[#18181d] focus-within:ring-1 focus-within:ring-cyan-500/30"
                     : "bg-slate-50 border-slate-200 focus-within:border-cyan-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm"
@@ -159,9 +159,9 @@ function ResetPasswordForm() {
                 Confirm Password
               </label>
               <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-md blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
                 <div className={cn(
-                  "relative flex items-center border rounded-md overflow-hidden transition-all duration-300 shadow-inner",
+                  "relative flex items-center border rounded-xl overflow-hidden transition-all duration-300 shadow-inner",
                   isDark
                     ? "bg-[#121216] border-white/10 focus-within:border-cyan-500/50 focus-within:bg-[#18181d] focus-within:ring-1 focus-within:ring-cyan-500/30"
                     : "bg-slate-50 border-slate-200 focus-within:border-cyan-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm"
@@ -196,7 +196,7 @@ function ResetPasswordForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-md px-6 py-3 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-6 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 rounded-lg px-6 py-3 font-semibold tracking-wide transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-6 shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? "Resetting..." : "Reset Password"}
             </button>

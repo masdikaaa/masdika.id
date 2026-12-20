@@ -183,7 +183,7 @@ const ConnectorInstructions = ({ isDark,
         <button 
           onClick={onRefreshToken}
           disabled={isRefreshingToken}
-          className="px-3.5 py-2 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs rounded-md transition-all flex items-center gap-2 shadow-sm"
+          className="px-3.5 py-2 disabled:opacity-50 disabled:cursor-not-allowed bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 font-semibold text-xs rounded-lg transition-all flex items-center gap-2 shadow-sm"
         >
           <RefreshCw className={cn("w-4 h-4", isRefreshingToken && "animate-spin")} />
           {isRefreshingToken ? "Refreshing..." : "Refresh token"}
@@ -721,7 +721,7 @@ export default function CloudflaredPage() {
                   <button
                     onClick={fetchTunnels}
                     disabled={tunnelsLoading}
-                    className={cn("p-2 rounded-md border transition-all disabled:opacity-50",
+                    className={cn("p-2 rounded-xl border transition-all disabled:opacity-50",
                       isDark ? "border-white/10 hover:bg-white/5 text-zinc-400 hover:text-white bg-black/20" : "border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-700 bg-white")}
                     title="Refresh connectors"
                   >
@@ -1104,7 +1104,7 @@ export default function CloudflaredPage() {
                     className={cn("w-full border rounded-xl pl-12 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/50 transition-all", isDark ? "bg-black/40 border-white/10 text-white placeholder:text-zinc-600" : "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 shadow-sm")} />
                 </div>
                 <button onClick={handleAddDomain} disabled={!newDomainName.trim() || addDomainLoading}
-                  className="px-3.5 py-2 font-semibold text-xs rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
+                  className="px-3.5 py-2 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shrink-0 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
                   {addDomainLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   {addDomainLoading ? "Adding..." : "Add"}
                 </button>
@@ -1390,7 +1390,7 @@ export default function CloudflaredPage() {
                   </div>
                   <div className="flex justify-end pt-4">
                     <button onClick={handleSaveTunnel} disabled={!tunnelName || isSubmitting}
-                      className="px-3.5 py-2 font-semibold text-xs rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
+                      className="px-3.5 py-2 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
                       {isSubmitting ? (
                         <>
                           <RefreshCw className="w-4 h-4 animate-spin" /> {isEditMode ? "Updating..." : "Creating..."}
@@ -1571,7 +1571,7 @@ export default function CloudflaredPage() {
                       {isEditMode ? "Cancel" : "Back"}
                     </button>
                     <button onClick={handleSaveRoute} disabled={isSubmitting}
-                      className="px-3.5 py-2 font-semibold text-xs rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
+                      className="px-3.5 py-2 font-semibold text-xs rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 shadow-sm">
                       {isSubmitting ? "Saving..." : (isEditModeRoute ? "Save" : "Add Route")} 
                       {!isEditModeRoute && !isSubmitting && <Plus className="w-4 h-4" />}
                       {isEditModeRoute && !isSubmitting && <Save className="w-4 h-4" />}

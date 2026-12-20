@@ -499,14 +499,14 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
             {session ? (
               <Link
                 href={session.role === "ADMIN" ? "/admin" : "/dashboard"}
-                className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+                className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
               >
                 Dashboard
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="px-4 py-2 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+                className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
               >
                 Login
               </Link>
@@ -560,7 +560,7 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
                     setActiveMenu(null);
                     if (timeoutRef.current) clearTimeout(timeoutRef.current);
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-md font-semibold text-sm transition-colors w-fit shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg font-semibold text-sm transition-colors w-fit shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
                 >
                   {activeMenu === "Explore" ? "View All" : activeMenu === "Profile" ? "About Us" : "Explore Storage"}
                   <ChevronRight className="w-4 h-4" />
@@ -899,7 +899,7 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
               <button
                 onClick={toggleTheme}
                 aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                className="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-md border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-[var(--text-primary)] text-sm font-semibold transition-colors"
+                className="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-[var(--border-primary)] bg-[var(--surface-secondary)] text-[var(--text-primary)] text-sm font-semibold transition-colors"
               >
                 {isDark ? <Sun className="w-4 h-4 text-cyan-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
                 <span>{isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}</span>
@@ -909,7 +909,7 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
                 <Link
                   href={session.role === "ADMIN" ? "/admin" : "/dashboard"}
                   onClick={() => setIsOpen(false)}
-                  className="block w-full text-center py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm transition-colors"
+                  className="block w-full text-center py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm transition-colors"
                 >
                   Dashboard
                 </Link>
@@ -917,7 +917,7 @@ export function Navbar({ socialLinks }: { socialLinks?: any }) {
                 <Link
                   href="/login"
                   onClick={() => setIsOpen(false)}
-                  className="block w-full text-center py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm transition-colors"
+                  className="block w-full text-center py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm transition-colors"
                 >
                   Login
                 </Link>

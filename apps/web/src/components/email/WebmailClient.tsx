@@ -1602,7 +1602,7 @@ export function WebmailClient({
                 aria-label="Close compose modal"
                 title="Close (auto-saves draft if edited)"
                 className={cn(
-                  "p-1.5 rounded-md border transition-colors cursor-pointer shrink-0",
+                  "p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0",
                   isDark ? "border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.06]" : "border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                 )}
               >
@@ -1889,7 +1889,7 @@ export function WebmailClient({
                 disabled={sending || savingDraft}
                 title="Discard draft"
                 className={cn(
-                  "px-2.5 sm:px-3 py-2 rounded-md text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0",
+                  "px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0",
                   isDark
                     ? "border-rose-500/20 text-rose-400 hover:bg-rose-500/10"
                     : "border-rose-200 text-rose-600 hover:bg-rose-50"
@@ -1905,7 +1905,7 @@ export function WebmailClient({
                   onClick={handleCloseCompose}
                   disabled={sending || savingDraft}
                   className={cn(
-                    "px-2.5 sm:px-3.5 py-2 rounded-md text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap",
+                    "px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap",
                     isDark
                       ? "border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.05]"
                       : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -1930,7 +1930,7 @@ export function WebmailClient({
                 <button
                   type="submit"
                   disabled={sending}
-                  className="px-3 sm:px-5 py-2 rounded-md text-[11px] sm:text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+                  className="px-3 sm:px-5 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5 shrink-0" />
                   <span>{sending ? "Sending..." : "Send"}<span className="hidden sm:inline">{sending ? "" : " Email"}</span></span>

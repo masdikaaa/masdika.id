@@ -215,7 +215,7 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
               onClick={handleGenerateKey}
               disabled={isGenerating}
               className={cn(
-                "px-3 py-2 rounded-md text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                "px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
                 isDark ? "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-zinc-300" : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
               )}
               title="Generate a new RSA/ED25519 key pair and download .pem"
@@ -437,7 +437,7 @@ export function SshKeysManagerSection({ isDark, inputClass, labelClass }: SshKey
                   <button
                     type="submit"
                     disabled={isSubmitting || !newKeyName.trim() || !keyValidation?.isValid}
-                    className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 rounded-md bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs font-bold transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
+                    className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 text-xs font-bold transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save SSH Key'}
                   </button>
