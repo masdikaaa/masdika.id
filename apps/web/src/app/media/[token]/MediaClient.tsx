@@ -205,7 +205,7 @@ function ImageViewer({ src, alt }: { src: string; alt: string }) {
         </button>
         <button
           onClick={reset}
-          className={cn("px-2 h-7 rounded-lg text-[11px] transition-colors", isDark ? "hover:bg-white/10 text-zinc-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-800")}
+          className={cn("px-2 h-7 rounded-md text-[11px] transition-colors", isDark ? "hover:bg-white/10 text-zinc-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-800")}
         >
           Reset
         </button>
@@ -228,7 +228,7 @@ function DownloadButton({
     <button
       onClick={onClick}
       disabled={downloading}
-      className="cursor-pointer relative overflow-hidden inline-flex items-center gap-2.5 px-6 py-3 rounded-xl font-bold text-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all shadow-md hover:shadow-cyan-500/20 disabled:opacity-80 disabled:cursor-not-allowed"
+      className="cursor-pointer relative overflow-hidden inline-flex items-center gap-2.5 px-6 py-3 rounded-md font-bold text-sm bg-cyan-400 hover:bg-cyan-300 active:bg-cyan-500 text-slate-950 transition-all shadow-md hover:shadow-cyan-500/20 disabled:opacity-80 disabled:cursor-not-allowed"
     >
       {downloading && progress > 0 && (
         <span
@@ -436,7 +436,7 @@ export default function MediaClient({
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
             title={isDark ? "Switch to light mode" : "Switch to dark mode"}
             className={cn(
-              "cursor-pointer w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all duration-300 border",
+              "cursor-pointer w-8 h-8 sm:w-9 sm:h-9 rounded-md flex items-center justify-center transition-all duration-300 border",
               isDark
                 ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/20"
                 : "bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200 shadow-xs"
@@ -450,7 +450,7 @@ export default function MediaClient({
             aria-label="Copy share link"
             title={copied ? "Copied!" : "Copy Link"}
             className={cn(
-              "cursor-pointer shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border",
+              "cursor-pointer shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-md flex items-center justify-center transition-all border",
               copied
                 ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.3)]"
                 : isDark

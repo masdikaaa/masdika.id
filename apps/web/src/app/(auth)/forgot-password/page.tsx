@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
   };
 
   const inputWrapper = cn(
-    "relative flex items-center rounded-xl overflow-hidden transition-all duration-300 shadow-inner",
+    "relative flex items-center rounded-md overflow-hidden transition-all duration-300 shadow-inner",
     isDark
       ? "bg-[#121216] border border-white/10 focus-within:border-cyan-500/50 focus-within:bg-[#18181d] focus-within:ring-1 focus-within:ring-cyan-500/30"
       : "bg-slate-50 border border-slate-200 focus-within:border-cyan-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm"
@@ -208,7 +208,7 @@ export default function ForgotPasswordPage() {
                 <div className="space-y-1.5">
                   <label className={labelClass}>Enter your email address</label>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 rounded-md blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
                     <div className={inputWrapper}>
                       <div className="pl-4 pr-3 flex items-center justify-center">
                         <Mail className={cn("w-4 h-4", iconClass)} />
