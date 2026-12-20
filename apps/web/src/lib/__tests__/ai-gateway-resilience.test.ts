@@ -9,6 +9,7 @@ import {
   aiUpstreamCircuitBreaker,
   ensureAiModelsExist,
 } from '../ai-gateway';
+import { isTransientUpstreamStatus } from '../ai-proxy-handler';
 import { prisma } from '../prisma';
 
 vi.mock('../prisma', () => ({
@@ -154,6 +155,17 @@ describe('AI Gateway High-Concurrency & Resilience Engine', () => {
       }
 
       expect(aiUpstreamCircuitBreaker.getState()).toBe('OPEN');
+    });
+  });
+
+  describe('Transient Upstream Retry Classification', () => {
+    it('retries transient 429/502/503/504/52x statuses but not client 4xx errors', () => {
+      for (const s of [429, 502, 503, 504, 520, 522, 524]) {
+        expect(isTransientUpstreamStatus(s)).toBe(true);
+      }
+      for (const s of [200, 400, 401, 402, 403, 404, 500]) {
+        expect(isTransientUpstreamStatus(s)).toBe(false);
+      }
     });
   });
 });

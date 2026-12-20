@@ -39,6 +39,20 @@ const aiUpstreamDispatcher = new UndiciAgent({
   },
 });
 
+const TRANSIENT_RETRY_DELAYS_MS = [150, 350];
+
+export function isTransientUpstreamStatus(status: number): boolean {
+  return (
+    status === 429 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    status === 520 ||
+    status === 522 ||
+    status === 524
+  );
+}
+
 function isTransientUpstreamNetworkError(err: unknown): boolean {
   const msg = String((err as any)?.message || err || '');
   const code = String((err as any)?.code || (err as any)?.cause?.code || '');
@@ -452,22 +466,34 @@ export async function handleAiProxyRequest(
       dispatcher: aiUpstreamDispatcher,
     }) as unknown as Promise<Response>;
 
-  let upstreamRes: Response;
+  const gatewayOverheadMs = Date.now() - startedAt;
+  let upstreamRes!: Response;
   try {
-    try {
-      upstreamRes = await fetchUpstreamOnce();
-      // Single retry on transient 502/503 before any response body is streamed
-      if ((upstreamRes.status === 502 || upstreamRes.status === 503) && !abortController.signal.aborted) {
-        await upstreamRes.body?.cancel().catch(() => {});
-        await new Promise((r) => setTimeout(r, 120 + Math.floor(Math.random() * 80)));
+    for (let attempt = 0; attempt <= TRANSIENT_RETRY_DELAYS_MS.length; attempt++) {
+      try {
         upstreamRes = await fetchUpstreamOnce();
-      }
-    } catch (firstErr: any) {
-      if (!abortController.signal.aborted && isTransientUpstreamNetworkError(firstErr)) {
-        await new Promise((r) => setTimeout(r, 120 + Math.floor(Math.random() * 80)));
-        upstreamRes = await fetchUpstreamOnce();
-      } else {
-        throw firstErr;
+        if (
+          isTransientUpstreamStatus(upstreamRes.status) &&
+          attempt < TRANSIENT_RETRY_DELAYS_MS.length &&
+          !abortController.signal.aborted
+        ) {
+          await upstreamRes.body?.cancel().catch(() => {});
+          const baseDelay = TRANSIENT_RETRY_DELAYS_MS[attempt];
+          await new Promise((r) => setTimeout(r, baseDelay + Math.floor(Math.random() * 80)));
+          continue;
+        }
+        break;
+      } catch (err: any) {
+        if (
+          attempt < TRANSIENT_RETRY_DELAYS_MS.length &&
+          !abortController.signal.aborted &&
+          isTransientUpstreamNetworkError(err)
+        ) {
+          const baseDelay = TRANSIENT_RETRY_DELAYS_MS[attempt];
+          await new Promise((r) => setTimeout(r, baseDelay + Math.floor(Math.random() * 80)));
+          continue;
+        }
+        throw err;
       }
     }
   } catch (err: any) {
@@ -553,6 +579,7 @@ export async function handleAiProxyRequest(
         status,
         headers: {
           ...buildGatewayResponseHeaders(upstreamRes, requestId, model.modelId),
+          'x-gateway-overhead-ms': String(gatewayOverheadMs),
           'content-type': upstreamRes.headers.get('content-type') || 'application/json',
         },
       }
@@ -609,7 +636,10 @@ export async function handleAiProxyRequest(
 
     return NextResponse.json(jsonData, {
       status: 200,
-      headers: buildGatewayResponseHeaders(upstreamRes, requestId, model.modelId),
+      headers: {
+        ...buildGatewayResponseHeaders(upstreamRes, requestId, model.modelId),
+        'x-gateway-overhead-ms': String(gatewayOverheadMs),
+      },
     });
   }
 
@@ -720,6 +750,7 @@ export async function handleAiProxyRequest(
     status: 200,
     headers: {
       ...buildGatewayResponseHeaders(upstreamRes, requestId, model.modelId),
+      'x-gateway-overhead-ms': String(gatewayOverheadMs),
       'content-type': upstreamRes.headers.get('content-type') || 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache, no-transform',
       connection: 'keep-alive',
