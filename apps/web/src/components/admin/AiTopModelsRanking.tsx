@@ -156,7 +156,7 @@ export function AiTopModelsRanking({
                     <Trophy className="w-3.5 h-3.5 fill-current" />
                     <span>#1 Top Model</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-cyan-400">
+                  <span className={cn('text-xs font-mono font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                     {topThree[0].requestSharePct}% Traffic
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export function AiTopModelsRanking({
                     {topThree[0].name}
                   </h3>
                   <div className="flex items-center gap-2 text-xs">
-                    <code className="text-cyan-400 font-mono text-[11px] truncate">
+                    <code className={cn('font-mono text-[11px] truncate', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                       {topThree[0].modelId}
                     </code>
                     <button
@@ -225,11 +225,11 @@ export function AiTopModelsRanking({
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                  <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border', isDark ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30' : 'bg-cyan-50 text-cyan-800 border-cyan-200')}>
                     <Award className="w-3.5 h-3.5" />
                     <span>#2 Runner Up</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-cyan-400/80">
+                  <span className={cn('text-xs font-mono font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                     {topThree[1].requestSharePct}% Traffic
                   </span>
                 </div>
@@ -298,11 +298,11 @@ export function AiTopModelsRanking({
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                  <div className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border', isDark ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20' : 'bg-cyan-50 text-cyan-800 border-cyan-200')}>
                     <Award className="w-3.5 h-3.5" />
                     <span>#3 Third Place</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-cyan-400/70">
+                  <span className={cn('text-xs font-mono font-bold', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                     {topThree[2].requestSharePct}% Traffic
                   </span>
                 </div>
@@ -317,7 +317,7 @@ export function AiTopModelsRanking({
                     {topThree[2].name}
                   </h3>
                   <div className="flex items-center gap-2 text-xs">
-                    <code className="text-cyan-400 font-mono text-[11px] truncate">
+                    <code className={cn('font-mono text-[11px] truncate', isDark ? 'text-cyan-400' : 'text-cyan-700')}>
                       {topThree[2].modelId}
                     </code>
                     <button
