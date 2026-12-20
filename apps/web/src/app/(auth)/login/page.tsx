@@ -460,7 +460,7 @@ export default function LoginPage() {
                   <a
                     href="/api/auth/google/login"
                     className={cn(
-                      "w-full flex items-center justify-center gap-3 py-3 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.99]",
+                      "w-full flex items-center justify-center gap-3 py-3 rounded-md border transition-all duration-200 cursor-pointer active:scale-[0.99]",
                       isDark
                         ? "border-white/10 bg-white/5 hover:bg-white/10 text-white"
                         : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm"
