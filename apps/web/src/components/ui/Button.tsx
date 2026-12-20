@@ -39,7 +39,7 @@ const variantStyles: Record<ButtonVariant, string> = {
 const sizeStyles: Record<ButtonSize, string> = {
   sm: "px-3.5 py-1.5 text-xs rounded-md gap-1.5",
   md: "px-5 py-2.5 text-sm rounded-md gap-2",
-  lg: "px-3.5 sm:px-8 py-3 sm:py-4 text-xs sm:text-base rounded-md font-bold gap-1.5 sm:gap-2.5",
+  lg: "min-h-[44px] sm:min-h-[54px] px-2.5 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-base rounded-md font-bold gap-1.5 sm:gap-2.5",
 };
 
 export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
@@ -63,7 +63,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
   ) => {
     const isLinkVariant = variant === "link";
     const baseClasses = cn(
-      "inline-flex items-center justify-center font-medium transition-all duration-200 select-none whitespace-nowrap",
+      "inline-flex items-center justify-center font-medium transition-all duration-200 select-none sm:whitespace-nowrap text-center leading-tight min-w-0",
       "focus-visible:outline-none",
       "active:scale-[0.98]",
       "disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed",
@@ -83,7 +83,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
       <>
         {loading && <Loader2 className={cn("w-4 h-4 animate-spin shrink-0", iconColorClass)} aria-hidden="true" />}
         {!loading && leftIcon && <span className={cn("shrink-0 inline-flex items-center justify-center", iconColorClass)}>{leftIcon}</span>}
-        <span className="inline-flex items-center gap-2">{children}</span>
+        <span className="inline-flex items-center justify-center gap-1.5 min-w-0">{children}</span>
         {!loading && rightIcon && <span className={cn("shrink-0 inline-flex items-center justify-center", iconColorClass)}>{rightIcon}</span>}
       </>
     );

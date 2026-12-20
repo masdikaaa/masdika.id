@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page) */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"

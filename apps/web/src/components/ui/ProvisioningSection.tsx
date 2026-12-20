@@ -42,8 +42,8 @@ export function ProvisioningSection({
         <div className="relative z-10 grid lg:grid-cols-[1fr_1.3fr] xl:grid-cols-[1fr_1.4fr] gap-8 lg:gap-14 items-center">
           
           {/* Left Column: Content */}
-          <FadeIn direction="right" delay={0.1}>
-            <div className="max-w-xl">
+          <FadeIn direction="right" delay={0.1} className="min-w-0 w-full">
+            <div className="max-w-xl w-full min-w-0">
               <div className={cn(
                 "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-black tracking-widest uppercase mb-6 shadow-xs",
                 isDark
@@ -88,7 +88,7 @@ export function ProvisioningSection({
           </FadeIn>
 
           {/* Right Column: Visualizer */}
-          <FadeIn direction="left" delay={0.2} className="relative w-full">
+          <FadeIn direction="left" delay={0.2} className="relative w-full min-w-0">
             <ProvisioningLiveVisualizer
               logs={logs}
               stats={stats}

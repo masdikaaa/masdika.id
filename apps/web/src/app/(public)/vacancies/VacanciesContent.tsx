@@ -58,7 +58,7 @@ export function VacanciesContent({ opportunities }: { opportunities: Opportunity
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page) */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -185,7 +185,7 @@ export function VacanciesContent({ opportunities }: { opportunities: Opportunity
                   Reach top tech talent in our developer network. Share your open roles with skilled cloud practitioners and systems engineers.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

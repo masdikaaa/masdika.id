@@ -146,7 +146,7 @@ export default function SeriesClient({ initialSeries = [] }: { initialSeries?: S
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page & design.md) */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -465,7 +465,7 @@ export default function SeriesClient({ initialSeries = [] }: { initialSeries?: S
                   We provide tailored technical workshops and infrastructure masterclasses for engineering teams. Reach out with your requirements.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

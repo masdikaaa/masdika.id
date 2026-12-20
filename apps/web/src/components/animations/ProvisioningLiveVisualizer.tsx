@@ -71,7 +71,7 @@ export function ProvisioningLiveVisualizer({
   return (
     <div
       className={cn(
-        "w-full rounded-2xl sm:rounded-3xl overflow-hidden relative border shadow-2xl transition-all duration-300",
+        "w-full min-w-0 max-w-full rounded-2xl sm:rounded-3xl overflow-hidden relative border shadow-2xl transition-all duration-300",
         isDark ? "bg-[var(--surface-secondary)] border-white/10" : "bg-white border-slate-200/90 shadow-xl"
       )}
     >
@@ -87,8 +87,8 @@ export function ProvisioningLiveVisualizer({
 
       <div className="p-3.5 sm:p-6 md:p-8">
         {/* Terminal Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-6 mb-4 sm:mb-6 border-b border-inherit">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-6 mb-4 sm:mb-6 border-b border-inherit min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             {/* macOS-style Window Dots */}
             <div className="flex items-center gap-1.5 mr-1">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block" />

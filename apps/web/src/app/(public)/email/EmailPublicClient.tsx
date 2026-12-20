@@ -275,7 +275,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
                 Deliver transactional OTPs, password resets, alert notifications, and enterprise mailboxes straight to customer inboxes. Engineered with 2048-bit DKIM selector rotation, 1-click DMARC wizard, autoresponders, built-in Webmail, and transparent Rupiah Pay-As-You-Go billing.
               </p>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -832,7 +832,7 @@ export default function EmailPublicClient({ plans }: EmailPublicClientProps) {
                   Deploy enterprise mailboxes and transactional SMTP relay with 2048-bit DKIM rotation, automated DMARC, and built-in Webmail. Enjoy transparent Rupiah Pay-As-You-Go pricing.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

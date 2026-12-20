@@ -269,7 +269,7 @@ export function BlogContent({ initialPosts = [] }: { initialPosts?: BlogPostItem
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page & design.md) */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -848,7 +848,7 @@ export function BlogContent({ initialPosts = [] }: { initialPosts?: BlogPostItem
                   Have questions about an article or need help architecting your cloud stack? Reach out directly or check our managed engineering services.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

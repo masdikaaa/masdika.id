@@ -317,7 +317,7 @@ export default function ManagedAppsClient({
                 Deploy production-grade Hermes Agent, 9Router, n8n, OpenCode, OpenClaw, and OmniRoute in seconds. Powered by Kubernetes container isolation, automated SSL ingress, sandboxed SSH terminals, and under 20ms local latency across Indonesia.
               </p>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"

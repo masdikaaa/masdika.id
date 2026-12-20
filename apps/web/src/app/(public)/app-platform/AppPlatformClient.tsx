@@ -153,7 +153,7 @@ export default function AppPlatformClient({
                 Deploy Laravel, Next.js, Go, Python, or any Dockerfile straight from GitHub, GitLab, and Bitbucket. Built with BuildKit caching, automatic Let&apos;s Encrypt SSL, CI/CD webhooks, and a live Linux PTY web terminal.
               </p>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"

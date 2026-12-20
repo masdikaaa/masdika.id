@@ -65,7 +65,7 @@ export function EventsContent({ opportunities }: { opportunities: any }) {
               </p>
 
               {/* Action Buttons (size="lg" sama persis Home Page) */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -192,7 +192,7 @@ export function EventsContent({ opportunities }: { opportunities: any }) {
                   I am available for keynotes, virtual panels, and technical workshops on Kubernetes, Cloud Architecture, and DevOps automation.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"

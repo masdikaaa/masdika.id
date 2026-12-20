@@ -387,7 +387,7 @@ export default function SkillsPage() {
                 A comprehensive overview of my technical proficiencies, DevOps automation toolchains, multi-cloud competencies, and engineering traits.
               </p>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"
@@ -801,7 +801,7 @@ export default function SkillsPage() {
                   Let&apos;s discuss how my architecture design, Kubernetes automation, and cloud engineering skills can accelerate your development roadmap.
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-3 w-full sm:w-auto sm:shrink-0">
                 <Button
                   variant="primary"
                   size="lg"
