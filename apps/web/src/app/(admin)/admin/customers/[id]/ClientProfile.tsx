@@ -950,7 +950,7 @@ export default function ClientProfile({ userId }: { userId: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 pl-11 sm:pl-0">
-          <div className={cn("px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm shrink-0", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
+          <div className={cn("px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-md border text-xs shrink-0", isDark ? "bg-[#0a0a0c] border-white/[0.08]" : "bg-slate-50 border-slate-200")}>
             <span className={cn(isDark ? "text-zinc-400" : "text-slate-500")}>Balance:</span> <span className={cn("font-bold ml-1", isDark ? "text-cyan-400" : "text-cyan-700")}>{formatRupiah(user.balance)}</span>
           </div>
           <button
