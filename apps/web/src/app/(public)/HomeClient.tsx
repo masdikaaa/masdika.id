@@ -1460,7 +1460,7 @@ export function HomeClient({
                 Elevate your digital presence with enterprise-grade cloud architectures, zero-downtime migrations, and bulletproof security.
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2.5 sm:gap-4 w-full sm:w-auto">
                 <Button
                   variant="primary"
                   size="lg"

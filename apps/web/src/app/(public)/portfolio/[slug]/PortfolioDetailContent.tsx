@@ -306,26 +306,30 @@ export function PortfolioDetailContent({
           )}
 
           {/* Responsive Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full max-w-xs sm:max-w-none mx-auto px-2 sm:px-0">
+          <div
+            className={cn(
+              project.projectUrl
+                ? "grid grid-cols-2 sm:flex sm:flex-wrap items-stretch justify-center gap-2.5 sm:gap-4 w-full sm:w-auto"
+                : "flex justify-center w-full sm:w-auto"
+            )}
+          >
             {project.projectUrl && (
               <Button
                 variant="primary"
-                size="md"
+                size="lg"
                 href={project.projectUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 rightIcon={<ExternalLink className="w-4 h-4" />}
-                className="w-full sm:w-auto justify-center text-sm py-2.5 sm:py-3 font-semibold"
               >
                 Launch Live Preview
               </Button>
             )}
             <Button
               variant="secondary"
-              size="md"
+              size="lg"
               href="/contact"
               rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="w-full sm:w-auto justify-center text-sm py-2.5 sm:py-3 font-semibold"
             >
               Discuss Similar Project
             </Button>
