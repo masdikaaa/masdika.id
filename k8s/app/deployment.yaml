@@ -12,10 +12,11 @@ spec:
   # Replicas dikelola dinamis oleh KEDA ScaledObject (min 16 pods untuk 32C/64G)
   replicas: 16
   revisionHistoryLimit: 0
+  minReadySeconds: 10
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 8
+      maxSurge: 4
       maxUnavailable: 0
   selector:
     matchLabels:
@@ -135,7 +136,7 @@ spec:
               exec:
                 command:
                   - /bin/sleep
-                  - "5"
+                  - "15"
           resources:
             requests:
               cpu: "400m"
