@@ -489,7 +489,8 @@ export default function AdminAiGatewayPage() {
         (l.modelId || '').toLowerCase().includes(q) ||
         (l.user?.name || '').toLowerCase().includes(q) ||
         (l.user?.email || '').toLowerCase().includes(q) ||
-        (l.apiKey?.name || '').toLowerCase().includes(q),
+        (l.apiKey?.name || '').toLowerCase().includes(q) ||
+        String(l.statusCode ?? 200).includes(q),
     );
   }, [recentLogs, logSearch]);
 
@@ -1328,12 +1329,22 @@ export default function AdminAiGatewayPage() {
                 const costRp = Number(log.costRp ?? 0);
                 const upstreamRp = Number(log.upstreamCostRp ?? 0);
                 const profitRp = costRp - upstreamRp;
+                const statusCode = Number(log.statusCode ?? 200);
+                const isServerErr = statusCode >= 500;
+                const isClientErr = statusCode >= 400 && statusCode < 500;
+                const statusBadgeClass = isServerErr
+                  ? isDark ? 'bg-red-500/15 text-red-400 border-red-500/30' : 'bg-red-50 text-red-700 border-red-200'
+                  : isClientErr
+                  ? isDark ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-amber-50 text-amber-700 border-amber-200'
+                  : isDark ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
                 return (
                   <div
                     key={log.id}
                     className={cn(
                       "rounded-xl border p-4 space-y-3",
-                      isDark ? "bg-[#0a0a0e] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
+                      isServerErr
+                        ? isDark ? "bg-red-950/20 border-red-500/30" : "bg-red-50/50 border-red-200"
+                        : isDark ? "bg-[#0a0a0e] border-white/[0.08]" : "bg-slate-50/70 border-slate-200"
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -1345,8 +1356,13 @@ export default function AdminAiGatewayPage() {
                           {log.user?.email || '-'}
                         </div>
                       </div>
-                      <div className="text-[10px] text-zinc-500 shrink-0 text-right font-mono">
-                        {new Date(log.createdAt).toLocaleString('en-GB')}
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border", statusBadgeClass)}>
+                          {statusCode === 200 ? '200 OK' : statusCode === 499 ? '499 ABORT' : `${statusCode} ERR`}
+                        </span>
+                        <div className="text-[10px] text-zinc-500 text-right font-mono">
+                          {new Date(log.createdAt).toLocaleString('en-GB')}
+                        </div>
                       </div>
                     </div>
 
@@ -1405,6 +1421,7 @@ export default function AdminAiGatewayPage() {
                   <th className="py-2.5 px-3">Customer</th>
                   <th className="py-2.5 px-3">Key</th>
                   <th className="py-2.5 px-3">Model / Endpoint</th>
+                  <th className="py-2.5 px-3">Status</th>
                   <th className="py-2.5 px-3">Tokens (In / Out)</th>
                   <th className="py-2.5 px-3">Charged (Rp)</th>
                   <th className="py-2.5 px-3">Profit (Rp)</th>
@@ -1415,7 +1432,7 @@ export default function AdminAiGatewayPage() {
               <tbody className={cn("divide-y text-xs", isDark ? "divide-white/[0.05]" : "divide-slate-100")}>
                 {paginatedLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-8 text-center text-zinc-500">
+                    <td colSpan={10} className="py-8 text-center text-zinc-500">
                       {filteredLogs.length === 0 ? 'No AI Gateway requests recorded yet.' : 'No matching requests on this page.'}
                     </td>
                   </tr>
@@ -1423,8 +1440,24 @@ export default function AdminAiGatewayPage() {
                   paginatedLogs.map((log) => {
                     const costRp = Number(log.costRp ?? 0);
                     const upstreamRp = Number(log.upstreamCostRp ?? 0);
+                    const statusCode = Number(log.statusCode ?? 200);
+                    const isServerErr = statusCode >= 500;
+                    const isClientErr = statusCode >= 400 && statusCode < 500;
+                    const statusBadgeClass = isServerErr
+                      ? isDark ? 'bg-red-500/15 text-red-400 border-red-500/30' : 'bg-red-50 text-red-700 border-red-200'
+                      : isClientErr
+                      ? isDark ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-amber-50 text-amber-700 border-amber-200'
+                      : isDark ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
                     return (
-                      <tr key={log.id} className={cn("transition-colors", isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80")}>
+                      <tr
+                        key={log.id}
+                        className={cn(
+                          "transition-colors",
+                          isServerErr
+                            ? isDark ? "bg-red-950/15 hover:bg-red-950/25" : "bg-red-50/40 hover:bg-red-50/70"
+                            : isDark ? "hover:bg-white/[0.02]" : "hover:bg-slate-50/80"
+                        )}
+                      >
                         <td className={cn(isDark ? 'py-2.5 px-3 text-zinc-400 whitespace-nowrap' : 'py-2.5 px-3 text-slate-600 whitespace-nowrap')}>
                           {new Date(log.createdAt).toLocaleString('en-GB')}
                         </td>
@@ -1438,6 +1471,11 @@ export default function AdminAiGatewayPage() {
                         <td className="py-2.5 px-3">
                           <div className={cn("font-mono font-medium", isDark ? "text-cyan-400" : "text-cyan-700")}>{log.modelId}</div>
                           <div className="text-[10px] text-zinc-500 font-mono">{log.endpoint}</div>
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className={cn("inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold border", statusBadgeClass)}>
+                            {statusCode === 200 ? '200 OK' : statusCode === 499 ? '499 ABORT' : `${statusCode} ERR`}
+                          </span>
                         </td>
                         <td className={cn(isDark ? 'py-2.5 px-3 font-mono text-zinc-300' : 'py-2.5 px-3 font-mono text-slate-700')}>
                           {Number(log.inputTokens || 0).toLocaleString('id-ID')} /{' '}

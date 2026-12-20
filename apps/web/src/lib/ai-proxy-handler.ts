@@ -301,8 +301,28 @@ export async function handleAiProxyRequest(
     });
   }
 
+  const logAiGatewayError = (statusCode: number, resolvedModelId?: string) => {
+    void recordAiUsageAndCharge({
+      userId: auth.user.id,
+      apiKeyId: auth.keyRecord.id,
+      requestId,
+      modelId: resolvedModelId || modelId || 'unknown',
+      endpoint,
+      inputTokens: 0,
+      cachedTokens: 0,
+      outputTokens: 0,
+      costRp: 0,
+      upstreamCostRp: 0,
+      latencyMs: Date.now() - startedAt,
+      generationMs: 0,
+      statusCode,
+      heldRp: 0,
+    }).catch(() => {});
+  };
+
   // Circuit Breaker check to fail fast if upstream provider has an active outage
   if (aiUpstreamCircuitBreaker.getState() === 'OPEN') {
+    logAiGatewayError(503);
     return aiGatewayError(
       'Upstream AI provider is temporarily experiencing an outage. Protected by Circuit Breaker, retrying automatically.',
       'upstream_unavailable',
@@ -316,6 +336,7 @@ export async function handleAiProxyRequest(
   const concurrencyKey = `user:${auth.user.id}`;
   const slotAcquired = await acquireConcurrencySlot(concurrencyKey, 50);
   if (!slotAcquired) {
+    logAiGatewayError(429);
     return aiGatewayError(
       'Too many concurrent requests on this account (limit 50 in-flight). Please wait for active streams to finish.',
       'concurrency_limit_exceeded',
@@ -337,6 +358,7 @@ export async function handleAiProxyRequest(
   const model = await getAiModelCached(modelId);
   if (!model || !model.isActive) {
     releaseSlotOnce();
+    logAiGatewayError(404);
     return aiGatewayError(
       `Model '${modelId}' not found or disabled.`,
       'model_not_found',
@@ -348,6 +370,7 @@ export async function handleAiProxyRequest(
 
   if (!isModelAllowedForKey(auth.keyRecord, model.modelId)) {
     releaseSlotOnce();
+    logAiGatewayError(403, model.modelId);
     return aiGatewayError(
       `This API key is not permitted to use model '${model.modelId}'.`,
       'model_not_allowed',
@@ -359,6 +382,7 @@ export async function handleAiProxyRequest(
 
   if (format === 'anthropic' && model.openaiOnly) {
     releaseSlotOnce();
+    logAiGatewayError(400, model.modelId);
     return aiGatewayError(
       'This model accepts only the OpenAI format — send it to /api/ai/v1/chat/completions.',
       'unsupported_format',
@@ -402,6 +426,7 @@ export async function handleAiProxyRequest(
     auth.keyRecord.monthlySpent + estimatedHoldRp > auth.keyRecord.monthlyLimit
   ) {
     releaseSlotOnce();
+    logAiGatewayError(403, model.modelId);
     return aiGatewayError(
       'This API key does not have enough remaining monthly spend limit for this request.',
       'key_spend_limit_reached',
@@ -415,6 +440,7 @@ export async function handleAiProxyRequest(
   const reserved = await reserveAiBalanceHold(auth.user.id, estimatedHoldRp);
   if (!reserved) {
     releaseSlotOnce();
+    logAiGatewayError(402, model.modelId);
     return aiGatewayError(
       'Insufficient balance. Top up your AI balance to continue.',
       'insufficient_balance',
@@ -539,6 +565,7 @@ export async function handleAiProxyRequest(
     }
     console.error('[AI_GATEWAY_UPSTREAM]', err);
     if (isTimeout) {
+      logAiGatewayError(504, model.modelId);
       return aiGatewayError(
         'Upstream AI provider response timed out after 180 seconds.',
         'upstream_timeout',
@@ -547,6 +574,7 @@ export async function handleAiProxyRequest(
         errorFormat
       );
     }
+    logAiGatewayError(502, model.modelId);
     return aiGatewayError(
       'Upstream AI provider is unreachable.',
       'upstream_unreachable',
@@ -570,6 +598,7 @@ export async function handleAiProxyRequest(
     await releaseAiBalanceHold(auth.user.id, estimatedHoldRp).catch(() => {});
     const errText = await upstreamRes.text().catch(() => '');
     const status = upstreamRes.status >= 500 ? 502 : upstreamRes.status;
+    logAiGatewayError(status, model.modelId);
     return new NextResponse(
       errText ||
         JSON.stringify({
@@ -591,6 +620,7 @@ export async function handleAiProxyRequest(
     if (!jsonData) {
       releaseSlotOnce();
       await releaseAiBalanceHold(auth.user.id, estimatedHoldRp).catch(() => {});
+      logAiGatewayError(502, model.modelId);
       return aiGatewayError(
         'Invalid response from upstream AI provider.',
         'upstream_error',
